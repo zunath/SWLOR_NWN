@@ -4,7 +4,7 @@ using System.Numerics;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 
-namespace SWLOR.Game.Server.Core
+namespace SWLOR.Game.Server.Domain.Character
 {
     /// <summary>
     /// Describes players, objects, areas and locations for audit log entries, so staff can tell from one line

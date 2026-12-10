@@ -460,6 +460,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
             services.AddSingleton<IItemAppearanceRefreshService, ItemAppearanceRefreshService>();
+            services.AddSingleton<IModelLookupService, ModelLookupService>();
             // The same instance, seen through the worn item's look the Items, Combat and wardrobe services ask for.
             services.AddSingleton<IEquippedItemAppearance>(provider => provider.GetRequiredService<IItemAppearanceRefreshService>());
             services.AddSingleton<ITintMapItemColorService, TintMapItemColorService>();

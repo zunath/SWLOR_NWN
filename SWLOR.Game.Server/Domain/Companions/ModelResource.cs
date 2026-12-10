@@ -1,22 +1,14 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using SWLOR.NWN.API.NWScript.Enum;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
     public static class ModelResource
     {
-        // The server loads its haks once at boot and never adds models afterwards, so each
-        // answer holds for the whole run. The appearance editor asks for about 2,000 part
-        // models on every tab switch; uncached, those lookups cost a third of a second.
-        private static readonly ConcurrentDictionary<string, bool> ExistsCache =
-            new(StringComparer.OrdinalIgnoreCase);
-
-        public static bool Exists(string model) =>
-            !string.IsNullOrEmpty(model) && ExistsCache.GetOrAdd(model, static name => Exists(name,
-                (resource, type) => !string.IsNullOrEmpty(ResManGetAliasFor(resource, type)),
-                resource => ResManGetFileContents(resource, (int)ResType.LOD)));
+        // The cached answer for the live resources; the instance holds the cache.
+        public static bool Exists(string model) => ModelLookup.ModelExists(model);
 
         public static bool Exists(string model, Func<string, ResType, bool> hasResource,
             Func<string, string> readLod)

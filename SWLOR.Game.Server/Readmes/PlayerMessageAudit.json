@@ -799,14 +799,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 163,
+    "Line": 164,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(ex.Message))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 239,
+    "Line": 269,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory space or make room in a carried bag before unequipping Twin Pistols.\"))"
@@ -1352,7 +1352,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/LootService.cs",
-    "Line": 466,
+    "Line": 482,
     "Member": "DisturbCorpseContainer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(looter, \"You cannot place items inside of corpses.\")"
@@ -1807,7 +1807,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ChatCommandService.cs",
-    "Line": 203,
+    "Line": 208,
     "Member": "ProcessChatCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(sender, ColorToken.Red(InvalidChatCommandMessage))"
@@ -3718,14 +3718,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 346,
+    "Line": 348,
     "Member": "SetScale",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{targetName} scaled to {shownValue}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 363,
+    "Line": 365,
     "Member": "GetScale",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{targetName} has a scale of {shownScale}.\")"
@@ -4187,21 +4187,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 335,
+    "Line": 327,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ItemService.InventoryFullMessage, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 352,
+    "Line": 344,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Only {name} items may be selected.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 359,
+    "Line": 351,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(error, host.Player, false)"
@@ -4936,14 +4936,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs",
-    "Line": 156,
+    "Line": 159,
     "Member": "Initialize",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(HeldElsewhereMessage, Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs",
-    "Line": 300,
+    "Line": 303,
     "Member": "OnWindowClosed",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ItemService.ItemsHeldMessage)"

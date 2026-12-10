@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using static SWLOR.Game.Server.Composition.GameServices;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
@@ -13,14 +14,14 @@ namespace SWLOR.Game.Server.Domain.Items
     /// took it and where it came from. Items players hand to each other, purchases, storage, and items moved between a
     /// player and their own associates are not loot and are not recorded.
     /// </summary>
-    public static class LootAudit
+    public sealed class LootAudit
     {
         /// <summary>
         /// Ground pickups described before each NWNX acquisition, written once the engine reports it succeeded. NWNX
         /// signals the before and after events around the same engine call, so acquisitions started inside another one's
         /// scripts finish first and the stack unwinds in order. A null entry marks an acquisition that is not a ground pickup.
         /// </summary>
-        private static readonly Stack<(uint Acquirer, string Entry)> _pendingEntries = new();
+        private readonly Stack<(uint Acquirer, string Entry)> _pendingEntries = new();
 
         private const string CreditsResref = "nw_it_gold001";
 
@@ -28,8 +29,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// Describes an item a player is picking up off the ground while it still lies there: once picked up, where it
         /// lay is gone, and a stack merged into one the player carries reports the merged quantity.
         /// </summary>
-        [NWNEventHandler(ScriptName.OnItemAcquireBefore)]
-        public static void BeforeAcquire()
+        public void BeforeAcquire()
         {
             string entry = null;
             try
@@ -51,8 +51,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// <summary>
         /// Writes the entry described before this acquisition if the item reached the player.
         /// </summary>
-        [NWNEventHandler(ScriptName.OnItemAcquireAfter)]
-        public static void AfterAcquire()
+        public void AfterAcquire()
         {
             if (_pendingEntries.Count == 0)
                 return;
@@ -82,7 +81,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// <param name="item">The created item. Credits become gold and leave no item.</param>
         /// <param name="resref">The resref the loot table picked.</param>
         /// <param name="quantity">The quantity the loot table rolled.</param>
-        public static void RecordLootTableItem(uint source, uint receiver, string lootTableName, uint item, string resref, int quantity)
+        public void RecordLootTableItem(uint source, uint receiver, string lootTableName, uint item, string resref, int quantity)
         {
             // A failed creation (a full inventory) gave the player nothing. Only credits leave no item when they succeed.
             if (!IsPlayerSide(receiver) || (!GetIsObjectValid(item) && resref != CreditsResref))
@@ -108,8 +107,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// every such move, including the inventory windows players and DMs drag items out of, which raise no NWNX acquire
         /// event. It runs after the move, so it knows where the item came from but not where a ground item lay.
         /// </summary>
-        [NWNEventHandler(ScriptName.OnModuleAcquire)]
-        public static void RecordTake()
+        public void RecordTake()
         {
             try
             {

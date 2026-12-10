@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using System.Numerics;
 using FluentAssertions;
 using NUnit.Framework;

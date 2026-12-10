@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,862 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,012 | 12,832 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 2 | 3,097 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 2 | 946 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
@@ -15,13 +15,13 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 5 | 22 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 49 | 92 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 22 | 29 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 21 | 28 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,010 files, 12,862 uses: 730 using directives and 12,132 uses in code (7,477 in a static context).
-- SWLOR.Game.Server: 540 file(s), 4,721 use(s) (Feature/ 528, Domain/ 12).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,917 use(s).
+- 1,012 files, 12,832 uses: 732 using directives and 12,100 uses in code (7,460 in a static context).
+- SWLOR.Game.Server: 543 file(s), 4,713 use(s) (Feature/ 527, Domain/ 16).
+- SWLOR.Game.Server.EngineTests: 247 file(s), 5,895 use(s).
 - SWLOR.Game.Server.Tests: 193 file(s), 2,060 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,126 (1,433 in a static context).
-- Content (Feature/) types that use it: 526. Static classes: 60. Instance classes that use it from a static member: 192 (149 only from static members).
+- Content (Feature/) uses in code: 4,108 (1,430 in a static context).
+- Content (Feature/) types that use it: 525. Static classes: 60. Instance classes that use it from a static member: 191 (149 only from static members).
 
-Largest 15 of 1,010 (all in `StaticLookups.txt`):
+Largest 15 of 1,012 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -58,7 +58,7 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 ## 2. Large types
 
 - 2 types over 1,000 lines, 3,097 lines in all.
-- Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
+- Exempt and over the limit: 193 (generated code 177, content data 8, attribute-row enum 4, owner exception 2, fluent builder 1, migration 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
 Largest 2 of 2 (all in `LargeTypes.txt`):
@@ -150,12 +150,12 @@ Largest 15 of 49 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 29 members in 21 files reference a domain above their own: 9 directions, 21 unit edges.
-- Logic: 1 members in 1 directions; content: 28 members in 8 directions.
+- 28 members in 20 files reference a domain above their own: 8 directions, 20 unit edges.
+- Logic: 1 members in 1 directions; content: 27 members in 7 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: UI content -> Gameplay content 10, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: UI content -> Gameplay content 10, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 22 (all in `UpwardEdges.txt`):
+Largest 15 of 21 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -173,7 +173,7 @@ Largest 15 of 22 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SettingsViewModel.cs: UI content -> Gameplay content` | 1 | PlayerStatusWindow |
 | `SWLOR.Game.Server/Feature/MigrationDefinition/FurnitureRenameMigration.cs: Foundation content -> UI content` | 1 | RenameTargetViewModel |
 | `SWLOR.Game.Server/Feature/MigrationDefinition/LootStatRevisionMigration.cs: Foundation content -> Gameplay content` | 1 | EquipmentStats |
-| `SWLOR.Game.Server/Feature/MigrationDefinition/RetiredAppearanceMigration.cs: Foundation content -> Character content` | 1 | IRacialAppearanceDefinition, RacialAppearanceRegistry |
+| `SWLOR.Game.Server/Feature/MigrationDefinition/StoredObjectMigrations.FurnitureRenames.cs: Foundation content -> UI content` | 1 | RenameTargetViewModel |
 
 ## Exemptions
 

@@ -19,6 +19,7 @@ namespace SWLOR.Game.Server.Domain.Items
     public class LootService : ILootService
     {
         private readonly Dictionary<string, LootTable> _lootTables = new();
+        private readonly LootAudit _audit = new();
 
         private const float CorpseLifespanSeconds = 360f;
         public const string CorpseBodyVariable = "CORPSE_BODY";
@@ -36,6 +37,20 @@ namespace SWLOR.Game.Server.Domain.Items
             _perk = perk;
             _stat = stat;
         }
+
+        /// <summary>
+        /// Describes an item a player is picking up off the ground while it still lies there (see <see cref="LootAudit"/>).
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnItemAcquireBefore)]
+        public void BeforeAcquire() => _audit.BeforeAcquire();
+
+        /// <summary>Writes the entry described before this acquisition if the item reached the player.</summary>
+        [NWNEventHandler(ScriptName.OnItemAcquireAfter)]
+        public void AfterAcquire() => _audit.AfterAcquire();
+
+        /// <summary>Records an item a player took out of a container, a corpse, or a creature's inventory.</summary>
+        [NWNEventHandler(ScriptName.OnModuleAcquire)]
+        public void RecordTake() => _audit.RecordTake();
 
         [BootPhase(BootReload.Rerun)]
         [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
@@ -172,7 +187,7 @@ namespace SWLOR.Game.Server.Domain.Items
                 lootList.Add(loot);
 
                 item.OnSpawn?.Invoke(loot);
-                LootAudit.RecordLootTableItem(source, receiver, lootTableName, loot, item.Resref, quantity);
+                _audit.RecordLootTableItem(source, receiver, lootTableName, loot, item.Resref, quantity);
             }
 
             return lootList;

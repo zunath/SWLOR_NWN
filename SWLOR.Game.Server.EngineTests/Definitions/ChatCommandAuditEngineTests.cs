@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Enumeration;

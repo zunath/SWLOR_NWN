@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using System.Linq;
 using System.Threading.Tasks;
 using NWN.Native.API;

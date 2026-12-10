@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition.Mimicry;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -15,6 +16,21 @@ namespace SWLOR.Game.Server.Tests.Perks;
 /// </summary>
 public class MimicryTechniqueRecastGroupTests
 {
+    private FacadeContainer _facades = null!;
+    private IDisposable _facadeScope = null!;
+
+    [OneTimeSetUp]
+    public void BuildFacades() => _facades = new FacadeContainer();
+
+    [SetUp]
+    public void InstallFacades() => _facadeScope = _facades.Install();
+
+    [TearDown]
+    public void RemoveFacades() => _facadeScope?.Dispose();
+
+    [OneTimeTearDown]
+    public void DisposeFacades() => _facades.Dispose();
+
     private static readonly string MimicryNamespace = typeof(SuppressingShotTechniqueAbilityDefinition).Namespace!;
     private static readonly string NpcNamespace = typeof(Game.Server.Feature.AbilityDefinition.NPC.SuppressingShotAbilityDefinition).Namespace!;
 

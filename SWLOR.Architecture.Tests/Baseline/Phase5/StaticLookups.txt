@@ -98,7 +98,6 @@ SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 14
-SWLOR.Game.Server.EngineTests/Definitions/EshanOrbitMigrationEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/ExamineItemEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/ExtraHotbarSetupEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/FinalLineEngineTests.cs | 9
@@ -134,6 +133,7 @@ SWLOR.Game.Server.EngineTests/Definitions/KeyItemActivationEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/LanguageTokenEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/LightsaberWorkbenchEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/LoneTargetAreaAbilityEngineTests.cs | 8
+SWLOR.Game.Server.EngineTests/Definitions/LootAuditEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/LootStatRevisionMigrationEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/ManageStructuresSelectionEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/MarkedForDeathEngineTests.cs | 5
@@ -203,7 +203,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ReviveRulesEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/RifleIdleReadinessEngineTests.cs | 51
 SWLOR.Game.Server.EngineTests/Definitions/RoleplayXPLoggingEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/SaberWardConversionEngineTests.cs | 5
-SWLOR.Game.Server.EngineTests/Definitions/SavedDataItemSweepEngineTests.cs | 2
+SWLOR.Game.Server.EngineTests/Definitions/SavedDataItemSweepEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/ScavengeLeftoverDespawnEngineTests.cs | 31
 SWLOR.Game.Server.EngineTests/Definitions/SerratedArcEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/ServiceContainerEngineTests.cs | 35
@@ -245,7 +245,6 @@ SWLOR.Game.Server.EngineTests/Definitions/ThrowingStanceEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/TintMapEngineTests.cs | 55
 SWLOR.Game.Server.EngineTests/Definitions/TrapDamageEngineTests.cs | 45
 SWLOR.Game.Server.EngineTests/Definitions/TrapPlacementEngineTests.cs | 6
-SWLOR.Game.Server.EngineTests/Definitions/TunicListingMarketCategoryEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolAccuracyEngineTests.cs | 7
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolAppearanceEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCastCancellationEngineTests.cs | 106
@@ -477,14 +476,18 @@ SWLOR.Game.Server.Tests/Service/WeaponDeflectionTests.cs | 37
 SWLOR.Game.Server.Tests/Support/AbilityCache.cs | 2
 SWLOR.Game.Server.Tests/Support/CommunicationBench.cs | 3
 SWLOR.Game.Server.Tests/Support/SavedCharacterTestData.cs | 1
+SWLOR.Game.Server/Domain/Character/AuditDescription.cs | 3
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
+SWLOR.Game.Server/Domain/Companions/ArmorPartAppearance.cs | 2
 SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Domain/Companions/HelmetModelRenderer.cs | 1
+SWLOR.Game.Server/Domain/Companions/ModelResource.cs | 2
 SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs | 6
 SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs | 8
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs | 7
 SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
+SWLOR.Game.Server/Domain/Items/LootAudit.cs | 4
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -839,7 +842,6 @@ SWLOR.Game.Server/Feature/MigrationDefinition/HeadgearSlotMigration.cs | 14
 SWLOR.Game.Server/Feature/MigrationDefinition/ItemAppearanceCatalogMigration.cs | 2
 SWLOR.Game.Server/Feature/MigrationDefinition/LootStatRevisionMigration.cs | 24
 SWLOR.Game.Server/Feature/MigrationDefinition/ObsoleteItemMigration.cs | 4
-SWLOR.Game.Server/Feature/MigrationDefinition/ServerMigration/_32_NextReleaseServerMigration.cs | 20
 SWLOR.Game.Server/Feature/MigrationDefinition/StoredItemConverters.cs | 3
 SWLOR.Game.Server/Feature/MigrationDefinition/StoredItemPasses.cs | 3
 SWLOR.Game.Server/Feature/MigrationDefinition/StoredItemSweep.cs | 11
@@ -1013,7 +1015,7 @@ SWLOR.Game.Server/Feature/TrapDefinition/QionSlugDeath.cs | 2
 SWLOR.Game.Server/Feature/TrashCan.cs | 3
 SWLOR.Game.Server/Feature/TwinPistolCombatLifecycle.cs | 27
 SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs | 25
-SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 26
+SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 27
 SWLOR.Game.Server/Feature/UnarmedMastery.cs | 5
 SWLOR.Game.Server/Feature/UnarmedTechniqueProfile.cs | 2
 SWLOR.Game.Server/Feature/UsePerkFeat.cs | 7

@@ -538,8 +538,9 @@ Done on 2026-11-18, on the owner's rule that every playable species has a dynami
 - Inventory icons drawn from the models (`tools/BuildAstromechIcons.py`). Chassis Plating stayed an armor item:
   a base item of its own would have meant teaching every armor rule and the editor's dye controls about it. It
   carries torso 240 instead, a number with no model on any body and an icon of its own, a chassis body that wears
-  the plating's dyes. Clients are sent a worn plating as torso 0: a client that loads 240 draws no barrel (it only
-  keeps a barrel it drew before the plating went on, so a new astromech stood without one). The shock prod and blaster mount show the held tool; before, they showed the top of the
+  the plating's dyes. Clients are sent a worn plating as torso 340 plus the barrel design: a client that loads 240
+  draws no barrel (it only keeps a barrel it drew before the plating went on, so a new astromech stood without
+  one). Torsos 341-348 are the barrels under the plating icon (`tools/AstromechPlatingTorsos.py`). The shock prod and blaster mount show the held tool; before, they showed the top of the
   staff and rifle icons they copied.
 - Removed: the Chassis Workshop (window, view model, service, snippet action, conversation choice), the chassis
   catalog, paint zones, `Player.AstromechPaint`, the simple chassis models and their pictures.

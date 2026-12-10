@@ -11,11 +11,13 @@ clipping checks and dependent robe/part-skin regeneration.
   appearance in the NWN client. A model number or an item's display name does not prove
   what it looks like. Use the relevant appearance definition under
   `Feature/AppearanceDefinition/ItemAppearance/` as the catalog of player choices.
-- **Armor torso 240 belongs to astromech Chassis Plating.** It has an inventory icon (`ip?_chest240.plt`) and no
-  model on any body. A client that has to load a model for 240 draws no barrel, so the server sends worn plating to
-  clients as torso 0, the wearer's own barrel (`AstromechPlatingProjection`); the item keeps 240 for its icon. Never
-  add a chest model numbered 240 for any body, and never offer 240 in another species' armor catalog
-  (`AstromechBody.PlatingTorso`, `BlasterModelImport.md`).
+- **Armor torsos 240 and 341-348 belong to astromech Chassis Plating.** 240 is the plating's own number: it has an
+  inventory icon (`ip?_chest240.plt`) and no model on any body. A client that has to load a model for 240 draws no
+  barrel, so the server sends a worn plating to clients as 340 plus the wearer's barrel design
+  (`AstromechBody.GetWornTorso`, `AstromechPlatingProjection`). 341-348 are the eight barrels under those numbers,
+  with the plating icon, written by `tools/AstromechPlatingTorsos.py` (run it after a barrel model or the plating
+  icon changes). Never add a chest model numbered 240 or 341-348 for any other body, never offer these numbers in an
+  armor catalog, and never put 341-348 on an item (`AstromechBody.PlatingTorso`, `BlasterModelImport.md`).
 - **The other astromech modules own four model numbers each, for their inventory icons** (`MODULE_ICONS` in
   `tools/GenerateAstromechModules.py`): helmet 200-203, gloves 200-203, bracer 200-203, boots 200-203 (all three
   parts), belt 200-203, amulet 140-143, ring 240-243 and cloak rows 200-203. A module keeps the humanoid piece's

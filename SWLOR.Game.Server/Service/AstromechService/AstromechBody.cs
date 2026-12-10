@@ -45,15 +45,25 @@ namespace SWLOR.Game.Server.Service.AstromechService
         }
 
         /// <summary>
-        /// The torso number game clients are sent for an armor torso worn by an astromech. Plating carries
-        /// <see cref="PlatingTorso"/> for its icon, but a client that has to load that number draws no barrel: it has
-        /// no model, and the client only keeps a barrel it had already drawn before the plating went on. A new
-        /// astromech, or one seen again after a relog or an area change, would stand without its barrel. Torso 0
-        /// draws the wearer's own barrel.
+        /// Armor torsos 341 to 348 are the barrels of designs 1 to 8 (340 plus the design), copies of the chest
+        /// parts kept in step by tools/AstromechPlatingTorsos.py. Only game clients are sent them, for worn plating.
         /// </summary>
-        public static int GetWornTorso(int armorTorso)
+        public const int WornPlatingTorsoBase = 340;
+
+        /// <summary>
+        /// The torso number game clients are sent for an armor torso worn on a barrel of the given design. Plating
+        /// carries <see cref="PlatingTorso"/> for its icon, but a client that has to load that number draws no barrel:
+        /// it has no model, and the client only keeps a barrel it had already drawn before the plating went on. A new
+        /// astromech, or one seen again after a relog or an area change, would stand without its barrel. The worn
+        /// plating is drawn as the wearer's barrel under a number of its own, whose icon is the plating's.
+        /// </summary>
+        public static int GetWornTorso(int armorTorso, int barrelDesign)
         {
-            return armorTorso == PlatingTorso ? 0 : armorTorso;
+            if (armorTorso != PlatingTorso)
+                return armorTorso;
+
+            // Torso 0 draws the wearer's own barrel too, under the icon of a bare humanoid torso.
+            return IsDesign(barrelDesign) ? WornPlatingTorsoBase + barrelDesign : 0;
         }
 
         /// <summary>

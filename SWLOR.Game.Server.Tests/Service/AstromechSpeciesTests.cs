@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
@@ -235,6 +236,51 @@ public class AstromechSpeciesTests
             "the hand perks are the only shared-line perks an astromech can never take");
         PerkBodyFrames.IsOpenTo(Perk.GetAllPerks()[PerkType.Provoke], BodyFrame.Astromech).Should().BeTrue(
             "General perks that Chassis rank opens stay listed");
+    }
+
+    [Test]
+    public void AnAstromechBuysTheGeneralPerksWithChassisAndIsToldSo()
+    {
+        using var perks = new DroidPerkCacheScope();
+        var skills = (Dictionary<SkillType, SkillAttribute>)typeof(Skill)
+            .GetField("_allSkills", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var originalSkills = new Dictionary<SkillType, SkillAttribute>(skills);
+        foreach (var skill in Enum.GetValues<SkillType>())
+            skills[skill] = skill.GetAttribute<SkillType, SkillAttribute>();
+        try
+        {
+            // An astromech that has trained Chassis and nothing else.
+            var astromech = new Player { BodyFrame = BodyFrame.Astromech, CharacterType = CharacterType.Standard };
+            astromech.Skills[SkillType.Chassis] = new PlayerSkill { Rank = 50 };
+
+            var general = Perk.GetAllPerks()
+                .Where(entry => entry.Value.Category == PerkCategoryType.General &&
+                                PerkBodyFrames.IsOpenTo(entry.Value, BodyFrame.Astromech))
+                .ToDictionary(entry => entry.Key, entry => entry.Value);
+            general.Keys.Should().BeEquivalentTo(new[]
+            {
+                PerkType.Provoke, PerkType.Alertness, PerkType.TreasureHunter, PerkType.CreditFinder
+            }, "every General perk but the hand perks is open to a droid");
+
+            foreach (var (perk, detail) in general)
+            foreach (var (level, perkLevel) in detail.PerkLevels)
+            foreach (IPerkRequirement requirement in perkLevel.Requirements.OfType<PerkRequirementSkill>())
+            {
+                var rank = ((PerkRequirementSkill)requirement).RequiredRank;
+                requirement.CheckRequirements(astromech, null).Should().BeEmpty(
+                    $"Chassis rank alone opens {perk} rank {level}");
+                requirement.GetRequirementText(BodyFrame.Astromech).Should().Be($"Chassis rank {rank}",
+                    $"the Perks window names the skill an astromech trains for {perk} rank {level}");
+                requirement.GetRequirementText(BodyFrame.Humanoid).Should().Be($"Armor rank {rank}");
+                requirement.RequirementText.Should().Be($"Armor rank {rank}");
+            }
+        }
+        finally
+        {
+            skills.Clear();
+            foreach (var (skill, detail) in originalSkills)
+                skills[skill] = detail;
+        }
     }
 
     [Test]

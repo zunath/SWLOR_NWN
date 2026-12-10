@@ -375,6 +375,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             IsFilterMaxed = false;
         }
 
+        private BodyFrame GetBodyFrame()
+        {
+            return DB.Get<Player>(GetObjectUUID(Player))?.BodyFrame ?? BodyFrame.Humanoid;
+        }
+
         private (PerkRowStatus status, GuiColor color, string iconResref, string tooltip) GetPerkRowStatus(PerkDetail detail, int rank, int unallocatedSP)
         {
             var nextUpgrade = detail.PerkLevels.ContainsKey(rank + 1)
@@ -404,7 +409,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (gatingRequirement != null)
             {
                 var lockedDetail = PerkRequirementCategoryResolver.GetDetail(gatingRequirement.Category);
-                var tooltip = $"Locked - {lockedDetail.Name}: {gatingRequirement.RequirementText}. {gatingError}";
+                var tooltip = $"Locked - {lockedDetail.Name}: {gatingRequirement.GetRequirementText(GetBodyFrame())}. {gatingError}";
                 return (PerkRowStatus.Locked, GuiColor.Grey, lockedDetail.IconResrefLocked, tooltip);
             }
 
@@ -427,7 +432,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             };
 
             // Lines that belong to another body (astromech lines for a humanoid, and the reverse) are not listed.
-            var bodyFrame = DB.Get<Player>(GetObjectUUID(Player))?.BodyFrame ?? BodyFrame.Humanoid;
+            var bodyFrame = GetBodyFrame();
             foreach (var (type, detail) in Perk.GetAllActivePerkCategories(groupType))
             {
                 if (!detail.BodyFrameRestriction.Allows(bodyFrame))
@@ -888,9 +893,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
             else
             {
+                var bodyFrame = GetBodyFrame();
                 foreach (var req in nextUpgrade.Requirements)
                 {
-                    requirements.Add(req.RequirementText);
+                    var requirementText = req.GetRequirementText(bodyFrame);
+                    requirements.Add(requirementText);
 
                     var categoryDetail = PerkRequirementCategoryResolver.GetDetail(req.Category);
                     var error = req.CheckRequirements(Player);
@@ -902,12 +909,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     if (met)
                     {
                         requirementColors.Add(GuiColor.Green);
-                        requirementTooltips.Add($"{categoryDetail.Name}: {req.RequirementText} - met.");
+                        requirementTooltips.Add($"{categoryDetail.Name}: {requirementText} - met.");
                     }
                     else
                     {
                         requirementColors.Add(GuiColor.Red);
-                        requirementTooltips.Add($"{categoryDetail.Name}: {req.RequirementText} - {error}");
+                        requirementTooltips.Add($"{categoryDetail.Name}: {requirementText} - {error}");
                         meetsRequirements = false;
                     }
                 }

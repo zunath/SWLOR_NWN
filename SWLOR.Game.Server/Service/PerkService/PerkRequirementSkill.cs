@@ -62,13 +62,16 @@ namespace SWLOR.Game.Server.Service.PerkService
             return $"Your skill rank is too low. (Your rank is {rank} versus required rank {RequiredRank})";
         }
 
-        public string RequirementText
+        public string RequirementText => GetRequirementText(BodyFrame.Humanoid);
+
+        /// <summary>
+        /// Names the skill whose rank meets this requirement for the body frame, so an astromech reads
+        /// "Chassis rank 5" where a humanoid reads "Armor rank 5".
+        /// </summary>
+        public string GetRequirementText(BodyFrame frame)
         {
-            get
-            {
-                var skillDetails = Skill.GetSkillDetails(Type);
-                return $"{skillDetails.Name} rank {RequiredRank}";
-            }
+            var skillDetails = Skill.GetSkillDetails(GetSkillFor(frame));
+            return $"{skillDetails.Name} rank {RequiredRank}";
         }
     }
 

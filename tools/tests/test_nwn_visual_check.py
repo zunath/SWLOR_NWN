@@ -148,7 +148,8 @@ class ProfileBoundaryTests(unittest.TestCase):
 
     def test_anisotropic_filtering_option_is_written_and_validated(self):
         import tomllib
-        self.assertNotIn('anisotropic-filtering', (self.owned/'settings.tml').read_text())
+        settings = tomllib.loads((self.owned/'settings.tml').read_text())
+        self.assertEqual(settings['graphics']['video']['anisotropic-filtering']['mode'], 1)
         owned = profile.create_profile(16)
         try:
             settings = tomllib.loads((owned/'settings.tml').read_text())

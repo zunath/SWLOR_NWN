@@ -96,7 +96,7 @@ def validate_profile(profile, command, timeout):
 
 
 def create_profile(anisotropic_filtering=1):
-    """anisotropic_filtering is the client's Anisotropic Filtering option (1 is off, the default)."""
+    """anisotropic_filtering is the client's Anisotropic Filtering option (1 is off)."""
     if anisotropic_filtering not in ANISOTROPIC_FILTERING:
         raise ValueError(f'Anisotropic filtering must be one of {ANISOTROPIC_FILTERING}')
     profile = Path(tempfile.mkdtemp(prefix='swlor-nwn-')).resolve()
@@ -107,9 +107,9 @@ def create_profile(anisotropic_filtering=1):
             port = probe.getsockname()[1]
         if port == 5121 or port < 1024:
             raise RuntimeError('No permitted embedded server port')
-        settings = SETTINGS.format(port=port)
-        if anisotropic_filtering != 1:
-            settings += f'[graphics.video.anisotropic-filtering]\nmode={anisotropic_filtering}\n'
+        # Always write the mode: an absent key leaves the client's own default.
+        settings = SETTINGS.format(port=port) + (
+            f'[graphics.video.anisotropic-filtering]\nmode={anisotropic_filtering}\n')
         (profile / 'settings.tml').write_text(settings)
         for folder in ('modules','hak','tlk','screenshots'):
             (profile / folder).mkdir()

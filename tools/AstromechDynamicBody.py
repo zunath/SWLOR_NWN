@@ -1,7 +1,7 @@
 """Build the astromech's dynamic (part-based) body from the chassis models AstromechCreatureExport.py writes.
 
   python -B tools/AstromechDynamicBody.py --chassis DIR --work EMPTY [--haks SWLOR_Haks] [--compiler cleanmodels.exe]
-                                           [--tools-only]
+                                           [--tools-only] [--only REGEX]
 
 A playable species has a part-based body: one skeleton, with the head, chest and limbs as separate part models
 that worn gear can replace. The exporter writes each chassis as one simple creature model (`c_astro_NN`: body, head
@@ -16,7 +16,10 @@ and two legs as rigid meshes) on a shared clip model (`c_astromech`). This tool 
   ranged ones. The fishing clips keep their names and swing the hand, so the held rod casts.
 - `p?r0_headNNN`, `_chestNNN`, `_leglNNN`, `_legrNNN`: chassis NNN cut into parts. Every chassis is measured
   against the one skeleton and each part mesh is moved by the difference, so a matched set stands exactly as its
-  chassis did. The tool meshes and the built-in rod are left out.
+  chassis did. The tool meshes and the built-in rod are left out. A dome that stands on feet gets a neck
+  (DOME_NECKS), so it stays attached on every design's barrel once AstromechBody.FitDome seats it. A leg whose
+  shoulder sat higher than the others' is refitted to the shared shoulder (LEG_REFITS), since a leg cannot be
+  moved per barrel the way a dome is.
 - `wampr_*` and `wambl_*`: the shock prod and the blaster mount as held items, cut from the tools of chassis 1. A
   weapon is three stacked part models. The tool is the bottom part; the middle and top parts are empty. One set is
   written for every part number an astromech tool blueprint uses. Their inventory icons, and the icon of Chassis Plating,
@@ -26,12 +29,14 @@ DIR holds `c_astro_01.mdl` .. `c_astro_08.mdl` and `c_astromech.mdl`, compiled o
 CleanModels and copied into the hak folders. Rows in appearance.2da and the pictures are separate steps. The parts
 name the chassis materials, so after installing them run `SWLOR_Haks/tools/GenerateTintMapAssets.py
 --refresh-model-bindings`, which gives each part folder its own copy of the material and writes the tintmap.2da rows.
-`--tools-only` rebuilds the held tools without touching the parts.
+`--tools-only` rebuilds the held tools without touching the parts. `--only` rebuilds the models whose names match
+and keeps the material each installed copy is bound to, so no bindings refresh is needed after it.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -62,6 +67,24 @@ PARTS = {
     'legl': ('legl', (-LEG_X, TORSO[1], TORSO[2]), 'sw_pt_lthigh'),
     'legr': ('legr', (LEG_X, TORSO[1], TORSO[2]), 'sw_pt_rthigh'),
 }
+# Necks added to domes that stand on feet and would otherwise float over other designs' barrels. Each is a
+# post (and a collar under the dome) on the turning axis, in metres from the head joint, painted from a texel
+# patch of the dome's own paint so it takes the dome's dyes. The post reaches 1 cm below the lowest barrel
+# top any dome is seated over (AstromechBody.DomeSeats): it disappears into the barrels that stand higher.
+DOME_NECKS = {
+    3: {'post': (0.04, -0.112, 0.064), 'collar': (0.055, 0.038, 0.058), 'uv': (0.5781, 0.8711, 0.5938, 0.8867)},
+}
+# Legs whose shoulder was built for their own barrel only, refitted to the shoulder the other designs share.
+# Heights are metres from the ground, widths metres from the centre line. The hub (everything above the strut)
+# drops by `drop` and moves in by `inset`; the strut between the two heights is shortened to follow, and the foot
+# stays where it was. A drum on the hub's axis then runs from inside the hub to `drum` reach, which is inside the
+# side of every design's barrel, so no gap shows on the narrower ones. It takes the hub's main paint.
+LEG_REFITS = {
+    1: {'strut': (0.30, 0.565), 'drop': 0.115, 'inset': 0.025,
+        'drum': {'radius': 0.082, 'reach': (0.135, 0.30), 'axis': (0.0, 0.551)},
+        'uv': (0.3711, 0.7676, 0.3867, 0.7832)},
+}
+NECK_SIDES = 12
 ROOT_FOLDER = 'sw_pt_root'
 BANK_FOLDER = 'sw_cr_creature'
 
@@ -301,10 +324,138 @@ def move_mesh(block: str, offset) -> str:
     return '\n'.join(lines)
 
 
-def part_model(name: str, block: str, offset) -> str:
+def turned_to_x(piece: dict, y: float, z: float) -> dict:
+    """An upright cylinder laid along the x axis through (y, z): a turn, so the faces keep their winding."""
+    def turn(vector, shift=(0.0, 0.0, 0.0)):
+        return (vector[2] + shift[0], vector[0] + shift[1], vector[1] + shift[2]) + tuple(vector[3:])
+
+    return {'faces': piece['faces'],
+            'rows': [(turn(position, (0.0, y, z)), turn(normal), turn(tangent), texture)
+                     for position, normal, tangent, texture in piece['rows']]}
+
+
+def cylinder(radius: float, bottom: float, top: float, uv) -> dict:
+    """A capped upright cylinder on the z axis: vertex rows (position, normal, tangent, texture) and faces."""
+    u0, v0, u1, v1 = uv
+    rows, faces = [], []
+
+    def vertex(position, normal, tangent, texture):
+        rows.append((position, normal, tangent, texture))
+        return len(rows) - 1
+
+    ring = []
+    for step in range(NECK_SIDES + 1):
+        angle = 2 * math.pi * step / NECK_SIDES
+        c, s = math.cos(angle), math.sin(angle)
+        u = u0 + (u1 - u0) * step / NECK_SIDES
+        ring.append([vertex((radius * c, radius * s, z), (c, s, 0.0), (-s, c, 0.0, 1.0), (u, v))
+                     for z, v in ((bottom, v0), (top, v1))])
+    for step in range(NECK_SIDES):
+        (a, b), (c, d) = ring[step], ring[step + 1]
+        faces += [(a, c, d), (a, d, b)]
+    for z, up in ((bottom, -1.0), (top, 1.0)):
+        middle = vertex((0.0, 0.0, z), (0.0, 0.0, up), (1.0, 0.0, 0.0, up), ((u0 + u1) / 2, (v0 + v1) / 2))
+        edge = []
+        for step in range(NECK_SIDES):
+            angle = 2 * math.pi * step / NECK_SIDES
+            c, s = math.cos(angle), math.sin(angle)
+            edge.append(vertex((radius * c, radius * s, z), (0.0, 0.0, up), (1.0, 0.0, 0.0, up),
+                               ((u0 + u1) / 2 + (u1 - u0) / 2 * c, (v0 + v1) / 2 + (v1 - v0) / 2 * s)))
+        for step in range(NECK_SIDES):
+            a, b = edge[step], edge[(step + 1) % NECK_SIDES]
+            faces.append((middle, a, b) if up > 0 else (middle, b, a))
+    return {'rows': rows, 'faces': faces}
+
+
+def append_geometry(block: str, pieces) -> str:
+    """The mesh block with more vertices and faces, every per-vertex list kept the same length."""
+    lines = block.splitlines()
+
+    def section(key):
+        index = next(i for i, line in enumerate(lines) if re.match(rf'\s*{key}\s+\d+\s*$', line))
+        return index, int(lines[index].split()[1]), re.match(r'\s*', lines[index + 1])[0]
+
+    added = {'verts': [], 'normals': [], 'tangents': [], 'tverts': [], 'faces': []}
+    base = section('verts')[1]
+    for piece in pieces:
+        for position, normal, tangent, texture in piece['rows']:
+            added['verts'].append(fmt(position))
+            added['normals'].append(fmt(normal))
+            added['tangents'].append(fmt(tangent))
+            added['tverts'].append(f'{fmt(texture)} 0')
+        for a, b, c in piece['faces']:
+            a, b, c = a + base, b + base, c + base
+            added['faces'].append(f'{a} {b} {c} 0 {a} {b} {c} 0')
+        base += len(piece['rows'])
+    # Work from the last list up, so earlier line numbers stay valid.
+    for key in sorted(added, key=lambda key: section(key)[0], reverse=True):
+        index, count, indent = section(key)
+        lines[index] = re.sub(r'\d+\s*$', str(count + len(added[key])), lines[index])
+        lines[index + 1 + count:index + 1 + count] = [indent + row for row in added[key]]
+    return '\n'.join(lines)
+
+
+def refit_leg(block: str, refit: dict, joint) -> str:
+    """The leg mesh (already in metres from its joint) with its hub lowered and its strut shortened to follow."""
+    side = 1.0 if joint[0] > 0 else -1.0
+    low, high = refit['strut']
+    length = high - low
+    lean, squash = -side * refit['inset'] / length, 1.0 - refit['drop'] / length
+    lines = block.splitlines()
+
+    def rows(key):
+        start = next(i for i, line in enumerate(lines) if re.match(rf'\s*{key}\s+\d+\s*$', line))
+        return range(start + 1, start + 1 + int(lines[start].split()[1]))
+
+    def unit(vector):
+        size = math.sqrt(sum(value * value for value in vector)) or 1.0
+        return [value / size for value in vector]
+
+    in_strut = []
+    for index in rows('verts'):
+        indent = re.match(r'\s*', lines[index])[0]
+        x, y, z = (float(value) for value in lines[index].split()[:3])
+        height = z + joint[2]
+        share = min(1.0, max(0.0, (height - low) / length))
+        in_strut.append(low < height < high)
+        lines[index] = f'{indent}{x - side * refit["inset"] * share:.6f} {y:.6f} {z - refit["drop"] * share:.6f}'
+    # Only the strut changes shape: its faces lean and shorten, so their normals and tangents turn with them.
+    for key in ('normals', 'tangents'):
+        for bent, index in zip(in_strut, rows(key)):
+            if not bent:
+                continue
+            indent = re.match(r'\s*', lines[index])[0]
+            values = [float(value) for value in lines[index].split()]
+            x, y, z = values[:3]
+            turned = unit([x, y, (z - lean * x) / squash] if key == 'normals' else [x + lean * z, y, squash * z])
+            lines[index] = indent + fmt(turned + values[3:])
+    return '\n'.join(lines)
+
+
+def leg_drum(refit: dict, joint) -> list:
+    """The drum that carries a refitted hub into the barrel, in metres from the leg's joint."""
+    drum = refit['drum']
+    side = 1.0 if joint[0] > 0 else -1.0
+    near, far = sorted(side * reach - joint[0] for reach in drum['reach'])
+    return [turned_to_x(cylinder(drum['radius'], near, far, refit['uv']),
+                        drum['axis'][0] - joint[1], drum['axis'][1] - joint[2])]
+
+
+def dome_neck(number: int) -> list:
+    neck = DOME_NECKS.get(number)
+    if not neck:
+        return []
+    return [cylinder(*neck[piece], neck['uv']) for piece in ('post', 'collar')]
+
+
+def part_model(name: str, block: str, offset, extra=(), reshape=None) -> str:
     block = re.sub(r'(?m)^(\s*parent\s+)\S+', r'\g<1>' + name, block, count=1)
     block = re.sub(r'(?m)^\s*position\s+.*\r?\n', '', block, count=1)
     block = move_mesh(block, offset)
+    if reshape:
+        block = reshape(block)
+    if extra:
+        block = append_geometry(block, extra)
     return '\n'.join(['#MAXMODEL ASCII', f'newmodel {name}', '    classification CHARACTER',
                       f'    setsupermodel {name} null', '    setanimationscale 1', '#MAXGEOM ASCII',
                       f'beginmodelgeom {name}', f'    node dummy {name}', '        parent NULL', '    endnode',
@@ -322,9 +473,14 @@ def chassis_parts(number: int, text: str) -> dict:
         place = world_position(nodes, mesh)
         offset = tuple(place[axis] + shift[axis] - joint[axis] for axis in range(3))
         report[stem] = [round(value, 4) for value in offset]
+        extra, reshape = dome_neck(number) if stem == 'head' else [], None
+        refit = LEG_REFITS.get(number) if stem in ('legl', 'legr') else None
+        if refit:
+            extra = leg_drum(refit, joint)
+            reshape = lambda block, refit=refit, joint=joint: refit_leg(block, refit, joint)
         for root in ROOTS:
             name = f'{root}_{stem}{number:03d}'
-            result[name] = (part_model(name, nodes[mesh]['block'], offset), folder)
+            result[name] = (part_model(name, nodes[mesh]['block'], offset, extra, reshape), folder)
     return result, report
 
 
@@ -404,6 +560,41 @@ def ascii_sources(chassis: Path, work: Path, compiler: Path) -> Path:
     return ascii_dir
 
 
+MESH_NODE = r'(?ms)^[ \t]*node[ \t]+trimesh[ \t]+(\S+)[ \t]*$.*?^[ \t]*endnode'
+
+
+def with_installed_materials(name: str, text: str, installed: str) -> str:
+    """A rebuilt ASCII model with each mesh bound to the material the installed copy names for it."""
+    bound = {node[1]: re.search(r'(?m)^\s*materialname\s+(\S+)', node[0])[1] for node in re.finditer(MESH_NODE, installed)}
+
+    def rebind(match):
+        if match[1] not in bound:
+            raise SystemExit(f'{name}: the installed model has no mesh {match[1]}')
+        return re.sub(r'(?m)^(\s*materialname\s+)\S+', r'\g<1>' + bound[match[1]], match[0], count=1)
+
+    return re.sub(MESH_NODE, rebind, text)
+
+
+def keep_bindings(folders: dict, ascii_out: Path, haks: Path, work: Path, compiler: Path):
+    """Give each rebuilt mesh the material its installed copy is bound to.
+
+    GenerateTintMapAssets.py --refresh-model-bindings renames every part mesh's material to the scoped alias of its
+    folder. A model rebuilt alone takes the alias over from the copy it replaces, so the tint bindings stay as they are.
+    """
+    installed_binary, installed_ascii = work / 'installed_binary', work / 'installed_ascii'
+    installed_binary.mkdir()
+    for name, folder in folders.items():
+        source = haks / folder / f'{name}.mdl'
+        if not source.is_file():
+            raise SystemExit(f'{source} is missing: --only rebuilds installed models')
+        shutil.copyfile(source, installed_binary / source.name)
+    run_compiler(compiler, 'decompile', installed_binary, installed_ascii, work / 'installed.log')
+    for name in folders:
+        path = ascii_out / f'{name}.mdl'
+        path.write_text(with_installed_materials(
+            name, path.read_text(), (installed_ascii / f'{name}.mdl').read_text(errors='ignore')))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--chassis', type=Path, required=True, help='c_astro_NN.mdl and c_astromech.mdl from the exporter')
@@ -412,6 +603,9 @@ def main(argv=None):
     parser.add_argument('--compiler', type=Path)
     parser.add_argument('--no-install', action='store_true', help='Build in the scratch folder only')
     parser.add_argument('--tools-only', action='store_true', help='Build the held tools only, leaving the parts')
+    parser.add_argument('--only', metavar='REGEX',
+                        help='Build only the models whose name matches, keeping the tint materials the installed '
+                             'copies are bound to (no --refresh-model-bindings run needed)')
     args = parser.parse_args(argv)
     if args.work.exists() and any(args.work.iterdir()):
         raise SystemExit(f'{args.work} must be empty')
@@ -446,6 +640,14 @@ def main(argv=None):
         (ascii_out / f'{name}.mdl').write_text(text)
         folders[name] = TOOL_FOLDER
 
+    if args.only:
+        for name in [name for name in folders if not re.fullmatch(args.only, name)]:
+            (ascii_out / f'{name}.mdl').unlink()
+            del folders[name]
+        if not folders:
+            raise SystemExit(f'No model matches {args.only}')
+        keep_bindings(folders, ascii_out, args.haks, args.work, compiler)
+
     compiled = args.work / 'compiled'
     run_compiler(compiler, 'compile', ascii_out, compiled, args.work / 'compile.log')
     built = sorted(path.stem for path in compiled.glob('*.mdl'))
@@ -457,7 +659,7 @@ def main(argv=None):
     if not args.no_install:
         for name, folder in folders.items():
             shutil.copyfile(compiled / f'{name}.mdl', args.haks / folder / f'{name}.mdl')
-    print(f'{len(folders)} models ({len(animation_sources)} animations)',
+    print(f'{len(folders)} models ({len(animation_sources) if BANK in folders else 0} animations)',
           'built' if args.no_install else f'installed under {args.haks}')
     return 0
 

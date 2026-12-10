@@ -27215,7 +27215,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.0
+          "value": 1.570796251296997
         },
         "BodyBag": {
           "type": "byte",
@@ -27446,7 +27446,7 @@
                   },
                   "ValueTo": {
                     "type": "float",
-                    "value": 90.0
+                    "value": 0.0
                   }
                 }
               },
@@ -28969,7 +28969,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.0
+          "value": 1.570796251296997
         },
         "BodyBag": {
           "type": "byte",
@@ -29200,7 +29200,7 @@
                   },
                   "ValueTo": {
                     "type": "float",
-                    "value": 90.0
+                    "value": 0.0
                   }
                 }
               },

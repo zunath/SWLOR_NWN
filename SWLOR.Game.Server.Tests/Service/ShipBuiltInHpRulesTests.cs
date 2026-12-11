@@ -232,6 +232,36 @@ public class ShipBuiltInHpRulesTests
         recalculation.Should().Contain("ExecuteScript(\"pc_target_upd\", pilot);");
     }
 
+    [Test]
+    public void ShipManagement_ShowsAndBillsADockedShipForThePlayerAtTheWindow_AndSavesOnlyAPaidRepair()
+    {
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
+            root = root.Parent!;
+        var server = Path.Combine(root.FullName, "SWLOR.Game.Server");
+        var viewModel = File.ReadAllText(Path.Combine(server, "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"));
+
+        // A docked ship's maximums come from the player at the window, worked out without saving; a ship in space keeps its pilot's.
+        var vitals = Handler(viewModel, "private (int Hull, int MaxHull, int Shield, int MaxShield) GetVitalsForPlayer(PlayerShip ship)");
+        vitals.Should().Contain("property.Positions.ContainsKey(PropertyLocationType.CurrentPosition)");
+        vitals.Should().Contain("Space.GetShipMaximumsFor(status, Player)");
+        vitals.Should().NotContain("DB.Set");
+        File.ReadAllText(Path.Combine(server, "Service", "SpaceRevamp.cs"))
+            .Should().Contain("public static (int MaxHull, int MaxShield) GetShipMaximumsFor(ShipStatus status, uint pilot)");
+
+        // The bars, the repair button and the bill all read those vitals.
+        Handler(viewModel, "private int CalculateRepairBill(PlayerShip ship)").Should().Contain("var vitals = GetVitalsForPlayer(ship);")
+            .And.Contain("vitals.MaxShield - vitals.Shield").And.Contain("vitals.MaxHull - vitals.Hull");
+        viewModel.Should().Contain("ShieldsTooltip = $\"Shields: {vitals.Shield} / {vitals.MaxShield}\";");
+        viewModel.Should().Contain("HullTooltip = $\"Hull: {vitals.Hull} / {vitals.MaxHull}\";");
+        viewModel.Should().Contain("IsRepairEnabled = (vitals.Shield < vitals.MaxShield ||");
+
+        // A paid repair saves the ship worked out for the payer before it fills it.
+        var repair = Handler(viewModel, "private void CompleteRepair(uint player, string shipId, int price)");
+        repair.IndexOf("Space.RecalculateShipStats(dbShip.Status, player);", StringComparison.Ordinal)
+            .Should().BeGreaterThan(0).And.BeLessThan(repair.IndexOf("dbShip.Status.Shield = dbShip.Status.MaxShield;", StringComparison.Ordinal));
+    }
+
     private static string Handler(string source, string marker)
     {
         var start = source.IndexOf(marker, StringComparison.Ordinal);

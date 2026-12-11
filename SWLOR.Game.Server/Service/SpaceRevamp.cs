@@ -52,14 +52,34 @@ namespace SWLOR.Game.Server.Service
             bool fill = false,
             Func<int, double> stationEffectiveness = null)
         {
-            if (status == null || !_shipTypes.TryGetValue(status.ItemTag ?? string.Empty, out var detail) || detail.Hull == null)
+            var result = CalculateShipStats(status, pilot, stationEffectiveness);
+            if (result == null)
                 return false;
 
-            var result = ShipStatCalculator.Calculate(detail.Hull, GetFittedRevampModules(status),
-                GetAbilityScore(pilot, AbilityType.Willpower), GetAbilityScore(pilot, AbilityType.Might),
-                Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses);
             ShipStatCalculator.Apply(result, status, fill);
             return true;
+        }
+
+        /// <summary>
+        /// The max hull and shield a revamp ship would have with this pilot at the helm, worked out without changing
+        /// the ship; the saved maximums for a legacy ship. Station slots count as empty, as in the fitting window.
+        /// </summary>
+        public static (int MaxHull, int MaxShield) GetShipMaximumsFor(ShipStatus status, uint pilot)
+        {
+            var result = CalculateShipStats(status, pilot, null);
+            return result == null
+                ? (status?.MaxHull ?? 0, status?.MaxShield ?? 0)
+                : (result.MaxHull, result.MaxShield);
+        }
+
+        private static ShipStatResult CalculateShipStats(ShipStatus status, uint pilot, Func<int, double> stationEffectiveness)
+        {
+            if (status == null || !_shipTypes.TryGetValue(status.ItemTag ?? string.Empty, out var detail) || detail.Hull == null)
+                return null;
+
+            return ShipStatCalculator.Calculate(detail.Hull, GetFittedRevampModules(status),
+                GetAbilityScore(pilot, AbilityType.Willpower), GetAbilityScore(pilot, AbilityType.Might),
+                Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses);
         }
 
         /// <summary>

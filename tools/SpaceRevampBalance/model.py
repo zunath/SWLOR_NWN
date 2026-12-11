@@ -419,12 +419,14 @@ def built_in_hp(role, pilot_rank, size_mult):
     return round(step * thirds_hull / 3 * size_mult), round(step * thirds_shield / 3 * size_mult)
 
 
-def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A"):
+def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A",
+                pilot_rank=None):
     """fit: dict of module family -> count. Weapons go in High, the rest as listed. Every module at `rank`; with named,
     every module is its family's named rank-50 module (rank 45 plus a share of the rank 40 -> 45 step, rewards.py).
     crew: effectiveness of the station seats (1 = players at matching rank, 0.75 = the best droid, 0 = solo pilot).
     Weapons fill Helm High slots first; the rest sit in Gunner slots. build: the legal reference build (BUILDS) flying it,
-    unless pilot gives the attributes."""
+    unless pilot gives the attributes. pilot_rank: the pilot's Piloting rank, which sets the built-in hull and shield
+    (default: the module rank)."""
     h = hull_stats(role, maker, advanced, extra)
     p = pilot or legal_pilot(build, rank)
     size = h["size"]
@@ -482,7 +484,7 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
             else:
                 raise ValueError(mod)
     df, ev, acc = df + best["df"], ev + best["ev"], acc + best["acc"]
-    built_hull, built_shield = built_in_hp(role, rank, ms)
+    built_hull, built_shield = built_in_hp(role, rank if pilot_rank is None else pilot_rank, ms)
     hull, shield = hull + built_hull, shield + built_shield
     hull = round(hull * (1 + h["pct"]["hull"] / 100))
     shield = round(shield * (1 + h["pct"]["shield"] / 100))

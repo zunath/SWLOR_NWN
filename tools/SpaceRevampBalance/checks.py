@@ -469,7 +469,7 @@ out.append("## M. Named rank-50 modules: a Fighter on named modules vs the top b
 rows, worst_spread, slowest_ratio, worst_gain, step_ratios = [], 0.0, 0.0, 0.0, []
 pilot45 = m.legal_pilot("A", 45)
 for L in (45, 50, 52):
-    r40 = {role: fight([m.player_ship("Fighter", 40, m.FIT["Fighter"], pilot=pilot45)], [m.npc_ship(role, L)])
+    r40 = {role: fight([m.player_ship("Fighter", 40, m.FIT["Fighter"], pilot=pilot45, pilot_rank=45)], [m.npc_ship(role, L)])
            for role in m.NORMAL_ROLES}
     r45 = {role: fight([m.player_ship("Fighter", 45, m.FIT["Fighter"], pilot=pilot45)], [m.npc_ship(role, L)])
            for role in m.NORMAL_ROLES}

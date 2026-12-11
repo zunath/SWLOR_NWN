@@ -24,7 +24,8 @@ namespace SWLOR.Game.Server.Native
         private const string PlacePacketSymbol = "_ZN17CNetLayerInternal23PlacePacketInSendQueuesEjiPhji";
 
         // CNetLayerInternal: m_aWindows[] starts at +0x68, 0x960 bytes each. A window holds an in-use flag (1) at
-        // +0x10 and its player id at +0x14, as CNetLayerInternal::SendMessageToPlayer reads them.
+        // +0x10 and its player id at +0x14, as CNetLayerInternal::SendMessageToPlayer reads them. The array matches
+        // PlayerSlotAssignment's, whose layout check runs before any window is read.
         private const int WindowsOffset = 0x68;
         private const int WindowSize = 0x960;
         private const int WindowInUseOffset = 0x10;
@@ -38,6 +39,10 @@ namespace SWLOR.Game.Server.Native
         private static readonly Dictionary<uint, (string Account, uint Player)> Players = new();
         private static FunctionHook* _placePacketHook;
         private static bool _bootScheduled;
+
+        // The net layer whose window layout was checked, and whether a mismatch turned the guard off.
+        private static byte* _checkedNetLayer;
+        private static bool _disabled;
 
         /// <summary>The number of player packets the engine dropped since the module loaded.</summary>
         public static long DroppedPacketCount => Tracker.DroppedPacketCount;
@@ -60,7 +65,7 @@ namespace SWLOR.Game.Server.Native
             var original = (delegate* unmanaged<void*, uint, int, byte*, uint, int, int>)_placePacketHook->m_trampoline;
             var placed = original(netLayer, window, highPriority, data, size, unused);
             // A zero-size packet fails before anything is queued, so nothing was lost.
-            if (placed != 0 || size == 0)
+            if (placed != 0 || size == 0 || _disabled)
                 return placed;
 
             try
@@ -77,6 +82,23 @@ namespace SWLOR.Game.Server.Native
 
         private static void RecordDrop(byte* netLayer, uint window)
         {
+            if (window >= PlayerSlotAssignment.SlotCount)
+                return;
+
+            // Read the windows only while their layout still matches this engine build.
+            if (netLayer != _checkedNetLayer)
+            {
+                if (!PlayerSlotAssignment.LayoutMatches((IntPtr)netLayer))
+                {
+                    _disabled = true;
+                    Log.Write(LogGroup.Server, "The engine's connection window layout does not match this build; " +
+                        "dropped outgoing packets will not disconnect players.", true);
+                    return;
+                }
+
+                _checkedNetLayer = netLayer;
+            }
+
             var slot = netLayer + WindowsOffset + (long)window * WindowSize;
             if (*(int*)(slot + WindowInUseOffset) != 1)
                 return;

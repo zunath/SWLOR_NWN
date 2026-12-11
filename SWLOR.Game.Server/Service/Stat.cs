@@ -1045,8 +1045,34 @@ namespace SWLOR.Game.Server.Service
             if (GetStatAdjustment(creature, StatType.MovementSpeedDisabled) > 0)
                 return MinimumMovementSpeedMultiplier;
 
+            var clampedRate = GetOwnMovementRate(creature, out var isWalking);
+
+            // A pilot in space moves at the speed of the ship's hull and modules.
+            var shipSpeed = isWalking ? 0f : GetLocalFloat(creature, ShipMovementSpeedVariable);
+            return shipSpeed > 0f ? clampedRate * shipSpeed : clampedRate;
+        }
+
+        /// <summary>
+        /// A pilot's own movement rate (stances, buffs, gear) against a player's normal running rate, 1.0 with none.
+        /// The ship moves at its hull speed times this, so the ship HUD multiplies its Speed line by it.
+        /// </summary>
+        public static float GetPilotSpeedFactor(uint pilot)
+        {
+            if (!GetIsObjectValid(pilot) || GetObjectType(pilot) != ObjectType.Creature)
+                return 1.0f;
+
+            if (GetStatAdjustment(pilot, StatType.MovementSpeedDisabled) > 0)
+                return MinimumMovementSpeedMultiplier;
+
+            var isPlayer = GetIsPC(pilot) && !GetIsDM(pilot) && !GetIsDMPossessed(pilot);
+            return GetOwnMovementRate(pilot, out _) / (1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer));
+        }
+
+        /// <summary>A creature's movement rate from its base speed and adjustments, before any ship speed.</summary>
+        private static float GetOwnMovementRate(uint creature, out bool isWalking)
+        {
             var isPlayer = GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature);
-            var isWalking = IsWalkModeEnabled(creature);
+            isWalking = IsWalkModeEnabled(creature);
             var restoreMovementRate = GetLocalFloat(creature, WalkRestoreMovementRateVariable);
             var hasMovementRateRestore = restoreMovementRate > 0f;
             var baseMovementRate = hasMovementRateRestore
@@ -1061,11 +1087,7 @@ namespace SWLOR.Game.Server.Service
                 : hasMovementRateRestore
                     ? GetLocalFloat(creature, WalkRestoreMaximumMovementRateVariable)
                     : MaximumMovementSpeedMultiplier;
-            var clampedRate = Math.Clamp(movementRate, MinimumMovementSpeedMultiplier, maximumMovementRate);
-
-            // A pilot in space moves at the speed of the ship's hull and modules.
-            var shipSpeed = isWalking ? 0f : GetLocalFloat(creature, ShipMovementSpeedVariable);
-            return shipSpeed > 0f ? clampedRate * shipSpeed : clampedRate;
+            return Math.Clamp(movementRate, MinimumMovementSpeedMultiplier, maximumMovementRate);
         }
 
         private static float GetMovementSpeedAdjustment(uint creature)

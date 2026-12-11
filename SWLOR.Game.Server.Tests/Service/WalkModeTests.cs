@@ -26,7 +26,7 @@ public class WalkModeTests
         var methodNames = new HashSet<string>
         {
             "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
-            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease"
+            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease", "GetOwnMovementRate", "GetPilotSpeedFactor"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(method => methodNames.Contains(method.Identifier.Text)).ToArray();
@@ -367,6 +367,28 @@ public class WalkModeTests
         Set("InCombat", false);
         Invoke("ApplyCreatureMovementRate");
         Get<float>("NativeRate").Should().BeApproximately(1.25f + percent * 0.01f, 0.001f);
+    }
+
+    /// <summary>
+    /// A pilot's movement speed (Ace Stance's +10%) scales the ship at every hull speed, and the pilot factor the
+    /// ship HUD multiplies its Speed line by is that same change, whatever the hull's speed.
+    /// </summary>
+    [TestCase(1.3f)]
+    [TestCase(1.0f)]
+    [TestCase(0.8f)]
+    [TestCase(0.6f)]
+    public void APilotsMovementSpeedScalesTheShipAndTheHudFactor(float shipSpeed)
+    {
+        Get<Dictionary<string, float>>("Floats")["SPACE_SHIP_SPEED"] = shipSpeed;
+        ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1.25f * shipSpeed, 0.001f);
+        ((float)Invoke("GetPilotSpeedFactor")).Should().BeApproximately(1f, 0.001f);
+
+        Set("Adjustment", 10);
+        ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1.35f * shipSpeed, 0.001f);
+        ((float)Invoke("GetPilotSpeedFactor")).Should().BeApproximately(1.35f / 1.25f, 0.001f);
+
+        Set("Disabled", 1);
+        ((float)Invoke("GetPilotSpeedFactor")).Should().Be(0f);
     }
 
     private bool Toggle() => (bool)Invoke("ToggleWalkMode")!;

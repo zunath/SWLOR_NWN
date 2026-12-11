@@ -25,7 +25,15 @@ public static class SpaceBatchRunner
             if (result.DefendersDestroyedAt.HasValue)
                 summary.TimesToKill.Add(result.DefendersDestroyedAt.Value);
             if (result.AttackersWon)
+            {
                 summary.AttackerWins++;
+                summary.AttackerWinTimes.Add(result.DefendersDestroyedAt.Value);
+            }
+            if (result.DefendersWon)
+            {
+                summary.DefenderWins++;
+                summary.DefenderTimesToKill.Add(result.EndedAt);
+            }
 
             summary.AttackerHullRemaining.Add(result.AttackerHullRemaining);
             summary.AttackerShieldRemaining.Add(result.AttackerShieldRemaining);

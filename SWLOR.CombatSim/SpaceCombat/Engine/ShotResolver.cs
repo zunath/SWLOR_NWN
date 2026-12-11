@@ -1,5 +1,7 @@
 using SWLOR.CombatSim.SpaceCombat.Scenario;
+using PvpCombatRules = SWLOR.Game.Server.Service.PvpCombatService.PvpCombatRules;
 using SpaceCombatMath = SWLOR.Game.Server.Service.SpaceService.SpaceCombatMath;
+using SpacePvpRules = SWLOR.Game.Server.Service.SpaceService.SpacePvpRules;
 
 namespace SWLOR.CombatSim.SpaceCombat.Engine;
 
@@ -7,7 +9,7 @@ namespace SWLOR.CombatSim.SpaceCombat.Engine;
 /// Resolves one shot in the server's order (Space.RollWeaponShot): hit (and Blind's extra miss), critical, Sustained
 /// Fire DMG, damage roll, critical damage percent, damage-dealt percent, then size penalty x (1 + damage bonus %) x
 /// (1 - resistance %), rounded half away from zero with a 1-damage minimum, then the target's damage-taken percent,
-/// then shield and hull. A launcher's own cycle hit may then add Proximity Warheads' splash (SpaceOrdnance). Each shot
+/// then the PvP damage ramp in a PvP scenario, then shield and hull. A launcher's own cycle hit may then add Proximity Warheads' splash (SpaceOrdnance). Each shot
 /// draws the random numbers in that order, and a miss draws only the first.
 /// </summary>
 public sealed class ShotResolver
@@ -25,6 +27,14 @@ public sealed class ShotResolver
     public double Now { get; set; }
 
     public System.Random Random => _random;
+
+    /// <summary>
+    /// Ship damage raised by the PvP damage ramp at the step's fight time in a PvP scenario (Space.ApplyPvpDamageRamp),
+    /// unchanged otherwise.
+    /// </summary>
+    public int ApplyPvpRamp(int damage) => _scenario.Pvp
+        ? SpacePvpRules.ApplyRamp(damage, true, PvpCombatRules.GetStepPercent(PvpCombatRules.DamageIncreaseSteps, Now))
+        : damage;
 
     public ShotResult Fire(ShipState attacker, WeaponModuleSpec weapon, int bonusDmg, ShipState target, bool isAbility = false)
     {
@@ -53,6 +63,7 @@ public sealed class ShotResolver
             damage = 1;
         if (target.Spec.DamageTakenPercent != 0)
             damage = SpaceCombatMath.ApplyDamageTaken(damage, target.Spec.DamageTakenPercent);
+        damage = ApplyPvpRamp(damage);
 
         var applied = target.TakeDamage(damage, weapon.ShieldBypass, weapon.ShieldDamageMultiplier);
         attacker.DamageDealt += applied;
@@ -62,7 +73,7 @@ public sealed class ShotResolver
             attacker.Spec.LauncherSplashDamage > 0 && target.IsAlive &&
             _random.Next(1, 101) <= attacker.Spec.LauncherSplashChance)
         {
-            attacker.DamageDealt += target.TakeDamage(attacker.Spec.LauncherSplashDamage, false, 1.0);
+            attacker.DamageDealt += target.TakeDamage(ApplyPvpRamp(attacker.Spec.LauncherSplashDamage), false, 1.0);
         }
 
         return new ShotResult(true, critical, damage, applied);

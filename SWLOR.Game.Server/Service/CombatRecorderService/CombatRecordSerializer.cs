@@ -96,6 +96,7 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
                     WriteAbility(writer, e);
                     writer.WriteNumber("fp", e.Value0);
                     writer.WriteNumber("stm", e.Value1);
+                    writer.WriteNumber("capacitor", e.Value2);
                     break;
                 case CombatRecordEventType.Attack:
                     WriteParticipant(writer, "attacker", e.ActorId);

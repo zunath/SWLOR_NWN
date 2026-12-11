@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.DBService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.MigrationService;
+using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
@@ -50,7 +51,8 @@ public sealed class _34_ConvertSpaceItems : IServerMigration
             foreach (var ship in DB.Search(new DBQuery<PlayerShip>().AddPaging(count, 0)))
             {
                 var owner = string.IsNullOrWhiteSpace(ship.OwnerPlayerId) ? null : DB.Get<Player>(ship.OwnerPlayerId);
-                var result = PlayerShipConversion.Convert(ship, GetScore(owner, AbilityType.Willpower), GetScore(owner, AbilityType.Might));
+                var result = PlayerShipConversion.Convert(ship, GetScore(owner, AbilityType.Willpower), GetScore(owner, AbilityType.Might),
+                    GetPilotingRank(owner));
                 if (!result.Changed)
                 {
                     if (result.ShipTag == null)
@@ -97,6 +99,9 @@ public sealed class _34_ConvertSpaceItems : IServerMigration
 
     private static int GetScore(Player owner, AbilityType ability) =>
         owner == null ? 0 : owner.BaseStats.GetValueOrDefault(ability) + owner.UpgradedStats.GetValueOrDefault(ability);
+
+    private static int GetPilotingRank(Player owner) =>
+        owner?.Skills != null && owner.Skills.TryGetValue(SkillType.Piloting, out var skill) ? skill.Rank : 0;
 
     private static string BuildNotice(PlayerShip ship, PlayerShipConversionResult result)
     {

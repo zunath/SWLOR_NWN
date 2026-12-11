@@ -799,6 +799,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
+        /// <summary>The ship info line on a revamp hull's built-in hull and shield (empty for a legacy ship).</summary>
+        public string BuiltInHpText
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
+        public bool IsBuiltInHpVisible
+        {
+            get => Get<bool>();
+            set => Set(value);
+        }
+
         public bool IsMyShipsToggled
         {
             get => Get<bool>();
@@ -933,14 +946,31 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var starportLevel = Property.GetEffectiveUpgradeLevel(dbPlayer.CitizenPropertyId, PropertyUpgradeType.StarportLevel);
             var detail = Space.FindShipDetail(ship.Status.ItemTag);
             var sizeMultiplier = ShipRepairBill.GetSizeMultiplier(detail?.Hull, ship.Status.CapitalShip);
+            var vitals = GetVitalsForPlayer(ship);
 
             return ShipRepairBill.Calculate(
-                ship.Status.MaxShield - ship.Status.Shield,
-                ship.Status.MaxHull - ship.Status.Hull,
+                vitals.MaxShield - vitals.Shield,
+                vitals.MaxHull - vitals.Hull,
                 sizeMultiplier,
                 starportLevel,
                 GetAbilityScore(Player, AbilityType.Social),
                 EdictEffects.GetDrydockSubsidyDiscount(dbPlayer));
+        }
+
+        /// <summary>
+        /// A docked ship's built-in hull and shield follow the Piloting rank of whoever flies it next, so the window
+        /// shows and bills a docked ship as the player at the window would fly it, without saving anything: another
+        /// player looking at a shared ship never changes it. A ship in space shows its pilot's numbers as saved.
+        /// </summary>
+        private (int Hull, int MaxHull, int Shield, int MaxShield) GetVitalsForPlayer(PlayerShip ship)
+        {
+            var status = ship.Status;
+            var property = DB.Get<WorldProperty>(ship.PropertyId);
+            if (property == null || property.Positions.ContainsKey(PropertyLocationType.CurrentPosition))
+                return (status.Hull, status.MaxHull, status.Shield, status.MaxShield);
+
+            var (maxHull, maxShield) = Space.GetShipMaximumsFor(status, Player);
+            return (System.Math.Min(status.Hull, maxHull), maxHull, System.Math.Min(status.Shield, maxShield), maxShield);
         }
 
         protected override void Initialize(ShipManagementPayload initialPayload)
@@ -1136,6 +1166,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 HullTraitsTooltip = string.Empty;
                 StationSlotsText = string.Empty;
                 IsStationSlotsVisible = false;
+                BuiltInHpText = string.Empty;
+                IsBuiltInHpVisible = false;
                 IsRepairEnabled = false;
                 RepairText = "Repair";
                 LoadHullDesigns(null, null, false);
@@ -1159,11 +1191,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 ShipName = property.CustomName;
                 ShipType = $"Type: {shipDetail.Name}";
 
-                Shields = (float)ship.Status.Shield / ship.Status.MaxShield;
-                ShieldsTooltip = $"Shields: {ship.Status.Shield} / {ship.Status.MaxShield}";
+                var vitals = GetVitalsForPlayer(ship);
+                Shields = (float)vitals.Shield / vitals.MaxShield;
+                ShieldsTooltip = $"Shields: {vitals.Shield} / {vitals.MaxShield}";
 
-                Hull = (float)ship.Status.Hull / ship.Status.MaxHull;
-                HullTooltip = $"Hull: {ship.Status.Hull} / {ship.Status.MaxHull}";
+                Hull = (float)vitals.Hull / vitals.MaxHull;
+                HullTooltip = $"Hull: {vitals.Hull} / {vitals.MaxHull}";
 
                 Capacitor = (float)ship.Status.Capacitor / ship.Status.MaxCapacitor;
                 CapacitorTooltip = $"Capacitor: {ship.Status.Capacitor} / {ship.Status.MaxCapacitor}";
@@ -1579,6 +1612,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 ApplyStationSlotTooltips(ship.Status);
                 StationSlotsText = ShipStationSlotRules.GetStationSummary(ship.Status.Size, ship.Status.SlotTags);
                 IsStationSlotsVisible = !string.IsNullOrEmpty(StationSlotsText);
+                IsBuiltInHpVisible = shipDetail.Hull != null;
+                BuiltInHpText = IsBuiltInHpVisible ? ShipHpSteps.Description : string.Empty;
                 ShipLocation = isDockedAboard
                     ? $"Docked aboard {hostName}"
                     : isInSpace
@@ -1589,8 +1624,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var listing = ShipTransfer.GetListing(ship.Id);
                 if (listing is { IsListed: true })
                     ShipLocation += $" - listed for sale ({listing.Price} cr)";
-                IsRepairEnabled = (ship.Status.Shield < ship.Status.MaxShield ||
-                                  ship.Status.Hull < ship.Status.MaxHull) &&
+                IsRepairEnabled = (vitals.Shield < vitals.MaxShield ||
+                                  vitals.Hull < vitals.MaxHull) &&
                                   gold >= repairPrice &&
                                   isAtCurrentLocation;
                 RepairText = $"Repair ({repairPrice} cr)";
@@ -1970,7 +2005,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     }
                 };
                 // A revamp hull takes its stats from the hull and the pilot, and starts full.
-                Space.RecalculateShipStats(ship.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might), true);
+                Space.RecalculateShipStats(ship.Status, Player, true);
                 // The deed is marked and saved with the character before the ship is saved: a login after a restart in
                 // between removes a marked deed whose ship exists (Space.SettleShipItemMoves).
                 if (!Space.MarkDeedRegistering(Player, item, ship.Id))
@@ -2372,7 +2407,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     };
 
                     moduleDetails.ModuleEquippedAction?.Invoke(dbShip.Status, moduleBonus);
-                    Space.RecalculateShipStats(dbShip.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
+                    Space.RecalculateShipStats(dbShip.Status, Player);
 
                     // The module is marked and saved with the character before the ship saves it (Space.SettleShipItemMoves).
                     if (!Space.MarkModuleFitting(Player, item, shipId))
@@ -2439,7 +2474,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     Space.BeginModuleRemoval(Player, item, shipId, fitted);
                     moduleDetail.ModuleUnequippedAction?.Invoke(current.Status, moduleBonus);
                     currentModules.Remove(slot);
-                    Space.RecalculateShipStats(current.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
+                    Space.RecalculateShipStats(current.Status, Player);
                     DB.Set(current);
                     Space.FinishModuleRemoval(Player, item, fitted.ItemInstanceId);
                     LoadShip();
@@ -2896,6 +2931,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
+            // The bill priced the ship as this player would fly it (GetVitalsForPlayer); the repair fills to the same maximums.
+            Space.RecalculateShipStats(dbShip.Status, player);
             dbShip.Status.Shield = dbShip.Status.MaxShield;
             dbShip.Status.Hull = dbShip.Status.MaxHull;
             CreditPayments.RecordOn(dbShip, player, mark);

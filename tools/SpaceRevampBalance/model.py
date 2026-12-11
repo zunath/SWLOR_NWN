@@ -116,7 +116,15 @@ def npc_hp_mult(level):
 # ---------------------------------------------------------------------------------------------------------------
 # HP per step for Hull Plating (hull) and Shield Booster (shield); the shape follows ground Normal HP by level.
 HP_STEP = {0: 10, 5: 40, 10: 95, 15: 150, 20: 200, 25: 250, 30: 290, 35: 325, 40: 360, 45: 395}
+# Hull Plating and Shield Booster give 2/3 of the HP step. The hull holds the other third built in, at the pilot's Piloting
+# rank (built_in_hp), so a standard fit keeps its total while a bare or refitted hull keeps a third of it (2026-12-11:
+# modules gave about 93% of a T5 ship's hull and shield, so swapping one out cost a third of the ship).
+MODULE_HP_STEP = {r: round(v * 2 / 3) for r, v in HP_STEP.items()}
+BUILT_IN_HP_MAXIMUM_RANK = 45  # the built-in pool stops at the rank 45 step; named rank-50 modules stay module-only
+# Hull Repairer (80% of this) and the Repair Field repair 3% of the HP step per 4 s cycle. The Shield Repairer repairs
+# 2.5%: at 3% it beat the Shield Booster it replaces in every fight once the Booster gave 2/3.
 REPAIR_STEP = {r: max(2, round(0.03 * v)) for r, v in HP_STEP.items()}  # per 4 s cycle
+SHIELD_REPAIR_STEP = {r: max(2, round(0.025 * v)) for r, v in HP_STEP.items()}  # per 4 s cycle
 CAP_STEP = {0: 10, 5: 15, 10: 20, 15: 25, 20: 30, 25: 35, 30: 40, 35: 45, 40: 50, 45: 55}
 CAP_REGEN_STEP = {r: round(0.3 + 0.03 * r, 2) for r in STEPS}
 
@@ -390,12 +398,35 @@ def routed(ship, mode, bonus=0):
     return q
 
 
-def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A"):
+def built_in_thirds(role):
+    """A hull's built-in hull and shield in thirds of an HP step: one third for each Hull Plating and Shield Booster in its
+    role's standard fit (FIT), the share those modules gave up, so the standard fit keeps its total. Keyed by role, not
+    size: the Explorer, Heavy Freighter and Command Ship fit a different mix than the combat hulls of their size."""
+    count = lambda family: sum(v for k, v in FIT[role].items() if k.split("#")[0] == family)  # noqa: E731
+    return count("Hull Plating"), count("Shield Booster")
+
+
+def built_in_step_rank(pilot_rank):
+    """The HP step rank a pilot's Piloting rank gives the hull's built-in pool: rounded down to 5, at most 45."""
+    return min(BUILT_IN_HP_MAXIMUM_RANK, max(0, pilot_rank // 5 * 5))
+
+
+def built_in_hp(role, pilot_rank, size_mult):
+    """The hull and shield a role's hull has built in under a pilot of this Piloting rank (ShipBuiltInHpRules), before
+    the hull's percent bonuses."""
+    thirds_hull, thirds_shield = built_in_thirds(role)
+    step = HP_STEP[built_in_step_rank(pilot_rank)]
+    return round(step * thirds_hull / 3 * size_mult), round(step * thirds_shield / 3 * size_mult)
+
+
+def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A",
+                pilot_rank=None):
     """fit: dict of module family -> count. Weapons go in High, the rest as listed. Every module at `rank`; with named,
     every module is its family's named rank-50 module (rank 45 plus a share of the rank 40 -> 45 step, rewards.py).
     crew: effectiveness of the station seats (1 = players at matching rank, 0.75 = the best droid, 0 = solo pilot).
     Weapons fill Helm High slots first; the rest sit in Gunner slots. build: the legal reference build (BUILDS) flying it,
-    unless pilot gives the attributes."""
+    unless pilot gives the attributes. pilot_rank: the pilot's Piloting rank, which sets the built-in hull and shield
+    (default: the module rank)."""
     h = hull_stats(role, maker, advanced, extra)
     p = pilot or legal_pilot(build, rank)
     size = h["size"]
@@ -426,10 +457,10 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
                 w["dmg"] = max(1, round(w["dmg"] * e))
                 weapons.append(w)
             elif mod == "Hull Plating":
-                hull += round(nv(HP_STEP[r], HP_STEP.get(r40, 0)) * ms * e)
+                hull += round(nv(MODULE_HP_STEP[r], MODULE_HP_STEP.get(r40, 0)) * ms * e)
                 best["df"] = max(best["df"], nv(round(1.8 * r), round(1.8 * r40)))
             elif mod == "Shield Booster":
-                shield += round(nv(HP_STEP[r], HP_STEP.get(r40, 0)) * ms * e)
+                shield += round(nv(MODULE_HP_STEP[r], MODULE_HP_STEP.get(r40, 0)) * ms * e)
             elif mod == "Thrusters":
                 best["ev"] = max(best["ev"], nv(2 * r, 2 * r40))
             elif mod == "Targeting Computer":
@@ -440,10 +471,10 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
                 capr += nv(CAP_REGEN_STEP[r], CAP_REGEN_STEP.get(r40, 0)) * ms * e
             elif mod in ("Shield Repairer", "Hull Repairer"):
                 if named:  # the catalog's named Repair (hull repairers 80%), as rewards.named_value makes it
-                    amount = (nv(REPAIR_STEP[r], REPAIR_STEP[r40]) if mod == "Shield Repairer" else
+                    amount = (nv(SHIELD_REPAIR_STEP[r], SHIELD_REPAIR_STEP[r40]) if mod == "Shield Repairer" else
                               nv(max(1, round(REPAIR_STEP[r] * 0.8)), max(1, round(REPAIR_STEP[r40] * 0.8)))) * ms * e
                 else:
-                    amount = REPAIR_STEP[r] * ms * e * (1.0 if mod == "Shield Repairer" else 0.8)
+                    amount = (SHIELD_REPAIR_STEP[r] if mod == "Shield Repairer" else REPAIR_STEP[r] * 0.8) * ms * e
                 repairers.append({"name": f"{mod} {len(repairers) + 1}", "target": "Shield" if mod == "Shield Repairer" else "Hull",
                                   "amountPerCycle": max(1, round(amount)), "cycleSeconds": 4, "capacitorPerCycle": 4})
             elif mod == "Shield Hardener":
@@ -453,6 +484,8 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
             else:
                 raise ValueError(mod)
     df, ev, acc = df + best["df"], ev + best["ev"], acc + best["acc"]
+    built_hull, built_shield = built_in_hp(role, rank if pilot_rank is None else pilot_rank, ms)
+    hull, shield = hull + built_hull, shield + built_shield
     hull = round(hull * (1 + h["pct"]["hull"] / 100))
     shield = round(shield * (1 + h["pct"]["shield"] / 100))
     pilot_cap, pilot_capr = pilot_capacitor(p["mgt"])
@@ -623,7 +656,9 @@ SHIPS = [
     ("Davaab", "Fighter", "Mandalorian", False, 10155, "+10% max hull and +5% missile damage.", {"hull": 10, "explosive": 5}),
     ("Aurek Strikefighter", "Fighter", "Republic", True, 10074, "+25% max shield and +20% shield regen; Point-Defense fires as Medium.", {"shield": 25, "shieldregen": 20, "bonuses": {"PointDefenseSize": "Medium"}}),
     ("Sith Fighter", "Fighter", "Sith", True, 10092, "+10% Critical Rate and +10% weapon damage; critical hits restore 1 capacitor.", {"crit": 10, "dmg": 10, "bonuses": {"CriticalCapacitor": 1}}),
-    ("Cutlass", "Fighter", "Corellian", True, 10161, "+1 Mid slot.", {"M": 1}),
+    # +15% max shield beside its Advanced pool (2026-12-11): its extra Mid slot holds a Shield Booster, which gives 2/3 of
+    # an HP step since the hull took the other third, so without it the Cutlass fell to 87-89% of the best advanced Fighter.
+    ("Cutlass", "Fighter", "Corellian", True, 10161, "+1 Mid slot and +15% max shield.", {"M": 1, "shield": 15}),
     ("Condor", "Interceptor", "Corellian", False, 10055, "+10% speed.", {"speed": 10}),
     ("Republic Scout", "Interceptor", "Republic", False, 10068, "Ion Web range +20%.", {}),
     ("Sith Scout", "Interceptor", "Sith", False, 10086, "+10% damage to webbed targets.", {"bonuses": {"WebbedTargetDamagePercent": 10}}),

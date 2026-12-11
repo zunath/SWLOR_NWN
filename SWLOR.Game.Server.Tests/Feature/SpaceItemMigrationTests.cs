@@ -168,7 +168,7 @@ public class SpaceItemMigrationTests
         var ship = LegacyShip();
         var hull = RevampShipCatalog.Hulls.Single(x => x.Tag == "sd_republicgunsh");
 
-        var result = PlayerShipConversion.Convert(ship, willpower: 10, might: 10);
+        var result = PlayerShipConversion.Convert(ship, willpower: 10, might: 10, pilotingRank: 0);
 
         result.Changed.Should().BeTrue();
         result.HullConverted.Should().BeTrue();
@@ -204,7 +204,7 @@ public class SpaceItemMigrationTests
         (status.Hull, status.Shield, status.Capacitor).Should().Be((status.MaxHull, status.MaxShield, status.MaxCapacitor), "a converted ship starts full");
 
         var returned = result.ReturnedModules.Select(x => x.Id).ToList();
-        var rerun = PlayerShipConversion.Convert(ship, 10, 10);
+        var rerun = PlayerShipConversion.Convert(ship, 10, 10, 0);
         rerun.HullConverted.Should().BeFalse("a converted ship is not converted again");
         rerun.ReturnedModules.Should().BeEmpty();
         rerun.Items.Credits.Should().Be(0);
@@ -223,8 +223,8 @@ public class SpaceItemMigrationTests
 
         var plain = Ship();
         var enhanced = Ship(Property(StarshipBonus, 46, 0, 12), Property(StarshipBonus, 48, 0, 5), Property(StarshipBonus, 53, 0, 3));
-        PlayerShipConversion.Convert(plain, 10, 10);
-        PlayerShipConversion.Convert(enhanced, 10, 10);
+        PlayerShipConversion.Convert(plain, 10, 10, 0);
+        PlayerShipConversion.Convert(enhanced, 10, 10, 0);
 
         enhanced.Status.DeedBonuses.Should().BeEquivalentTo(new ShipBonuses { Hull = 12, Shield = 5, Accuracy = 3 });
         plain.Status.DeedBonuses.Should().BeNull("the deed has no enhancements");
@@ -246,7 +246,7 @@ public class SpaceItemMigrationTests
         ship.Status.HighPowerModules[3] = Module("sm_laser_00");
         ship.Status.MidPowerModules[2] = Module("sm_shbst_00");
 
-        var result = PlayerShipConversion.Convert(ship, 0, 10);
+        var result = PlayerShipConversion.Convert(ship, 0, 10, 0);
 
         result.HullConverted.Should().BeFalse();
         ship.Status.HighPowerModules.Keys.Should().Equal(3);
@@ -281,8 +281,8 @@ public class SpaceItemMigrationTests
         var hull = RevampShipCatalog.Hulls.Single(x => x.Tag == "sd_republicgunsh");
         hull.Mid.Should().BeLessThan(5, "the test needs the Mid row to overflow");
 
-        var first = PlayerShipConversion.Convert(Ship(), 10, 10).ReturnedModules.Select(x => x.Id).ToList();
-        var retry = PlayerShipConversion.Convert(Ship(), 10, 10).ReturnedModules.Select(x => x.Id).ToList();
+        var first = PlayerShipConversion.Convert(Ship(), 10, 10, 0).ReturnedModules.Select(x => x.Id).ToList();
+        var retry = PlayerShipConversion.Convert(Ship(), 10, 10, 0).ReturnedModules.Select(x => x.Id).ToList();
 
         first.Should().HaveCount(5 - hull.Mid).And.OnlyHaveUniqueItems("a second record with the same ID would overwrite the first");
         retry.Should().Equal(first, "a retried conversion writes the same records");
@@ -356,7 +356,7 @@ public class SpaceItemMigrationTests
         }
 
         var first = Ship();
-        PlayerShipConversion.Convert(first, 10, 10);
+        PlayerShipConversion.Convert(first, 10, 10, 0);
         var modules = first.Status.HighPowerModules.Values.Concat(first.Status.MidPowerModules.Values).Concat(first.Status.LowPowerModules.Values).ToList();
         modules.Should().NotBeEmpty();
         modules.Select(x => x.ItemInstanceId).Should().OnlyContain(id => !string.IsNullOrWhiteSpace(id), "uninstalling keys its records by the id")
@@ -364,11 +364,11 @@ public class SpaceItemMigrationTests
         modules.Select(x => x.ItemInstanceId).Should().Contain("kept-id", "a module that has an id keeps it");
 
         var retried = Ship();
-        PlayerShipConversion.Convert(retried, 10, 10);
+        PlayerShipConversion.Convert(retried, 10, 10, 0);
         retried.Status.LowPowerModules.Values.Select(x => x.ItemInstanceId)
             .Should().Equal(first.Status.LowPowerModules.Values.Select(x => x.ItemInstanceId), "a retried conversion gives the same ids");
         var ids = modules.Select(x => x.ItemInstanceId).ToList();
-        PlayerShipConversion.Convert(first, 10, 10);
+        PlayerShipConversion.Convert(first, 10, 10, 0);
         first.Status.HighPowerModules.Values.Concat(first.Status.MidPowerModules.Values).Concat(first.Status.LowPowerModules.Values)
             .Select(x => x.ItemInstanceId).Should().Equal(ids, "a converted ship converted again keeps its ids");
     }
@@ -402,8 +402,8 @@ public class SpaceItemMigrationTests
 
         var plain = Ship(0);
         var enhanced = Ship(5);
-        PlayerShipConversion.Convert(plain, 10, 10);
-        PlayerShipConversion.Convert(enhanced, 10, 10);
+        PlayerShipConversion.Convert(plain, 10, 10, 0);
+        PlayerShipConversion.Convert(enhanced, 10, 10, 0);
 
         enhanced.Status.LowPowerModules[1].ModuleBonus.Should().Be(5, "the enhancement survives the conversion");
         enhanced.Status.MaxHull.Should().BeGreaterThan(plain.Status.MaxHull, "the plating's +5 Module Bonus adds hull");

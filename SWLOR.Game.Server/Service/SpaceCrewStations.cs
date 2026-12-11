@@ -282,7 +282,7 @@ namespace SWLOR.Game.Server.Service
                 status.PowerRoutingBonusPercent = 0;
             }
 
-            var recalculated = RecalculateShipStats(status, GetAbilityScore(pilot, AbilityType.Willpower), GetAbilityScore(pilot, AbilityType.Might), false,
+            var recalculated = RecalculateShipStats(status, pilot, false,
                 slot => GetStationSlotEffectiveness(pilot, status, slot));
             if (!recalculated && !routingReset)
                 return;
@@ -295,6 +295,27 @@ namespace SWLOR.Game.Server.Service
                     : "Nobody works the Engineer station, so the ship's power returns to Balanced.");
 
             ExecuteScript("pc_target_upd", pilot);
+        }
+
+        /// <summary>
+        /// The pilot's Piloting rank sets the hull's built-in hull and shield, so a rank gained in flight reaches
+        /// the ship at once instead of at the next launch. The rank-up event does not name the skill; the
+        /// recalculation is cheap and does nothing for a player who is not flying.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnSWLORGainSkillPoint)]
+        public static void RecalculateShipOnRankUp()
+        {
+            RecalculateCrewedShip(OBJECT_SELF);
+        }
+
+        /// <summary>
+        /// A Piloting rank lost to skill decay in flight shrinks the hull's built-in hull and shield at once.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnSWLORSkillLostByDecay)]
+        public static void RecalculateShipOnPilotingDecay()
+        {
+            if (int.TryParse(EventsPlugin.GetEventData("SKILL_TYPE_ID"), out var skill) && skill == (int)SkillType.Piloting)
+                RecalculateCrewedShip(OBJECT_SELF);
         }
 
         // Boarding

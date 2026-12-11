@@ -45,7 +45,7 @@ public class ShipStatCalculatorTests
     private static readonly int PilotCapacitor = ShipAbilityCapacitorRules.PilotCapacitor(0);
 
     private static ShipStatResult Calculate(ShipHullEntry hull, int wil = 10, params ShipFittedModule[] modules) =>
-        ShipStatCalculator.Calculate(hull, modules, wil, 0);
+        ShipStatCalculator.Calculate(hull, modules, wil, 0, 0);
 
     [Test]
     public void BareHull_UsesTheHullStatsAndAddsTwoCapacitorPerWillpower()
@@ -310,7 +310,7 @@ public class ShipStatCalculatorTests
             null,
             new ShipFittedModule { Row = ShipModulePowerType.Low, Slot = 1, Step = null },
             Fit(ShipModulePowerType.Low, 2, s => s.Hull = 10)
-        }!, 0, 0);
+        }!, 0, 0, 0);
 
         result.MaxHull.Should().Be(110);
     }
@@ -456,8 +456,8 @@ public class ShipStatCalculatorTests
             Fit(ShipModulePowerType.Low, 1, s => s.ModuleDefense = 92),
             Fit(ShipModulePowerType.Mid, 1, s => s.ModuleAccuracy = 92),
         };
-        var plain = ShipStatCalculator.Calculate(hull, Fits(), 10, 0);
-        var traited = ShipStatCalculator.Calculate(hull, Fits(), 10, 0, null, new[]
+        var plain = ShipStatCalculator.Calculate(hull, Fits(), 10, 0, 0);
+        var traited = ShipStatCalculator.Calculate(hull, Fits(), 10, 0, 0, null, new[]
         {
             ShipComponentTraitType.MandalorianForged, ShipComponentTraitType.SithTuned, ShipComponentTraitType.CorellianModified,
             ShipComponentTraitType.HuttRigged, ShipComponentTraitType.RepublicGrade,
@@ -480,13 +480,13 @@ public class ShipStatCalculatorTests
     public void DeedEnhancements_CountFlatOnTheMatchingStat()
     {
         var hull = Hull(change: h => { h.HullPercent = 10; h.ShieldPercent = 0; h.CapacitorPercent = 0; });
-        var plain = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0);
+        var plain = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, 0);
         var deed = new ShipBonuses
         {
             Hull = 10, Shield = 4, Capacitor = 3, ShieldRechargeRate = 5, Accuracy = 2, Evasion = 1,
             ThermalDamage = 5, EMDamage = 4, ExplosiveDamage = 3, ThermalDefense = 2, EMDefense = 1, ExplosiveDefense = 5,
         };
-        var enhanced = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, null, null, deed);
+        var enhanced = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, 0, null, null, deed);
 
         enhanced.MaxHull.Should().Be(plain.MaxHull + 11, "10 hull points before the hull's +10%");
         enhanced.MaxShield.Should().Be(plain.MaxShield + 4);
@@ -500,7 +500,7 @@ public class ShipStatCalculatorTests
         enhanced.Resistances[ResistanceType.Thermal].Should().Be(plain.Resistances[ResistanceType.Thermal] + 2);
         enhanced.Resistances[ResistanceType.EM].Should().Be(plain.Resistances[ResistanceType.EM] + 1);
         enhanced.Resistances[ResistanceType.Explosive].Should().Be(plain.Resistances[ResistanceType.Explosive] + 5);
-        ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, null, null, new ShipBonuses())
+        ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, 0, null, null, new ShipBonuses())
             .Should().BeEquivalentTo(plain, "a deed with no enhancements changes nothing");
     }
 
@@ -531,8 +531,8 @@ public class ShipStatCalculatorTests
             .Should().Be("+3% max hull, +3% resistances, -1% speed");
         ShipTraitRules.DescribeHullEffects(ShipTraitRules.Get(ShipComponentTraitType.Insulated)).Should().Be("no effect on a hull");
 
-        var bare = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0);
-        var none = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0, null, Array.Empty<ShipComponentTraitType>());
+        var bare = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0, 0);
+        var none = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0, 0, null, Array.Empty<ShipComponentTraitType>());
         none.Should().BeEquivalentTo(bare, "a hull with no traits is unchanged");
     }
 
@@ -547,7 +547,7 @@ public class ShipStatCalculatorTests
         File.ReadAllText(Path.Combine(server, "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"))
             .Should().Contain("HullTraits = ShipComponents.GetTraitsOrNull(item),");
         File.ReadAllText(Path.Combine(server, "Service", "SpaceRevamp.cs"))
-            .Should().Contain("willpower, might, stationEffectiveness, status.HullTraits, status.DeedBonuses)");
+            .Should().Contain("Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses)");
 
         var status = Newtonsoft.Json.JsonConvert.DeserializeObject<ShipStatus>(
             Newtonsoft.Json.JsonConvert.SerializeObject(new ShipStatus { HullTraits = new() { ShipComponentTraitType.Reinforced } }));

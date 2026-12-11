@@ -92,8 +92,9 @@ def p(**kw):
     return lambda r: {k: (v(r) if callable(v) else v) for k, v in kw.items()}
 
 
-HP = m.HP_STEP
+HP = m.MODULE_HP_STEP  # Hull Plating and Shield Booster: 2/3 of the HP step, the hull holds the rest (model.built_in_hp)
 REP = m.REPAIR_STEP
+SHIELD_REP = m.SHIELD_REPAIR_STEP
 # key, name, short, tag prefix, row, skill, use, cycle, capacitor, range, art, capital, stats(r), description(r, s)
 FAMILIES = [
     ("LaserCannon", "Laser Cannon", "Laser", "sm_laser", "High", "Piloting", "Toggle", 3.0, 3, 40, "combat_laser", False,
@@ -125,7 +126,7 @@ FAMILIES = [
     ("ShieldBooster", "Shield Booster", "Sh Booster", "sm_shbst", "Mid", "Piloting", "Passive", 0, 0, 0, "shield_booster", False,
      p(Shield=lambda r: HP[r]), lambda r, s: f"+{s['Shield']} max shield (scales with hull size)."),
     ("ShieldRepairer", "Shield Repairer", "Sh Repair", "sm_shrep", "Mid", "Piloting", "Toggle", 4.0, 4, 30, "shield_repairer", False,
-     p(Repair=lambda r: REP[r]), lambda r, s: f"Restores {s['Repair']} shield to its locked target, or you, every 4 seconds while on (scales with hull size)."),
+     p(Repair=lambda r: SHIELD_REP[r]), lambda r, s: f"Restores {s['Repair']} shield to its locked target, or you, every 4 seconds while on (scales with hull size)."),
     ("ShieldHardener", "Shield Hardener", "Hardener", "sm_hard", "Mid", "Piloting", "Toggle", 4.0, 4, 0, "skirmisher_config", False,
      p(ResistAll=lambda r: 10 + r // 5), lambda r, s: f"+{s['ResistAll']} to all resistances while on."),
     ("CapacitorBattery", "Capacitor Battery", "Cap Battery", "sm_capb", "Mid", "Piloting", "Passive", 0, 0, 0, "capacitor_booster", False,
@@ -165,10 +166,11 @@ FAMILIES = [
      p(AuraAccuracy=lambda r: -12 if r < 45 else -14), lambda r, s: f"Capital array: enemies within 30 m get {s['AuraAccuracy']} Accuracy while on."),
     ("AdvancedThrusters", "Advanced Thrusters", "Adv Thrusters", "sm_advthr", "Low", "Piloting", "Passive", 0, 0, 0, "advanced_thrusters", True,
      p(ModuleEvasion=lambda r: 2 * r, SpeedPercent=10), lambda r, s: f"Capital: +{s['ModuleEvasion']} Evasion and +10% speed. Counts as Thrusters."),
+    # The capital HP modules give 1.5x a Hull Plating or Shield Booster: the full HP step since those give 2/3 of it.
     ("RedundantShieldGenerator", "Redundant Shield Generator", "Red Shields", "sm_redsh", "Low", "Piloting", "Passive", 0, 0, 0, "redundant_shields", True,
-     p(Shield=lambda r: round(HP[r] * 1.5)), lambda r, s: f"Capital: +{s['Shield']} max shield (scales with hull size)."),
+     p(Shield=lambda r: m.HP_STEP[r]), lambda r, s: f"Capital: +{s['Shield']} max shield (scales with hull size)."),
     ("ReinforcedPlating", "Reinforced Plating", "Reinforced", "sm_reinf", "Low", "Piloting", "Passive", 0, 0, 0, "reinforced_plating", True,
-     p(Hull=lambda r: round(HP[r] * 1.5), ModuleDefense=lambda r: round(1.8 * r)),
+     p(Hull=lambda r: m.HP_STEP[r], ModuleDefense=lambda r: round(1.8 * r)),
      lambda r, s: f"Capital: +{s['Hull']} max hull (scales with hull size) and +{s['ModuleDefense']} Defense. Counts as Hull Plating."),
     ("TargetingArray", "Targeting Array", "Tgt Array", "sm_tarr", "Low", "Piloting", "Passive", 0, 0, 0, "targeting_array", True,
      p(ModuleAccuracy=lambda r: 2 + round(0.45 * r)), lambda r, s: f"Capital: +{s['ModuleAccuracy']} Accuracy. Counts as a Targeting Computer."),
@@ -587,7 +589,8 @@ def ships(recipe_start):
             Attack=h["atk"], Accuracy=h["acc"], Defense=h["df"], Evasion=h["ev"], Cargo=h["cargo"], Interior=r["interior"],
             RepairMultiplier=r["repair"], ResistAll=h["res"], HullPercent=h["pct"]["hull"], ShieldPercent=h["pct"]["shield"],
             CapacitorPercent=h["pct"]["cap"], ShieldRegenPercent=h["pct"]["shieldregen"], DamagePercent=h["dmg"],
-            ExplosivePercent=h["explosive"], CriticalBonus=h["crit"], **bonuses, BuiltInBonus=r["bonus"], Signature=text,
+            ExplosivePercent=h["explosive"], CriticalBonus=h["crit"], **bonuses, BuiltInBonus=r["bonus"],
+            BuiltInHullThirds=m.built_in_thirds(role)[0], BuiltInShieldThirds=m.built_in_thirds(role)[1], Signature=text,
             Store=name in STORE_SHIPS, RecipeType=recipe, RecipeName="ShipDeed" + "".join(c for c in name.title() if c.isalnum()),
             RecipeLevel=min(50, lvl),
             Components=hull_bill(role, adv, maker), Cost={"Small": 500, "Medium": 2500, "Large": 10000, "Capital": 30000}[r["size"]] * (2 if adv else 1),
@@ -724,6 +727,31 @@ def uti(template, tag, name, base, model_part, cost, props, description=None):
     return json.dumps(d, indent=2, ensure_ascii=False) + "\n"
 
 
+# The ship deed and Ship Management's ship info line (ShipHpSteps.Description).
+BUILT_IN_HP_TEXT = f"Built-in hull and shield grow with the pilot's Piloting rank (up to rank {m.BUILT_IN_HP_MAXIMUM_RANK})."
+
+
+def hp_steps_cs():
+    rows = ", ".join(f"[{r}] = {v}" for r, v in m.HP_STEP.items())
+    lines = [
+        "using System.Collections.Generic;", "", "namespace SWLOR.Game.Server.Service.SpaceService", "{",
+        "    /// <summary>",
+        "    /// The HP step by Piloting rank (model.HP_STEP). Hull Plating and Shield Booster give 2/3 of it; a hull's built-in",
+        '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>).',
+        "    /// </summary>",
+        "    public static class ShipHpSteps", "    {",
+        "        /// <summary>The highest Piloting rank step a hull's built-in hull and shield reach.</summary>",
+        f"        public const int MaximumBuiltInRank = {m.BUILT_IN_HP_MAXIMUM_RANK};",
+        "",
+        "        /// <summary>The ship deed and Ship Management line that explains the built-in hull and shield.</summary>",
+        f'        public const string Description = "{BUILT_IN_HP_TEXT}";',
+        "",
+        f"        public static readonly IReadOnlyDictionary<int, int> ByRank = new Dictionary<int, int> {{ {rows} }};",
+        "    }", "}",
+    ]
+    return HEADER + "\n".join(lines) + "\n"
+
+
 def blueprints(steps, hulls):
     out = {}
     tm = json.loads(TEMPLATE_MODULE.read_text(encoding="utf-8"))
@@ -732,7 +760,7 @@ def blueprints(steps, hulls):
     for s in steps:
         props = [requires_skill(s["Skill"], s["Rank"])] if s["Rank"] > 0 else []
         out[f"Module/uti/{s['Tag']}.uti.json"] = uti(tm, s["Tag"], s["Name"], s["BaseItem"], s["ModelPart"], s["Cost"], props)
-    deed_text = "This deed can be used to register a starship in your name at any starport."
+    deed_text = f"This deed can be used to register a starship in your name at any starport.\n\n{BUILT_IN_HP_TEXT}"
     for h in hulls:
         props = [requires_skill("Piloting", h["PilotingRank"])] if h["PilotingRank"] > 0 else []
         capital = h["Size"] == "Capital"
@@ -1378,6 +1406,7 @@ def writes():
     files = {
         "SWLOR.Game.Server/Feature/ShipModuleDefinition/RevampModuleCatalog.cs": module_catalog_cs(steps),
         "SWLOR.Game.Server/Feature/ShipDefinition/RevampShipCatalog.cs": ship_catalog_cs(hulls),
+        "SWLOR.Game.Server/Service/SpaceService/ShipHpSteps.cs": hp_steps_cs(),
         "SWLOR.Game.Server/Feature/ShipComponentDefinition/RevampComponentCatalog.cs": component_catalog_cs(items, recipes),
         "SWLOR.Game.Server/Service/SpaceService/ShipComponentFamily.cs": enum_cs(
             "ShipComponentFamily", "A family of ship components (plan section 14, Appendix D).",

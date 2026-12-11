@@ -210,6 +210,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                     details.AddRow(row =>
                     {
+                        row.AddText()
+                            .BindText(model => model.BuiltInHpText)
+                            .BindIsVisible(model => model.IsBuiltInHpVisible)
+                            .SetShowBorder(false)
+                            .SetScrollbars(NuiScrollbars.None)
+                            .SetHeight(44f);
+                    });
+
+                    details.AddRow(row =>
+                    {
                         row.AddLabel()
                             .SetHorizontalAlign(NuiHorizontalAlign.Left)
                             .SetVerticalAlign(NuiVerticalAlign.Top)

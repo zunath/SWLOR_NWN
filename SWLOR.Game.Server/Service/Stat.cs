@@ -1070,19 +1070,22 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// A pilot's own movement rate (stances, buffs, gear) against a player's normal running rate, 1.0 with none.
-        /// The ship moves at its hull speed times this, so the ship HUD multiplies its Speed line by it.
+        /// How fast a pilot flies a ship of the given speed, against a player's normal running rate, as
+        /// GetMovementSpeedMultiplier moves them: the ship's speed times the pilot's own movement rate (stances, buffs,
+        /// gear). A walking pilot moves at their walking rate whatever the ship's speed, and a pilot who cannot move does
+        /// not. The ship HUD's Speed line shows this.
         /// </summary>
-        public static float GetPilotSpeedFactor(uint pilot)
+        public static double GetPilotShipSpeed(uint pilot, double shipSpeed)
         {
             if (!GetIsObjectValid(pilot) || GetObjectType(pilot) != ObjectType.Creature)
-                return 1.0f;
+                return shipSpeed;
 
             if (GetStatAdjustment(pilot, StatType.MovementSpeedDisabled) > 0)
                 return MinimumMovementSpeedMultiplier;
 
             var isPlayer = GetIsPC(pilot) && !GetIsDM(pilot) && !GetIsDMPossessed(pilot);
-            return GetOwnMovementRate(pilot, out _) / (1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer));
+            var ownRate = GetOwnMovementRate(pilot, out var isWalking) / (1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer));
+            return isWalking ? ownRate : shipSpeed * ownRate;
         }
 
         /// <summary>A creature's movement rate from its base speed and adjustments, before any ship speed.</summary>

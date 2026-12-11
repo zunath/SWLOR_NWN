@@ -26,7 +26,7 @@ public class WalkModeTests
         var methodNames = new HashSet<string>
         {
             "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
-            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease", "GetOwnMovementRate", "GetPilotSpeedFactor", "ApplyMovementRateCap"
+            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease", "GetOwnMovementRate", "GetPilotShipSpeed", "ApplyMovementRateCap"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(method => methodNames.Contains(method.Identifier.Text)).ToArray();
@@ -376,26 +376,35 @@ public class WalkModeTests
     }
 
     /// <summary>
-    /// A pilot's movement speed (Ace Stance's +10%) scales the ship at every hull speed, and the pilot factor the
-    /// ship HUD multiplies its Speed line by is that same change, whatever the hull's speed.
+    /// A pilot's movement speed (Ace Stance's +10%) scales the ship at every hull speed, and the speed the ship HUD
+    /// shows is the one the movement code applies: the hull speed times the pilot's rate, or the walking rate in walk
+    /// mode whatever the hull's speed.
     /// </summary>
     [TestCase(1.3f)]
     [TestCase(1.0f)]
     [TestCase(0.8f)]
     [TestCase(0.6f)]
-    public void APilotsMovementSpeedScalesTheShipAndTheHudFactor(float shipSpeed)
+    public void APilotsMovementSpeedScalesTheShipAndTheHudSpeed(float shipSpeed)
     {
         Get<Dictionary<string, float>>("Floats")["SPACE_SHIP_SPEED"] = shipSpeed;
         ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1.25f * shipSpeed, 0.001f);
-        ((float)Invoke("GetPilotSpeedFactor")).Should().BeApproximately(1f, 0.001f);
+        HudSpeed(shipSpeed).Should().BeApproximately(shipSpeed, 0.001);
 
         Set("Adjustment", 10);
         ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1.35f * shipSpeed, 0.001f);
-        ((float)Invoke("GetPilotSpeedFactor")).Should().BeApproximately(1.35f / 1.25f, 0.001f);
+        HudSpeed(shipSpeed).Should().BeApproximately(1.35 / 1.25 * shipSpeed, 0.001);
+
+        Get<Dictionary<string, int>>("Ints")["WALK_TOGGLE"] = 1;
+        ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1f, 0.001f);
+        HudSpeed(shipSpeed).Should().BeApproximately(1 / 1.25, 0.001);
+        Get<Dictionary<string, int>>("Ints").Remove("WALK_TOGGLE");
 
         Set("Disabled", 1);
-        ((float)Invoke("GetPilotSpeedFactor")).Should().Be(0f);
+        HudSpeed(shipSpeed).Should().Be(0);
     }
+
+    private double HudSpeed(double shipSpeed) =>
+        (double)_movement.GetMethod("GetPilotShipSpeed")!.Invoke(null, [1u, shipSpeed])!;
 
     /// <summary>
     /// The engine holds a creature's movement factor at 1.5, so a pilot's cap rises to the ship's speed in space (a fast

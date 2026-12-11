@@ -622,7 +622,7 @@ public class CloakingTests
     public void TheHudSpeed_IncludesThePilotsOwnMovementSpeed()
     {
         // A ship moves at its hull speed times the pilot's movement rate (Ace Stance, speed buffs), so the HUD shows both.
-        ReadSource("Service", "SpaceHud.cs").Should().Contain("stats.SpeedMultiplier *= Stat.GetPilotSpeedFactor(player);");
+        ReadSource("Service", "SpaceHud.cs").Should().Contain("stats.SpeedMultiplier = Stat.GetPilotShipSpeed(player, stats.SpeedMultiplier);");
     }
 
     // The generated files and docs

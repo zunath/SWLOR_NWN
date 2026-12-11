@@ -7,7 +7,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     public static class PilotSpeedEngineTests
     {
-        [EngineTest("A stance's movement speed reaches the ship at every hull speed, past the engine's 1.5 cap, and the HUD factor", Category = "Space", TimeoutSeconds = 30f)]
+        [EngineTest("A stance's movement speed reaches the ship at every hull speed, past the engine's 1.5 cap, and the HUD speed", Category = "Space", TimeoutSeconds = 30f)]
         public static async Task StanceMovementSpeedReachesTheShip(EngineTestContext ctx)
         {
             using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
@@ -22,11 +22,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     SetLocalFloat(player, Stat.ShipMovementSpeedVariable, shipSpeed);
                     Stat.ApplyCreatureMovementRate(player);
                     AssertClose(1.25f * shipSpeed, CreaturePlugin.GetMovementRateFactor(player), $"ship speed {shipSpeed} without a stance");
-                    AssertClose(1.0f, Stat.GetPilotSpeedFactor(player), $"no pilot factor at ship speed {shipSpeed}");
+                    AssertClose(shipSpeed, (float)Stat.GetPilotShipSpeed(player, shipSpeed), $"HUD speed at ship speed {shipSpeed}");
 
                     StatusEffect.ApplyStatusEffect(player, player, typeof(SkirmisherStanceStatusEffect), 60f);
                     AssertClose(1.35f * shipSpeed, CreaturePlugin.GetMovementRateFactor(player), $"ship speed {shipSpeed} in Ace Stance");
-                    AssertClose(1.35f / 1.25f, Stat.GetPilotSpeedFactor(player), $"Ace Stance pilot factor at ship speed {shipSpeed}");
+                    AssertClose(1.35f / 1.25f * shipSpeed, (float)Stat.GetPilotShipSpeed(player, shipSpeed), $"Ace Stance HUD speed at ship speed {shipSpeed}");
 
                     // Removing a status effect reapplies the movement rate a moment later.
                     StatusEffect.RemoveStatusEffect(player, typeof(SkirmisherStanceStatusEffect), false);

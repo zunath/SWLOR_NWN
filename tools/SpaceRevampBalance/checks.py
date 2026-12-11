@@ -168,7 +168,7 @@ out.append("## D. Advanced Fighters (Piloting 10+)\n")
 ADV = {
     "Aurek Strikefighter": dict(maker="Republic", extra=m.SIGNATURE["Aurek Strikefighter"], fit=m.FIT["Fighter"]),
     "Sith Fighter": dict(maker="Sith", extra=m.SIGNATURE["Sith Fighter"], fit=m.FIT["Fighter"]),
-    "Cutlass": dict(maker="Corellian", extra={"M": 1}, fit=dict(m.FIT["Fighter"], **{"Shield Booster": 2})),
+    "Cutlass": dict(maker="Corellian", extra=m.SIGNATURE["Cutlass"], fit=dict(m.FIT["Fighter"], **{"Shield Booster": 2})),
 }
 rows, d_worst = [], 9.9
 for L in TIERS[1:]:
@@ -369,7 +369,7 @@ def repaired_fighter(L):
     # The Logistics ship's Hull and Shield Repairers (Medium x1.1) on its partner, always on: the upper bound.
     f = m.npc_ship("Fighter", L)
     rep = m.REPAIR_STEP[step(L)]
-    f["repairers"] = [{"name": "Logistics Shield Repairer", "target": "Shield", "amountPerCycle": round(rep * 1.1),
+    f["repairers"] = [{"name": "Logistics Shield Repairer", "target": "Shield", "amountPerCycle": round(m.SHIELD_REPAIR_STEP[step(L)] * 1.1),
                        "cycleSeconds": 4, "capacitorPerCycle": 0},
                       {"name": "Logistics Hull Repairer", "target": "Hull", "amountPerCycle": round(max(1, round(rep * 0.8)) * 1.1),
                        "cycleSeconds": 4, "capacitorPerCycle": 0}]

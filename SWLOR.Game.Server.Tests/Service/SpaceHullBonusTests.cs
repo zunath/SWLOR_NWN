@@ -17,13 +17,14 @@ public class SpaceHullBonusTests
 {
     private static ShipHullEntry Hull(string name) => RevampShipCatalog.Hulls.Single(hull => hull.Name == name);
 
-    [TestCase("Republic Foray", 120)]
-    [TestCase("Sith Foray", 132)]
-    [TestCase("Mandalorian Raider", 162)]
-    [TestCase("Raider Marauder", 144)]
+    // The role's 120 hull plus the built-in hull of a rank-0 pilot (2/3 of the 10-point step x 1.1 = 7), then the percents.
+    [TestCase("Republic Foray", 127)]
+    [TestCase("Sith Foray", 140)]
+    [TestCase("Mandalorian Raider", 171)]
+    [TestCase("Raider Marauder", 152)]
     public void UnfittedFrigatesIncludeRoleManufacturerAndSignatureHull(string name, int expected)
     {
-        var ship = ShipStatCalculator.Calculate(Hull(name), Array.Empty<ShipFittedModule>(), 10, 0);
+        var ship = ShipStatCalculator.Calculate(Hull(name), Array.Empty<ShipFittedModule>(), 10, 0, 0);
         ship.MaxHull.Should().Be(expected);
     }
 

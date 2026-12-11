@@ -54,8 +54,8 @@ public class ShipAbilityCapacitorRulesTests
         var hull = RevampShipCatalog.Hulls.First(h => h.CapacitorPercent != 0);
         var fits = Array.Empty<ShipFittedModule>();
 
-        var weak = ShipStatCalculator.Calculate(hull, fits, 10, 0);
-        var strong = ShipStatCalculator.Calculate(hull, fits, 10, 20);
+        var weak = ShipStatCalculator.Calculate(hull, fits, 10, 0, 0);
+        var strong = ShipStatCalculator.Calculate(hull, fits, 10, 20, 0);
 
         (strong.MaxCapacitor - weak.MaxCapacitor).Should().Be(30, "20 MGT is worth 30 capacitor on any hull");
         strong.CapacitorRegenPerSecond.Should().Be(weak.CapacitorRegenPerSecond,

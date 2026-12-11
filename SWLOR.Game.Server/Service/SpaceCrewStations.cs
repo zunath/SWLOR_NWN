@@ -282,7 +282,7 @@ namespace SWLOR.Game.Server.Service
                 status.PowerRoutingBonusPercent = 0;
             }
 
-            var recalculated = RecalculateShipStats(status, GetAbilityScore(pilot, AbilityType.Willpower), GetAbilityScore(pilot, AbilityType.Might), false,
+            var recalculated = RecalculateShipStats(status, pilot, false,
                 slot => GetStationSlotEffectiveness(pilot, status, slot));
             if (!recalculated && !routingReset)
                 return;

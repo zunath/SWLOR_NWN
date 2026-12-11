@@ -97,12 +97,15 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// points of its type, defense as resistance points of its type, and Shield Recharge Rate as shield regen percent.
         /// The pilot's <paramref name="might"/> adds their base STM budget to max capacitor after the hull's percent
         /// bonuses (<see cref="ShipAbilityCapacitorRules.PilotCapacitor"/>), because Piloting abilities pay capacitor.
+        /// The pilot's <paramref name="pilotingRank"/> sets the hull's built-in hull and shield
+        /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses.
         /// </summary>
         public static ShipStatResult Calculate(
             ShipHullEntry hull,
             IEnumerable<ShipFittedModule> modules,
             int willpower,
             int might,
+            int pilotingRank,
             Func<int, double> stationEffectiveness = null,
             IReadOnlyCollection<ShipComponentTraitType> hullTraits = null,
             ShipBonuses deedBonuses = null)
@@ -112,8 +115,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
             var size = hull.Size == ShipSize.Invalid ? ShipSize.Small : hull.Size;
             var moduleMultiplier = ModuleSizeMultiplier(size);
 
-            double hullPoints = hull.Hull + deed.Hull;
-            double shieldPoints = hull.Shield + deed.Shield;
+            double hullPoints = hull.Hull + deed.Hull + ShipBuiltInHpRules.Points(hull.BuiltInHullThirds, pilotingRank, moduleMultiplier);
+            double shieldPoints = hull.Shield + deed.Shield + ShipBuiltInHpRules.Points(hull.BuiltInShieldThirds, pilotingRank, moduleMultiplier);
             double capacitor = hull.Capacitor + deed.Capacitor + CapacitorPerWillpower * willpower;
             var capacitorRegen = hull.CapacitorRegen;
 

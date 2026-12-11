@@ -133,7 +133,7 @@ namespace SWLOR.Game.Server.Service
             dbPlayerShip.Status.Shield = 0;
 
             // A revamp ship falls back to its bare hull stats when it has no modules.
-            RecalculateShipStats(dbPlayerShip.Status, GetAbilityScore(creature, AbilityType.Willpower), GetAbilityScore(creature, AbilityType.Might));
+            RecalculateShipStats(dbPlayerShip.Status, creature);
 
             // Exit space mode
             ClearCurrentTarget(creature);
@@ -249,7 +249,7 @@ namespace SWLOR.Game.Server.Service
             ReturnDroidCrew(dbShip, "was destroyed");
             dbShip.Status.Hull = 1;
             dbShip.Status.Shield = 0;
-            RecalculateShipStats(dbShip.Status, GetAbilityScore(player, AbilityType.Willpower), GetAbilityScore(player, AbilityType.Might));
+            RecalculateShipStats(dbShip.Status, player);
             dbProperty.Positions.Remove(PropertyLocationType.CurrentPosition);
             DeleteLocalInt(player, PvpShipHitVariable);
 

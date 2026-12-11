@@ -799,6 +799,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
+        /// <summary>The ship info line on a revamp hull's built-in hull and shield (empty for a legacy ship).</summary>
+        public string BuiltInHpText
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
+        public bool IsBuiltInHpVisible
+        {
+            get => Get<bool>();
+            set => Set(value);
+        }
+
         public bool IsMyShipsToggled
         {
             get => Get<bool>();
@@ -1136,6 +1149,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 HullTraitsTooltip = string.Empty;
                 StationSlotsText = string.Empty;
                 IsStationSlotsVisible = false;
+                BuiltInHpText = string.Empty;
+                IsBuiltInHpVisible = false;
                 IsRepairEnabled = false;
                 RepairText = "Repair";
                 LoadHullDesigns(null, null, false);
@@ -1579,6 +1594,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 ApplyStationSlotTooltips(ship.Status);
                 StationSlotsText = ShipStationSlotRules.GetStationSummary(ship.Status.Size, ship.Status.SlotTags);
                 IsStationSlotsVisible = !string.IsNullOrEmpty(StationSlotsText);
+                IsBuiltInHpVisible = shipDetail.Hull != null;
+                BuiltInHpText = IsBuiltInHpVisible ? ShipHpSteps.Description : string.Empty;
                 ShipLocation = isDockedAboard
                     ? $"Docked aboard {hostName}"
                     : isInSpace
@@ -1970,7 +1987,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     }
                 };
                 // A revamp hull takes its stats from the hull and the pilot, and starts full.
-                Space.RecalculateShipStats(ship.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might), true);
+                Space.RecalculateShipStats(ship.Status, Player, true);
                 // The deed is marked and saved with the character before the ship is saved: a login after a restart in
                 // between removes a marked deed whose ship exists (Space.SettleShipItemMoves).
                 if (!Space.MarkDeedRegistering(Player, item, ship.Id))
@@ -2372,7 +2389,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     };
 
                     moduleDetails.ModuleEquippedAction?.Invoke(dbShip.Status, moduleBonus);
-                    Space.RecalculateShipStats(dbShip.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
+                    Space.RecalculateShipStats(dbShip.Status, Player);
 
                     // The module is marked and saved with the character before the ship saves it (Space.SettleShipItemMoves).
                     if (!Space.MarkModuleFitting(Player, item, shipId))
@@ -2439,7 +2456,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     Space.BeginModuleRemoval(Player, item, shipId, fitted);
                     moduleDetail.ModuleUnequippedAction?.Invoke(current.Status, moduleBonus);
                     currentModules.Remove(slot);
-                    Space.RecalculateShipStats(current.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
+                    Space.RecalculateShipStats(current.Status, Player);
                     DB.Set(current);
                     Space.FinishModuleRemoval(Player, item, fitted.ItemInstanceId);
                     LoadShip();

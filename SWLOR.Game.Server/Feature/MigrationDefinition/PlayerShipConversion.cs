@@ -29,7 +29,8 @@ public static class PlayerShipConversion
     /// <param name="ship">The ship, changed in place.</param>
     /// <param name="willpower">The owner's Willpower, which adds capacitor.</param>
     /// <param name="might">The owner's Might, which adds the capacitor Piloting abilities spend.</param>
-    public static PlayerShipConversionResult Convert(PlayerShip ship, int willpower, int might)
+    /// <param name="pilotingRank">The owner's Piloting rank, which sets the hull's built-in hull and shield.</param>
+    public static PlayerShipConversionResult Convert(PlayerShip ship, int willpower, int might, int pilotingRank)
     {
         var result = new PlayerShipConversionResult();
         var status = ship.Status;
@@ -77,7 +78,7 @@ public static class PlayerShipConversion
             ModuleBonus = entry.Value.ModuleBonus,
         })).ToList();
         result.ModulesKept = fitted.Count;
-        var stats = ShipStatCalculator.Calculate(hull, fitted, willpower, might, null, status.HullTraits, status.DeedBonuses);
+        var stats = ShipStatCalculator.Calculate(hull, fitted, willpower, might, pilotingRank, null, status.HullTraits, status.DeedBonuses);
         ShipStatCalculator.Apply(stats, status, result.HullConverted);
         status.ActiveModules?.Clear();
         ship.PlayerHotBars?.Clear();

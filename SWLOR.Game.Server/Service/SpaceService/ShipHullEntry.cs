@@ -31,6 +31,14 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
         public int Hull { get; set; }
         public int Shield { get; set; }
+
+        /// <summary>
+        /// Thirds of an HP step of hull and shield the hull holds built in at the pilot's Piloting rank: one for each
+        /// Hull Plating and Shield Booster in its role's standard fit (<see cref="ShipBuiltInHpRules"/>).
+        /// </summary>
+        public int BuiltInHullThirds { get; set; }
+        public int BuiltInShieldThirds { get; set; }
+
         public int Capacitor { get; set; }
         public double CapacitorRegen { get; set; }
         public double Speed { get; set; } = 1.0;

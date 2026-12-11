@@ -247,7 +247,7 @@ public class SpaceRewardTests
 
         Step("sm_laser_50").Attack.Should().Be(93, "rank 45's 90 plus 30% of the 10-point rank step");
         Step("sm_laser_50").Dmg.Should().Be(Step("sm_laser_45").Dmg + 1);
-        Step("sm_plate_50").Hull.Should().Be(Step("sm_plate_45").Hull + 11, "395 plus 30% of the 35-point step");
+        Step("sm_plate_50").Hull.Should().Be(Step("sm_plate_45").Hull + 7, "263 plus 30% of the 23-point step");
 
         Step("sm_resall_50").ModuleEvasion.Should().Be(Step("sm_resall_45").ModuleEvasion, "penalties stay as they are");
     }

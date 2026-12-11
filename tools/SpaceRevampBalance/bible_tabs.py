@@ -102,6 +102,11 @@ def pct_text(d):
     return ", ".join(out)
 
 
+def thirds(n):
+    """Thirds of an HP step as text: 1/3, 2/3, 1, 4/3."""
+    return str(n // 3) if n % 3 == 0 else f"{n}/3"
+
+
 # -----------------------------------------------------------------------------------------------------------------
 def starships():
     s = Sheet("Starships (Revamp)", [24, 11, 12, 12, 7, 7, 7, 12, 8, 8, 10, 9, 8, 8, 8, 9, 9, 8, 9, 9, 26, 60])
@@ -111,10 +116,15 @@ def starships():
     s.title("Ship stat rules")
     T = m.T
     s.table(["Rule", "Value", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Notes"], [
-        ["Piloting rank", "No stats", *[""] * 19, "Piloting gates hulls and modules through RequiresSkill item properties only. Every ship stat comes from the hull, modules, attributes and perks."],
+        ["Piloting rank", "Gates hulls and modules; sets built-in hull and shield", *[""] * 19, "Piloting gates hulls and modules through RequiresSkill item properties, and the pilot's rank sets the hull's built-in hull and shield (next row). Every other ship stat comes from the hull, modules, attributes and perks."],
+        ["Built-in hull and shield", f"HP step at the pilot's Piloting rank (rounded down to 5, at most {m.BUILT_IN_HP_MAXIMUM_RANK}) x module output x built-in steps", *[""] * 19,
+         "Hull Plating and Shield Booster give 2/3 of the HP step; the hull holds the other third for each Hull Plating and Shield Booster in its role's standard fit "
+         "(Built-in steps column below), so a standard fit keeps its total and a bare or refitted hull keeps a third of it. Added before the hull's percent bonuses. "
+         "Recalculated at launch, on a helm change, after a ship is destroyed and when modules are fitted; the current hull and shield never exceed the new maximums. "
+         f"Named rank-50 modules add to the modules' 2/3 only: the built-in pool stops at rank {m.BUILT_IN_HP_MAXIMUM_RANK}. NPC ships take their hull and shield from their catalog."],
         ["Hull gate", "Small 0, Medium 10, Large 25, Capital 40", *[""] * 19, "Advanced ships add 10: Small 10, Medium 20, Large 35, Capital 50."],
         ["Ship formula", "Role baseline, then manufacturer, Advanced and signature", *[""] * 19, "Percent changes apply to the ship's totals with modules fitted. Flat changes (Attack, Accuracy, Defense, Evasion, resistances) add to the hull."],
-        ["Advanced", f"+{m.ADVANCED['pool']}% max hull, shield and capacitor; +{m.ADVANCED['flat']} Attack, Accuracy, Defense and Evasion", *[""] * 19, "Plus its signature bonus. No Advanced ship gets an extra High slot; the Cutlass's extra Mid slot is its whole signature."],
+        ["Advanced", f"+{m.ADVANCED['pool']}% max hull, shield and capacitor; +{m.ADVANCED['flat']} Attack, Accuracy, Defense and Evasion", *[""] * 19, "Plus its signature bonus. No Advanced ship gets an extra High slot; the Cutlass's signature is an extra Mid slot and +15% max shield."],
         ["Accuracy", "Hull + weapon step + best Targeting Computer + AGI x 3 (energy) or PER x 3 (launcher)", *[""] * 19, ""],
         ["Evasion", "Hull + best Thrusters + AGI x 3", *[""] * 19, ""],
         ["Attack", "Hull + weapon step + PER (energy) or MGT (launcher)", *[""] * 19, "Mirrors the ground 8 + 2 x rank + attribute: the hull carries the 8, each weapon step its 2 x rank."],
@@ -171,11 +181,15 @@ def starships():
     rows = []
     for role, r in m.ROLES.items():
         st = "/".join(str(r.get(k, 0)) for k in ("stH", "stM", "stL"))
+        th, ts = m.built_in_thirds(role)
         rows.append([role, r["size"], m.GATE[r["size"]], r["H"], r["M"], r["L"], st if st != "0/0/0" else "-", r["hull"], r["shield"], r["cap"],
-                     r["capr"], r["speed"], r["atk"], r["acc"], r["df"], r["ev"], r["cargo"], r["interior"], r["repair"], "", r["crew"], r["bonus"]])
+                     r["capr"], r["speed"], r["atk"], r["acc"], r["df"], r["ev"], r["cargo"], r["interior"], r["repair"],
+                     f"{thirds(th)} / {thirds(ts)}", r["crew"], r["bonus"]])
     s.table(["Role", "Size", "Piloting", "High", "Mid", "Low", "Station H/M/L", "Hull", "Shield", "Capacitor", "Cap regen/s", "Speed",
-             "Attack", "Accuracy", "Defense", "Evasion", "Cargo", "Interior", "Repair x", "", "Crew stations", "Built-in bonus"], rows)
-    s.note("Interior is the structure limit. Repair x multiplies the repair bill (SOC and starport discounts still apply). Station H/M/L counts the slots in each row tagged to a crew seat.")
+             "Attack", "Accuracy", "Defense", "Evasion", "Cargo", "Interior", "Repair x", "Built-in steps (hull / shield)", "Crew stations", "Built-in bonus"], rows)
+    s.note("Hull and Shield are the bare hull before its built-in steps. Built-in steps: HP steps the hull holds at the pilot's Piloting rank, a third for each "
+           "Hull Plating and Shield Booster in the role's standard fit. Interior is the structure limit. Repair x multiplies the repair bill (SOC and "
+           "starport discounts still apply). Station H/M/L counts the slots in each row tagged to a crew seat.")
     s.blank()
     s.title("Manufacturers")
     counts = {}
@@ -188,14 +202,16 @@ def starships():
     for i, (name, role, maker, adv, model_row, text, sig) in enumerate(m.SHIPS, 1):
         h = m.hull_stats(role, maker, adv, sig)
         r = m.ROLES[role]
-        f = lambda k: round(r[k] * (1 + h["pct"][k] / 100))
+        built = dict(zip(("hull", "shield"), m.built_in_hp(role, m.BUILT_IN_HP_MAXIMUM_RANK, m.T["module_size_mult"][h["size"]])))
+        f = lambda k: round((r[k] + built.get(k, 0)) * (1 + h["pct"][k] / 100))
         mods = pct_text({**{k: v for k, v in m.MAKERS[maker].items() if k != "theme"}})
         rows.append([name, h["size"], role, maker, "Advanced" if adv else "Standard", m.GATE[h["size"]] + (10 if adv else 0), model_row,
                      h["H"], h["M"], h["L"], f("hull"), f("shield"), f("cap"), r["capr"], h["speed"], h["atk"], h["acc"], h["df"], h["ev"],
                      h["cargo"], mods + ("; Advanced" if adv else ""), text])
     s.table(["Ship", "Size", "Role", "Manufacturer", "Tier", "Piloting", "Model", "High", "Mid", "Low", "Hull", "Shield", "Capacitor",
              "Cap regen/s", "Speed", "Attack", "Accuracy", "Defense", "Evasion", "Cargo", "Manufacturer modifiers", "Signature bonus"], rows)
-    s.note("Hull, shield and capacitor show the bare hull with its percent changes; in play those percentages apply to the totals with modules fitted. Launch skins and model scales are in the plan's Appendix C and W3.")
+    s.note(f"Hull and shield show the bare hull with its built-in steps at Piloting rank {m.BUILT_IN_HP_MAXIMUM_RANK} and its percent changes; capacitor the bare hull "
+           "with its percent changes. In play those percentages apply to the totals with modules fitted. Launch skins and model scales are in the plan's Appendix C and W3.")
     s.blank()
     s.title("Reference fits at rank 45 (all modules rank 45, build A: PER 27, AGI 26, VIT 22, WIL 21, MGT 10)")
     rows = []
@@ -303,9 +319,11 @@ def modules():
     s.title("Defensive and capacitor steps (Small hull; multiply HP, repair and capacitor by the module scaling)")
     rows = []
     for r in m.STEPS:
-        rows.append([f"Rank {r}", r, m.HP_STEP[r], round(1.8 * r), m.HP_STEP[r], m.REPAIR_STEP[r], max(1, round(m.REPAIR_STEP[r] * 0.8)),
+        rows.append([f"Rank {r}", r, m.MODULE_HP_STEP[r], round(1.8 * r), m.MODULE_HP_STEP[r], m.SHIELD_REPAIR_STEP[r], max(1, round(m.REPAIR_STEP[r] * 0.8)),
                      2 * r, 2 + round(0.4 * r), m.CAP_STEP[r], m.CAP_REGEN_STEP[r], 10 + r // 5, "",
-                     "Repairers: amount per 4 s cycle for 4 capacitor." if r == 0 else ""])
+                     "Repairers: amount per 4 s cycle for 4 capacitor. Hull Plating and Shield Booster give 2/3 of the HP step "
+                     "(the hull holds the rest, Starships (Revamp)); the Shield Repairer repairs 2.5% of the HP step, the Hull Repairer "
+                     "80% of 3%." if r == 0 else ""])
     s.table(["Step", "Rank", "Hull Plating hull", "Hull Plating Defense", "Shield Booster shield", "Shield Repairer / cycle",
              "Hull Repairer / cycle", "Thrusters Evasion", "Targeting Computer Accuracy", "Capacitor Battery", "Capacitor Regulator /s",
              "Shield Hardener resist", "", "Notes"], rows)
@@ -320,8 +338,8 @@ def modules():
         ["Repair Field", "Mid", "Toggle", f"{round(m.REPAIR_STEP[40] * 1.1)} shield per 4 s to allies within 30 m", f"{round(m.REPAIR_STEP[45] * 1.1)}", *[""] * 8, "Engineer seat; 10 capacitor per 4 s; never the capital itself. Engineering adds +0.2% per rank (up to +10% at 50) for whoever runs it."],
         ["E-War Array", "Mid", "Toggle", "-12 Accuracy to enemies within 30 m", "-14", *[""] * 8, "Sensors seat; 8 capacitor per 4 s. Espionage adds +0.2% per rank (up to +10% at 50) to its strength for whoever runs it."],
         ["Advanced Thrusters", "Low", "Passive", "+80 Evasion, +10% speed", "+90, +10%", *[""] * 8, "Counts as Thrusters for the best-one rule."],
-        ["Redundant Shield Generator", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.5 * 1.1)} max shield", f"+{round(m.HP_STEP[45] * 1.5 * 1.1)}", *[""] * 8, ""],
-        ["Reinforced Plating", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.5 * 1.1)} max hull, +72 Defense", f"+{round(m.HP_STEP[45] * 1.5 * 1.1)}, +81", *[""] * 8, "Counts as Hull Plating for the best-one rule."],
+        ["Redundant Shield Generator", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.1)} max shield", f"+{round(m.HP_STEP[45] * 1.1)}", *[""] * 8, "1.5x a Shield Booster: the full HP step. Like the Booster it gives 2/3 of what it gave before the hull took a built-in third, so its edge over a Booster shrinks by a third."],
+        ["Reinforced Plating", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.1)} max hull, +72 Defense", f"+{round(m.HP_STEP[45] * 1.1)}, +81", *[""] * 8, "1.5x a Hull Plating's hull: the full HP step. Like Plating it gives 2/3 of what it gave before the hull took a built-in third, so its edge over Plating shrinks by a third. Counts as Hull Plating for the best-one rule."],
         ["Targeting Array", "Low", "Passive", "+22 Accuracy", "+24", *[""] * 8, "Counts as a Targeting Computer for the best-one rule."],
         ["Weapons Computer", "Low", "Passive", "+8% weapon damage", "+10%", *[""] * 8, ""],
         ["Power Diverter", "Low", "Passive", f"+{round(m.CAP_REGEN_STEP[40] * 2, 2)} capacitor regen/s", f"+{round(m.CAP_REGEN_STEP[45] * 2, 2)}", *[""] * 8, ""],

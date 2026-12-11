@@ -1000,7 +1000,7 @@ namespace SWLOR.Game.Server.Service
             // The droid crew takes its stations with the pilot, so the stations they work count from the start.
             var droidCrew = SeatDroidCrew(player, dbPlayerShip);
             var launchStatus = dbPlayerShip.Status;
-            RecalculateShipStats(launchStatus, GetAbilityScore(player, AbilityType.Willpower), GetAbilityScore(player, AbilityType.Might), false,
+            RecalculateShipStats(launchStatus, player, false,
                 slot => GetStationSlotEffectiveness(player, launchStatus, slot));
             SetLocalFloat(player, Stat.ShipMovementSpeedVariable, (float)dbPlayerShip.Status.SpeedMultiplier);
 

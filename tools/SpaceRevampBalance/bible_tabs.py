@@ -932,8 +932,11 @@ def rewards_tab():
     s.title("Aces (plan section 11): one named rare-spawn pilot per orbit and per Small/Medium zone (W9c)")
     s.note(f"Each is an {rw.ACE_DIFFICULTY} of its area's top faction level (tier x {rw.ACE_LEVEL_PER_TIER}) in a role ship, "
            "converted by the Space Enemies (Revamp) rules like every NPC ship (Elite: Medium hull class and the Elite HP and "
-           f"damage curves). Spawn weight {rw.ACE_SPAWN_WEIGHT} in an orbit table (75,648 in all: 0.79% of spawn rolls, the "
-           f"0.8% share of a ground rare at weight 1 beside about 120), {2 * rw.ACE_SPAWN_WEIGHT} in a two-tier zone, marked "
+           f"damage curves). Spawn weight {rw.ACE_SPAWN_WEIGHT} in an orbit table (75,456 in all at tier 1-4, before the Hutt "
+           f"enforcers at Hutlar and the Smuggler's Moon: {rw.ACE_SPAWN_WEIGHT / 75456:.2%} of spawn rolls; 75,648 at tier "
+           f"5-6, which add the faction capitals: "
+           f"{rw.ACE_SPAWN_WEIGHT / 75648:.2%}; the 0.8% share of a ground rare at weight 1 beside about 120), "
+           f"{2 * rw.ACE_SPAWN_WEIGHT} in a two-tier zone, marked "
            "rare so one at a time per area. Loot: the tier's elite table (66%, 5 rolls) and its own table SPACE_ACE_<KEY> "
            f"(IsRare, every entry rare) at 100% and {rw.ACE_SECOND_ROLL}% (one roll each): Design Schematic "
            f"{rw.ACE_LOOT_WEIGHTS['design']}, Module Schematic {rw.ACE_LOOT_WEIGHTS['module']}, trophy "

@@ -323,12 +323,11 @@ class AttachmentTests(unittest.TestCase):
             for key in ("normals", "tangents"):
                 self.assertEqual(strut[key][2], inside[key][2], "by as much as a vertex inside the strut")
 
-    def test_the_classic_barrel_draws_its_leg_sockets_at_the_shoulder_the_legs_share(self):
+    def test_the_classic_barrel_has_its_leg_sockets_painted_out(self):
         self.assertEqual(sorted(body.BARREL_SOCKETS), [1])
         sockets = body.BARREL_SOCKETS[1]
-        self.assertEqual(sockets["drop"], body.LEG_REFITS[1]["drop"], "the socket follows the classic leg's hub down")
         joint = body.PARTS["chest"][1]
-        low, high, drop = sockets["socket"][0], sockets["socket"][1], sockets["drop"]
+        low, high = sockets["socket"]
         # A barrel of two flat side panels, each two faces painted from their own patch, and a lid face. The
         # panel runs from 0.30 to 0.76 m over the ground; a vertex is (x, y, height) and (u, v).
         corners = ((-0.1, 0.30), (0.1, 0.30), (0.1, 0.76), (-0.1, 0.76))
@@ -359,7 +358,7 @@ class AttachmentTests(unittest.TestCase):
             f"  normals {len(verts)}", rows([((1.0 if x > 0 else -1.0), 0.0, 0.0) for x, _, _ in verts]),
             f"  tangents {len(verts)}", rows([(0.0, 1.0, 0.0, 1.0)] * len(verts)), "endnode"])
 
-        lists = mesh_lists(body.lower_sockets(block, sockets, joint))
+        lists = mesh_lists(body.plain_sockets(block, sockets, joint))
         for key in ("tverts", "normals", "tangents"):
             self.assertEqual(len(lists[key]), len(lists["verts"]), key)
         kept = [[int(value) for value in face[:3]] for face in lists["faces"] if max(face[:3]) < len(verts)]
@@ -386,8 +385,9 @@ class AttachmentTests(unittest.TestCase):
             self.assertGreater(twice * side, 0.0, "a cut face still faces outward")
             area[side] += abs(twice) / 2
             y, z = (sum(point[axis] for point in flat) / 3 for axis in range(2))
-            # The paint a height shows: the socket band from `drop` higher, and the plain band it replaced above it.
-            source = z + drop if low - drop < z < high - drop else z - (high - low) if high - drop < z < high else z
+            # The paint a height shows: its own, but in the socket band the plain paint from the band under it.
+            source = z - (high - low) if low < z < high else z
+            self.assertFalse(low < source < high, "no face is painted from the socket")
             drawn = [sum(lists["tverts"][index][axis] for index in picked) / 3 for axis in range(2)]
             for got, wanted in zip(drawn, paints[side, patch_of(y, source)](y, source)):
                 self.assertAlmostEqual(got, wanted, places=5, msg=f"height {z:.3f} on side {side:+.0f}")
@@ -395,12 +395,11 @@ class AttachmentTests(unittest.TestCase):
                 self.assertEqual(lists["normals"][index], [side, 0.0, 0.0])
         for side in (-1.0, 1.0):
             self.assertAlmostEqual(area[side], 0.2 * 0.46, places=6, msg="the cut faces cover the whole panel once")
-        # The classic hub (radius 0.082 m on the shared shoulder's 0.551 m) lies inside the lowered socket band.
-        centre = (low + high) / 2 - drop
-        self.assertAlmostEqual(centre, body.LEG_REFITS[1]["drum"]["axis"][1], delta=0.01)
+        # The plain band has to lie on the panel, which starts 0.30 m over the ground on the barrel as built.
+        self.assertGreaterEqual(2 * low - high, 0.302)
 
         with self.assertRaises(SystemExit):
-            body.lower_sockets(block.replace("0.222", "0.150"), sockets, joint)
+            body.plain_sockets(block.replace("0.222", "0.150"), sockets, joint)
 
     def test_a_refitted_part_carries_its_neck_or_drum_in_the_part_model(self):
         head = MESH.format(node="head", a="0 0 0", b="1 0 0", c="0 1 0")

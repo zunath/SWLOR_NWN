@@ -87,12 +87,12 @@ LEG_REFITS = {
         'uv': (0.3711, 0.7676, 0.3867, 0.7832)},
 }
 # Barrels painted with a leg socket at the shoulder their own legs once had, on a flat side panel of two faces.
-# The band of the panel that holds the socket (heights in metres from the ground) is drawn `drop` lower, where the
-# shoulder every leg shares meets the barrel, and the plain band from under it is drawn above in its place. Only
-# the faces are cut and their texture coordinates moved: the panel keeps its shape, texture and dyes. `side` is
-# how far from the centre line a face has to lie to be a side panel.
+# No other design's hub stands there (and the Classic Leg's was lowered), so the socket is painted out: the band of
+# the panel that holds it (heights in metres from the ground) is drawn with the plain paint of the band of the same
+# height under it. Only the faces are cut and their texture coordinates moved: the panel keeps its shape, texture
+# and dyes. `side` is how far from the centre line a face has to lie to be a side panel.
 BARREL_SOCKETS = {
-    1: {'side': 0.21, 'socket': (0.570, 0.760), 'drop': 0.115},
+    1: {'side': 0.21, 'socket': (0.570, 0.760)},
 }
 NECK_SIDES = 12
 ROOT_FOLDER = 'sw_pt_root'
@@ -505,13 +505,11 @@ def weights(point, corners) -> tuple:
     return 1.0 - second - third, second, third
 
 
-def lower_sockets(block: str, sockets: dict, joint) -> str:
-    """The barrel mesh (in metres from its joint) with the socket band of each flat side panel drawn lower."""
+def plain_sockets(block: str, sockets: dict, joint) -> str:
+    """The barrel mesh (in metres from its joint) with the socket band of each flat side panel painted plain."""
     low, high = (height - joint[2] for height in sockets['socket'])
-    drop = sockets['drop']
     # (from, to, lift): what is drawn between two heights is the paint found `lift` higher on the panel.
-    bands = [(-math.inf, low - drop, 0.0), (low - drop, high - drop, drop), (high - drop, high, low - high),
-             (high, math.inf, 0.0)]
+    bands = [(-math.inf, low, 0.0), (low, high, low - high), (high, math.inf, 0.0)]
     lines = block.splitlines()
 
     def table(key):
@@ -529,12 +527,12 @@ def lower_sockets(block: str, sockets: dict, joint) -> str:
         corners = [int(value) for value in face[:3]]
         reach = [verts[corner][0] + joint[0] for corner in corners]
         heights = [verts[corner][2] for corner in corners]
-        # A side panel lies wholly on one side and runs from under the lowered socket to over the socket as built.
+        # A side panel lies wholly on one side and runs from under the plain band to into the socket.
         if (all(abs(value) >= sockets['side'] for value in reach) and len({value > 0 for value in reach}) == 1
-                and min(heights) < low - drop and max(heights) > high - drop):
+                and min(heights) <= 2 * low - high and max(heights) > low):
             panels.setdefault(reach[0] > 0, []).append((number, corners))
     if sorted(panels) != [False, True] or any(len(pair) != 2 for pair in panels.values()):
-        raise SystemExit('a barrel with a socket to lower needs one side panel of two faces on each side')
+        raise SystemExit('a barrel with a socket to paint out needs one side panel of two faces on each side')
 
     def unit(vector):
         size = math.sqrt(sum(value * value for value in vector)) or 1.0
@@ -627,7 +625,7 @@ def chassis_parts(number: int, text: str) -> dict:
             extra = leg_drum(refit, joint)
             reshape = lambda block, refit=refit, joint=joint: refit_leg(block, refit, joint)
         if stem == 'chest' and number in BARREL_SOCKETS:
-            reshape = lambda block, joint=joint: lower_sockets(block, BARREL_SOCKETS[number], joint)
+            reshape = lambda block, joint=joint: plain_sockets(block, BARREL_SOCKETS[number], joint)
         for root in ROOTS:
             name = f'{root}_{stem}{number:03d}'
             result[name] = (part_model(name, nodes[mesh]['block'], offset, extra, reshape), folder)

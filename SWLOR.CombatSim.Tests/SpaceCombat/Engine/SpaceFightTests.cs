@@ -210,6 +210,68 @@ public class SpaceFightTests
     }
 
     [Test]
+    public void SpaceFight_InAPvpScenario_BlindLastsHalfAsLong()
+    {
+        double BlindedUntil(bool pvp)
+        {
+            for (var seed = 1; seed < 100; seed++)
+            {
+                var attacker = SpaceTestShips.Ship("Bomber", capacitor: 100, weapons: SpaceTestShips.Laser(dmg: 1, cycleSeconds: 1000));
+                attacker.Accuracy = 1000;
+                attacker.Abilities.Add(new BurstAbilitySpec { Name = "Flare", Weapon = "Laser", CooldownSeconds = 100, BlindSeconds = 10 });
+                var scenario = SpaceTestShips.Scenario(attacker, SpaceTestShips.Ship("Target", hull: 1000000));
+                scenario.Pvp = pvp;
+                var fight = new SpaceFight(scenario, seed);
+                fight.Step(0);
+                if (fight.Ships[1].BlindedUntil > 0)
+                    return fight.Ships[1].BlindedUntil;
+            }
+
+            throw new InvalidOperationException("No seed landed the ability shot.");
+        }
+
+        BlindedUntil(false).Should().Be(10);
+        BlindedUntil(true).Should().Be(5, "Blind is hard crowd control, halved against players");
+    }
+
+    [Test]
+    public void SpaceFight_InAPvpScenario_RampsDamageOverTimeTicks()
+    {
+        int TickDamage(bool pvp)
+        {
+            for (var seed = 1; seed < 100; seed++)
+            {
+                var attacker = SpaceTestShips.Ship("Bomber", capacitor: 100, weapons: SpaceTestShips.Laser(dmg: 1, cycleSeconds: 1000));
+                attacker.Accuracy = 1000;
+                attacker.Abilities.Add(new BurstAbilitySpec
+                {
+                    Name = "Volley", Weapon = "Laser", CooldownSeconds = 1000,
+                    Dots = { new DotSpec { Name = "Burn", Damage = 10, PeriodSeconds = 6, DurationSeconds = 400 } }
+                });
+                var scenario = SpaceTestShips.Scenario(attacker, SpaceTestShips.Ship("Target", hull: 1000000), durationSeconds: 400);
+                scenario.Pvp = pvp;
+                var fight = new SpaceFight(scenario, seed);
+                var target = fight.Ships[1];
+                fight.Step(0);
+                if (target.Dots.Count == 0)
+                    continue;
+
+                // The tick due at 300 s, when the ramp is at its last step.
+                for (var step = 1; step < 3000; step++)
+                    fight.Step(step * 0.1);
+                var hull = target.Hull;
+                fight.Step(300);
+                return (int)(hull - target.Hull);
+            }
+
+            throw new InvalidOperationException("No seed landed the ability shot.");
+        }
+
+        TickDamage(false).Should().Be(10);
+        TickDamage(true).Should().Be(20);
+    }
+
+    [Test]
     public void SpaceFight_SaturationFireExposesOnTheSecondAreaHitWithinTheWindow()
     {
         var laser = SpaceTestShips.Laser(dmg: 1, cycleSeconds: 1000);

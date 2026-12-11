@@ -38,6 +38,21 @@ public class SpaceBatchRunnerTests
     }
 
     [Test]
+    public void Run_AgainstADefenderThatFiresBack_CountsTheDefendersWins()
+    {
+        var defender = SpaceTestShips.Ship("Gunner", weapons: SpaceTestShips.Laser(dmg: 50));
+        defender.Accuracy = 1000;
+        var scenario = SpaceTestShips.Scenario(SpaceTestShips.Ship("Idle", hull: 100), defender, defenderPassive: false);
+
+        var summary = SpaceBatchRunner.Run(scenario, runs: 10, seed: 1);
+
+        summary.AttackerWinRate.Should().Be(0);
+        summary.DefenderWinRate.Should().Be(1);
+        summary.DefenderTimesToKill.Should().HaveCount(10);
+        summary.MedianDefenderTimeToKill.Should().BeGreaterThan(0);
+    }
+
+    [Test]
     public void Run_WhenNothingIsDestroyed_ReportsNoTimeToKill()
     {
         var scenario = SpaceTestShips.Scenario(SpaceTestShips.Ship("Idle"), SpaceTestShips.Ship("Target"), durationSeconds: 5);
@@ -47,6 +62,8 @@ public class SpaceBatchRunnerTests
         summary.RunsWithKill.Should().Be(0);
         summary.MedianTimeToKill.Should().BeNull();
         summary.AttackerWinRate.Should().Be(0);
+        summary.DefenderWinRate.Should().Be(0);
+        summary.MedianDefenderTimeToKill.Should().BeNull();
     }
 
     [Test]

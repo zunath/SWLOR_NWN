@@ -12,6 +12,11 @@ public sealed class SpaceBatchSummary
     public List<double> TimesToKill { get; } = new();
 
     public int AttackerWins { get; set; }
+
+    /// <summary>Runs the defenders won (every attacker destroyed, a defender left), and when the last attacker fell.</summary>
+    public int DefenderWins { get; set; }
+    public List<double> DefenderTimesToKill { get; } = new();
+
     public List<double> AttackerHullRemaining { get; } = new();
     public List<double> AttackerShieldRemaining { get; } = new();
     public double AttackerMaxHull { get; set; }
@@ -22,6 +27,8 @@ public sealed class SpaceBatchSummary
 
     public int RunsWithKill => TimesToKill.Count;
     public double AttackerWinRate => Runs == 0 ? 0 : AttackerWins / (double)Runs;
+    public double DefenderWinRate => Runs == 0 ? 0 : DefenderWins / (double)Runs;
+    public double? MedianDefenderTimeToKill => Percentile.Of(DefenderTimesToKill, 50);
     public double? MedianTimeToKill => Percentile.Of(TimesToKill, 50);
     public double? P10TimeToKill => Percentile.Of(TimesToKill, 10);
     public double? P90TimeToKill => Percentile.Of(TimesToKill, 90);

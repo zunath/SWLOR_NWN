@@ -12,6 +12,9 @@ public sealed class SpaceFightResult
     /// <summary>Every defender is destroyed and at least one attacker survives.</summary>
     public bool AttackersWon { get; init; }
 
+    /// <summary>Every attacker is destroyed and at least one defender survives (a duel's other side winning).</summary>
+    public bool DefendersWon { get; init; }
+
     /// <summary>Hull and shield left across the attacking ships at the end.</summary>
     public double AttackerHullRemaining { get; init; }
     public double AttackerShieldRemaining { get; init; }

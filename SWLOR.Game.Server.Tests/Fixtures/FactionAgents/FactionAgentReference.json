@@ -1027,16 +1027,6 @@
       },
       {
         "Category": "DesignSchematic",
-        "Resref": "dsgn_10134",
-        "Quantity": 1
-      },
-      {
-        "Category": "DesignSchematic",
-        "Resref": "dsgn_10075",
-        "Quantity": 1
-      },
-      {
-        "Category": "DesignSchematic",
         "Resref": "dsgn_10150",
         "Quantity": 1
       },
@@ -1062,11 +1052,6 @@
       },
       {
         "Category": "DesignSchematic",
-        "Resref": "dsgn_10124",
-        "Quantity": 1
-      },
-      {
-        "Category": "DesignSchematic",
         "Resref": "dsgn_10125",
         "Quantity": 1
       },
@@ -1077,12 +1062,17 @@
       },
       {
         "Category": "DesignSchematic",
-        "Resref": "dsgn_10127",
+        "Resref": "dsgn_10141",
         "Quantity": 1
       },
       {
         "Category": "DesignSchematic",
-        "Resref": "dsgn_10141",
+        "Resref": "dsgn_10134",
+        "Quantity": 1
+      },
+      {
+        "Category": "DesignSchematic",
+        "Resref": "dsgn_10138",
         "Quantity": 1
       },
       {
@@ -1142,7 +1132,7 @@
       },
       {
         "Category": "ShipSchematic",
-        "Resref": "schm_republiccen",
+        "Resref": "schm_rephammerhe",
         "Quantity": 1
       }
     ],
@@ -1658,11 +1648,6 @@
       {
         "Category": "DesignSchematic",
         "Resref": "dsgn_10163",
-        "Quantity": 1
-      },
-      {
-        "Category": "DesignSchematic",
-        "Resref": "dsgn_10137",
         "Quantity": 1
       },
       {

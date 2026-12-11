@@ -8,7 +8,7 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
 /// What Ship Management and the launch tell a player about crew-station slots (plan section 10, "Station slots need
-/// their seat"). Bug report 2026-12-10: a Republic Hammerhead fitted with twelve modules showed only its two Helm
+/// their seat"). Bug report 2026-12-10: a Republic Hammerhead (now the Republic Foray) fitted with twelve modules showed only its two Helm
 /// launchers to a solo pilot, with nothing saying that slots 3-4 of each row belong to the Gunner and Engineer.
 /// </summary>
 public class ShipStationSlotRulesTests
@@ -25,8 +25,8 @@ public class ShipStationSlotRulesTests
         StationLow = stationLow,
     };
 
-    // Starships (Revamp): the Republic Hammerhead (Frigate) and Republic Thranta (Cruiser) rows.
-    private static ShipHullEntry Hammerhead() => Hull(ShipSize.Large, 4, 2, 4, 2, 4, 2);
+    // Starships (Revamp): the Republic Foray (Frigate) and Republic Thranta (Cruiser) rows.
+    private static ShipHullEntry Foray() => Hull(ShipSize.Large, 4, 2, 4, 2, 4, 2);
     private static ShipHullEntry Thranta() => Hull(ShipSize.Capital, 6, 4, 5, 3, 5, 3);
     private static ShipHullEntry Fighter() => Hull(ShipSize.Small, 2, 0, 2, 0, 2, 0);
 
@@ -43,9 +43,9 @@ public class ShipStationSlotRulesTests
     }
 
     [Test]
-    public void HammerheadSummaryNamesSlotsThreeAndFourOfEveryRow()
+    public void ForaySummaryNamesSlotsThreeAndFourOfEveryRow()
     {
-        var hull = Hammerhead();
+        var hull = Foray();
 
         ShipStationSlotRules.GetStationSummary(hull.Size, ShipStatCalculator.BuildSlotTags(hull))
             .Should().Be("Crew stations (offline until crewed): High 3-4 Gunner; Mid 3-4 Engineer; Low 3-4 Engineer.");
@@ -72,7 +72,7 @@ public class ShipStationSlotRulesTests
     [Test]
     public void StationSlotTooltipAddsItsSeat()
     {
-        var hull = Hammerhead();
+        var hull = Foray();
         var tags = ShipStatCalculator.BuildSlotTags(hull);
 
         ShipStationSlotRules.GetSlotTooltip("Light Laser", hull.Size, tags, ShipStatCalculator.GetHotbarSlot(ShipModulePowerType.High, 3))
@@ -84,7 +84,7 @@ public class ShipStationSlotRulesTests
     [Test]
     public void HelmSlotTooltipIsUnchanged()
     {
-        var hull = Hammerhead();
+        var hull = Foray();
         var tags = ShipStatCalculator.BuildSlotTags(hull);
 
         ShipStationSlotRules.GetSlotTooltip("Missile Launcher", hull.Size, tags, ShipStatCalculator.GetHotbarSlot(ShipModulePowerType.High, 1))
@@ -96,7 +96,7 @@ public class ShipStationSlotRulesTests
     [Test]
     public void InstallNoticeOnlyForStationSlots()
     {
-        var hull = Hammerhead();
+        var hull = Foray();
         var tags = ShipStatCalculator.BuildSlotTags(hull);
 
         ShipStationSlotRules.GetInstallNotice(hull.Size, tags, ShipStatCalculator.GetHotbarSlot(ShipModulePowerType.High, 2))
@@ -106,9 +106,9 @@ public class ShipStationSlotRulesTests
     }
 
     [Test]
-    public void SoloHammerheadLaunchNamesGunnerAndEngineer()
+    public void SoloForayLaunchNamesGunnerAndEngineer()
     {
-        var status = Status(Hammerhead());
+        var status = Status(Foray());
 
         var seats = ShipStationSlotRules.GetUncrewedSeats(status, _ => false);
 
@@ -120,7 +120,7 @@ public class ShipStationSlotRulesTests
     [Test]
     public void CrewedOrEmptySeatsAreNotNamed()
     {
-        var status = Status(Hammerhead());
+        var status = Status(Foray());
         status.LowPowerModules.Remove(3);
         status.LowPowerModules.Remove(4);
         status.MidPowerModules.Remove(3);

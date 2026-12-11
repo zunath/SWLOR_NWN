@@ -380,7 +380,7 @@ public class SpaceRewardTests
     public void HullDesigns_BelongToRealShipsAndHaveTheirOwnSchematic()
     {
         var designs = RevampRewardCatalog.HullDesigns;
-        designs.Should().HaveCount(100, "the Appendix C launch skins");
+        designs.Should().HaveCount(97, "the Appendix C launch skins (100 until the Praetor, Sith Centurion and the two Foray skins left the roster)");
         designs.Select(x => x.Appearance).Should().OnlyHaveUniqueItems();
         var hulls = RevampShipCatalog.Hulls.ToDictionary(x => x.Tag);
         foreach (var design in designs)

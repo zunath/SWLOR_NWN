@@ -539,5 +539,10 @@ namespace SWLOR.NWN.API.NWScript.Enum
         AstromechAggressionRoutine = 537,
         AstromechSuppressionProtocol = 538,
         AstromechDesignateTarget = 539,
+
+        // Piloting names of the ground stance statuses a ship's stances apply (PilotingStanceStatusNames).
+        PilotingAceStance = 540,
+        PilotingBulwarkStance = 541,
+        PilotingOrdnanceStance = 542,
     }
 }

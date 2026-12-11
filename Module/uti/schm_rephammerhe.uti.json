@@ -2,7 +2,7 @@
   "__data_type": "UTI ",
   "AddCost": {
     "type": "dword",
-    "value": 2000
+    "value": 10000
   },
   "BaseItem": {
     "type": "int",
@@ -18,7 +18,7 @@
   },
   "Cost": {
     "type": "dword",
-    "value": 2000
+    "value": 10000
   },
   "Cursed": {
     "type": "byte",
@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern B Hull Design of the Republic Hammerhead. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Teaches the Engineering recipe for the Republic Hammerhead, an Advanced ship."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern B Hull Design of the Republic Hammerhead. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Teaches the Engineering recipe for the Republic Hammerhead, an Advanced ship."
     }
   },
   "Identified": {
@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Design Schematic: Republic Hammerhead - Pattern B"
+      "0": "Ship Schematic: Republic Hammerhead"
     }
   },
   "ModelPart1": {
@@ -104,15 +104,31 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "DESIGN_SCHEMATIC"
+    "value": "RECIPE"
   },
   "TemplateResRef": {
     "type": "resref",
-    "value": "dsgn_10075"
+    "value": "schm_rephammerhe"
   },
   "VarTable": {
     "type": "list",
-    "value": []
+    "value": [
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "RECIPES"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 3
+        },
+        "Value": {
+          "type": "cexostring",
+          "value": "9327"
+        }
+      }
+    ]
   },
   "xModelPart1": {
     "type": "word",

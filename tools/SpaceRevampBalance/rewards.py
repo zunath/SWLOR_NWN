@@ -104,8 +104,6 @@ LAUNCH_SKINS = {
     "Lambda Shuttle": [10240],
     "Pirate Freighter": [10147, 10160],
     "Barracuda": [10164],
-    "Republic Hammerhead": [10134, 10075],
-    "Sith Hammerhead": [10137],
     "Mandalorian Raider": [10224],
     "Raider Marauder": [10195, 10133],
     "Heavy Lifter": [10132, 10229],
@@ -118,7 +116,7 @@ LAUNCH_SKINS = {
     "Sith Thranta": [10126, 10238, 10239],
     "Terminus Corsair": [10142, 10093, 10118, 2169],
     "Crusader Corvette": [10116, 10115],
-    "Republic Centurion": [10129, 10124, 10125, 10143, 10127, 10141],
+    "Republic Hammerhead": [10129, 10125, 10143, 10141, 10134, 10138],
 }
 DESIGN_LETTERS = "ABCDEFGH"
 STANDARD_DESIGN = "Standard"

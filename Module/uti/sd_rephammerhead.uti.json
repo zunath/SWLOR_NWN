@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Ship Deed: Republic Centurion"
+      "0": "Ship Deed: Republic Hammerhead"
     }
   },
   "ModelPart1": {
@@ -104,11 +104,11 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "sd_republiccentu"
+    "value": "sd_rephammerhead"
   },
   "TemplateResRef": {
     "type": "resref",
-    "value": "sd_republiccentu"
+    "value": "sd_rephammerhead"
   },
   "xModelPart1": {
     "type": "word",

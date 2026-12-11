@@ -31,12 +31,17 @@ namespace SWLOR.Game.Server.Service.AbilityService
             SendMessageToPC(player, ColorToken.Red(BuildAuraMessage(StatusEffect.GetStatusEffectName(auraType), replacementName)));
         }
 
-        public static void SendStance(uint player, Type stanceType, Type replacementType = null)
+        /// <summary>
+        /// Tells <paramref name="player"/> that a stance ended. The stances are named as they show on
+        /// <paramref name="holder"/> (the player unless given): a ship names its piloting stances.
+        /// </summary>
+        public static void SendStance(uint player, Type stanceType, Type replacementType = null, uint holder = OBJECT_INVALID)
         {
+            var namedOn = holder == OBJECT_INVALID ? player : holder;
             var replacementName = replacementType == null
                 ? null
-                : StatusEffect.GetStatusEffectName(replacementType);
-            SendMessageToPC(player, BuildStanceMessage(StatusEffect.GetStatusEffectName(stanceType), replacementName));
+                : StatusEffect.GetStatusEffectName(namedOn, replacementType);
+            SendMessageToPC(player, BuildStanceMessage(StatusEffect.GetStatusEffectName(namedOn, stanceType), replacementName));
         }
 
         /// <summary>
@@ -55,7 +60,7 @@ namespace SWLOR.Game.Server.Service.AbilityService
         public static void ReplaceStances(uint holder, Type newStanceType, uint recipient)
         {
             foreach (var replacedType in StatusEffect.RemoveOtherStanceStatuses(holder, newStanceType))
-                SendStance(recipient, replacedType, newStanceType);
+                SendStance(recipient, replacedType, newStanceType, holder);
         }
     }
 }

@@ -82,9 +82,6 @@ namespace SWLOR.Game.Server.Feature.ShipRewardDefinition
             new ShipHullDesign { ShipTag = "sd_piratefreight", ShipName = "Pirate Freighter", Appearance = (AppearanceType)10147, Name = "Pattern A", Resref = "dsgn_10147", Tier = 2, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_piratefreight", ShipName = "Pirate Freighter", Appearance = (AppearanceType)10160, Name = "Pattern B", Resref = "dsgn_10160", Tier = 2, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_barracuda", ShipName = "Barracuda", Appearance = (AppearanceType)10164, Name = "Pattern A", Resref = "dsgn_10164", Tier = 3, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republichamme", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10134, Name = "Pattern A", Resref = "dsgn_10134", Tier = 3, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republichamme", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10075, Name = "Pattern B", Resref = "dsgn_10075", Tier = 3, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_sithhammerhea", ShipName = "Sith Hammerhead", Appearance = (AppearanceType)10137, Name = "Pattern A", Resref = "dsgn_10137", Tier = 3, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_mandalorianra", ShipName = "Mandalorian Raider", Appearance = (AppearanceType)10224, Name = "Pattern A", Resref = "dsgn_10224", Tier = 3, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_raidermaraude", ShipName = "Raider Marauder", Appearance = (AppearanceType)10195, Name = "Pattern A", Resref = "dsgn_10195", Tier = 4, WildSpaceOnly = true },
             new ShipHullDesign { ShipTag = "sd_raidermaraude", ShipName = "Raider Marauder", Appearance = (AppearanceType)10133, Name = "Pattern B", Resref = "dsgn_10133", Tier = 4, WildSpaceOnly = true },
@@ -109,12 +106,12 @@ namespace SWLOR.Game.Server.Feature.ShipRewardDefinition
             new ShipHullDesign { ShipTag = "sd_terminuscorsa", ShipName = "Terminus Corsair", Appearance = (AppearanceType)2169, Name = "Pattern D", Resref = "dsgn_2169", Tier = 5, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_crusadercorve", ShipName = "Crusader Corvette", Appearance = (AppearanceType)10116, Name = "Pattern A", Resref = "dsgn_10116", Tier = 5, WildSpaceOnly = false },
             new ShipHullDesign { ShipTag = "sd_crusadercorve", ShipName = "Crusader Corvette", Appearance = (AppearanceType)10115, Name = "Pattern B", Resref = "dsgn_10115", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10129, Name = "Pattern A", Resref = "dsgn_10129", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10124, Name = "Pattern B", Resref = "dsgn_10124", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10125, Name = "Pattern C", Resref = "dsgn_10125", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10143, Name = "Pattern D", Resref = "dsgn_10143", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10127, Name = "Pattern E", Resref = "dsgn_10127", Tier = 5, WildSpaceOnly = false },
-            new ShipHullDesign { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", Appearance = (AppearanceType)10141, Name = "Pattern F", Resref = "dsgn_10141", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10129, Name = "Pattern A", Resref = "dsgn_10129", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10125, Name = "Pattern B", Resref = "dsgn_10125", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10143, Name = "Pattern C", Resref = "dsgn_10143", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10141, Name = "Pattern D", Resref = "dsgn_10141", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10134, Name = "Pattern E", Resref = "dsgn_10134", Tier = 5, WildSpaceOnly = false },
+            new ShipHullDesign { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", Appearance = (AppearanceType)10138, Name = "Pattern F", Resref = "dsgn_10138", Tier = 5, WildSpaceOnly = false },
         };
 
         /// <summary>The Ship Schematics: recipe unlocks for the Advanced ships' deeds.</summary>
@@ -132,7 +129,7 @@ namespace SWLOR.Game.Server.Feature.ShipRewardDefinition
             new ShipSchematic { ShipTag = "sd_barracuda", ShipName = "Barracuda", RecipeType = RecipeType.ShipDeedBarracuda, Resref = "schm_barracuda", Tier = 3, WildSpaceOnly = false },
             new ShipSchematic { ShipTag = "sd_raidermaraude", ShipName = "Raider Marauder", RecipeType = RecipeType.ShipDeedRaiderMarauder, Resref = "schm_raidermarau", Tier = 4, WildSpaceOnly = true },
             new ShipSchematic { ShipTag = "sd_huttgrandbarg", ShipName = "Hutt Grand Barge", RecipeType = RecipeType.ShipDeedHuttGrandBarge, Resref = "schm_huttgrandba", Tier = 4, WildSpaceOnly = false },
-            new ShipSchematic { ShipTag = "sd_republiccentu", ShipName = "Republic Centurion", RecipeType = RecipeType.ShipDeedRepublicCenturion, Resref = "schm_republiccen", Tier = 5, WildSpaceOnly = false },
+            new ShipSchematic { ShipTag = "sd_rephammerhead", ShipName = "Republic Hammerhead", RecipeType = RecipeType.ShipDeedRepublicHammerhead, Resref = "schm_rephammerhe", Tier = 5, WildSpaceOnly = false },
         };
 
         /// <summary>The Module Schematics: recipe unlocks for the named rank-50 modules.</summary>

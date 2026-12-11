@@ -635,8 +635,8 @@ SHIPS = [
     ("Lambda Shuttle", "Light Freighter", "Republic", True, 2002, "+30% cargo and +15% max shield.", {"cargo": 30, "shield": 15}),
     ("Pirate Freighter", "Blockade Runner", "Corellian", False, 10184, "Cloaks in 2 seconds and +10% cargo.", {"cargo": 10}),
     ("Barracuda", "Blockade Runner", "Corellian", True, 10113, "Immune to Ion Webs; ships must be within 5 m to reveal it.", {}),
-    ("Republic Hammerhead", "Frigate", "Republic", False, 10076, "Point-Defense deals +20% damage.", {"bonuses": {"PointDefenseDamagePercent": 20}}),
-    ("Sith Hammerhead", "Frigate", "Sith", False, 10138, "+5% Critical Rate.", {"crit": 5}),
+    ("Republic Foray", "Frigate", "Republic", False, 10075, "Point-Defense deals +20% damage.", {"bonuses": {"PointDefenseDamagePercent": 20}}),
+    ("Sith Foray", "Frigate", "Sith", False, 10137, "+5% Critical Rate.", {"crit": 5}),
     ("Mandalorian Raider", "Frigate", "Mandalorian", False, 10121, "+15% max hull and +10% missile damage.", {"hull": 15, "explosive": 10}),
     ("Raider Marauder", "Frigate", "Rift Raider", True, 10196, "Shield regen doubles while no weapon is firing; +10% weapon damage.", {"dmg": 10, "bonuses": {"IdleShieldRegenPercent": 100}}),
     ("Heavy Lifter", "Industrial", "Czerka", False, 10188, "+20% strip-mining yield.", {}),
@@ -654,6 +654,6 @@ SHIPS = [
     ("Czerka Armored Transport", "Command Ship", "Czerka", False, 10218, "Crew stations +10% effective; droid crew +20%.", {}),
     ("Terminus Corsair", "Command Ship", "Corellian", False, 10207, "Allied ships within command range +5% speed.", {"bonuses": {"AllySpeedPercent": 5}}),
     ("Crusader Corvette", "Command Ship", "Mandalorian", False, 10260, "+15% max hull; allies within command range +5% explosive damage.", {"hull": 15, "bonuses": {"AllyExplosivePercent": 5}}),
-    ("Republic Centurion", "Command Ship", "Republic", True, 10128, "Command range +20 m; orders last 25% longer.", {"bonuses": {"CommandRangeMeters": 20, "OrderDurationPercent": 25}}),
+    ("Republic Hammerhead", "Command Ship", "Republic", True, 10076, "Command range +20 m; orders last 25% longer.", {"bonuses": {"CommandRangeMeters": 20, "OrderDurationPercent": 25}}),
 ]
 SIGNATURE = {s[0]: s[6] for s in SHIPS}

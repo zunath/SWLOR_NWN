@@ -1,4 +1,5 @@
 using SWLOR.CombatSim.SpaceCombat.Scenario;
+using PvpCombatRules = SWLOR.Game.Server.Service.PvpCombatService.PvpCombatRules;
 
 namespace SWLOR.CombatSim.SpaceCombat.Engine;
 
@@ -63,6 +64,7 @@ public sealed class SpaceFight
             EndedAt = endedAt,
             DefendersDestroyedAt = defendersDestroyedAt,
             AttackersWon = defendersDestroyedAt.HasValue && attackers.Any(s => s.IsAlive),
+            DefendersWon = !attackers.Any(s => s.IsAlive) && Ships.Any(s => s.SideIndex == DefenderSide && s.IsAlive),
             AttackerHullRemaining = attackers.Sum(s => s.Hull),
             AttackerShieldRemaining = attackers.Sum(s => s.Shield),
             AttackerMaxHull = attackers.Sum(s => s.MaxHull),
@@ -173,7 +175,7 @@ public sealed class SpaceFight
             while (ship.IsAlive && dot.NextTickAt <= dot.ExpiresAt + 1e-9 && now >= dot.NextTickAt - 1e-9)
             {
                 var amount = dot.Spec.Damage + (dot.Spec.DamageSpread > 0 ? _resolver.Random.Next(0, dot.Spec.DamageSpread + 1) : 0);
-                dot.Source.DamageDealt += ship.TakeDamage(Math.Max(1, amount), false, 1.0);
+                dot.Source.DamageDealt += ship.TakeDamage(_resolver.ApplyPvpRamp(Math.Max(1, amount)), false, 1.0);
                 dot.NextTickAt += dot.Spec.PeriodSeconds;
             }
 
@@ -182,7 +184,7 @@ public sealed class SpaceFight
         }
     }
 
-    private static void ApplyOnHit(ShipState source, BurstAbilitySpec spec, ShipState target, double now)
+    private void ApplyOnHit(ShipState source, BurstAbilitySpec spec, ShipState target, double now)
     {
         foreach (var dotSpec in spec.Dots)
         {
@@ -196,8 +198,11 @@ public sealed class SpaceFight
                 dot.ExpiresAt = now + dotSpec.DurationSeconds;
         }
 
+        // Blind is hard crowd control: against a player it lasts half as long.
         if (spec.BlindSeconds > 0)
-            target.BlindedUntil = Math.Max(target.BlindedUntil, now + spec.BlindSeconds);
+            target.BlindedUntil = Math.Max(target.BlindedUntil, now + (_scenario.Pvp
+                ? spec.BlindSeconds * PvpCombatRules.HardCrowdControlDurationPercent / 100.0
+                : spec.BlindSeconds));
 
         // Saturation Fire (SpaceHitSequences): the second area launcher hit within the window exposes the target.
         if (spec.AreaLauncher && source.Spec.SaturationExposedDefensePercent > 0)

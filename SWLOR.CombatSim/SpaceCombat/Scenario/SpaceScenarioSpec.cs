@@ -27,6 +27,14 @@ public sealed class SpaceScenarioSpec
     /// <summary>Replaces Combat.MaximumCriticalRate (50) when given.</summary>
     public int? CriticalRateMaximum { get; set; }
 
+    /// <summary>
+    /// Both sides are players. Ship damage is raised by the PvP damage ramp at the fight time, every ship being in PvP
+    /// combat from the start (PvpCombatRules.DamageIncreaseSteps through SpacePvpRules.ApplyRamp, as Space.ApplyShipDamage
+    /// and ApplyHullDamage do), and Blind lasts PvpCombatRules.HardCrowdControlDurationPercent of its time. Ship repairs
+    /// are not heals, so the PvP healing cut does not reach them.
+    /// </summary>
+    public bool Pvp { get; set; }
+
     public SpaceSideSpec Attackers { get; set; }
     public SpaceSideSpec Defenders { get; set; }
 

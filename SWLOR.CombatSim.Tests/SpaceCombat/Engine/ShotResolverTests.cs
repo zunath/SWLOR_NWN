@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.CombatSim.SpaceCombat.Engine;
 using SWLOR.CombatSim.SpaceCombat.Scenario;
+using SWLOR.Game.Server.Service.PvpCombatService;
 
 namespace SWLOR.CombatSim.Tests.SpaceCombat.Engine;
 
@@ -233,6 +234,26 @@ public class ShotResolverTests
         }
 
         hits.Should().BeInRange(60, 140, "about half of the landed shots miss while blinded");
+    }
+
+    [Test]
+    public void Fire_InAPvpScenario_RaisesDamageByTheRampAtTheFightTime()
+    {
+        var weapon = SpaceTestShips.Laser(dmg: 60);
+        var spec = SpaceTestShips.Ship(weapons: weapon);
+        spec.Accuracy = 1000;
+
+        // Same seed, so the rolls match and only the ramp differs.
+        ShotResult Shot(bool pvp, double now) =>
+            new ShotResolver(new SpaceScenarioSpec { Pvp = pvp }, new System.Random(1)) { Now = now }
+                .Fire(ShipState.Create(spec, "Attacker", 0), weapon, 0, ShipState.Create(SpaceTestShips.Ship(hull: 100000), "Target", 1));
+
+        var plain = Shot(false, 300);
+        plain.Hit.Should().BeTrue();
+        plain.Damage.Should().BeGreaterThan(0);
+        Shot(true, 179).Damage.Should().Be(plain.Damage, "the ramp starts at 180 s");
+        Shot(true, 200).Damage.Should().Be(PvpCombatRules.IncreaseDamage((int)plain.Damage, 20));
+        Shot(true, 300).Applied.Should().Be(plain.Damage * 2, "the last step doubles the damage");
     }
 
     [Test]

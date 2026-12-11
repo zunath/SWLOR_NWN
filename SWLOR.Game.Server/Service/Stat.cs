@@ -51,6 +51,8 @@ namespace SWLOR.Game.Server.Service
         public const int MaximumNPCDetection = 50;
         public const float MinimumMovementSpeedMultiplier = 0f;
         public const float MaximumMovementSpeedMultiplier = 1.5f;
+        // A negative cap gives a creature back the engine's own movement factor cap of 1.5.
+        private const float DefaultMovementSpeedFactorCap = -1f;
         private const string WalkToggleVariable = "WALK_TOGGLE";
         /// <summary>The ship speed multiplier of a pilot in space, set by Space and applied to the movement rate.</summary>
         public const string ShipMovementSpeedVariable = "SPACE_SHIP_SPEED";
@@ -996,6 +998,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             var movementRate = GetMovementSpeedMultiplier(creature);
+            ApplyMovementRateCap(creature, movementRate);
             CreaturePlugin.SetMovementRateFactor(creature, movementRate);
             if (!IsWalkModeEnabled(creature) && movementRate > MinimumMovementSpeedMultiplier &&
                 GetLocalFloat(creature, WalkRestoreMovementRateVariable) != 0f)
@@ -1004,6 +1007,20 @@ namespace SWLOR.Game.Server.Service
                 DeleteLocalFloat(creature, WalkRestoreBaseMovementRateVariable);
                 DeleteLocalFloat(creature, WalkRestoreMaximumMovementRateVariable);
             }
+        }
+
+        /// <summary>
+        /// The engine holds every creature to a movement factor of 1.5. A pilot in space flies at their own rate times
+        /// the ship's speed, so the cap rises to that speed while they fly (fast hulls, Engines routing, the Afterburner
+        /// and Ace Stance all count) and comes off whenever they leave space: landing, death or logging back in.
+        /// </summary>
+        private static void ApplyMovementRateCap(uint creature, float movementRate)
+        {
+            var isFlying = !IsWalkModeEnabled(creature) && GetLocalFloat(creature, ShipMovementSpeedVariable) > 0f;
+            if (isFlying)
+                CreaturePlugin.SetMovementRateFactorCap(creature, Math.Max(MaximumMovementSpeedMultiplier, movementRate));
+            else if (CreaturePlugin.GetMovementRateFactorCap(creature) > 0f)
+                CreaturePlugin.SetMovementRateFactorCap(creature, DefaultMovementSpeedFactorCap);
         }
 
         /// <summary>

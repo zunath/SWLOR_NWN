@@ -531,6 +531,30 @@ namespace SWLOR.NWN.API.NWNX
         }
 
         /// <summary>
+        /// Retrieves the creature's movement rate factor cap.
+        /// </summary>
+        /// <param name="creature">The creature object to query. Must be a valid creature.</param>
+        /// <returns>The cap set by SetMovementRateFactorCap(), or 0.0 when the creature has the engine's default cap of 1.5.</returns>
+        public static float GetMovementRateFactorCap(uint creature)
+        {
+            return global::NWN.Core.NWNX.CreaturePlugin.GetMovementRateFactorCap(creature);
+        }
+
+        /// <summary>
+        /// Sets the creature's movement rate factor cap.
+        /// </summary>
+        /// <param name="creature">The creature object to modify. Must be a valid creature.</param>
+        /// <param name="cap">The highest movement rate factor the creature can have. A negative value restores the engine's default cap of 1.5.</param>
+        /// <remarks>
+        /// The engine holds every creature's movement rate factor at or below 1.5. A creature with its own cap keeps
+        /// factors up to that cap instead. Set the cap before calling SetMovementRateFactor(), which applies it.
+        /// </remarks>
+        public static void SetMovementRateFactorCap(uint creature, float cap)
+        {
+            global::NWN.Core.NWNX.CreaturePlugin.SetMovementRateFactorCap(creature, cap);
+        }
+
+        /// <summary>
         /// Sets the creature's raw good/evil alignment value.
         /// </summary>
         /// <param name="creature">The creature object to modify. Must be a valid creature.</param>

@@ -26,7 +26,7 @@ public class WalkModeTests
         var methodNames = new HashSet<string>
         {
             "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
-            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease", "GetOwnMovementRate", "GetPilotSpeedFactor"
+            "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease", "GetOwnMovementRate", "GetPilotSpeedFactor", "ApplyMovementRateCap"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(method => methodNames.Contains(method.Identifier.Text)).ToArray();
@@ -49,7 +49,10 @@ public class WalkModeTests
             public static class CreaturePlugin
             {
                 public static float GetMovementRateFactor(uint creature) => NativeRate;
-                public static void SetMovementRateFactor(uint creature, float value) => NativeRate = Math.Max(0.125f, value);
+                public static void SetMovementRateFactor(uint creature, float value) =>
+                    NativeRate = Math.Max(0.125f, Cap > 0f ? Math.Min(value, Cap) : value);
+                public static float GetMovementRateFactorCap(uint creature) => Cap;
+                public static void SetMovementRateFactorCap(uint creature, float value) { Cap = Math.Max(0f, value); CapSets++; }
                 public static void SetMovementRate(uint creature, MovementRate rate) => BaseRateSets++;
             }
             public static class PlayerPlugin
@@ -63,7 +66,8 @@ public class WalkModeTests
                 public static bool IsDM, IsPossessed, AlwaysWalk;
                 public static bool IsPlayer;
                 public const uint OBJECT_SELF = 1;
-                public static float NativeRate;
+                public static float NativeRate, Cap;
+                public static int CapSets;
                 public static int Adjustment, Disabled, NativeSlow, BaseRateSets, OutOfCombatAdjustment;
                 public static bool InCombat;
                 public static readonly Dictionary<string, int> Ints = new();
@@ -94,6 +98,8 @@ public class WalkModeTests
                     IsDM = IsPossessed = AlwaysWalk = false;
                     IsPlayer = true;
                     NativeRate = 1.25f;
+                    Cap = 0f;
+                    CapSets = 0;
                     Adjustment = Disabled = NativeSlow = BaseRateSets = OutOfCombatAdjustment = 0;
                     InCombat = false;
                     Ints.Clear(); Floats.Clear();
@@ -389,6 +395,31 @@ public class WalkModeTests
 
         Set("Disabled", 1);
         ((float)Invoke("GetPilotSpeedFactor")).Should().Be(0f);
+    }
+
+    /// <summary>
+    /// The engine holds a creature's movement factor at 1.5, so a pilot's cap rises to the ship's speed in space (a fast
+    /// hull in Ace Stance flies above 1.5) and comes off when they leave; a creature on the ground never touches it.
+    /// </summary>
+    [TestCase(1.5f)]
+    [TestCase(1.3f)]
+    [TestCase(0.6f)]
+    public void APilotsMovementCapRisesToTheShipsSpeedAndComesOffOnLeavingSpace(float shipSpeed)
+    {
+        Set("Adjustment", 10);
+        Invoke("ApplyCreatureMovementRate");
+        Get<int>("CapSets").Should().Be(0);
+
+        var floats = Get<Dictionary<string, float>>("Floats");
+        floats["SPACE_SHIP_SPEED"] = shipSpeed;
+        Invoke("ApplyCreatureMovementRate");
+        Get<float>("Cap").Should().BeApproximately(Math.Max(1.5f, 1.35f * shipSpeed), 0.001f);
+        Get<float>("NativeRate").Should().BeApproximately(1.35f * shipSpeed, 0.001f);
+
+        floats.Remove("SPACE_SHIP_SPEED");
+        Invoke("ApplyCreatureMovementRate");
+        Get<float>("Cap").Should().Be(0f);
+        Get<float>("NativeRate").Should().BeApproximately(1.35f, 0.001f);
     }
 
     private bool Toggle() => (bool)Invoke("ToggleWalkMode")!;

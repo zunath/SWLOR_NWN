@@ -532,7 +532,7 @@ public class CombatUpgradeBibleSyncTests
             AssertTargetingDescription(row, detail, failures);
 
             AssertAbilityCost<AbilityRequirementFP>(row, "FP", row.FP, detail, failures, x => x.RequiredFP);
-            AssertAbilityCost<AbilityRequirementStamina>(row, "STM", row.STM, detail, failures, x => x.RequiredSTM);
+            AssertStaminaOrCapacitorCost(row, detail, failures);
 
             var cooldown = TryParseDurationSeconds(row.CooldownTime);
             var actualCooldown = detail.RecastDelay?.Invoke(0);
@@ -1037,7 +1037,7 @@ public class CombatUpgradeBibleSyncTests
 
         AssertTargetingDescription(row, detail, failures);
         AssertAbilityCost<AbilityRequirementFP>(row, "FP", row.FP, detail, failures, x => x.RequiredFP);
-        AssertAbilityCost<AbilityRequirementStamina>(row, "STM", row.STM, detail, failures, x => x.RequiredSTM);
+        AssertStaminaOrCapacitorCost(row, detail, failures);
 
         var cooldown = TryParseDurationSeconds(row.CooldownTime);
         var actualCooldown = detail.RecastDelay?.Invoke(0);
@@ -2046,7 +2046,7 @@ public class CombatUpgradeBibleSyncTests
         }
 
         AssertAbilityCost<AbilityRequirementFP>(row, "FP", row.FP, detail, failures, x => x.RequiredFP);
-        AssertAbilityCost<AbilityRequirementStamina>(row, "STM", row.STM, detail, failures, x => x.RequiredSTM);
+        AssertStaminaOrCapacitorCost(row, detail, failures);
 
         var cooldown = TryParseDurationSeconds(row.CooldownTime);
         if (cooldown != null)
@@ -2236,6 +2236,23 @@ public class CombatUpgradeBibleSyncTests
         {
             failures.Add($"{Describe(row)}: ability definition '{definitionName}.cs' does not match ability name '{ability.Detail.Name}'.");
         }
+    }
+
+    /// <summary>
+    /// The cost column holds STM, or ship capacitor for a space ability (the Piloting tab's CAP column), which pays
+    /// <see cref="AbilityRequirementShipCapacitor"/> and no STM.
+    /// </summary>
+    private static void AssertStaminaOrCapacitorCost(BiblePerkRow row, AbilityDetail detail, List<string> failures)
+    {
+        if (detail.CanBeUsedInSpace)
+        {
+            AssertAbilityCost<AbilityRequirementShipCapacitor>(row, "CAP", row.STM, detail, failures, x => x.RequiredCapacitor);
+            if (detail.Requirements.OfType<AbilityRequirementStamina>().Any())
+                failures.Add($"{Describe(row)}: a space ability pays ship capacitor, but the code also costs STM.");
+            return;
+        }
+
+        AssertAbilityCost<AbilityRequirementStamina>(row, "STM", row.STM, detail, failures, x => x.RequiredSTM);
     }
 
     private static void AssertAbilityCost<TRequirement>(

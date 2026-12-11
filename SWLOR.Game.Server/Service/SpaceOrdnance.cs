@@ -76,9 +76,9 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Runs what an area launcher ability's perks add once its shots have landed: fragmentation on every ship it
-        /// hit, the Exposed sequence, the Cluster Warheads hit and Bombardier's Rhythm. The perks, the hit sequence and
-        /// the STM refund are the ability user's (a crew member using it from a station, <see cref="SpaceCrew.GetAbilityUser"/>);
-        /// the ship deals the damage and applies the statuses.
+        /// hit, the Exposed sequence, the Cluster Warheads hit and Bombardier's Rhythm. The perks and the hit sequence are
+        /// the ability user's (a crew member using it from a station, <see cref="SpaceCrew.GetAbilityUser"/>);
+        /// the ship deals the damage, applies the statuses and regains Bombardier's Rhythm's capacitor.
         /// </summary>
         public static void OnAreaAbilityResolved(uint activator, IEnumerable<SpaceFireResult> results)
         {
@@ -94,7 +94,7 @@ namespace SWLOR.Game.Server.Service
             ApplyFragmentation(activator, user, hits);
             ApplyHitSequence(activator, user, hits);
             ApplyCluster(activator, user, hits);
-            ApplyMinimumTargetsStamina(activator, user, hits.Count);
+            ApplyMinimumTargetsCapacitor(activator, user, hits.Count);
         }
 
         private static void ApplyFragmentation(uint activator, uint user, IEnumerable<uint> hits)
@@ -156,16 +156,15 @@ namespace SWLOR.Game.Server.Service
                 ApplyTriggeredDamage(activator, ship, damage);
         }
 
-        private static void ApplyMinimumTargetsStamina(uint activator, uint user, int enemiesHit)
+        private static void ApplyMinimumTargetsCapacitor(uint activator, uint user, int enemiesHit)
         {
             var threshold = Stat.GetStatAdjustment(user, StatType.SpaceLauncherAreaMinTargetsStaminaRestoreThreshold);
             var restore = Stat.GetStatAdjustment(user, StatType.SpaceLauncherAreaMinTargetsStaminaRestore);
             if (threshold <= 0 || restore <= 0 || enemiesHit < threshold)
                 return;
 
-            // The ship runs the impact; the user paid the STM, so the refund is theirs.
-            var ability = Ability.GetActiveAbilityImpactSummary(activator)?.Ability;
-            Combat.RestoreAbilityHitStamina(user, ability, restore, sendFeedback: false);
+            // The user's perk earns it; the ship paid the capacitor, so the refund goes back to the ship.
+            SpaceAbilityCapacitor.Refund(activator, restore);
         }
 
         // Saturation Strike

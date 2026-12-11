@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Volley I-IV: one launcher fires at the target ship and the blast reaches every enemy ship near it, setting
-    /// them burning. Ported from the Throwing Explosive Toss (damage, STM, cooldown and Burn duration are the
+    /// them burning. Ported from the Throwing Explosive Toss (damage, cost, cooldown and Burn duration are the
     /// ground's), with its 5 m blast scaled to space (<see cref="SpaceRadii.NearTarget"/>).
     /// </summary>
     public class VolleyAbilityDefinition : IAbilityListDefinition
@@ -30,11 +30,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, Spell targetingSpell, int bonusDmg, int stamina)
+        private static void Rank(AbilityBuilder ability, Spell targetingSpell, int bonusDmg, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureTargetedBurst(
                 ability.HasRecastDelay(RecastGroup.OrdnanceVolley, 18f),
-                stamina,
+                capacitor,
                 targetingSpell,
                 SpaceRadii.NearTarget,
                 PilotingAbilityConfiguration.LauncherRange,

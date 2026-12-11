@@ -93,11 +93,12 @@ public class PilotingCommandTests
             ability.ActivationDelay(0, 0, 0).Should().Be(0f, $"{name} has no activation delay");
             ability.RecastDelay(0).Should().Be(cooldown, name);
 
-            var requirements = ability.Requirements.OfType<AbilityRequirementStamina>().ToArray();
+            ability.Requirements.OfType<AbilityRequirementStamina>().Should().BeEmpty($"{name} spends no STM in space");
+            var requirements = ability.Requirements.OfType<AbilityRequirementShipCapacitor>().ToArray();
             if (stamina == 0)
-                requirements.Should().BeEmpty($"{name} costs no STM");
+                requirements.Should().BeEmpty($"{name} costs no capacitor");
             else
-                requirements.Single().RequiredSTM.Should().Be(stamina, name);
+                requirements.Single().RequiredCapacitor.Should().Be(stamina, name);
         }
 
         abilities.Should().HaveCount(Abilities.Length);

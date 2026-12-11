@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Double Shot I-III: one energy weapon fires twice at the target, and a critical hit from either shot
-    /// restores STM. Ported from the Pistol's Double Shot.
+    /// restores capacitor. Ported from the Pistol's Double Shot.
     /// </summary>
     public class DoubleShotAbilityDefinition : IAbilityListDefinition
     {
@@ -24,11 +24,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, int bonusDmg, int stamina, int criticalStaminaRestore)
+        private static void Rank(AbilityBuilder ability, int bonusDmg, int capacitor, int criticalCapacitorRestore)
         {
             PilotingAbilityConfiguration.ConfigureTargetedShot(
                 ability.HasRecastDelay(RecastGroup.AceDoubleShot, 24f),
-                stamina,
+                capacitor,
                 SpaceWeaponFilter.Energy,
                 (activator, target, _, _) =>
                 {
@@ -42,14 +42,13 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                     if (!shots[0].IsCritical && !shots[1].IsCritical)
                         return;
 
-                    var ability = Ability.GetActiveAbilityImpactSummary(activator)?.Ability;
+                    // The ship paid the capacitor, so the refund goes back to it; the user sees it.
                     var user = SpaceCrew.GetAbilityUser(activator);
-                    var restored = Combat.RestoreAbilityHitStamina(
-                        user, ability, criticalStaminaRestore, sendFeedback: false);
+                    var restored = SpaceAbilityCapacitor.Refund(activator, criticalCapacitorRestore);
                     if (restored > 0 && GetIsPC(user))
                     {
                         PlayerFeedback.ShowDiagnosticFloatingText(
-                            ColorToken.Combat($"Double Shot restored {restored} STM"),
+                            ColorToken.Combat($"Double Shot restored {restored} capacitor"),
                             user,
                             false);
                     }

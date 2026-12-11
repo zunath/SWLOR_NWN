@@ -63,7 +63,8 @@ table(["Build", "Damage family"] + [f"T{i + 1} (R{L}, {m.total_sp(L)} SP, {m.att
 out.append("Every attribute starts at 10. A character holds 15 creation points (at most 6 on one attribute), 1 AP per 10 SP "
            "(40 at 400 SP) and 1 racial point; AP buy an attribute to 26, 27 with the racial point. Total SP is taken as "
            "8 x (rank + 5), so T5 (rank 45) has all 400 SP and 56 points above 10 across six attributes; SOC stays at 10. "
-           "Lower tiers keep each build's shape. STM: 10 + MGT x 1.5, regen 10 + MGT / 4 per 30 s, no gear. Unless a section "
+           "Lower tiers keep each build's shape. Space spends no STM: the pilot adds max capacitor 10 + MGT x 1.5 and capacitor "
+           "regen (10 + MGT / 4) per 30 s to the ship (no gear), and Piloting abilities pay capacitor. Unless a section "
            "says otherwise its pilot is build A (lasers) or build B (missiles), the dedicated pilots.\n")
 
 # A. Fight length
@@ -243,6 +244,32 @@ out.append(f"Crew effectiveness is capped at {m.CREW_CAP:.0%} (Crew Morale and L
            "and seat-skill bonuses (W8), so a crewed capital must stay at or below N separate ships (build A on every ship; "
            f"at the cap the Cruiser's kill time is {g_ratio:.3f} of the 5 Fighters' over {G_RUNS} runs, 0.98 allowed for noise: "
            f"{band('G', 'crewed Cruiser at the cap kills no faster than 5 Fighters (build A, 300 runs)', g_text, g_ratio >= 0.98)}).\n")
+
+
+def crewed_style(ship, style, rank, weapons):
+    """The ship with the style's abilities once per user, each user's on its own weapon: the pilot's and every gunner's
+    abilities pay the one capacitor (plan section 5), each with its own cooldown (the user's recast)."""
+    styled = styles.apply(style, ship, rank)
+    added = styled["abilities"][len(ship.get("abilities", [])):]
+    styled["abilities"] = list(ship.get("abilities", [])) + [
+        dict(a, name=f"{a['name']} ({i + 1})", weapon=w) for i, w in enumerate(weapons) for a in added]
+    return styled
+
+
+# The pilot fires the Helm Turbolaser, the four gunners their station weapons; every Fighter pilot flies Ace too.
+cr_users = ["Turbolaser 1", "Turbolaser 3", "Turbolaser 4", "Turbolaser 5", "Point-Defense Turret 6"]
+cr_ace = crewed_style(cr_cap, "Ace", 45, cr_users)
+fi_ace = styles.apply("Ace", fi, 45)
+r_cap_ace = fight([cr_ace], [styles.debuff("Ace", m.npc_ship("Gunship", 45, "Boss", size="Capital", hp_scale=1.0), 45)], runs=G_RUNS)
+r5_ace = fight([dict(fi_ace, count=5)], [styles.debuff("Ace", m.npc_ship("Gunship", 45, "Boss", size="Capital"), 45)], runs=G_RUNS)
+g_ace = r_cap_ace["mean"] / r5_ace["mean"]
+g_ace_text = f"{g_ace:.3f} ({r_cap_ace['mean']:.1f} s against {r5_ace['mean']:.1f} s)"
+out.append(f"With the crew's own abilities on (Piloting abilities pay ship capacitor): the pilot and four gunners each use "
+           f"Ace's Disabling Shot IV, Double Shot III and Point Blank Burst II from the Cruiser's one capacitor "
+           f"({cr_ace['maxCapacitor']} max, {cr_ace['capacitorRegenPerSecond']:.2f} per s), against five Ace Fighters with one "
+           f"each ({fi_ace['maxCapacitor']} max, {fi_ace['capacitorRegenPerSecond']:.2f} per s). The Cruiser takes {cell(r_cap_ace)} "
+           f"and idles {r_cap_ace['starved']:.0%} of its weapon cycles for capacitor; the Fighters take {cell(r5_ace)}. Kill time "
+           f"{g_ace:.3f} of the Fighters' ({band('G', 'crewed Cruiser with every seat using Ace kills no faster than 5 Ace Fighters (300 runs)', g_ace_text, g_ace >= 0.98)}).\n")
 
 # H. Weapon families
 out.append("## H. Weapon families on a Fighter (3 of one family), mean kill time\n")
@@ -749,7 +776,7 @@ out.append(f"Rank 50 seat skills move the crewed Cruiser's kill time against the
 
 # R. Piloting styles (plan section 6, Appendix A): each style's main damage abilities on a matched Fighter
 
-out.append("## R. Piloting styles: the main damage abilities, with their real STM and cooldowns, on a matched Fighter\n")
+out.append("## R. Piloting styles: the main damage abilities, with their real capacitor costs and cooldowns, on a matched Fighter\n")
 rows = []
 for L in TIERS:
     t = TIERS.index(L) + 1
@@ -768,7 +795,8 @@ for L in TIERS:
 table(["Tier", "Style", "Build", "Modeled at this rank", "Normal roles: no style -> style (mean kill time)",
        "Elite Fighter: no style -> style"], rows)
 out.append("Each style at the tier's Piloting rank, with every row it has by then (Appendix A unlock ranks); abilities fire "
-           "whenever they are off cooldown and the pilot's STM pays (build STM, no gear), in the listed order. Modeled: "
+           "whenever they are off cooldown and the ship's capacitor pays (it also feeds the weapons; the pilot's MGT adds to "
+           "it), in the listed order. Modeled: "
            "Ace's Disabling Shot (its Attack penalty on the target as always on: 30 s on an 18 s cooldown), Double Shot (two "
            "shots), Point Blank Burst (on the target only) and Sustained Fire (each weapon's own stacks, shared as "
            "SpaceRepeatedHits.GetShare does); Ordnance's Volley with its Burn (2-3 + MGT modifier x 2 every 6 s) and "
@@ -776,8 +804,9 @@ out.append("Each style at the tier's Piloting rank, with every row it has by the
            "landed shots miss), Concussion Barrage (on the target only, with fragmentation), Proximity Warheads (15% of "
            "launcher cycle hits add 8 damage) and Saturation Fire (the second area launcher hit within 30 s leaves the "
            "target Exposed, -15% Defense, for 30 s); Bulwark's Bulwark trait (+Defense %); Command's Focus Fire (+damage "
-           "dealt, 30 s on a 24 s cooldown, so always on). Not modeled, so style output there is unvalidated: area hits on "
-           "other ships, Cluster Warheads, Dazed, Point Blank Burst's Evasion, crit STM refunds, High Noon, the stances, "
+           "dealt, 30 s on a 24 s cooldown, so always on, its capacitor cost taken off the regen). Not modeled, so style output there is unvalidated: area hits on "
+           "other ships, Cluster Warheads, Dazed, Point Blank Burst's Evasion, Double Shot's crit capacitor refund, High Noon, "
+           "the stances, "
            "Evasive Reload, Mobile Footwork, Bombardier's Rhythm, Defiance and Shield Ram riders, Critical Ward, "
            "Unbreakable, Invincible, goads and threat, Emergency Repair, Mark Target, Break Formation, Formation and the "
            "capstones.\n")
@@ -804,6 +833,26 @@ out.append(f"Sustained Fire stacks belong to each weapon, and a ship firing thre
            f"fastest other style on each hull (worst {ace_worst:.0%}: "
            f"{band('R', 'Ace within 15% of the fastest other style at T5 (Fighter, Interceptor, Bomber)', f'{ace_worst:.0%}', ace_worst <= 0.15)}) "
            f"and never the slowest style ({band('R', 'Ace is not the slowest style at T5', ', '.join(ace_slower) or 'none slower', not ace_slower)}).\n")
+
+# R3. Capacitor under a style rotation: Piloting abilities and weapons share the ship's capacitor (plan section 5).
+out.append("### R3. Capacitor on a style rotation: weapon cycles idled for capacitor on a T5 named Fighter\n")
+rows, starved_worst, starved_where = [], 0.0, "none"
+for style, build, fit in (("Ace", "A", "Fighter"), ("Ordnance", "B", "Fighter-missile"), ("Bulwark", "A", "Fighter"),
+                          ("Command", "A", "Fighter")):
+    ship = styles.apply(style, m.player_ship("Fighter", 45, m.FIT[fit], build=build, named=True), 45)
+    cells = []
+    for role, difficulty in [(r, "Normal") for r in m.NORMAL_ROLES] + [("Fighter", "Elite")]:
+        result = fight([ship], [styles.debuff(style, m.npc_ship(role, 45, difficulty), 45)])
+        cells.append(result["starved"])
+        if result["starved"] > starved_worst:
+            starved_worst, starved_where = result["starved"], f"{style} vs {difficulty} {role}"
+    rows.append([style, build, ship["maxCapacitor"], f"{ship['capacitorRegenPerSecond']:.2f}", f"{max(cells[:-1]):.1%}",
+                 f"{cells[-1]:.1%}"])
+table(["Style", "Build", "Max capacitor", "Regen per s", "Worst Normal role", "Elite Fighter"], rows)
+starved_text = f"{starved_worst:.1%} ({starved_where})"
+out.append(f"Median share of the weapon cycles skipped because the capacitor could not pay, with every modeled ability fired "
+           f"on cooldown (section R) and the named rank-50 fit. Band (2026-12-11 capacitor review): at most 5% "
+           f"({band('R', 'a T5 named Fighter on its style rotation idles at most 5% of its weapon cycles for capacitor', starved_text, starved_worst <= 0.05)}).\n")
 
 # S. The astromech socket: a pilot and an astromech in one Small or Medium combat hull against two of that hull
 # (Readmes/AstromechPlayableSpeciesPlan.md, Ship role). The socket adds no slot and no weapon: the astromech routes power

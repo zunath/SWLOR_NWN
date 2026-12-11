@@ -27,4 +27,8 @@ public sealed class SpaceFightResult
     public double DamageDealtByAttackers { get; init; }
 
     public double DamageDealtByDefenders { get; init; }
+
+    /// <summary>The attackers' weapon cycles that fired, and those skipped because the capacitor could not pay.</summary>
+    public int AttackerWeaponCyclesFired { get; init; }
+    public int AttackerWeaponCyclesSkipped { get; init; }
 }

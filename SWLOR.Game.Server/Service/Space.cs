@@ -1000,7 +1000,7 @@ namespace SWLOR.Game.Server.Service
             // The droid crew takes its stations with the pilot, so the stations they work count from the start.
             var droidCrew = SeatDroidCrew(player, dbPlayerShip);
             var launchStatus = dbPlayerShip.Status;
-            RecalculateShipStats(launchStatus, GetAbilityScore(player, AbilityType.Willpower), false,
+            RecalculateShipStats(launchStatus, GetAbilityScore(player, AbilityType.Willpower), GetAbilityScore(player, AbilityType.Might), false,
                 slot => GetStationSlotEffectiveness(player, launchStatus, slot));
             SetLocalFloat(player, Stat.ShipMovementSpeedVariable, (float)dbPlayerShip.Status.SpeedMultiplier);
 
@@ -2224,14 +2224,18 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Capacitor regained per second: the hull's regen plus 0.05 per point of WIL, changed by the capacitor regen
-        /// stat (a Wild Space environment).
+        /// Capacitor regained per second: the hull's regen plus 0.05 per point of WIL and, for a player's ship, the
+        /// pilot's base STM regen from MGT (<see cref="ShipAbilityCapacitorRules.PilotCapacitorRegenPerSecond"/>), changed
+        /// by the capacitor regen stat (a Wild Space environment).
         /// </summary>
         public static double GetShipCapacitorRegenPerSecond(uint ship, ShipStatus shipStatus)
         {
             var wil = GetPilotScore(ship, shipStatus, AbilityType.Willpower);
+            var pilotRegen = IsPlayerPilot(ship)
+                ? ShipAbilityCapacitorRules.PilotCapacitorRegenPerSecond(Math.Max(0, GetAbilityScore(ship, AbilityType.Might)))
+                : 0;
             return WildSpaceRules.AdjustCapacitorRegen(
-                SpaceCombatMath.CapacitorRegenPerSecond(shipStatus.CapacitorRegenPerSecond, wil),
+                SpaceCombatMath.CapacitorRegenPerSecond(shipStatus.CapacitorRegenPerSecond, wil) + pilotRegen,
                 Stat.GetStatAdjustment(ship, StatType.SpaceCapacitorRegenPercentAdjustment));
         }
 

@@ -38,6 +38,19 @@ public class SpaceBatchRunnerTests
     }
 
     [Test]
+    public void Run_ReportsTheShareOfWeaponCyclesTheCapacitorCouldNotPay()
+    {
+        // 10 capacitor and no regeneration pay for two of ten 5-capacitor cycles.
+        var attacker = SpaceTestShips.Ship("Gunship", capacitor: 10, weapons: SpaceTestShips.Laser(cycleSeconds: 1, capacitorPerCycle: 5));
+        var scenario = SpaceTestShips.Scenario(attacker, SpaceTestShips.Ship("Target", hull: 1000000), durationSeconds: 10);
+
+        var summary = SpaceBatchRunner.Run(scenario, runs: 3, seed: 1);
+
+        summary.AttackerWeaponCyclesSkippedShare.Should().Equal(0.8, 0.8, 0.8);
+        summary.MedianAttackerWeaponCyclesSkippedShare.Should().Be(0.8);
+    }
+
+    [Test]
     public void Run_AgainstADefenderThatFiresBack_CountsTheDefendersWins()
     {
         var defender = SpaceTestShips.Ship("Gunner", weapons: SpaceTestShips.Laser(dmg: 50));

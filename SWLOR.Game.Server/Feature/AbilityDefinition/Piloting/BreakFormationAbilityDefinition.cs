@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Break Formation I-II: enemy ships within command range suffer an Accuracy penalty (and, at II, Weakened)
-    /// for 30 s. Ported from the Leadership Break Morale (the numbers, STM and cooldown are the ground's). A ship
+    /// for 30 s. Ported from the Leadership Break Morale (the numbers, cost and cooldown are the ground's). A ship
     /// weapon rolls Accuracy, not ability hit chance, so the penalty is the Flash status's ship Accuracy stat.
     /// Social raises the penalties, as it does on the ground, and the captain's Leadership rank raises them further
     /// (<see cref="SpaceCommand.ApplyLeadershipScaling"/>).
@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         private static void Rank(
             AbilityBuilder ability,
             Spell targetingSpell,
-            int stamina,
+            int capacitor,
             int accuracyBase,
             int accuracyMaximum,
             int weakenedBase,
@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         {
             PilotingAbilityConfiguration.ConfigureCommandDebuff(
                 ability.HasRecastDelay(RecastGroup.CommandBreakFormation, 45f),
-                stamina,
+                capacitor,
                 targetingSpell,
                 (activator, _, _, _) => Apply(activator, accuracyBase, accuracyMaximum, weakenedBase, weakenedMaximum));
         }

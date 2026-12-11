@@ -11,8 +11,8 @@ namespace SWLOR.Game.Server.Service
     /// <summary>
     /// What a space ability (a Piloting style perk, plan section 6) calls to act from its ship.
     ///
-    /// An ability is a shared ability definition marked <c>.CanBeUsedInSpace()</c>. It pays STM and recast like
-    /// any ability (the pilot's own stamina), has no activation delay, resolves its target from the cursor or the
+    /// An ability is a shared ability definition marked <c>.CanBeUsedInSpace()</c>. It pays the ship's capacitor
+    /// (<see cref="SpaceService.SpaceAbilityCapacitor"/>) and the user's recast, has no activation delay, resolves its target from the cursor or the
     /// ship's selected target, and fires through <see cref="FireWeapon"/> or <see cref="FireWeaponArea"/> from its
     /// impact action. Weapon DMG in an ability's text is the DMG of the module that fires.
     /// </summary>

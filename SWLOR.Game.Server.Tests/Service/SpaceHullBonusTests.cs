@@ -23,7 +23,7 @@ public class SpaceHullBonusTests
     [TestCase("Raider Marauder", 144)]
     public void UnfittedFrigatesIncludeRoleManufacturerAndSignatureHull(string name, int expected)
     {
-        var ship = ShipStatCalculator.Calculate(Hull(name), Array.Empty<ShipFittedModule>(), 10);
+        var ship = ShipStatCalculator.Calculate(Hull(name), Array.Empty<ShipFittedModule>(), 10, 0);
         ship.MaxHull.Should().Be(expected);
     }
 

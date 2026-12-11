@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Works out a revamp ship's stats from its hull, fitted modules and the pilot's WIL and stores them on
+        /// Works out a revamp ship's stats from its hull, fitted modules and the pilot's WIL and MGT and stores them on
         /// the status. Current hull, shield and capacitor are limited to the new maximums; with
         /// <paramref name="fill"/> they start full. Station slots count only through
         /// <paramref name="stationEffectiveness"/> (see <see cref="ShipStatCalculator.Calculate"/>); without it they
@@ -46,13 +46,14 @@ namespace SWLOR.Game.Server.Service
         public static bool RecalculateShipStats(
             ShipStatus status,
             int willpower,
+            int might,
             bool fill = false,
             Func<int, double> stationEffectiveness = null)
         {
             if (status == null || !_shipTypes.TryGetValue(status.ItemTag ?? string.Empty, out var detail) || detail.Hull == null)
                 return false;
 
-            var result = ShipStatCalculator.Calculate(detail.Hull, GetFittedRevampModules(status), willpower, stationEffectiveness, status.HullTraits, status.DeedBonuses);
+            var result = ShipStatCalculator.Calculate(detail.Hull, GetFittedRevampModules(status), willpower, might, stationEffectiveness, status.HullTraits, status.DeedBonuses);
             ShipStatCalculator.Apply(result, status, fill);
             return true;
         }

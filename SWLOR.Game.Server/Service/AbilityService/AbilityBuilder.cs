@@ -657,6 +657,20 @@ namespace SWLOR.Game.Server.Service.AbilityService
         }
 
         /// <summary>
+        /// Adds a ship capacitor cost: a space ability pays it from the ship that casts it
+        /// (<see cref="AbilityRequirementShipCapacitor"/>).
+        /// </summary>
+        /// <param name="requiredCapacitor">The capacitor the ship pays.</param>
+        /// <returns>An ability builder with the configured options.</returns>
+        public AbilityBuilder RequirementShipCapacitor(int requiredCapacitor)
+        {
+            var requirement = new AbilityRequirementShipCapacitor(requiredCapacitor);
+            _activeAbility.Requirements.Add(requirement);
+
+            return this;
+        }
+
+        /// <summary>
         /// Adds an item requirement to use the ability at this level.
         /// </summary>
         /// <param name="itemResref">The resref of the required inventory item.</param>

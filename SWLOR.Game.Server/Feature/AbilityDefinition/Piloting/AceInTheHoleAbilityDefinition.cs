@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
     public class AceInTheHoleAbilityDefinition : IAbilityListDefinition
     {
         private const int BonusDmg = 30;
-        private const int Stamina = 15;
+        private const int Capacitor = 15;
 
         private readonly AbilityBuilder _builder = new();
 
@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                     .Name("Ace in the Hole")
                     .Level(1)
                     .HasRecastDelay(RecastGroup.Capstone, 90f),
-                Stamina,
+                Capacitor,
                 SpaceWeaponFilter.Energy,
                 (activator, target, _, _) =>
                 {

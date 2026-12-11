@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Disabling Shot I-IV: one energy weapon shot at the target that inflicts Disarming Shot. Ported from the
-    /// Pistol's Disarming Shot (damage, STM, cooldown, Attack penalty and duration are the ground's).
+    /// Pistol's Disarming Shot (damage, cost, cooldown, Attack penalty and duration are the ground's).
     /// </summary>
     public class DisablingShotAbilityDefinition : IAbilityListDefinition
     {
@@ -28,11 +28,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, int bonusDmg, int attackPenaltyPercent, int stamina)
+        private static void Rank(AbilityBuilder ability, int bonusDmg, int attackPenaltyPercent, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureTargetedShot(
                 ability.HasRecastDelay(RecastGroup.AceDisablingShot, 18f),
-                stamina,
+                capacitor,
                 SpaceWeaponFilter.Energy,
                 (activator, target, _, _) =>
                 {

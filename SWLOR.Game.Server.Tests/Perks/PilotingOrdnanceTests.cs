@@ -91,7 +91,8 @@ public class PilotingOrdnanceTests
             ability.SkillType.Should().Be(SkillType.Piloting, name);
             ability.IsHostileAbility.Should().BeTrue(name);
             ability.ActivationDelay(0, 0, 0).Should().Be(0f, $"{name} has no activation delay");
-            ability.Requirements.OfType<AbilityRequirementStamina>().Single().RequiredSTM.Should().Be(stamina, name);
+            ability.Requirements.OfType<AbilityRequirementShipCapacitor>().Single().RequiredCapacitor.Should().Be(stamina, name);
+            ability.Requirements.OfType<AbilityRequirementStamina>().Should().BeEmpty($"{name} spends no STM in space");
             ability.RecastDelay(0).Should().Be(cooldown, name);
             ability.CustomValidation.Should().NotBeNull($"{name} must turn a ship with no launcher away before it pays");
         }
@@ -355,7 +356,8 @@ public class PilotingOrdnanceTests
     public void ACrewMembersStationAbility_ReadsTheirOwnPerks_AndTheShipDealsTheDamage()
     {
         // A gunner's Concussion Barrage or Saturation Strike runs with the ship as the activator; the perks, the hit
-        // sequence, the fragmentation zones and the STM refund are the gunner's (SpaceCrew.GetAbilityUser).
+        // sequence and the fragmentation zones are the gunner's (SpaceCrew.GetAbilityUser); Bombardier's Rhythm returns
+        // capacitor to the ship, which paid it.
         var ordnance = ReadServerSource("Service", "SpaceOrdnance.cs");
         var resolved = ordnance[ordnance.IndexOf("public static void OnAreaAbilityResolved(", StringComparison.Ordinal)..];
         resolved.Should().Contain("var user = SpaceCrew.GetAbilityUser(activator);");
@@ -370,8 +372,8 @@ public class PilotingOrdnanceTests
         }
 
         ordnance.Should().Contain("var key = (user, ship);", "each user keeps their own Exposed count")
-            .And.Contain("Combat.RestoreAbilityHitStamina(user, ability, restore, sendFeedback: false);", "the user paid the STM")
-            .And.Contain("Ability.GetActiveAbilityImpactSummary(activator)?.Ability;", "the ship runs the impact");
+            .And.Contain("SpaceAbilityCapacitor.Refund(activator, restore);", "the ship paid the capacitor")
+            .And.NotContain("RestoreAbilityHitStamina", "space spends no STM");
         var zones = ordnance[ordnance.IndexOf("public static void StartFragmentationZones(", StringComparison.Ordinal)..];
         zones.Should().Contain("var user = SpaceCrew.GetAbilityUser(activator);")
             .And.Contain("TemporaryStatModifier.Replace(user, StatType.SpaceSaturationStrikeZones");

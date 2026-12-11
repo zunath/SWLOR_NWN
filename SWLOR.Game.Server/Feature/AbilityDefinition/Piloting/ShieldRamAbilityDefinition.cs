@@ -8,7 +8,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Shield Ram I-IV: the ship's next landed weapon hit also deals an instance of damage equal to a percent of
-    /// the ship's Defense. Ported from the Vibroblade Shield Bash (the percents, STM and cooldown are the ground's).
+    /// the ship's Defense. Ported from the Vibroblade Shield Bash (the percents, cost and cooldown are the ground's).
     /// It waits 30 s for the hit, as a queued ability does.
     /// </summary>
     public class ShieldRamAbilityDefinition : IAbilityListDefinition
@@ -25,11 +25,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, int defensePercent, int stamina)
+        private static void Rank(AbilityBuilder ability, int defensePercent, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureRider(
                 ability.HasRecastDelay(RecastGroup.BulwarkShieldRam, 20f),
-                stamina,
+                capacitor,
                 (activator, _, _, _) => SpaceBulwark.ArmShieldRam(activator, defensePercent));
         }
     }

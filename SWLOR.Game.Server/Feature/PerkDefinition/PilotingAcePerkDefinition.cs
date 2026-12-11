@@ -113,19 +113,19 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.AceDoubleShot1)
-                .Description("Fire one energy weapon twice at your target for weapon DMG + 6 each. If either shot critically hits, restore 2 STM.")
+                .Description("Fire one energy weapon twice at your target for weapon DMG + 6 each. If either shot critically hits, restore 2 capacitor.")
                 .Price(2)
                 .RequirementSkill(SkillType.Piloting, 10)
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.AceDoubleShot2)
-                .Description("Fire one energy weapon twice at your target for weapon DMG + 13 each. If either shot critically hits, restore 3 STM.")
+                .Description("Fire one energy weapon twice at your target for weapon DMG + 13 each. If either shot critically hits, restore 3 capacitor.")
                 .Price(4)
                 .RequirementSkill(SkillType.Piloting, 30)
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.AceDoubleShot3)
-                .Description("Fire one energy weapon twice at your target for weapon DMG + 20 each. If either shot critically hits, restore 4 STM.")
+                .Description("Fire one energy weapon twice at your target for weapon DMG + 20 each. If either shot critically hits, restore 4 capacitor.")
                 .Price(4)
                 .RequirementSkill(SkillType.Piloting, 38);
         }
@@ -196,7 +196,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.AceEvasiveReloadTrait)
-                .Description("After you evade an attack, your next hostile ability within 30 s costs 3 less STM.")
+                .Description("After you evade an attack, your next hostile ability within 30 s costs 3 less capacitor.")
                 .IncreasesStat(StatType.AvoidedAttackNextSkillAbilitySkillType, (int)SkillType.Piloting)
                 .IncreasesStat(StatType.AvoidedAttackNextSkillAbilityStaminaCostAdjustment, -3)
                 .IncreasesStat(StatType.AvoidedAttackNextSkillAbilityWindowSeconds, 30)

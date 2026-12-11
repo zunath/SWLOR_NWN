@@ -16,12 +16,14 @@ public class SpaceFightTests
         var scenario = SpaceTestShips.Scenario(attacker, SpaceTestShips.Ship("Target", hull: 1000000), durationSeconds: 10);
         var fight = new SpaceFight(scenario, seed: 1);
 
-        fight.Run();
+        var result = fight.Run();
 
         var clock = fight.Ships[0].Weapons[0].Clock;
         clock.Fired.Should().Be(2);
         clock.Skipped.Should().Be(8);
         fight.Ships[0].Capacitor.Should().Be(0);
+        result.AttackerWeaponCyclesFired.Should().Be(2);
+        result.AttackerWeaponCyclesSkipped.Should().Be(8, "the result reports the cycles the capacitor could not pay");
     }
 
     [Test]

@@ -288,11 +288,17 @@ def check_legal(attributes, rank):
 
 
 def legal_pilot(build, rank):
-    """A legal pilot for the simulator: the build's attributes at this rank, STM from MGT (Stat.GetMaxStamina: 10 + MGT x
-    3 / 2, no gear) and STM regen (NaturalRegeneration: 10 + MGT / 4 per 30 s, no gear)."""
+    """A legal pilot for the simulator: the build's attributes at this rank. Space spends no STM: the pilot's base STM
+    budget moves into the ship's capacitor (pilot_capacitor), which pays the Piloting abilities."""
     a = build_attributes(build, rank)
     check_legal(a, rank)
-    return dict(a, maxStm=10 + a["mgt"] * 3 // 2, stmRegenPerSecond=round((10 + a["mgt"] // 4) / 30, 4))
+    return dict(a)
+
+
+def pilot_capacitor(mgt):
+    """What the pilot adds to the ship (ShipAbilityCapacitorRules): max capacitor 10 + MGT x 3 / 2 (Stat.GetMaxStamina,
+    no gear), after the hull's percent, and capacitor regen (10 + MGT / 4) per 30 s (NaturalRegeneration, no gear)."""
+    return 10 + mgt * 3 // 2, (10 + max(0, mgt) // 4) / 30
 
 
 def build_label(build, rank=45):
@@ -449,7 +455,9 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
     df, ev, acc = df + best["df"], ev + best["ev"], acc + best["acc"]
     hull = round(hull * (1 + h["pct"]["hull"] / 100))
     shield = round(shield * (1 + h["pct"]["shield"] / 100))
-    cap = round(cap * (1 + h["pct"]["cap"] / 100))
+    pilot_cap, pilot_capr = pilot_capacitor(p["mgt"])
+    cap = round(cap * (1 + h["pct"]["cap"] / 100)) + pilot_cap
+    capr += pilot_capr
     regen_pct = T["shield_regen_pct"][size] * (1 + T["shield_regen_wil"] * (p["wil"] - 10)) * (1 + h["pct"]["shieldregen"] / 100)
     return {"name": name or f"{role} R{rank}", "size": size, "maxHull": hull, "maxShield": shield, "maxCapacitor": cap,
             "shieldRegenPerSecond": round(shield * regen_pct, 2), "capacitorRegenPerSecond": round(capr, 2),
@@ -563,7 +571,8 @@ def run(s, runs=200, seed=1):
     r = r[0] if isinstance(r, list) else r
     left = (r["MedianAttackerHullRemaining"] + r["MedianAttackerShieldRemaining"]) / max(1, r["AttackerMaxHull"] + r["AttackerMaxShield"])
     tt = r["TimesToKill"]
-    return dict(mean=round(sum(tt) / len(tt), 1) if tt else 999, ttk=r["MedianTimeToKill"], win=r["AttackerWinRate"], left=round(left, 2))
+    return dict(mean=round(sum(tt) / len(tt), 1) if tt else 999, ttk=r["MedianTimeToKill"], win=r["AttackerWinRate"], left=round(left, 2),
+                starved=round(r.get("MedianAttackerWeaponCyclesSkippedShare") or 0, 3))
 
 
 # Standard fits used by the checks

@@ -89,7 +89,8 @@ public class PilotingAceTests
             ability.SkillType.Should().Be(SkillType.Piloting, name);
             ability.IsHostileAbility.Should().BeTrue(name);
             ability.ActivationDelay(0, 0, 0).Should().Be(0f, $"{name} has no activation delay");
-            ability.Requirements.OfType<AbilityRequirementStamina>().Single().RequiredSTM.Should().Be(stamina, name);
+            ability.Requirements.OfType<AbilityRequirementShipCapacitor>().Single().RequiredCapacitor.Should().Be(stamina, name);
+            ability.Requirements.OfType<AbilityRequirementStamina>().Should().BeEmpty($"{name} spends no STM in space");
             ability.RecastDelay(0).Should().Be(cooldown, name);
             ability.CustomValidation.Should().NotBeNull($"{name} must turn a ship with no weapon away before it pays");
         }

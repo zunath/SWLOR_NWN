@@ -33,11 +33,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             Spell targetingSpell,
             int bonusDmg,
             int evasionPercent,
-            int stamina)
+            int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureShipBurst(
                 ability.HasRecastDelay(RecastGroup.AcePointBlankBurst, 30f),
-                stamina,
+                capacitor,
                 targetingSpell,
                 SpaceRadii.NearShip,
                 SpaceWeaponFilter.Energy,

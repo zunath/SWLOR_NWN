@@ -69,12 +69,16 @@ SLOTS = [
 LADDERS = [("h", "Hardened", HARDENED), ("t", "Tuned", TUNED)]
 
 # Chassis Plating is the chest module, and a worn chest piece dyes the body it covers: on an astromech its second cloth
-# dye is the main paint, its first cloth dye the accent panels and its second metal dye the trim. A copied humanoid piece
-# carries dyes picked for cloth and armor, so each plating takes one of these paint jobs instead (palette rows: main,
-# accent, trim). A Tuned plating starts four jobs after the Hardened one of its tier, so the two never match.
+# dye is the main paint, its first cloth dye the accent panels and its second metal dye the trim. A dome's eye is dyed
+# apart from them: its first metal dye is the lens glass and its first leather dye the lamps and eye lights, on the
+# domes that have them. A copied humanoid piece carries dyes picked for cloth and armor, so each plating takes one of
+# these paint jobs instead (palette rows: main, accent, trim). The lens glass starts in the trim's row and the lamps in
+# the accent's (metal dyes share one palette, cloth and leather dyes another), which is how both looked while they
+# shared those dyes. A Tuned plating starts four jobs after the Hardened one of its tier, so the two never match.
 PAINT_FIELDS = ("Cloth2Color", "Cloth1Color", "Metal2Color")
-PAINT_JOBS = [(20, 27, 132), (35, 133, 126), (106, 93, 132), (171, 90, 1),
-              (7, 143, 126), (20, 90, 1), (27, 20, 132), (93, 171, 1)]
+EYE_FIELDS = {"Metal1Color": "Metal2Color", "Leather1Color": "Cloth1Color"}
+PAINT_JOBS = [(20, 27, 132), (35, 133, 126), (106, 93, 132), (171, 90, 1), (7, 143, 126), (20, 90, 1), (27, 20, 132),
+              (93, 171, 1)]
 
 # The plating a new astromech starts in, as others start in Traveler's Clothes: no stats, only paint to change.
 STARTER_SOURCE = "traveler_m"
@@ -331,15 +335,36 @@ def with_module_icon(text: str, source: str) -> str:
 
 def painted(text: str, source: str, job: tuple) -> str:
     """The blueprint with a paint job in place of the dyes its source wore."""
-    for field, row in zip(PAINT_FIELDS, job):
-        pattern = re.compile(rf'(  "{field}": \{{\r\n    "type": "byte",\r\n    "value": )\d+(\r\n  \}})')
+    return with_eye_dyes(dyed(text, source, dict(zip(PAINT_FIELDS, job))), source)
+
+
+def dye_field(field: str) -> re.Pattern:
+    return re.compile(rf'(  "{field}": \{{\r\n    "type": "byte",\r\n    "value": )(\d+)(\r\n  \}})')
+
+
+def dyed(text: str, source: str, rows: dict) -> str:
+    """The blueprint with these dye fields set to these palette rows."""
+    for field, row in rows.items():
+        pattern = dye_field(field)
         if len(pattern.findall(text)) != 1:
             raise SystemExit(f"{source}: {field} has an unexpected shape")
-        text = pattern.sub(lambda m, row=row: f"{m.group(1)}{row}{m.group(2)}", text)
+        text = pattern.sub(lambda m, row=row: f"{m.group(1)}{row}{m.group(3)}", text)
     return text
 
 
+def with_eye_dyes(text: str, source: str) -> str:
+    """The plating with a dome's lens glass in its trim's row and its lamps in its accent's row (EYE_FIELDS)."""
+    rows = {}
+    for eye, paint in EYE_FIELDS.items():
+        found = dye_field(paint).findall(text)
+        if len(found) != 1:
+            raise SystemExit(f"{source}: {paint} has an unexpected shape")
+        rows[eye] = int(found[0][1])
+    return dyed(text, source, rows)
+
+
 def starter_blueprint() -> str:
+    """The starter plating: its source without stats or part models, in the first paint job."""
     text = described(renamed(STARTER_SOURCE, STARTER_RESREF, STARTER_NAME), STARTER_SOURCE, STARTER_DESCRIPTION)
     empty = '  "PropertiesList": {\r\n    "type": "list",\r\n    "value": []\r\n  },'
     if text.count(empty) != 1:

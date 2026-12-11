@@ -520,16 +520,61 @@ public class AstromechSpeciesTests
     }
 
     [Test]
-    public void ABareChassisIsPaintedOnItsThreePaintLayersOnly()
+    public void ABareChassisIsPaintedOnItsPaintAndEyeLayersOnly()
     {
-        foreach (var layer in new[] { TintMapLayerType.Metal2, TintMapLayerType.Cloth1, TintMapLayerType.Cloth2 })
+        foreach (var layer in new[]
+                 {
+                     TintMapLayerType.Metal1, TintMapLayerType.Metal2, TintMapLayerType.Cloth1, TintMapLayerType.Cloth2,
+                     TintMapLayerType.Leather1
+                 })
         {
             AstromechBody.TryGetBarePaint(layer, out var colorId).Should().BeTrue();
             colorId.Should().BeInRange(0, TintMapMaterialRegistry.PaletteColorCount - 1);
         }
 
         AstromechBody.TryGetBarePaint(TintMapLayerType.Skin, out _).Should().BeFalse();
-        AstromechBody.TryGetBarePaint(TintMapLayerType.Metal1, out _).Should().BeFalse();
+        AstromechBody.TryGetBarePaint(TintMapLayerType.Leather2, out _).Should().BeFalse();
+    }
+
+    [Test]
+    public void ABareChassisShowsItsLensGlassInTheTrimAndItsLampsInTheAccent()
+    {
+        // The glass and the lamps looked like the trim and the accent while they shared those dyes.
+        AstromechBody.TryGetBarePaint(TintMapLayerType.Metal1, out var glass).Should().BeTrue();
+        AstromechBody.TryGetBarePaint(TintMapLayerType.Metal2, out var trim).Should().BeTrue();
+        AstromechBody.TryGetBarePaint(TintMapLayerType.Leather1, out var lamps).Should().BeTrue();
+        AstromechBody.TryGetBarePaint(TintMapLayerType.Cloth1, out var accent).Should().BeTrue();
+
+        TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, glass).Should().Be(
+            TintMapPaletteColors.GetColor(TintMapLayerType.Metal2, trim));
+        TintMapPaletteColors.GetColor(TintMapLayerType.Leather1, lamps).Should().Be(
+            TintMapPaletteColors.GetColor(TintMapLayerType.Cloth1, accent));
+    }
+
+    [Test]
+    public void EveryDomeDyesItsEyeApartFromItsPaint()
+    {
+        var haks = Path.Combine(FindRepositoryRoot().FullName, "SWLOR_Haks");
+        var layers = Rows(Path.Combine(haks, "sw_2da", "tintmap.2da"))
+            .Where(row => row.Length > 3 && row[1].Contains("r0_head"))
+            .ToDictionary(row => row[1], row => row[3].Split(',').Select(int.Parse).ToArray());
+        var lensDomes = new[] { 1, 2, 3, 4, 5 };
+        var lampDomes = new[] { 4, 6, 7, 8 };
+
+        foreach (var gender in new[] { "m", "f" })
+        foreach (var design in Enumerable.Range(1, 8))
+        {
+            var dyed = layers[$"p{gender}r0_head{design:D3}"];
+            dyed.Should().Contain(new[]
+            {
+                (int)TintMapLayerType.Metal2, (int)TintMapLayerType.Cloth1, (int)TintMapLayerType.Cloth2
+            });
+            dyed.Contains((int)TintMapLayerType.Metal1).Should().Be(lensDomes.Contains(design),
+                $"dome {design} dyes lens glass apart from its trim only when it has a lens");
+            dyed.Contains((int)TintMapLayerType.Leather1).Should().Be(lampDomes.Contains(design),
+                $"dome {design} dyes lamps apart from its accent panels only when it has lamps of its own");
+            (lensDomes.Contains(design) || lampDomes.Contains(design)).Should().BeTrue();
+        }
     }
 
     [Test]

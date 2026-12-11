@@ -240580,7 +240580,7 @@
                     },
                     "Leather1Color": {
                       "type": "byte",
-                      "value": 124
+                      "value": 27
                     },
                     "Leather2Color": {
                       "type": "byte",
@@ -240594,7 +240594,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 51
+                      "value": 132
                     },
                     "Metal2Color": {
                       "type": "byte",
@@ -241013,7 +241013,7 @@
                     },
                     "Leather1Color": {
                       "type": "byte",
-                      "value": 1
+                      "value": 143
                     },
                     "Leather2Color": {
                       "type": "byte",
@@ -241027,7 +241027,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 12
+                      "value": 126
                     },
                     "Metal2Color": {
                       "type": "byte",
@@ -243326,7 +243326,7 @@
                     },
                     "Leather1Color": {
                       "type": "byte",
-                      "value": 124
+                      "value": 133
                     },
                     "Leather2Color": {
                       "type": "byte",
@@ -243340,7 +243340,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 51
+                      "value": 126
                     },
                     "Metal2Color": {
                       "type": "byte",
@@ -243759,7 +243759,7 @@
                     },
                     "Leather1Color": {
                       "type": "byte",
-                      "value": 1
+                      "value": 90
                     },
                     "Leather2Color": {
                       "type": "byte",
@@ -243773,7 +243773,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 12
+                      "value": 1
                     },
                     "Metal2Color": {
                       "type": "byte",

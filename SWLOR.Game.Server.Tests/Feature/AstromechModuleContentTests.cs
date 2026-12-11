@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.CraftService;
@@ -113,7 +114,7 @@ public class AstromechModuleContentTests
         Text(item, "TemplateResRef").Should().Be(module.Resref);
 
         // Chassis Plating paints the chassis with its dyes, so it wears a paint job in place of its source's dyes.
-        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color" };
+        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color", "Metal1Color", "Leather1Color" };
         var plating = module.Resref.Contains("_plat_");
         var changed = new[] { "LocalizedName", "Tag", "TemplateResRef", "PropertiesList", "Description", "DescIdentified" }
             .Concat(plating ? paint : Array.Empty<string>())
@@ -156,6 +157,27 @@ public class AstromechModuleContentTests
         jobs.Should().HaveCount(20);
         for (var tier = 1; tier <= 10; tier++)
             jobs[$"am_h_plat_{tier:00}"].Should().NotBe(jobs[$"am_t_plat_{tier:00}"]);
+    }
+
+    [Test]
+    public void EveryPaintJobStartsTheLensGlassInItsTrimAndTheLampsInItsAccent()
+    {
+        // A dome's lens glass takes the first Metal dye and its lamps the first Leather dye. A paint job that left
+        // them to the copied source would show dyes picked for armor there, so each job names its own: the colors
+        // the glass and the lamps wore while they shared the trim's and the accent's dyes.
+        var painted = Modules.Where(module => module.Resref.Contains("_plat_")).Select(module => module.Resref)
+            .Append(Astromech.StarterPlatingResref)
+            .ToList();
+
+        painted.Should().HaveCount(21);
+        foreach (var resref in painted)
+        {
+            var item = ReadBlueprint(resref);
+            TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, Number(item, "Metal1Color")).Should().Be(
+                TintMapPaletteColors.GetColor(TintMapLayerType.Metal2, Number(item, "Metal2Color")), resref);
+            TintMapPaletteColors.GetColor(TintMapLayerType.Leather1, Number(item, "Leather1Color")).Should().Be(
+                TintMapPaletteColors.GetColor(TintMapLayerType.Cloth1, Number(item, "Cloth1Color")), resref);
+        }
     }
 
     [Test]

@@ -387,8 +387,12 @@ def twin_blueprint(twin: Twin) -> str:
             raise SystemExit(f"{twin.source}: unexpected weapon part fields")
         text = parts.sub(lambda m: f"{m.group(1)}{LOOT_TOOL_PART}{m.group(2)}", text)
     text = without_revision_markers(text)
-    # A plating twin keeps the dyes of the piece it copies (they are its paint) but none of its part models.
-    return mod.without_part_models(text, twin.source) if mod.ARMOR_MODEL_FIELD.search(text) else text
+    # A plating twin keeps the dyes of the piece it copies (they are its paint) but none of its part models. A dome's
+    # lens glass and lamps take two dyes the paint does not use; they start in the trim's and the accent's rows, or
+    # they would show whatever the copied piece wore there.
+    if not mod.ARMOR_MODEL_FIELD.search(text):
+        return text
+    return mod.with_eye_dyes(mod.without_part_models(text, twin.source), twin.source)
 
 
 # ---------------------------------------------------------------- stores

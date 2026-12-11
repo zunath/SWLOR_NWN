@@ -42,6 +42,8 @@ public static class SpaceBatchRunner
 
             // A fight over in the first step still counts one step of shooting.
             summary.DamagePerSecond.Add(result.DamageDealtByAttackers / Math.Max(result.EndedAt, scenario.TimeStepSeconds));
+            var cycles = result.AttackerWeaponCyclesFired + result.AttackerWeaponCyclesSkipped;
+            summary.AttackerWeaponCyclesSkippedShare.Add(cycles == 0 ? 0 : result.AttackerWeaponCyclesSkipped / (double)cycles);
         }
 
         return summary;

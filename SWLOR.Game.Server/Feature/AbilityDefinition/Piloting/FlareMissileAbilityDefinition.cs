@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Flare Missile I-III: one launcher shot at the target that blinds it. Ported from the Throwing Flash Toss
-    /// (damage, STM, cooldown and Blind duration are the ground's).
+    /// (damage, cost, cooldown and Blind duration are the ground's).
     /// </summary>
     public class FlareMissileAbilityDefinition : IAbilityListDefinition
     {
@@ -27,11 +27,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, int bonusDmg, int stamina)
+        private static void Rank(AbilityBuilder ability, int bonusDmg, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureTargetedShot(
                 ability.HasRecastDelay(RecastGroup.OrdnanceFlareMissile, 24f),
-                stamina,
+                capacitor,
                 SpaceWeaponFilter.Launcher,
                 (activator, target, _, _) =>
                 {

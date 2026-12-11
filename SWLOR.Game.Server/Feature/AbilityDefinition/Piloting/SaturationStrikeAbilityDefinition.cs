@@ -11,12 +11,12 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
     /// <summary>
     /// Saturation Strike: one launcher fires at every enemy ship near the pilot's ship, and for 45 seconds the
     /// pilot's area launcher abilities leave fragmentation zones. Ported from the Throwing Rain of Steel (damage,
-    /// STM, cooldown and zone numbers are the ground's). The zones pulse independently of Shrapnel Warheads.
+    /// cost, cooldown and zone numbers are the ground's). The zones pulse independently of Shrapnel Warheads.
     /// </summary>
     public class SaturationStrikeAbilityDefinition : IAbilityListDefinition
     {
         private const int BonusDmg = 20;
-        private const int Stamina = 15;
+        private const int Capacitor = 15;
         private const int ZoneSeconds = 45;
 
         private readonly AbilityBuilder _builder = new();
@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                     .Name("Saturation Strike")
                     .Level(1)
                     .HasRecastDelay(RecastGroup.Capstone, 90f),
-                Stamina,
+                Capacitor,
                 Spell.OrdnanceSaturationStrike,
                 SpaceRadii.NearShip,
                 SpaceWeaponFilter.Launcher,

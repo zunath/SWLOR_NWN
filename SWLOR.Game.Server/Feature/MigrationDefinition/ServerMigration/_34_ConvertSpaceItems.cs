@@ -50,7 +50,7 @@ public sealed class _34_ConvertSpaceItems : IServerMigration
             foreach (var ship in DB.Search(new DBQuery<PlayerShip>().AddPaging(count, 0)))
             {
                 var owner = string.IsNullOrWhiteSpace(ship.OwnerPlayerId) ? null : DB.Get<Player>(ship.OwnerPlayerId);
-                var result = PlayerShipConversion.Convert(ship, GetWillpower(owner));
+                var result = PlayerShipConversion.Convert(ship, GetScore(owner, AbilityType.Willpower), GetScore(owner, AbilityType.Might));
                 if (!result.Changed)
                 {
                     if (result.ShipTag == null)
@@ -95,8 +95,8 @@ public sealed class _34_ConvertSpaceItems : IServerMigration
             $"Items: {string.Join(", ", totals.Items.OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Value}"))}.", true);
     }
 
-    private static int GetWillpower(Player owner) =>
-        owner == null ? 0 : owner.BaseStats.GetValueOrDefault(AbilityType.Willpower) + owner.UpgradedStats.GetValueOrDefault(AbilityType.Willpower);
+    private static int GetScore(Player owner, AbilityType ability) =>
+        owner == null ? 0 : owner.BaseStats.GetValueOrDefault(ability) + owner.UpgradedStats.GetValueOrDefault(ability);
 
     private static string BuildNotice(PlayerShip ship, PlayerShipConversionResult result)
     {

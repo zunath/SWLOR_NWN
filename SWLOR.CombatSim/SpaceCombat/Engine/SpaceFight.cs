@@ -70,7 +70,9 @@ public sealed class SpaceFight
             AttackerMaxHull = attackers.Sum(s => s.MaxHull),
             AttackerMaxShield = attackers.Sum(s => s.MaxShield),
             DamageDealtByAttackers = attackers.Sum(s => s.DamageDealt),
-            DamageDealtByDefenders = Ships.Where(s => s.SideIndex == DefenderSide).Sum(s => s.DamageDealt)
+            DamageDealtByDefenders = Ships.Where(s => s.SideIndex == DefenderSide).Sum(s => s.DamageDealt),
+            AttackerWeaponCyclesFired = attackers.Sum(s => s.Weapons.Sum(w => w.Clock.Fired)),
+            AttackerWeaponCyclesSkipped = attackers.Sum(s => s.Weapons.Sum(w => w.Clock.Skipped))
         };
     }
 

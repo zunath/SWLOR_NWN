@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Focus Fire I-III: party ships within command range deal bonus damage (and, at III, gain Accuracy) for 30 s.
-    /// Ported from the Leadership Press the Attack (the numbers, STM and cooldowns are the ground's), with its
+    /// Ported from the Leadership Press the Attack (the numbers, cost and cooldowns are the ground's), with its
     /// statuses, which ships read through their Damage Dealt and Accuracy stats. Command Presence lengthens it.
     /// </summary>
     public class FocusFireAbilityDefinition : IAbilityListDefinition
@@ -30,11 +30,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, Spell targetingSpell, System.Type status, int stamina, float cooldown)
+        private static void Rank(AbilityBuilder ability, Spell targetingSpell, System.Type status, int capacitor, float cooldown)
         {
             PilotingAbilityConfiguration.ConfigureOrder(
                 ability.HasRecastDelay(RecastGroup.CommandFocusFire, cooldown),
-                stamina,
+                capacitor,
                 targetingSpell,
                 (activator, _, _, _) => SpaceCommand.ApplyOrder(activator, status, OrderSeconds, false));
         }

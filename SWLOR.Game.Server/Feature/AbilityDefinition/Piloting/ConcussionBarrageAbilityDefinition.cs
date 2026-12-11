@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// Concussion Barrage I-II: one launcher fires at up to five enemy ships near the pilot's ship and dazes them.
-    /// Ported from the Throwing Concussive Toss (damage, STM, cooldown, target limit and Dazed duration are the
+    /// Ported from the Throwing Concussive Toss (damage, cost, cooldown, target limit and Dazed duration are the
     /// ground's), with its 5 m burst scaled to space (<see cref="SpaceRadii.NearShip"/>). The status system's hard
     /// crowd-control rules apply to Dazed.
     /// </summary>
@@ -30,11 +30,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, Spell targetingSpell, int bonusDmg, int stamina)
+        private static void Rank(AbilityBuilder ability, Spell targetingSpell, int bonusDmg, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureShipBurst(
                 ability.HasRecastDelay(RecastGroup.OrdnanceConcussionBarrage, 30f),
-                stamina,
+                capacitor,
                 targetingSpell,
                 SpaceRadii.NearShip,
                 SpaceWeaponFilter.Launcher,

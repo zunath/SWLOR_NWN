@@ -6567,11 +6567,11 @@ namespace SWLOR.Game.Server.Service.StatService
         [StatType(StatTypeCategory.BeneficialWhenPositive, StatTypeAggregation.Maximum)]
         SpaceLauncherAreaHitSequenceExposedDurationSeconds = 1415,
 
-        /// <summary>Enemies an area launcher ability must hit to restore Stamina (Bombardier's Rhythm).</summary>
+        /// <summary>Enemies an area launcher ability must hit to restore ship capacitor (Bombardier's Rhythm; the name predates the capacitor cost).</summary>
         [StatType(StatTypeCategory.NonBeneficial)]
         SpaceLauncherAreaMinTargetsStaminaRestoreThreshold = 1416,
 
-        /// <summary>Stamina restored when an area launcher ability hits enough enemies.</summary>
+        /// <summary>Ship capacitor restored when an area launcher ability hits enough enemies (the name predates the capacitor cost).</summary>
         [StatType(StatTypeCategory.BeneficialWhenPositive)]
         SpaceLauncherAreaMinTargetsStaminaRestore = 1417,
 

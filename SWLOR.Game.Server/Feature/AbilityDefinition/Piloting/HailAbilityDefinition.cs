@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
     /// Hail I-II: the pilot goads an enemy ship (Hail I) or an enemy ship and the enemy ships near it (Hail II)
     /// into attacking them. Ported from the Armor Provoke (the enmity, cooldown and catch-up rule are the
     /// ground's): the enmity is scaled by VIT, the pilot's threat catches up to the highest visible rival once, and
-    /// there is no target lock. A goad fires no weapon and costs no STM.
+    /// there is no target lock. A goad fires no weapon and costs nothing.
     /// </summary>
     public class HailAbilityDefinition : IAbilityListDefinition
     {

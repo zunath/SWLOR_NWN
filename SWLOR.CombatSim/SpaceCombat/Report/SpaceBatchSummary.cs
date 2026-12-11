@@ -28,6 +28,9 @@ public sealed class SpaceBatchSummary
     /// <summary>Damage the attackers dealt per second of the fight, one value per run.</summary>
     public List<double> DamagePerSecond { get; } = new();
 
+    /// <summary>Share of the attackers' weapon cycles skipped for want of capacitor, one value per run.</summary>
+    public List<double> AttackerWeaponCyclesSkippedShare { get; } = new();
+
     public int RunsWithKill => TimesToKill.Count;
     public double AttackerWinRate => Runs == 0 ? 0 : AttackerWins / (double)Runs;
     public double DefenderWinRate => Runs == 0 ? 0 : DefenderWins / (double)Runs;
@@ -38,4 +41,5 @@ public sealed class SpaceBatchSummary
     public double? MedianAttackerHullRemaining => Percentile.Of(AttackerHullRemaining, 50);
     public double? MedianAttackerShieldRemaining => Percentile.Of(AttackerShieldRemaining, 50);
     public double? MedianDamagePerSecond => Percentile.Of(DamagePerSecond, 50);
+    public double? MedianAttackerWeaponCyclesSkippedShare => Percentile.Of(AttackerWeaponCyclesSkippedShare, 50);
 }

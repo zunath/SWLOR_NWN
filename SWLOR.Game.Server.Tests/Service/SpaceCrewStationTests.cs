@@ -224,15 +224,15 @@ public class SpaceCrewStationTests
             },
         };
 
-        var solo = ShipStatCalculator.Calculate(hull, modules, 0);
+        var solo = ShipStatCalculator.Calculate(hull, modules, 0, 0);
         solo.MaxHull.Should().Be(100);
         solo.Defense.Should().Be(8);
 
-        var crewed = ShipStatCalculator.Calculate(hull, modules, 0, slot => slot == 13 ? 1.0 : 0.0);
+        var crewed = ShipStatCalculator.Calculate(hull, modules, 0, 0, slot => slot == 13 ? 1.0 : 0.0);
         crewed.MaxHull.Should().Be(100 + 44, "40 hull x 1.1 on a Large hull");
         crewed.Defense.Should().Be(18);
 
-        var inspired = ShipStatCalculator.Calculate(hull, modules, 0, _ => 1.25);
+        var inspired = ShipStatCalculator.Calculate(hull, modules, 0, 0, _ => 1.25);
         inspired.MaxHull.Should().Be(100 + 55, "40 x 1.1 x 1.25");
         inspired.Defense.Should().Be(18, "the best-of Defense applies in full while crewed, as the balance model does");
     }
@@ -486,7 +486,15 @@ public class SpaceCrewStationTests
         ReadServerSource("Feature", "AbilityDefinition", "Piloting", "EmergencyRepairAbilityDefinition.cs")
             .Should().Contain("GetAbilityScore(SpaceCrew.GetAbilityUser(activator), AbilityType.Willpower)");
         ReadServerSource("Feature", "AbilityDefinition", "Piloting", "DoubleShotAbilityDefinition.cs")
-            .Should().Contain("Combat.RestoreAbilityHitStamina(\n                        user,");
+            .Should().Contain("SpaceAbilityCapacitor.Refund(activator, criticalCapacitorRestore);")
+            .And.NotContain("RestoreAbilityHitStamina", "space spends no STM");
+
+        // The requirements receive the crew member; the capacitor comes out of the ship of the station they hold.
+        ReadServerSource("Service", "SpaceService", "SpaceAbilityCapacitor.cs")
+            .Should().Contain("public static uint ResolveShip(uint user) => SpaceCrew.TryGetSeat(user, out var ship, out _) ? ship : user;");
+        ReadServerSource("Service", "AbilityService", "AbilityRequirementShipCapacitor.cs")
+            .Should().Contain("Space.GetShipStatus(SpaceAbilityCapacitor.ResolveShip(player))")
+            .And.Contain("SpaceAbilityCapacitor.Pay(ship, status, SpaceAbilityCapacitor.GetCost(player, ability, RequiredCapacitor, true));");
     }
 
     [Test]

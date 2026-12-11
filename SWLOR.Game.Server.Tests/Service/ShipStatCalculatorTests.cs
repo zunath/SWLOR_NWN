@@ -41,8 +41,11 @@ public class ShipStatCalculatorTests
         return new ShipFittedModule { Row = row, Slot = slot, Step = module };
     }
 
+    // The pilot's MGT 0 still adds the base 10 capacitor Piloting abilities spend (ShipAbilityCapacitorRules).
+    private static readonly int PilotCapacitor = ShipAbilityCapacitorRules.PilotCapacitor(0);
+
     private static ShipStatResult Calculate(ShipHullEntry hull, int wil = 10, params ShipFittedModule[] modules) =>
-        ShipStatCalculator.Calculate(hull, modules, wil);
+        ShipStatCalculator.Calculate(hull, modules, wil, 0);
 
     [Test]
     public void BareHull_UsesTheHullStatsAndAddsTwoCapacitorPerWillpower()
@@ -53,7 +56,7 @@ public class ShipStatCalculatorTests
 
         result.MaxHull.Should().Be(100);
         result.MaxShield.Should().Be(80);
-        result.MaxCapacitor.Should().Be(60 + 2 * 12);
+        result.MaxCapacitor.Should().Be(60 + 2 * 12 + PilotCapacitor);
         result.CapacitorRegenPerSecond.Should().Be(2.5);
         result.Attack.Should().Be(9);
         result.Accuracy.Should().Be(8);
@@ -81,7 +84,7 @@ public class ShipStatCalculatorTests
 
         result.MaxHull.Should().Be(expected);
         result.MaxShield.Should().Be(expected);
-        result.MaxCapacitor.Should().Be(expected);
+        result.MaxCapacitor.Should().Be(expected + PilotCapacitor);
         result.CapacitorRegenPerSecond.Should().BeApproximately(expected / 100.0, 0.0001);
     }
 
@@ -162,7 +165,7 @@ public class ShipStatCalculatorTests
 
         result.MaxHull.Should().Be((int)Math.Round((100 + 100) * 1.1));
         result.MaxShield.Should().Be((int)Math.Round((80 + 20) * 0.9));
-        result.MaxCapacitor.Should().Be((int)Math.Round((60 + 20 + 20) * 1.2));
+        result.MaxCapacitor.Should().Be((int)Math.Round((60 + 20 + 20) * 1.2) + PilotCapacitor);
     }
 
     [Test]
@@ -307,7 +310,7 @@ public class ShipStatCalculatorTests
             null,
             new ShipFittedModule { Row = ShipModulePowerType.Low, Slot = 1, Step = null },
             Fit(ShipModulePowerType.Low, 2, s => s.Hull = 10)
-        }!, 0);
+        }!, 0, 0);
 
         result.MaxHull.Should().Be(110);
     }
@@ -322,7 +325,7 @@ public class ShipStatCalculatorTests
         ShipStatCalculator.Apply(result, status, fill: true);
         status.Hull.Should().Be(100);
         status.Shield.Should().Be(80);
-        status.Capacitor.Should().Be(60);
+        status.Capacitor.Should().Be(60 + PilotCapacitor);
 
         var bigger = Calculate(hull, wil: 0, Fit(ShipModulePowerType.Low, 1, s => s.Hull = 100));
         ShipStatCalculator.Apply(bigger, status, fill: false);
@@ -453,8 +456,8 @@ public class ShipStatCalculatorTests
             Fit(ShipModulePowerType.Low, 1, s => s.ModuleDefense = 92),
             Fit(ShipModulePowerType.Mid, 1, s => s.ModuleAccuracy = 92),
         };
-        var plain = ShipStatCalculator.Calculate(hull, Fits(), 10);
-        var traited = ShipStatCalculator.Calculate(hull, Fits(), 10, null, new[]
+        var plain = ShipStatCalculator.Calculate(hull, Fits(), 10, 0);
+        var traited = ShipStatCalculator.Calculate(hull, Fits(), 10, 0, null, new[]
         {
             ShipComponentTraitType.MandalorianForged, ShipComponentTraitType.SithTuned, ShipComponentTraitType.CorellianModified,
             ShipComponentTraitType.HuttRigged, ShipComponentTraitType.RepublicGrade,
@@ -468,7 +471,7 @@ public class ShipStatCalculatorTests
         traited.DamageBonusPercent[CombatDamageType.Thermal].Should().Be(plain.DamageBonusPercent[CombatDamageType.Thermal] + 3);
         traited.Evasion.Should().Be(plain.Evasion + 2, "Corellian-modified +3 Evasion, half rounded away from zero");
         traited.Speed.Should().BeApproximately(plain.Speed * 1.01, 1e-9, "+1 percent point of speed");
-        traited.MaxCapacitor.Should().Be(82, "Hutt-rigged +3% of 80");
+        traited.MaxCapacitor.Should().Be(82 + PilotCapacitor, "Hutt-rigged +3% of 80; the pilot's capacitor is added after");
         traited.CapacitorRegenPerSecond.Should().BeApproximately(plain.CapacitorRegenPerSecond * 1.03, 1e-9);
         traited.MaxShield.Should().Be(82, "Republic-grade +3% of 80; its repair bonus is a module number");
     }
@@ -477,13 +480,13 @@ public class ShipStatCalculatorTests
     public void DeedEnhancements_CountFlatOnTheMatchingStat()
     {
         var hull = Hull(change: h => { h.HullPercent = 10; h.ShieldPercent = 0; h.CapacitorPercent = 0; });
-        var plain = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10);
+        var plain = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0);
         var deed = new ShipBonuses
         {
             Hull = 10, Shield = 4, Capacitor = 3, ShieldRechargeRate = 5, Accuracy = 2, Evasion = 1,
             ThermalDamage = 5, EMDamage = 4, ExplosiveDamage = 3, ThermalDefense = 2, EMDefense = 1, ExplosiveDefense = 5,
         };
-        var enhanced = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, null, null, deed);
+        var enhanced = ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, null, null, deed);
 
         enhanced.MaxHull.Should().Be(plain.MaxHull + 11, "10 hull points before the hull's +10%");
         enhanced.MaxShield.Should().Be(plain.MaxShield + 4);
@@ -497,7 +500,7 @@ public class ShipStatCalculatorTests
         enhanced.Resistances[ResistanceType.Thermal].Should().Be(plain.Resistances[ResistanceType.Thermal] + 2);
         enhanced.Resistances[ResistanceType.EM].Should().Be(plain.Resistances[ResistanceType.EM] + 1);
         enhanced.Resistances[ResistanceType.Explosive].Should().Be(plain.Resistances[ResistanceType.Explosive] + 5);
-        ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, null, null, new ShipBonuses())
+        ShipStatCalculator.Calculate(hull, Array.Empty<ShipFittedModule>(), 10, 0, null, null, new ShipBonuses())
             .Should().BeEquivalentTo(plain, "a deed with no enhancements changes nothing");
     }
 
@@ -528,8 +531,8 @@ public class ShipStatCalculatorTests
             .Should().Be("+3% max hull, +3% resistances, -1% speed");
         ShipTraitRules.DescribeHullEffects(ShipTraitRules.Get(ShipComponentTraitType.Insulated)).Should().Be("no effect on a hull");
 
-        var bare = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10);
-        var none = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, null, Array.Empty<ShipComponentTraitType>());
+        var bare = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0);
+        var none = ShipStatCalculator.Calculate(Hull(), Array.Empty<ShipFittedModule>(), 10, 0, null, Array.Empty<ShipComponentTraitType>());
         none.Should().BeEquivalentTo(bare, "a hull with no traits is unchanged");
     }
 
@@ -544,7 +547,7 @@ public class ShipStatCalculatorTests
         File.ReadAllText(Path.Combine(server, "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"))
             .Should().Contain("HullTraits = ShipComponents.GetTraitsOrNull(item),");
         File.ReadAllText(Path.Combine(server, "Service", "SpaceRevamp.cs"))
-            .Should().Contain("willpower, stationEffectiveness, status.HullTraits, status.DeedBonuses)");
+            .Should().Contain("willpower, might, stationEffectiveness, status.HullTraits, status.DeedBonuses)");
 
         var status = Newtonsoft.Json.JsonConvert.DeserializeObject<ShipStatus>(
             Newtonsoft.Json.JsonConvert.SerializeObject(new ShipStatus { HullTraits = new() { ShipComponentTraitType.Reinforced } }));
@@ -567,7 +570,7 @@ public class ShipStatCalculatorTests
         var plus5 = Calculate(Hull(), 0, Plating(5));
         plus5.MaxHull.Should().Be(100 + 315, "+5 Module Bonus adds 5% (15 hull) to a Small hull's 300-hull plating");
         plus5.MaxShield.Should().Be(80, "plating gives no shield, so its bonus adds none");
-        plus5.MaxCapacitor.Should().Be(60);
+        plus5.MaxCapacitor.Should().Be(60 + PilotCapacitor);
         plus5.Defense.Should().Be(8 + 21, "the plating's own Defense rises 5% too: 20 x 1.05 = 21");
 
         // On a Medium hull the bonus scales with the module's output: 300 x 1.05 x 1.1 = 346.5, rounded to 346 (banker's).
@@ -579,7 +582,7 @@ public class ShipStatCalculatorTests
         var booster = Fit(ShipModulePowerType.Mid, 1, s => s.Shield = 400);
         booster.ModuleBonus = 6;
         var stats = Calculate(Hull(), 0, battery, booster);
-        stats.MaxCapacitor.Should().Be(60 + 53, "50 x 1.06 = 53");
+        stats.MaxCapacitor.Should().Be(60 + 53 + PilotCapacitor, "50 x 1.06 = 53");
         stats.MaxShield.Should().Be(80 + 424, "400 x 1.06 = 424");
     }
 

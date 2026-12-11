@@ -5,27 +5,27 @@ checks.py section R as unvalidated.
 """
 import json
 
-# Ace (PER / AGI). Disabling Shot I-IV: (unlock rank, bonus DMG, STM, target Attack penalty %), 18 s recast.
+# Ace (PER / AGI). Disabling Shot I-IV: (unlock rank, bonus DMG, capacitor, target Attack penalty %), 18 s recast.
 DISABLING_SHOT = [(2, 8, 3, 10), (12, 18, 5, 12), (28, 28, 8, 15), (40, 38, 12, 18)]
 DISABLING_SHOT_RECAST = 18
-# Double Shot I-III: (unlock rank, bonus DMG per shot, STM), two shots, 24 s recast.
+# Double Shot I-III: (unlock rank, bonus DMG per shot, capacitor), two shots, 24 s recast.
 DOUBLE_SHOT = [(10, 6, 4), (30, 13, 8), (38, 20, 10)]
 DOUBLE_SHOT_RECAST = 24
 # Sustained Fire I-III: (unlock rank, DMG per consecutive hit, most DMG). Each weapon owns its stacks and the DMG is
 # shared between the ship's energy weapons (SpaceRepeatedHits.GetShare).
 SUSTAINED_FIRE = [(8, 1, 5), (22, 2, 10), (45, 3, 15)]
-# Point Blank Burst I-II: (unlock rank, bonus DMG, STM), 30 s recast; an area burst, run on the target only.
+# Point Blank Burst I-II: (unlock rank, bonus DMG, capacitor), 30 s recast; an area burst, run on the target only.
 POINT_BLANK_BURST = [(18, 16, 6), (32, 30, 9)]
 POINT_BLANK_BURST_RECAST = 30
 
-# Ordnance (MGT / PER). Volley I-IV: (unlock rank, bonus DMG, STM), 18 s recast; an area shot, run on the target only.
+# Ordnance (MGT / PER). Volley I-IV: (unlock rank, bonus DMG, capacitor), 18 s recast; an area shot, run on the target only.
 VOLLEY = [(2, 7, 3), (12, 15, 5), (28, 24, 8), (40, 32, 12)]
 VOLLEY_RECAST = 18
-# Flare Missile I-III: (unlock rank, bonus DMG, STM), 24 s recast; Blind for 15 s on a hit.
+# Flare Missile I-III: (unlock rank, bonus DMG, capacitor), 24 s recast; Blind for 15 s on a hit.
 FLARE_MISSILE = [(10, 12, 4), (30, 24, 8), (38, 36, 10)]
 FLARE_MISSILE_RECAST = 24
 FLARE_BLIND_SECONDS = 15
-# Concussion Barrage I-II: (unlock rank, bonus DMG, STM), 30 s recast; an area launcher burst (Dazed not modeled).
+# Concussion Barrage I-II: (unlock rank, bonus DMG, capacitor), 30 s recast; an area launcher burst (Dazed not modeled).
 CONCUSSION_BARRAGE = [(18, 16, 6), (32, 30, 9)]
 CONCUSSION_BARRAGE_RECAST = 30
 # Volley's Burn (BurnStatusEffect, level 1): every 6 s for 30 s, 2-3 + the MGT modifier x 2.
@@ -41,7 +41,7 @@ SATURATION_FIRE = (25, 15)
 # Bulwark (VIT / WIL). Bulwark I-III: (unlock rank, Defense %).
 BULWARK = [(8, 8), (22, 10), (45, 12)]
 
-# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, STM, recast s); it lasts 30 s, so with
+# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, capacitor, recast s); it lasts 30 s, so with
 # its recast at or under 30 s it is always up.
 FOCUS_FIRE = [(10, 6, 4, 24), (30, 8, 6, 24), (38, 10, 9, 30)]
 
@@ -64,15 +64,15 @@ def apply(style, ship, rank):
         energy = _weapon(s, "Energy")
         row = best(DISABLING_SHOT, rank)
         if row and energy:
-            s["abilities"].append(dict(name="Disabling Shot", weapon=energy, bonusDmg=row[1], stmCost=row[2],
+            s["abilities"].append(dict(name="Disabling Shot", weapon=energy, bonusDmg=row[1], capacitorCost=row[2],
                                        cooldownSeconds=DISABLING_SHOT_RECAST))
         row = best(DOUBLE_SHOT, rank)
         if row and energy:
-            s["abilities"].append(dict(name="Double Shot", weapon=energy, bonusDmg=row[1], stmCost=row[2], shots=2,
+            s["abilities"].append(dict(name="Double Shot", weapon=energy, bonusDmg=row[1], capacitorCost=row[2], shots=2,
                                        cooldownSeconds=DOUBLE_SHOT_RECAST))
         row = best(POINT_BLANK_BURST, rank)
         if row and energy:
-            s["abilities"].append(dict(name="Point Blank Burst", weapon=energy, bonusDmg=row[1], stmCost=row[2],
+            s["abilities"].append(dict(name="Point Blank Burst", weapon=energy, bonusDmg=row[1], capacitorCost=row[2],
                                        cooldownSeconds=POINT_BLANK_BURST_RECAST))
         row = best(SUSTAINED_FIRE, rank)
         if row:
@@ -90,7 +90,7 @@ def apply(style, ship, rank):
                 ("Concussion Barrage", CONCUSSION_BARRAGE, CONCUSSION_BARRAGE_RECAST, dict(dots=list(area_dots), areaLauncher=True))):
             row = best(rows, rank)
             if row and launcher:
-                s["abilities"].append(dict(name=name, weapon=launcher, bonusDmg=row[1], stmCost=row[2], cooldownSeconds=recast, **extra))
+                s["abilities"].append(dict(name=name, weapon=launcher, bonusDmg=row[1], capacitorCost=row[2], cooldownSeconds=recast, **extra))
         if rank >= PROXIMITY_WARHEADS[0]:
             s["launcherSplashChance"], s["launcherSplashDamage"] = PROXIMITY_WARHEADS[1], PROXIMITY_WARHEADS[2]
         if rank >= SATURATION_FIRE[0]:
@@ -103,6 +103,8 @@ def apply(style, ship, rank):
         row = best(FOCUS_FIRE, rank)
         if row:
             s["damageDealtPercent"] = s.get("damageDealtPercent", 0) + row[1]
+            # Recast on cooldown to stay up, it pays its capacitor every recast: modeled as a cut in capacitor regen.
+            s["capacitorRegenPerSecond"] = round(s["capacitorRegenPerSecond"] - row[2] / row[3], 2)
     else:
         raise ValueError(style)
     return s

@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 {
     /// <summary>
     /// The shared setup of a Piloting style ability that fires the ship's weapons (plan section 6). Every space
-    /// ability is cast from the ship with no activation delay, pays the pilot's own STM and recast, and fires
+    /// ability is cast from the ship with no activation delay, pays the ship's capacitor and the user's recast, and fires
     /// through <see cref="SpaceAbilities"/> from its impact action.
     /// </summary>
     public static class PilotingAbilityConfiguration
@@ -32,12 +32,12 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         /// <summary>
         /// Sets up an ability that fires at one target: a hostile single-target cast whose validation turns the
-        /// ship away before the STM is paid when no weapon of the family can fire at the target. The caller names
+        /// ship away before the capacitor is paid when no weapon of the family can fire at the target. The caller names
         /// the ability, sets its level and recast, and passes the impact.
         /// </summary>
         public static AbilityBuilder ConfigureTargetedShot(
             AbilityBuilder ability,
-            int stamina,
+            int capacitor,
             SpaceWeaponFilter filter,
             AbilityImpactAction impact)
         {
@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsSingleTargetAbility()
                 .RequiresTarget()
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
                 .HasCustomValidation((activator, target, _, _) => SpaceAbilities.GetFireError(activator, target, filter))
                 .HasImpactAction(impact);
@@ -61,7 +61,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         /// </summary>
         public static AbilityBuilder ConfigureShipBurst(
             AbilityBuilder ability,
-            int stamina,
+            int capacitor,
             Spell targetingSpell,
             float radius,
             SpaceWeaponFilter filter,
@@ -74,7 +74,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsAreaAbility()
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
                 .HasTargetingSphere(
                     targetingSpell,
@@ -91,7 +91,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         /// </summary>
         public static AbilityBuilder ConfigureTargetedBurst(
             AbilityBuilder ability,
-            int stamina,
+            int capacitor,
             Spell targetingSpell,
             float radius,
             float maxRange,
@@ -107,7 +107,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .RequiresTarget()
                 .HasMaxRange(maxRange)
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
                 .HasTargetingSphere(targetingSpell, radius, AbilityTargetingFlags.HarmsEnemies)
                 .HasCustomValidation((activator, target, _, _) => SpaceAbilities.GetFireError(activator, target, filter))
@@ -116,22 +116,22 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         /// <summary>
         /// Sets up an ability that arms a rider: the ship's next landed weapon hit carries its effect. It has no
-        /// target and no cursor, and its validation turns a ship with no weapon away before the STM is paid.
+        /// target and no cursor, and its validation turns a ship with no weapon away before the capacitor is paid.
         /// </summary>
-        public static AbilityBuilder ConfigureRider(AbilityBuilder ability, int stamina, AbilityImpactAction impact)
+        public static AbilityBuilder ConfigureRider(AbilityBuilder ability, int capacitor, AbilityImpactAction impact)
         {
             return ability
                 .SkillType(SkillType.Piloting)
                 .CanBeUsedInSpace()
                 .IsCastedAbility()
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .HasCustomValidation((activator, _, _, _) => GetRiderError(activator))
                 .HasImpactAction(impact);
         }
 
         /// <summary>
-        /// Sets up a goad at one enemy ship: a hostile single-target cast that fires no weapon and costs no STM.
+        /// Sets up a goad at one enemy ship: a hostile single-target cast that fires no weapon and costs nothing.
         /// </summary>
         public static AbilityBuilder ConfigureGoad(AbilityBuilder ability, AbilityImpactAction impact)
         {
@@ -151,7 +151,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         /// <summary>
         /// Sets up a goad at an enemy ship and the enemy ships near it: a hostile area cast whose cursor picks the
-        /// ship, fires no weapon and costs no STM.
+        /// ship, fires no weapon and costs nothing.
         /// </summary>
         public static AbilityBuilder ConfigureAreaGoad(
             AbilityBuilder ability,
@@ -215,9 +215,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         /// <summary>
         /// Sets up a repair of one party ship within command range, the pilot's own included: a support cast with a
-        /// cursor whose validation checks the ship before the STM is paid.
+        /// cursor whose validation checks the ship before the capacitor is paid.
         /// </summary>
-        public static AbilityBuilder ConfigureAllyRepair(AbilityBuilder ability, int stamina, AbilityImpactAction impact)
+        public static AbilityBuilder ConfigureAllyRepair(AbilityBuilder ability, int capacitor, AbilityImpactAction impact)
         {
             return ability
                 .SkillType(SkillType.Piloting)
@@ -228,7 +228,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .AllowsSelfQuickCast()
                 .HasMaxRange(CommandRangeCeiling)
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
                 .HasCustomValidation((activator, target, _, _) => GetAllyShipError(activator, target))
                 .HasImpactAction(impact);
@@ -236,11 +236,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         /// <summary>
         /// Sets up an order to the party ships within command range: a self-centered area with no cursor whose marker
-        /// is the pilot's command range. A zero STM cost sets none.
+        /// is the pilot's command range. A zero capacitor cost sets none.
         /// </summary>
         public static AbilityBuilder ConfigureOrder(
             AbilityBuilder ability,
-            int stamina,
+            int capacitor,
             Spell targetingSpell,
             AbilityImpactAction impact)
         {
@@ -258,16 +258,16 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                     ResolveCommandRange)
                 .HasImpactAction(impact);
 
-            return stamina > 0 ? ability.RequirementStamina(stamina) : ability;
+            return capacitor > 0 ? ability.RequirementShipCapacitor(capacitor) : ability;
         }
 
         /// <summary>
         /// Sets up a debuff on the enemy ships within command range: a hostile self-centered area with no cursor
-        /// that fires no weapon, turned away before the STM is paid when no enemy ship is in range.
+        /// that fires no weapon, turned away before the capacitor is paid when no enemy ship is in range.
         /// </summary>
         public static AbilityBuilder ConfigureCommandDebuff(
             AbilityBuilder ability,
-            int stamina,
+            int capacitor,
             Spell targetingSpell,
             AbilityImpactAction impact)
         {
@@ -278,7 +278,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsAreaAbility()
                 .HasActivationDelay(0f)
-                .RequirementStamina(stamina)
+                .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
                 .HasTargetingSphere(
                     targetingSpell,

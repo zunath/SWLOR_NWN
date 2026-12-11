@@ -1970,7 +1970,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     }
                 };
                 // A revamp hull takes its stats from the hull and the pilot, and starts full.
-                Space.RecalculateShipStats(ship.Status, GetAbilityScore(Player, AbilityType.Willpower), true);
+                Space.RecalculateShipStats(ship.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might), true);
                 // The deed is marked and saved with the character before the ship is saved: a login after a restart in
                 // between removes a marked deed whose ship exists (Space.SettleShipItemMoves).
                 if (!Space.MarkDeedRegistering(Player, item, ship.Id))
@@ -2372,7 +2372,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     };
 
                     moduleDetails.ModuleEquippedAction?.Invoke(dbShip.Status, moduleBonus);
-                    Space.RecalculateShipStats(dbShip.Status, GetAbilityScore(Player, AbilityType.Willpower));
+                    Space.RecalculateShipStats(dbShip.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
 
                     // The module is marked and saved with the character before the ship saves it (Space.SettleShipItemMoves).
                     if (!Space.MarkModuleFitting(Player, item, shipId))
@@ -2439,7 +2439,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     Space.BeginModuleRemoval(Player, item, shipId, fitted);
                     moduleDetail.ModuleUnequippedAction?.Invoke(current.Status, moduleBonus);
                     currentModules.Remove(slot);
-                    Space.RecalculateShipStats(current.Status, GetAbilityScore(Player, AbilityType.Willpower));
+                    Space.RecalculateShipStats(current.Status, GetAbilityScore(Player, AbilityType.Willpower), GetAbilityScore(Player, AbilityType.Might));
                     DB.Set(current);
                     Space.FinishModuleRemoval(Player, item, fitted.ItemInstanceId);
                     LoadShip();

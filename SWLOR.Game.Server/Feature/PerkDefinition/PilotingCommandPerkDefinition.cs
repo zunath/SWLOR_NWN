@@ -206,7 +206,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.CommandFleetAction)
-                .Description("For 45 s, party ships within command range, yours included, gain +12% damage, +6% Accuracy and +6% Critical Rate, and restore 1 STM every 3 s. SOC scaling can raise the bonuses to +15%, +8% and +8%. Your Leadership rank raises the result by a further 0.5% per rank (+25% at Leadership 50).")
+                .Description("For 45 s, party ships within command range, yours included, gain +12% damage, +6% Accuracy and +6% Critical Rate, and restore 1 capacitor every 3 s. SOC scaling can raise the bonuses to +15%, +8% and +8%. Your Leadership rank raises the result by a further 0.5% per rank (+25% at Leadership 50).")
                 .Price(6)
                 .RequirementSkill(SkillType.Piloting, 50);
         }

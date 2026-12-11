@@ -197,7 +197,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.OrdnanceBombardiersRhythmTrait)
-                .Description("After a launcher ability hits two or more enemies, restore 4 STM.")
+                .Description("After a launcher ability hits two or more enemies, restore 4 capacitor.")
                 .IncreasesStat(StatType.SpaceLauncherAreaMinTargetsStaminaRestoreThreshold, 2)
                 .IncreasesStat(StatType.SpaceLauncherAreaMinTargetsStaminaRestore, 4)
                 .Price(2)

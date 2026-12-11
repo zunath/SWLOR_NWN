@@ -774,12 +774,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var text = string.Empty;
             foreach (var ability in abilities)
             {
-                var fp = ability.Requirements.OfType<AbilityRequirementFP>().Sum(x => x.RequiredFP);
-                var stamina = ability.Requirements.OfType<AbilityRequirementStamina>().Sum(x => x.RequiredSTM);
                 // Match the base costs and recast shown in the native ability tooltip.
                 var recast = ability.RecastDelay?.Invoke(OBJECT_INVALID) ?? 0f;
                 if (abilities.Count > 1)
                     text += ability.Name + "\n";
+                if (ability.CanBeUsedInSpace)
+                {
+                    // A space ability pays the ship's capacitor and nothing else (plan section 5).
+                    var capacitor = ability.Requirements.OfType<AbilityRequirementShipCapacitor>().Sum(x => x.RequiredCapacitor);
+                    text += $"CAP: {capacitor}\nRecast: {recast:0.#}s\n";
+                    continue;
+                }
+
+                var fp = ability.Requirements.OfType<AbilityRequirementFP>().Sum(x => x.RequiredFP);
+                var stamina = ability.Requirements.OfType<AbilityRequirementStamina>().Sum(x => x.RequiredSTM);
                 text += $"FP: {fp}\nSTM: {stamina}\nRecast: {recast:0.#}s\n";
             }
             return text;

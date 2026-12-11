@@ -658,7 +658,8 @@ namespace SWLOR.Game.Server.Feature
         {
             using var recordedCost = CombatRecorder.BeginAbilityCost(activator, ability, feat);
 
-            // A crew member's own Piloting ability is paid by the crew member, not the ship (plan section 10).
+            // A crew member's own Piloting ability runs on their perks and discounts (plan section 10); its capacitor
+            // cost comes out of the ship they work (AbilityRequirementShipCapacitor).
             var payer = SpaceCrew.GetAbilityUser(activator);
             foreach (var req in ability.Requirements)
             {

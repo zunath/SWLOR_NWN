@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
     /// <summary>
     /// Emergency Repair I-IV: repairs the hull of a party ship within command range, the pilot's own included, for a
     /// flat amount plus a percent of its maximum hull plus WIL scaling. Ported from the First Aid Med Kit (the
-    /// percents, STM and cooldown are the ground's). The flat amounts are the Med Kit's doubled, because a ship's
+    /// percents, cost and cooldown are the ground's). The flat amounts are the Med Kit's doubled, because a ship's
     /// hull plus shield is about twice a ground Normal HP in the balance model and a repair restores hull only. It
     /// goes through the module repair path, so it generates repair threat and Repair Efficiency applies.
     /// </summary>
@@ -29,11 +29,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
             return _builder.Build();
         }
 
-        private static void Rank(AbilityBuilder ability, HealAmount heal, int stamina)
+        private static void Rank(AbilityBuilder ability, HealAmount heal, int capacitor)
         {
             PilotingAbilityConfiguration.ConfigureAllyRepair(
                 ability.HasRecastDelay(RecastGroup.CommandEmergencyRepair, 10.5f),
-                stamina,
+                capacitor,
                 (activator, target, _, _) => Repair(activator, target, heal));
         }
 

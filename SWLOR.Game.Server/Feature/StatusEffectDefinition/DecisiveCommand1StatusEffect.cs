@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.CombatService;
+using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -25,6 +26,17 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         protected override void Tick(uint creature)
         {
+            // Fleet Action (space) gives the same status to party ships: a ship regains capacitor, which pays for
+            // Piloting abilities, and the crew members aboard regain nothing (space spends no STM).
+            if (Space.IsShipInSpace(creature) && Space.GetShipStatus(creature) is { } shipStatus)
+            {
+                SpaceAbilityCapacitor.Restore(creature, shipStatus, 1);
+                return;
+            }
+
+            if (Space.IsAtCrewStation(creature))
+                return;
+
             Stat.RestoreStamina(creature, 1);
         }
     }

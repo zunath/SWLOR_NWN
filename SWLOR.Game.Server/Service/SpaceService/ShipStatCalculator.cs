@@ -95,11 +95,14 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// The deed's starship enhancements (<paramref name="deedBonuses"/>) count flat on the matching stat: hull, shield
         /// and capacitor as points before the hull's percent bonuses, Accuracy and Evasion as points, damage as percent
         /// points of its type, defense as resistance points of its type, and Shield Recharge Rate as shield regen percent.
+        /// The pilot's <paramref name="might"/> adds their base STM budget to max capacitor after the hull's percent
+        /// bonuses (<see cref="ShipAbilityCapacitorRules.PilotCapacitor"/>), because Piloting abilities pay capacitor.
         /// </summary>
         public static ShipStatResult Calculate(
             ShipHullEntry hull,
             IEnumerable<ShipFittedModule> modules,
             int willpower,
+            int might,
             Func<int, double> stationEffectiveness = null,
             IReadOnlyCollection<ShipComponentTraitType> hullTraits = null,
             ShipBonuses deedBonuses = null)
@@ -189,7 +192,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 CapitalShip = size == ShipSize.Capital,
                 MaxHull = (int)Round(hullPoints * (1 + (hull.HullPercent + H(ShipTraitStat.Hull)) / 100.0)),
                 MaxShield = (int)Round(shieldPoints * (1 + (hull.ShieldPercent + H(ShipTraitStat.Shield)) / 100.0)),
-                MaxCapacitor = (int)Round(capacitor * (1 + (hull.CapacitorPercent + H(ShipTraitStat.Capacitor)) / 100.0)),
+                MaxCapacitor = (int)Round(capacitor * (1 + (hull.CapacitorPercent + H(ShipTraitStat.Capacitor)) / 100.0)) +
+                               ShipAbilityCapacitorRules.PilotCapacitor(might),
                 CapacitorRegenPerSecond = capacitorRegen,
                 Attack = hull.Attack,
                 Accuracy = Percent(hull.Accuracy + bestAccuracy + deed.Accuracy, ShipTraitStat.Accuracy),

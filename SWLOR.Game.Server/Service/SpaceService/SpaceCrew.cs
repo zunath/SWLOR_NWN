@@ -157,6 +157,13 @@ namespace SWLOR.Game.Server.Service.SpaceService
             return false;
         }
 
+        /// <summary>
+        /// The ship a player's skill ranks reach: the ship whose station they work, otherwise the player, who reaches
+        /// their own ship when they fly one and nothing otherwise.
+        /// </summary>
+        public static uint GetWorkedShip(uint player) =>
+            _seatByCrew.TryGetValue(player, out var held) ? held.Ship : player;
+
         /// <summary>The crew members seated aboard a ship, by seat.</summary>
         public static IReadOnlyDictionary<ShipCrewSeat, uint> GetSeatedCrew(uint ship) =>
             _seatsByShip.TryGetValue(ship, out var seats)

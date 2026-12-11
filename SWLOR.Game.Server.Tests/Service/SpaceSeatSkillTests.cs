@@ -163,8 +163,12 @@ public class SpaceSeatSkillTests
     public void TheEngineersRank_IsSavedWithTheRouting_AndEveryReaderTakesIt()
     {
         var set = ExtractMethod(ReadSource("Service", "SpacePowerRouting.cs"), "public static bool SetPowerRouting(");
-        set.Should().Contain("ShipSeatSkillRules.EngineeringRoutingPercent(GetPlayerSkillRank(player, SkillType.Engineering))")
+        set.Should().Contain("PowerRoutingRules.GetBonusPercent(mode, GetPlayerSkillRank(player, SkillType.Engineering))")
             .And.Contain("PowerRoutingRules.GetEffect(mode, status.PowerRoutingBonusPercent)");
+
+        // An Engineering rank gained or lost while power is routed resets the saved bonus at the next recalculation.
+        ExtractMethod(ReadSource("Service", "SpaceCrewStations.cs"), "private static void RecalculateCrewedShip(")
+            .Should().Contain("PowerRoutingRules.GetBonusPercent(status.PowerRouting, GetPlayerSkillRank(router, SkillType.Engineering))");
 
         var routing = ReadSource("Service", "SpacePowerRouting.cs");
         routing.Should().Contain("PowerRoutingRules.ApplySpeed(status.SpeedMultiplier, status.PowerRouting, status.PowerRoutingBonusPercent)")

@@ -258,9 +258,10 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Works out the pilot's ship again with its stations as they are now crewed, so station passives count
-        /// only while their seat is worked, and returns the power routing to Balanced once no player works the
-        /// Engineer seat. Saves the ship.
+        /// Works out the pilot's ship again with its stations as they are now crewed and as their crew's ranks stand,
+        /// so station passives count only while their seat is worked by someone who meets the module's rank. Returns
+        /// the power routing to Balanced once no player works the Engineer seat or the astromech socket, and otherwise
+        /// sets the routing's gain from that player's Engineering rank now. Saves the ship.
         /// </summary>
         private static void RecalculateCrewedShip(uint pilot)
         {
@@ -273,18 +274,29 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             var status = dbShip.Status;
-            var routingReset = status.PowerRouting != ShipPowerRouting.Balanced &&
-                               !GetIsObjectValid(SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.Engineer)) &&
-                               !GetIsObjectValid(SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.AstromechSocket));
+            // A Large hull's Engineer and a Small or Medium combat hull's astromech socket route power; no hull has both.
+            var router = SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.Engineer);
+            if (!GetIsObjectValid(router))
+                router = SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.AstromechSocket);
+
+            var routed = status.PowerRouting != ShipPowerRouting.Balanced;
+            var routingReset = routed && !GetIsObjectValid(router);
+            var routingBonusChanged = false;
             if (routingReset)
             {
                 status.PowerRouting = ShipPowerRouting.Balanced;
                 status.PowerRoutingBonusPercent = 0;
             }
+            else if (routed)
+            {
+                var bonusPercent = PowerRoutingRules.GetBonusPercent(status.PowerRouting, GetPlayerSkillRank(router, SkillType.Engineering));
+                routingBonusChanged = bonusPercent != status.PowerRoutingBonusPercent;
+                status.PowerRoutingBonusPercent = bonusPercent;
+            }
 
             var recalculated = RecalculateShipStats(status, pilot, false,
                 slot => GetStationSlotEffectiveness(pilot, status, slot));
-            if (!recalculated && !routingReset)
+            if (!recalculated && !routingReset && !routingBonusChanged)
                 return;
 
             DB.Set(dbShip);
@@ -298,24 +310,26 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// The pilot's Piloting rank sets the hull's built-in hull and shield, so a rank gained in flight reaches
-        /// the ship at once instead of at the next launch. The rank-up event does not name the skill; the
-        /// recalculation is cheap and does nothing for a player who is not flying.
+        /// A rank gained in flight reaches the ship at once instead of at the next launch: the pilot's Piloting sets
+        /// the hull's built-in hull and shield and their Leadership the crew's effectiveness, and a crew member's
+        /// ranks decide whether the station modules they work count and how much the power routing gains. A crew
+        /// member's rank reaches the ship they crew (<see cref="SpaceCrew.GetWorkedShip"/>). The rank-up event does
+        /// not name the skill; the recalculation is cheap and does nothing for a player who neither flies nor crews.
         /// </summary>
         [NWNEventHandler(ScriptName.OnSWLORGainSkillPoint)]
         public static void RecalculateShipOnRankUp()
         {
-            RecalculateCrewedShip(OBJECT_SELF);
+            RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));
         }
 
         /// <summary>
-        /// A Piloting rank lost to skill decay in flight shrinks the hull's built-in hull and shield at once.
+        /// A rank lost to skill decay in flight, in any skill, reaches the ship the same way as a rank gained
+        /// (<see cref="RecalculateShipOnRankUp"/>).
         /// </summary>
         [NWNEventHandler(ScriptName.OnSWLORSkillLostByDecay)]
-        public static void RecalculateShipOnPilotingDecay()
+        public static void RecalculateShipOnRankDecay()
         {
-            if (int.TryParse(EventsPlugin.GetEventData("SKILL_TYPE_ID"), out var skill) && skill == (int)SkillType.Piloting)
-                RecalculateCrewedShip(OBJECT_SELF);
+            RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));
         }
 
         // Boarding

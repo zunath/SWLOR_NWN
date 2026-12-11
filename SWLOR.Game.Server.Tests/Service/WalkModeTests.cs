@@ -403,17 +403,53 @@ public class WalkModeTests
         HudSpeed(shipSpeed).Should().Be(0);
     }
 
+    /// <summary>
+    /// Staff walk mode records the native factor and restores it: a DM in space gets their ship speed back (not clamped
+    /// to the 1.5 on-foot limit) when walk ends, walking drops the raised cap, and leaving space while walking leaves
+    /// no raised cap behind.
+    /// </summary>
+    [TestCase(false, 1.5f)]
+    [TestCase(false, 2.2f)]
+    [TestCase(true, 1.5f)]
+    public void StaffWalkingInSpaceRestoresTheShipSpeedAndLeavesNoCapAfterSpace(bool possessed, float shipSpeed)
+    {
+        Set("IsDM", !possessed);
+        Set("IsPossessed", possessed);
+        var floats = Get<Dictionary<string, float>>("Floats");
+        floats["SPACE_SHIP_SPEED"] = shipSpeed;
+        Invoke("ApplyCreatureMovementRate");
+        var flying = Get<float>("NativeRate");
+        flying.Should().BeGreaterThan(1f).And.BeLessThanOrEqualTo(2.5f);
+        Get<float>("Cap").Should().Be(2.5f);
+
+        Toggle().Should().BeTrue();
+        Get<float>("Cap").Should().Be(0f);
+        Get<float>("NativeRate").Should().BeLessThanOrEqualTo(1f);
+        Toggle().Should().BeFalse();
+        Get<float>("Cap").Should().Be(2.5f);
+        Get<float>("NativeRate").Should().BeApproximately(flying, 0.001f);
+
+        Toggle().Should().BeTrue();
+        floats.Remove("SPACE_SHIP_SPEED");
+        Invoke("ApplyCreatureMovementRate");
+        Toggle().Should().BeFalse();
+        Get<float>("Cap").Should().Be(0f);
+        Get<float>("NativeRate").Should().BeLessThanOrEqualTo(1.5f);
+    }
+
     private double HudSpeed(double shipSpeed) =>
         (double)_movement.GetMethod("GetPilotShipSpeed")!.Invoke(null, [1u, shipSpeed])!;
 
     /// <summary>
-    /// The engine holds a creature's movement factor at 1.5, so a pilot's cap rises to the ship's speed in space (a fast
-    /// hull in Ace Stance flies above 1.5) and comes off when they leave; a creature on the ground never touches it.
+    /// The engine holds a creature's movement factor at 1.5, so a pilot's cap rises to the 2.5 ship speed ceiling in
+    /// space (a fast hull in Ace Stance flies above 1.5, a stack past the ceiling flies at it) and comes off when they
+    /// leave; a creature on the ground never touches it.
     /// </summary>
+    [TestCase(2.2f)]
     [TestCase(1.5f)]
     [TestCase(1.3f)]
     [TestCase(0.6f)]
-    public void APilotsMovementCapRisesToTheShipsSpeedAndComesOffOnLeavingSpace(float shipSpeed)
+    public void APilotsMovementCapRisesToTheCeilingAndComesOffOnLeavingSpace(float shipSpeed)
     {
         Set("Adjustment", 10);
         Invoke("ApplyCreatureMovementRate");
@@ -422,8 +458,9 @@ public class WalkModeTests
         var floats = Get<Dictionary<string, float>>("Floats");
         floats["SPACE_SHIP_SPEED"] = shipSpeed;
         Invoke("ApplyCreatureMovementRate");
-        Get<float>("Cap").Should().BeApproximately(Math.Max(1.5f, 1.35f * shipSpeed), 0.001f);
-        Get<float>("NativeRate").Should().BeApproximately(1.35f * shipSpeed, 0.001f);
+        Get<float>("Cap").Should().BeApproximately(2.5f, 0.001f);
+        Get<float>("NativeRate").Should().BeApproximately(Math.Min(1.35f * shipSpeed, 2.5f), 0.001f);
+        HudSpeed(shipSpeed).Should().BeApproximately(Get<float>("NativeRate") / 1.25, 0.001);
 
         floats.Remove("SPACE_SHIP_SPEED");
         Invoke("ApplyCreatureMovementRate");

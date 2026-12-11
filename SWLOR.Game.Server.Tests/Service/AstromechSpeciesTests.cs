@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
@@ -7,6 +8,7 @@ using SWLOR.Game.Server.Feature.AppearanceDefinition.AppearancePreview;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.RacialAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.PerkService;
@@ -197,6 +199,179 @@ public class AstromechSpeciesTests
             .SelectMany(level => level.Requirements)
             .Select(requirement => requirement.CheckRequirements(humanoid, null))
             .Should().OnlyContain(error => string.IsNullOrWhiteSpace(error));
+    }
+
+    [Test]
+    public void ThePerkListOffersAnAstromechOnlyPerksItCanTake()
+    {
+        using var perks = new DroidPerkCacheScope();
+        var astromech = MaxedAstromech();
+        var humanoid = MaxedAstromech();
+        humanoid.BodyFrame = BodyFrame.Humanoid;
+        var hiddenFromSharedLines = new List<PerkType>();
+
+        foreach (var (perk, detail) in Perk.GetAllPerks().Where(entry => entry.Value.GroupType == PerkGroupType.Player))
+        {
+            var firstLevel = detail.PerkLevels.OrderBy(level => level.Key).First().Value;
+            var skillRefusals = firstLevel.Requirements.OfType<PerkRequirementSkill>()
+                .Select(requirement => requirement.CheckRequirements(astromech, null))
+                .Where(error => !string.IsNullOrWhiteSpace(error))
+                .ToList();
+            var category = detail.Category.GetAttribute<PerkCategoryType, PerkCategoryAttribute>();
+            var lineOpen = category.BodyFrameRestriction.Allows(BodyFrame.Astromech);
+
+            // Listed exactly when a maxed astromech's skills meet the first rank of a line its body may use.
+            PerkBodyFrames.IsOpenTo(detail, BodyFrame.Astromech).Should().Be(lineOpen && skillRefusals.Count == 0,
+                $"{perk} is listed for an astromech only if it can be bought");
+            if (lineOpen && skillRefusals.Count > 0)
+                hiddenFromSharedLines.Add(perk);
+
+            // Nothing a humanoid could take before is taken off its list.
+            PerkBodyFrames.IsOpenTo(detail, BodyFrame.Humanoid).Should().Be(
+                category.BodyFrameRestriction.Allows(BodyFrame.Humanoid),
+                $"{perk} stays listed for a humanoid wherever its line is");
+        }
+
+        hiddenFromSharedLines.Should().BeEquivalentTo(new[] { PerkType.DualWield, PerkType.Doublehand },
+            "the hand perks are the only shared-line perks an astromech can never take");
+        PerkBodyFrames.IsOpenTo(Perk.GetAllPerks()[PerkType.Provoke], BodyFrame.Astromech).Should().BeTrue(
+            "General perks that Chassis rank opens stay listed");
+    }
+
+    [Test]
+    public void AnAstromechBuysTheGeneralPerksWithChassisAndIsToldSo()
+    {
+        using var perks = new DroidPerkCacheScope();
+        var skills = (Dictionary<SkillType, SkillAttribute>)typeof(Skill)
+            .GetField("_allSkills", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var originalSkills = new Dictionary<SkillType, SkillAttribute>(skills);
+        foreach (var skill in Enum.GetValues<SkillType>())
+            skills[skill] = skill.GetAttribute<SkillType, SkillAttribute>();
+        try
+        {
+            // An astromech that has trained Chassis and nothing else.
+            var astromech = new Player { BodyFrame = BodyFrame.Astromech, CharacterType = CharacterType.Standard };
+            astromech.Skills[SkillType.Chassis] = new PlayerSkill { Rank = 50 };
+
+            var general = Perk.GetAllPerks()
+                .Where(entry => entry.Value.Category == PerkCategoryType.General &&
+                                PerkBodyFrames.IsOpenTo(entry.Value, BodyFrame.Astromech))
+                .ToDictionary(entry => entry.Key, entry => entry.Value);
+            general.Keys.Should().BeEquivalentTo(new[]
+            {
+                PerkType.Provoke, PerkType.Alertness, PerkType.TreasureHunter, PerkType.CreditFinder
+            }, "every General perk but the hand perks is open to a droid");
+
+            foreach (var (perk, detail) in general)
+            foreach (var (level, perkLevel) in detail.PerkLevels)
+            foreach (IPerkRequirement requirement in perkLevel.Requirements.OfType<PerkRequirementSkill>())
+            {
+                var rank = ((PerkRequirementSkill)requirement).RequiredRank;
+                requirement.CheckRequirements(astromech, null).Should().BeEmpty(
+                    $"Chassis rank alone opens {perk} rank {level}");
+                requirement.GetRequirementText(BodyFrame.Astromech).Should().Be($"Chassis rank {rank}",
+                    $"the Perks window names the skill an astromech trains for {perk} rank {level}");
+                requirement.GetRequirementText(BodyFrame.Humanoid).Should().Be($"Armor rank {rank}");
+                requirement.RequirementText.Should().Be($"Armor rank {rank}");
+            }
+        }
+        finally
+        {
+            skills.Clear();
+            foreach (var (skill, detail) in originalSkills)
+                skills[skill] = detail;
+        }
+    }
+
+    private static Func<IPerkRequirement, bool> Meets(Player player) =>
+        requirement => string.IsNullOrWhiteSpace(requirement.CheckRequirements(player, null));
+
+    [Test]
+    public void ChassisDecayRefundsTheGeneralPerkLevelsAnAstromechNoLongerMeets()
+    {
+        using var perks = new DroidPerkCacheScope();
+
+        // Chassis stands for Armor in every General perk an astromech can own, so its decay re-checks them all.
+        var checkedOnChassisDecay = Perk.GetPerksWithRequirementMetBy(SkillType.Chassis);
+        checkedOnChassisDecay.Should().Contain(new[]
+        {
+            PerkType.Provoke, PerkType.Alertness, PerkType.TreasureHunter, PerkType.CreditFinder
+        });
+        checkedOnChassisDecay.Should().NotContain(new[] { PerkType.DualWield, PerkType.Doublehand },
+            "the hand perks read Armor on every body and never open to an astromech");
+
+        var alertness = Perk.GetPerkDetails(PerkType.Alertness);
+
+        // Chassis fell from 25 to 24: rank 2 (Chassis 25) goes, rank 1 (Chassis 5) stays.
+        var astromech = new Player { BodyFrame = BodyFrame.Astromech, CharacterType = CharacterType.Standard };
+        astromech.Skills[SkillType.Chassis] = new PlayerSkill { Rank = 24 };
+        astromech.Perks[PerkType.Alertness] = 2;
+        Perk.RefundUnmetPerkLevels(astromech, PerkType.Alertness, Meets(astromech)).Should().Equal(2);
+        astromech.Perks[PerkType.Alertness].Should().Be(1);
+        astromech.UnallocatedSP.Should().Be(alertness.PerkLevels[2].Price);
+
+        // Chassis fell from 5 to 4: the last rank goes and its SP comes back.
+        astromech.Skills[SkillType.Chassis].Rank = 4;
+        Perk.RefundUnmetPerkLevels(astromech, PerkType.Alertness, Meets(astromech)).Should().Equal(1);
+        astromech.Perks[PerkType.Alertness].Should().Be(0);
+        astromech.UnallocatedSP.Should().Be(alertness.PerkLevels[2].Price + alertness.PerkLevels[1].Price);
+
+        // A rank that still meets every level keeps the perk.
+        var kept = new Player { BodyFrame = BodyFrame.Astromech, CharacterType = CharacterType.Standard };
+        kept.Skills[SkillType.Chassis] = new PlayerSkill { Rank = 5 };
+        kept.Perks[PerkType.Alertness] = 1;
+        Perk.RefundUnmetPerkLevels(kept, PerkType.Alertness, Meets(kept)).Should().BeEmpty();
+        kept.Perks[PerkType.Alertness].Should().Be(1);
+        kept.UnallocatedSP.Should().Be(0);
+    }
+
+    [Test]
+    public void ArmorDecayStillRefundsAHumanoidsGeneralPerkLevels()
+    {
+        using var perks = new DroidPerkCacheScope();
+
+        Perk.GetPerksWithRequirementMetBy(SkillType.Armor).Should().Contain(new[]
+        {
+            PerkType.Provoke, PerkType.Alertness, PerkType.TreasureHunter, PerkType.CreditFinder,
+            PerkType.DualWield, PerkType.Doublehand
+        });
+
+        var humanoid = new Player { CharacterType = CharacterType.Standard };
+        humanoid.Skills[SkillType.Armor] = new PlayerSkill { Rank = 4 };
+        humanoid.Skills[SkillType.Chassis] = new PlayerSkill { Rank = 0 };
+        humanoid.Perks[PerkType.Alertness] = 1;
+        Perk.RefundUnmetPerkLevels(humanoid, PerkType.Alertness, Meets(humanoid)).Should().Equal(1);
+        humanoid.Perks[PerkType.Alertness].Should().Be(0);
+        humanoid.UnallocatedSP.Should().Be(Perk.GetPerkDetails(PerkType.Alertness).PerkLevels[1].Price);
+    }
+
+    [Test]
+    public void ArmamentsDecayRefundsTheArmamentsPerkLevelsAnAstromechNoLongerMeets()
+    {
+        using var perks = new DroidPerkCacheScope();
+
+        // Armaments perks ask for Armaments itself. Staff and Rifle perks stay humanoid-only (an astromech
+        // never owns one), so Armaments decay has nothing of theirs to re-check.
+        var armamentsPerks = Perk.GetPerksWithRequirementMetBy(SkillType.Armaments);
+        armamentsPerks.Should().NotBeEmpty();
+        foreach (var perk in Perk.GetPerksWithRequirementMetBy(SkillType.Staff)
+                     .Concat(Perk.GetPerksWithRequirementMetBy(SkillType.Rifle)))
+            PerkBodyFrames.IsOpenTo(Perk.GetPerkDetails(perk), BodyFrame.Astromech)
+                .Should().BeFalse($"{perk} needs a humanoid body, so Armaments never stands for its skill");
+
+        var (perkType, detail) = armamentsPerks
+            .Select(perk => (perk, Perk.GetPerkDetails(perk)))
+            .First(entry => entry.Item2.PerkLevels[1].Requirements.OfType<PerkRequirementSkill>()
+                .Any(requirement => requirement.Type == SkillType.Armaments && requirement.RequiredRank > 0));
+        var rank = detail.PerkLevels[1].Requirements.OfType<PerkRequirementSkill>()
+            .Single(requirement => requirement.Type == SkillType.Armaments).RequiredRank;
+
+        var astromech = new Player { BodyFrame = BodyFrame.Astromech, CharacterType = CharacterType.Standard };
+        astromech.Skills[SkillType.Armaments] = new PlayerSkill { Rank = rank - 1 };
+        astromech.Perks[perkType] = 1;
+        Perk.RefundUnmetPerkLevels(astromech, perkType, Meets(astromech)).Should().Equal(1);
+        astromech.Perks[perkType].Should().Be(0);
+        astromech.UnallocatedSP.Should().Be(detail.PerkLevels[1].Price);
     }
 
     [Test]
@@ -591,6 +766,32 @@ public class AstromechSpeciesTests
         AstromechAnimations.CanPlay(Animation.LoopingSitCross).Should().BeFalse();
         AstromechAnimations.CanPlay(Animation.FireForgetBow).Should().BeFalse();
         AstromechAnimations.CanPlay(Animation.LoopingMeditate).Should().BeFalse();
+    }
+
+    [Test]
+    public void FiringAnAstromechToolNeverSpendsIt()
+    {
+        var baseItems = Path.Combine(FindRepositoryRoot().FullName, "SWLOR_Haks", "sw_2da", "baseitems.2da");
+        var columns = Columns(baseItems);
+        // The engine feeds ammunition only to these native base items (bows, crossbows, the sling). Any other
+        // ranged weapon in hand is spent itself on each shot, the way a dart is.
+        var fedByTheEngine = new[] { 6, 7, 8, 11, 61 };
+        var rangedTools = 0;
+
+        foreach (var tool in new[] { BaseItem.ShockProd, BaseItem.BlasterMount })
+        {
+            if (Row(baseItems, (int)tool)[columns["RangedWeapon"]] == "****")
+                continue;
+
+            rangedTools++;
+            fedByTheEngine.Should().NotContain((int)tool);
+            BlasterMountAmmunition.IsNeverSpent(tool).Should().BeTrue(
+                $"the engine would spend the {tool} itself on its first shot");
+        }
+
+        rangedTools.Should().Be(1, "the blaster mount is the astromech's ranged tool");
+        foreach (var weapon in new[] { BaseItem.Rifle, BaseItem.Sling, BaseItem.Shuriken, BaseItem.Dart, BaseItem.ThrowingAxe })
+            BlasterMountAmmunition.IsNeverSpent(weapon).Should().BeFalse($"the engine's own ammunition rules still apply to the {weapon}");
     }
 
     [Test]

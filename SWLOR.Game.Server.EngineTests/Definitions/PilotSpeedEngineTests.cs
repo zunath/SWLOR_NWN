@@ -28,7 +28,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AssertClose(1.35f * shipSpeed, CreaturePlugin.GetMovementRateFactor(player), $"ship speed {shipSpeed} in Ace Stance");
                     AssertClose(1.35f / 1.25f, Stat.GetPilotSpeedFactor(player), $"Ace Stance pilot factor at ship speed {shipSpeed}");
 
+                    // Removing a status effect reapplies the movement rate a moment later.
                     StatusEffect.RemoveStatusEffect(player, typeof(SkirmisherStanceStatusEffect), false);
+                    await ctx.DelaySecondsAsync(0.5f);
                     AssertClose(1.25f * shipSpeed, CreaturePlugin.GetMovementRateFactor(player), $"ship speed {shipSpeed} after the stance ends");
                 }
 

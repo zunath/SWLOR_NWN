@@ -803,7 +803,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var playerId = GetObjectUUID(_target);
                     var dbPlayer = DB.Get<Player>(playerId);
-                    skillRank = dbPlayer.Skills[skill].Rank;
+                    skillRank = dbPlayer.Skills[SkillBodyFrames.GetTrainedSkill(skill, dbPlayer.BodyFrame)].Rank;
                 }
                 else
                 {
@@ -1192,7 +1192,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return 0;
 
                 var dbPlayer = GetPlayerEntity();
-                return dbPlayer.Skills.TryGetValue(skillType, out var skill)
+                return dbPlayer.Skills.TryGetValue(SkillBodyFrames.GetTrainedSkill(skillType, dbPlayer.BodyFrame), out var skill)
                     ? skill.Rank
                     : 0;
             }

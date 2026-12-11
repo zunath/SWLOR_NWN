@@ -53,6 +53,21 @@ public class SpaceBatchRunnerTests
     }
 
     [Test]
+    public void Run_KeepsMutualDestructionOutOfEachSidesWinTimes()
+    {
+        var attacker = SpaceTestShips.Ship("Left", hull: 1, weapons: SpaceTestShips.Laser(dmg: 50));
+        attacker.Accuracy = 1000;
+        var defender = SpaceTestShips.Ship("Right", hull: 1, weapons: SpaceTestShips.Laser(dmg: 50));
+        defender.Accuracy = 1000;
+
+        var summary = SpaceBatchRunner.Run(SpaceTestShips.Scenario(attacker, defender, defenderPassive: false), runs: 20, seed: 1);
+
+        summary.TimesToKill.Count.Should().BeGreaterThan(summary.AttackerWins, "some runs end with both ships destroyed in one step");
+        summary.AttackerWinTimes.Should().HaveCount(summary.AttackerWins);
+        summary.DefenderTimesToKill.Should().HaveCount(summary.DefenderWins);
+    }
+
+    [Test]
     public void Run_WhenNothingIsDestroyed_ReportsNoTimeToKill()
     {
         var scenario = SpaceTestShips.Scenario(SpaceTestShips.Ship("Idle"), SpaceTestShips.Ship("Target"), durationSeconds: 5);

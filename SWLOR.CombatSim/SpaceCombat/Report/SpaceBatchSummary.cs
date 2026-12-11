@@ -13,6 +13,9 @@ public sealed class SpaceBatchSummary
 
     public int AttackerWins { get; set; }
 
+    /// <summary>When the last defender fell in the runs the attackers won; unlike TimesToKill, no mutual destruction.</summary>
+    public List<double> AttackerWinTimes { get; } = new();
+
     /// <summary>Runs the defenders won (every attacker destroyed, a defender left), and when the last attacker fell.</summary>
     public int DefenderWins { get; set; }
     public List<double> DefenderTimesToKill { get; } = new();

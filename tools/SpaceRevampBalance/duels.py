@@ -87,7 +87,8 @@ def run_once(first, second, rank, build):
 
 def duel(a, b, rank, build):
     """a against b, each debuffed by the other's style, run with each ship on the attacking side and averaged (a coin
-    flip for who acts first). Returns a's and b's win rates, draws (both destroyed, or neither) and median kill times."""
+    flip for who acts first). Returns a's and b's win rates, draws (both destroyed, or neither) and the median kill time
+    of each side's wins (draws left out)."""
     one, two = run_once(a, b, rank, build), run_once(b, a, rank, build)
     a_win = (one["AttackerWinRate"] + two["DefenderWinRate"]) / 2
     b_win = (one["DefenderWinRate"] + two["AttackerWinRate"]) / 2
@@ -97,8 +98,8 @@ def duel(a, b, rank, build):
         return values[len(values) // 2] if values else None
 
     return dict(a=a_win, b=b_win, draw=1 - a_win - b_win,
-                a_ttk=median(one["TimesToKill"], two["DefenderTimesToKill"]),
-                b_ttk=median(one["DefenderTimesToKill"], two["TimesToKill"]))
+                a_ttk=median(one["AttackerWinTimes"], two["DefenderTimesToKill"]),
+                b_ttk=median(one["DefenderTimesToKill"], two["AttackerWinTimes"]))
 
 
 def cell(r):

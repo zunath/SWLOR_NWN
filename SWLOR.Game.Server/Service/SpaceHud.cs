@@ -157,7 +157,7 @@ namespace SWLOR.Game.Server.Service
                 Space.GetAfterburnerPercent(status)) * (1 + Space.GetHullAura(player).Speed / 100.0);
 
             // The ship moves at that speed times the pilot's own movement rate (Ace Stance, speed buffs, a Black
-            // Hole), or at the walking rate in walk mode, so the Speed line counts it too.
+            // Hole), or at walking speed in walk mode, so the Speed line counts it too.
             stats.SpeedMultiplier = Stat.GetPilotShipSpeed(player, stats.SpeedMultiplier);
             stats.CloakText = Space.GetCloakStatusText(player, status);
             stats.IncursionText = Space.GetIncursionStatusText(player);

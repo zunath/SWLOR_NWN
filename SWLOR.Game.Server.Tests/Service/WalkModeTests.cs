@@ -377,8 +377,8 @@ public class WalkModeTests
 
     /// <summary>
     /// A pilot's movement speed (Ace Stance's +10%) scales the ship at every hull speed, and the speed the ship HUD
-    /// shows is the one the movement code applies: the hull speed times the pilot's rate, or the walking rate in walk
-    /// mode whatever the hull's speed.
+    /// shows is the one the movement code applies: the hull speed times the pilot's rate, or in walk mode the walking
+    /// speed (half the running speed at a factor of 1.0) whatever the hull's speed.
     /// </summary>
     [TestCase(1.3f)]
     [TestCase(1.0f)]
@@ -396,7 +396,7 @@ public class WalkModeTests
 
         Get<Dictionary<string, int>>("Ints")["WALK_TOGGLE"] = 1;
         ((float)Invoke("GetMovementSpeedMultiplier")).Should().BeApproximately(1f, 0.001f);
-        HudSpeed(shipSpeed).Should().BeApproximately(1 / 1.25, 0.001);
+        HudSpeed(shipSpeed).Should().BeApproximately(0.5 / 1.25, 0.001);
         Get<Dictionary<string, int>>("Ints").Remove("WALK_TOGGLE");
 
         Set("Disabled", 1);

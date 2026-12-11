@@ -53,6 +53,8 @@ namespace SWLOR.Game.Server.Service
         public const float MaximumMovementSpeedMultiplier = 1.5f;
         // A negative cap gives a creature back the engine's own movement factor cap of 1.5.
         private const float DefaultMovementSpeedFactorCap = -1f;
+        // A player walks at half their running speed (creaturespeed.2da PC_Movement: WALKRATE 2.00, RUNRATE 4.00).
+        private const float PlayerWalkToRunSpeedRatio = 0.5f;
         private const string WalkToggleVariable = "WALK_TOGGLE";
         /// <summary>The ship speed multiplier of a pilot in space, set by Space and applied to the movement rate.</summary>
         public const string ShipMovementSpeedVariable = "SPACE_SHIP_SPEED";
@@ -1072,7 +1074,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>
         /// How fast a pilot flies a ship of the given speed, against a player's normal running rate, as
         /// GetMovementSpeedMultiplier moves them: the ship's speed times the pilot's own movement rate (stances, buffs,
-        /// gear). A walking pilot moves at their walking rate whatever the ship's speed, and a pilot who cannot move does
+        /// gear). A walking pilot moves at their walking speed whatever the ship's speed, and a pilot who cannot move does
         /// not. The ship HUD's Speed line shows this.
         /// </summary>
         public static double GetPilotShipSpeed(uint pilot, double shipSpeed)
@@ -1084,8 +1086,8 @@ namespace SWLOR.Game.Server.Service
                 return MinimumMovementSpeedMultiplier;
 
             var isPlayer = GetIsPC(pilot) && !GetIsDM(pilot) && !GetIsDMPossessed(pilot);
-            var ownRate = GetOwnMovementRate(pilot, out var isWalking) / (1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer));
-            return isWalking ? ownRate : shipSpeed * ownRate;
+            var pilotRate = GetOwnMovementRate(pilot, out var isWalking) / (1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer));
+            return isWalking ? pilotRate * PlayerWalkToRunSpeedRatio : shipSpeed * pilotRate;
         }
 
         /// <summary>A creature's movement rate from its base speed and adjustments, before any ship speed.</summary>

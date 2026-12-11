@@ -204,4 +204,39 @@ public class ShipBuiltInHpRulesTests
         File.ReadAllText(Path.Combine(server, "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"))
             .Should().Contain("Space.RecalculateShipStats(dbShip.Status, Player)");
     }
+
+    [Test]
+    public void APilotingRankGainedOrLostInFlight_RecalculatesTheShipAtTheHelm()
+    {
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
+            root = root.Parent!;
+        var server = Path.Combine(root.FullName, "SWLOR.Game.Server");
+
+        // Skill signals both events on the player whose rank changed.
+        var skill = File.ReadAllText(Path.Combine(server, "Service", "Skill.cs"));
+        skill.Should().Contain("EventsPlugin.SignalEvent(\"SWLOR_GAIN_SKILL_POINT\", player);");
+        skill.Should().Contain("EventsPlugin.SignalEvent(\"SWLOR_SKILL_LOST_BY_DECAY\", player);");
+
+        // Both run the helm-change recalculation (station effectiveness, no fill, HUD refresh) on that player.
+        var stations = File.ReadAllText(Path.Combine(server, "Service", "SpaceCrewStations.cs"));
+        Handler(stations, "ScriptName.OnSWLORGainSkillPoint").Should().Contain("RecalculateCrewedShip(OBJECT_SELF);");
+        var decay = Handler(stations, "ScriptName.OnSWLORSkillLostByDecay");
+        decay.Should().Contain("skill == (int)SkillType.Piloting");
+        decay.Should().Contain("RecalculateCrewedShip(OBJECT_SELF);");
+
+        var recalculation = Handler(stations, "private static void RecalculateCrewedShip(uint pilot)");
+        recalculation.Should().Contain("!IsPlayerInSpaceMode(pilot)");
+        recalculation.Should().Contain("RecalculateShipStats(status, pilot, false,");
+        recalculation.Should().Contain("GetStationSlotEffectiveness(pilot, status, slot)");
+        recalculation.Should().Contain("ExecuteScript(\"pc_target_upd\", pilot);");
+    }
+
+    private static string Handler(string source, string marker)
+    {
+        var start = source.IndexOf(marker, StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, marker);
+        var end = source.IndexOf("\n        }", start, StringComparison.Ordinal);
+        return source.Substring(start, end - start);
+    }
 }

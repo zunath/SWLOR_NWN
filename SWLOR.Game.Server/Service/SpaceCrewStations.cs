@@ -297,6 +297,27 @@ namespace SWLOR.Game.Server.Service
             ExecuteScript("pc_target_upd", pilot);
         }
 
+        /// <summary>
+        /// The pilot's Piloting rank sets the hull's built-in hull and shield, so a rank gained in flight reaches
+        /// the ship at once instead of at the next launch. The rank-up event does not name the skill; the
+        /// recalculation is cheap and does nothing for a player who is not flying.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnSWLORGainSkillPoint)]
+        public static void RecalculateShipOnRankUp()
+        {
+            RecalculateCrewedShip(OBJECT_SELF);
+        }
+
+        /// <summary>
+        /// A Piloting rank lost to skill decay in flight shrinks the hull's built-in hull and shield at once.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnSWLORSkillLostByDecay)]
+        public static void RecalculateShipOnPilotingDecay()
+        {
+            if (int.TryParse(EventsPlugin.GetEventData("SKILL_TYPE_ID"), out var skill) && skill == (int)SkillType.Piloting)
+                RecalculateCrewedShip(OBJECT_SELF);
+        }
+
         // Boarding
 
         private static PlayerShip GetInteriorShip(uint player, out string propertyId)

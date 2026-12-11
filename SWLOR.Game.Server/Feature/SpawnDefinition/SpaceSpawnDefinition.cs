@@ -33,7 +33,8 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
 
         /// <summary>
         /// One ace of the area (plan section 11): a named rare spawn at a ground rare's share of the table (a weight-1
-        /// rare beside about 120 weight is 0.8% of spawn rolls; RevampAceCatalog.SpawnWeight beside an orbit's 75,648).
+        /// rare beside about 120 weight is 0.8% of spawn rolls; RevampAceCatalog.SpawnWeight beside a tier 1-4 orbit's 75,456,
+        /// or a tier 5-6 orbit's 75,648 with its rare capitals).
         /// While it is alive, no other rare of the table spawns in that area.
         /// </summary>
         private void AddAce(string tag, int weight = RevampAceCatalog.SpawnWeight)
@@ -45,7 +46,10 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .ReturnsHome();
         }
 
-        /// <summary>The Sith and Mandalorian capitals at the weights of every open orbit but Korriban's.</summary>
+        /// <summary>
+        /// The Sith and Mandalorian capitals at the tier 5 weights. Plan section 11 keeps these level 65 bosses to the
+        /// tier 5-6 orbits; the tier 1-4 tables have none.
+        /// </summary>
         private static readonly (string Capital, int Weight)[] _rareCapitals =
         {
             ("sithcap1", 96), ("sithcap2", 48), ("sithcap3", 12), ("sithcap4", 12), ("sithcap5", 6),
@@ -59,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
             ("sithcap6", 2), ("sithcap7", 1), ("mandocap1", 12), ("mandocap2", 2), ("mandocap3", 1)
         };
 
-        /// <summary>The Sith and Mandalorian capitals, rarest last (the open-orbit weights unless others are given).</summary>
+        /// <summary>The Sith and Mandalorian capitals, rarest last (the tier 5 weights unless others are given).</summary>
         private void AddRareCapitals((string Capital, int Weight)[] capitals = null)
         {
             foreach (var (capital, weight) in capitals ?? _rareCapitals)
@@ -72,14 +76,13 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
         }
 
         /// <summary>
-        /// Smuggler's Moon orbit (narshadorbit): Viscara Orbit's tier 1 ships and capitals (the table it shared before
-        /// its ace), with its own ace.
+        /// Smuggler's Moon orbit (narshadorbit): Viscara Orbit's tier 1 ships (the table it shared before its ace), with
+        /// its own ace.
         /// </summary>
         private void SmugglersMoonOrbit()
         {
             _builder.Create("SPACE_NARSHADDAA_ORBIT", "Space - Smuggler's Moon Orbit");
             AddFactionTier(1);
-            AddRareCapitals();
             AddAce("ace_smuggler");
             AddHuttEnforcers();
         }
@@ -184,56 +187,6 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .AddSpawn(ObjectType.Creature, "t1capital")
                 .WithFrequency(960)
                 .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap1")
-                .WithFrequency(96)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap2")
-                .WithFrequency(48)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap3")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap4")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap5")
-                .WithFrequency(6)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap6")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap7")
-                .WithFrequency(1)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap1")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap2")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap3")
-                .WithFrequency(1)
-                .RandomlyWalks()
                 .ReturnsHome();
 
             AddAce("ace_viscara");
@@ -303,56 +256,6 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .AddSpawn(ObjectType.Creature, "t2capital")
                 .WithFrequency(960)
                 .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap1")
-                .WithFrequency(96)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap2")
-                .WithFrequency(48)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap3")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap4")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap5")
-                .WithFrequency(6)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap6")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap7")
-                .WithFrequency(1)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap1")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap2")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap3")
-                .WithFrequency(1)
-                .RandomlyWalks()
                 .ReturnsHome();
 
             AddAce("ace_moncala");
@@ -421,56 +324,6 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
 
                 .AddSpawn(ObjectType.Creature, "t3capital")
                 .WithFrequency(960)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap1")
-                .WithFrequency(96)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap2")
-                .WithFrequency(48)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap3")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap4")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap5")
-                .WithFrequency(6)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap6")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap7")
-                .WithFrequency(1)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap1")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap2")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap3")
-                .WithFrequency(1)
                 .RandomlyWalks()
                 .ReturnsHome();
 
@@ -542,56 +395,6 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
 
                 .AddSpawn(ObjectType.Creature, "t4capital")
                 .WithFrequency(960)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap1")
-                .WithFrequency(96)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap2")
-                .WithFrequency(48)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap3")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap4")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap5")
-                .WithFrequency(6)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap6")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "sithcap7")
-                .WithFrequency(1)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap1")
-                .WithFrequency(12)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap2")
-                .WithFrequency(2)
-                .RandomlyWalks()
-                .ReturnsHome()
-
-                .AddSpawn(ObjectType.Creature, "mandocap3")
-                .WithFrequency(1)
                 .RandomlyWalks()
                 .ReturnsHome();
 

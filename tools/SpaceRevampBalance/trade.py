@@ -362,7 +362,7 @@ HOSTILE_PATROL_COOLDOWN_SECONDS = 300  # an attack-on-sight patrol comes at most
 # Moon and the two orbits its starlanes reach (Hutlar and Tatooine, both Hutt Cartel exchanges). Like a customs patrol,
 # they attack on sight a pilot whose standing with the Hutt Cartel is Hostile (the W7c tiers), and every enforcer in the
 # orbit turns on a pilot who fires on one, at the customs patrols' standing cost (AttackedLawfulShip). Each ship spawns at
-# the W5b role ships' weight (Electronic Warfare, Sniper: 1920 of an orbit's 75,648, about 2.5%).
+# the W5b role ships' weight (Electronic Warfare, Sniper: 1920 of a tier 1-4 orbit's 75,456, about 2.5%).
 HUTT_ENFORCER_TIER = 4
 HUTT_ENFORCER_TAGS = [f"t{HUTT_ENFORCER_TIER}huttenfgun", f"t{HUTT_ENFORCER_TIER}huttenfint"]
 HUTT_ENFORCER_ORBITS = ["narshadorbit", "hutlar_orbit", "tatooineorbit"]

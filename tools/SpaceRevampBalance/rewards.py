@@ -217,8 +217,8 @@ PROTOTYPE_TECH_DESCRIPTION = ("Stolen experimental ship parts. A research termin
 ACE_LEVEL_PER_TIER = 10
 ACE_DIFFICULTY = "Elite"
 # The ground rare share: a weight-1 rare beside about 120 weight of normal spawns is 0.8% of spawn rolls (Viscara's
-# Harrek Voss beside the Mandalorian Raiders' 120). An open orbit's table weighs 75,648, so an ace takes ACE_SPAWN_WEIGHT
-# (0.79%); a two-tier zone weighs about twice that and doubles the weight.
+# Harrek Voss beside the Mandalorian Raiders' 120). A tier 1-4 orbit's table weighs 75,456 (75,648 at tier 5-6 with the rare capitals), so an ace
+# takes ACE_SPAWN_WEIGHT (about 0.79%); a two-tier zone weighs about twice that and doubles the weight.
 ACE_SPAWN_WEIGHT = 600
 ACE_SPAWN_SHARE = (0.007, 0.009)
 # The ace's own table: one guaranteed roll and one more at ACE_SECOND_ROLL percent, beside the tier's elite table.

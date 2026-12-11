@@ -174,11 +174,11 @@ def weapon(name, rank, hull_size, pilot, label=None, named=False):
 # slots H/M/L, hull, shield, capacitor, cap regen, speed, Attack/Accuracy/Defense/Evasion base, cargo, structures,
 # repair multiplier, crew stations, built-in bonus
 ROLES = {
-    "Fighter": dict(size="Small", H=3, M=2, L=2, hull=30, shield=30, cap=60, capr=2.5, speed=1.00, atk=8, acc=8, df=8, ev=12,
+    "Fighter": dict(size="Small", H=3, M=3, L=2, hull=30, shield=30, cap=60, capr=2.5, speed=1.00, atk=8, acc=8, df=8, ev=12,
                     cargo=10, interior=10, repair=1.0, crew="Pilot", bonus="+15% weapon damage", dmg=15),
-    "Interceptor": dict(size="Small", H=3, M=2, L=2, hull=25, shield=25, cap=60, capr=2.5, speed=1.25, atk=8, acc=8, df=8, ev=18,
+    "Interceptor": dict(size="Small", H=3, M=3, L=2, hull=25, shield=25, cap=60, capr=2.5, speed=1.25, atk=8, acc=8, df=8, ev=18,
                         cargo=10, interior=10, repair=1.0, crew="Pilot", bonus="Ion Web and Interdictor strength +25% and range +50%"),
-    "Bomber": dict(size="Small", H=3, M=2, L=2, hull=35, shield=30, cap=70, capr=2.5, speed=0.95, atk=8, acc=8, df=9, ev=10,
+    "Bomber": dict(size="Small", H=3, M=3, L=2, hull=35, shield=30, cap=70, capr=2.5, speed=0.95, atk=8, acc=8, df=9, ev=10,
                    cargo=10, interior=10, repair=1.0, crew="Pilot", bonuses={"TorpedoDamagePercent": 20}, bonus="+20% torpedo damage"),
     "Explorer": dict(size="Small", H=1, M=3, L=2, hull=30, shield=30, cap=80, capr=3.0, speed=1.15, atk=8, acc=8, df=8, ev=14,
                      cargo=20, interior=15, repair=1.0, crew="Pilot", bonus="+25% scan strength; can fit a Cloaking Device"),
@@ -568,10 +568,14 @@ def run(s, runs=200, seed=1):
 
 # Standard fits used by the checks
 FIT = {
-    "Fighter": {"Laser Cannon": 3, "Shield Booster": 1, "Targeting Computer": 1, "Hull Plating": 1, "Thrusters": 1},
-    "Fighter-missile": {"Missile Launcher": 3, "Shield Booster": 1, "Targeting Computer": 1, "Hull Plating": 1, "Thrusters": 1},
-    "Interceptor": {"Laser Cannon": 3, "Shield Booster": 1, "Targeting Computer": 1, "Hull Plating": 1, "Thrusters": 1},
-    "Bomber": {"Laser Cannon": 2, "Torpedo Launcher": 1, "Shield Booster": 1, "Targeting Computer": 1, "Hull Plating": 1, "Thrusters": 1},
+    # Small combat hulls carry three Mid slots (2026-12-10 duel review): the third holds a second Shield Booster.
+    "Fighter": {"Laser Cannon": 3, "Shield Booster": 1, "Targeting Computer": 1, "Shield Booster#2": 1, "Hull Plating": 1, "Thrusters": 1},
+    "Fighter-missile": {"Missile Launcher": 3, "Shield Booster": 1, "Targeting Computer": 1, "Shield Booster#2": 1, "Hull Plating": 1,
+                        "Thrusters": 1},
+    "Interceptor": {"Laser Cannon": 3, "Shield Booster": 1, "Targeting Computer": 1, "Shield Booster#2": 1, "Hull Plating": 1,
+                    "Thrusters": 1},
+    "Bomber": {"Laser Cannon": 2, "Torpedo Launcher": 1, "Shield Booster": 1, "Targeting Computer": 1, "Shield Booster#2": 1,
+               "Hull Plating": 1, "Thrusters": 1},
     "Gunship": {"Laser Cannon": 3, "Shield Booster": 1, "Targeting Computer": 1, "Shield Repairer": 1, "Hull Plating": 1, "Thrusters": 1,
                 "Capacitor Regulator": 1},
     # Dicts keep order: within a row the first modules take the Helm slots, the rest the crew-station slots.
@@ -624,7 +628,7 @@ SHIPS = [
     ("Republic Gunship", "Gunship", "Republic", False, 10061, "+10% shield resistances.", {"bonuses": {"ShieldResistance": 10}}),
     ("Sith Gunship", "Gunship", "Sith", False, 10080, "+10% threat generation and +5% damage.", {"dmg": 5, "bonuses": {"ThreatPercent": 10}}),
     ("Hutt Gunship", "Gunship", "Hutt", False, 10107, "+20% max hull, -10% speed.", {"hull": 20, "speed": -10}),
-    ("Basilisk War Droid", "Gunship", "Mandalorian", True, 10120, "+15 hull resistances and +10% explosive damage.", {"res": 15, "explosive": 10}),
+    ("Basilisk War Droid", "Gunship", "Mandalorian", True, 10120, "+5 hull resistances and +10% explosive damage.", {"res": 5, "explosive": 10}),
     ("Czerka Repair Tender", "Logistics", "Czerka", False, 10182, "+15% remote hull repair.", {"bonuses": {"RemoteHullRepairPercent": 15}}),
     ("Chiss Caretaker", "Logistics", "Chiss", False, 10103, "Remote repair range +25%.", {"bonuses": {"RepairRangePercent": 25}}),
     ("Jedi Transport", "Logistics", "Republic", True, 10119, "Repairs 30% stronger; repairs also remove one slow.", {"bonuses": {"RepairPercent": 30, "CleanseRepairSlow": True}}),

@@ -778,7 +778,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         new ArticleBlock("Resistances",
                             $"Fire, Poison, Electrical, Ice, Mind, Mobility, Trauma, and Disruption resistance stop at {Resistance.MaximumResistance - 1} percent for players. Only temporary immunity effects reach {Resistance.MaximumResistance} percent."),
                         new ArticleBlock("Attack Speed and Movement",
-                            $"Attack speed bonuses shorten your attack delay by at most {Combat.MaximumAttackDelayAdjustmentPercent} percent, and slows lengthen it by at most {Combat.MaximumAttackDelayAdjustmentPercent} percent. Movement speed stops at {(int)Math.Round(Stat.MaximumMovementSpeedMultiplier * 100)} percent of normal, or 100 percent while walking."),
+                            $"Attack speed bonuses shorten your attack delay by at most {Combat.MaximumAttackDelayAdjustmentPercent} percent, and slows lengthen it by at most {Combat.MaximumAttackDelayAdjustmentPercent} percent. Movement speed stops at {(int)Math.Round(Stat.MaximumMovementSpeedMultiplier * 100)} percent of normal, or 100 percent while walking. While you pilot a ship in space, its speed can reach {(int)Math.Round(Stat.ShipMovementSpeedCeiling * 100)} percent instead, which the Ship HUD's Speed line shows as 200 percent of a pilot's running speed."),
                         new ArticleBlock("Combat Readiness",
                             $"Combat Readiness stops at {Stat.MaximumCombatReadinessPercent} percent."),
                         new ArticleBlock("Healing From Damage",

@@ -51,6 +51,16 @@ namespace SWLOR.Game.Server.Service
         public const int MaximumNPCDetection = 50;
         public const float MinimumMovementSpeedMultiplier = 0f;
         public const float MaximumMovementSpeedMultiplier = 1.5f;
+        /// <summary>
+        /// The highest movement factor a ship flies at. The engine holds every creature to 1.5, which flattened every hull
+        /// faster than 1.2; a pilot in space gets this cap instead (the fastest hull with every speed bonus stacks to about
+        /// 4.1, so the ceiling keeps that in check).
+        /// </summary>
+        public const float ShipMovementSpeedCeiling = 2.5f;
+        // A negative cap gives a creature back the engine's own movement factor cap of 1.5 (0 would set a cap of 0).
+        private const float DefaultMovementSpeedFactorCap = -1f;
+        // A player walks at half their running speed (creaturespeed.2da PC_Movement: WALKRATE 2.00, RUNRATE 4.00).
+        private const float PlayerWalkToRunSpeedRatio = 0.5f;
         private const string WalkToggleVariable = "WALK_TOGGLE";
         /// <summary>The ship speed multiplier of a pilot in space, set by Space and applied to the movement rate.</summary>
         public const string ShipMovementSpeedVariable = "SPACE_SHIP_SPEED";
@@ -996,6 +1006,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             var movementRate = GetMovementSpeedMultiplier(creature);
+            ApplyMovementRateCap(creature);
             CreaturePlugin.SetMovementRateFactor(creature, movementRate);
             if (!IsWalkModeEnabled(creature) && movementRate > MinimumMovementSpeedMultiplier &&
                 GetLocalFloat(creature, WalkRestoreMovementRateVariable) != 0f)
@@ -1004,6 +1015,21 @@ namespace SWLOR.Game.Server.Service
                 DeleteLocalFloat(creature, WalkRestoreBaseMovementRateVariable);
                 DeleteLocalFloat(creature, WalkRestoreMaximumMovementRateVariable);
             }
+        }
+
+        /// <summary>
+        /// The engine holds every creature to a movement factor of 1.5. A pilot in space flies at their own rate times
+        /// the ship's speed, so the cap rises to the ship speed ceiling while they fly (fast hulls, Engines routing, the
+        /// Afterburner and Ace Stance all count) and comes off whenever they leave space (landing, death, logging back in)
+        /// or walk. Every movement refresh comes through here, so no other caller sets the cap.
+        /// </summary>
+        private static void ApplyMovementRateCap(uint creature)
+        {
+            var isFlying = !IsWalkModeEnabled(creature) && GetLocalFloat(creature, ShipMovementSpeedVariable) > 0f;
+            if (isFlying)
+                CreaturePlugin.SetMovementRateFactorCap(creature, ShipMovementSpeedCeiling);
+            else if (CreaturePlugin.GetMovementRateFactorCap(creature) > 0f)
+                CreaturePlugin.SetMovementRateFactorCap(creature, DefaultMovementSpeedFactorCap);
         }
 
         /// <summary>
@@ -1045,8 +1071,40 @@ namespace SWLOR.Game.Server.Service
             if (GetStatAdjustment(creature, StatType.MovementSpeedDisabled) > 0)
                 return MinimumMovementSpeedMultiplier;
 
+            var clampedRate = GetOwnMovementRate(creature, out var isWalking);
+
+            // A pilot in space moves at the speed of the ship's hull and modules, up to the ship speed ceiling.
+            var shipSpeed = isWalking ? 0f : GetLocalFloat(creature, ShipMovementSpeedVariable);
+            return shipSpeed > 0f ? Math.Min(clampedRate * shipSpeed, ShipMovementSpeedCeiling) : clampedRate;
+        }
+
+        /// <summary>
+        /// How fast a pilot flies a ship of the given speed, against a player's normal running rate, as
+        /// GetMovementSpeedMultiplier moves them: the ship's speed times the pilot's own movement rate (stances, buffs,
+        /// gear), up to the ship speed ceiling. A walking pilot moves at their walking speed whatever the ship's speed, and
+        /// a pilot who cannot move does not. The ship HUD's Speed line shows this.
+        /// </summary>
+        public static double GetPilotShipSpeed(uint pilot, double shipSpeed)
+        {
+            if (!GetIsObjectValid(pilot) || GetObjectType(pilot) != ObjectType.Creature)
+                return shipSpeed;
+
+            if (GetStatAdjustment(pilot, StatType.MovementSpeedDisabled) > 0)
+                return MinimumMovementSpeedMultiplier;
+
+            var isPlayer = GetIsPC(pilot) && !GetIsDM(pilot) && !GetIsDMPossessed(pilot);
+            var normalRate = 1.0f + GetBaseMovementSpeedIncrease(pilot, isPlayer);
+            var pilotRate = GetOwnMovementRate(pilot, out var isWalking) / normalRate;
+            return isWalking
+                ? pilotRate * PlayerWalkToRunSpeedRatio
+                : Math.Min(shipSpeed * pilotRate, ShipMovementSpeedCeiling / normalRate);
+        }
+
+        /// <summary>A creature's movement rate from its base speed and adjustments, before any ship speed.</summary>
+        private static float GetOwnMovementRate(uint creature, out bool isWalking)
+        {
             var isPlayer = GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature);
-            var isWalking = IsWalkModeEnabled(creature);
+            isWalking = IsWalkModeEnabled(creature);
             var restoreMovementRate = GetLocalFloat(creature, WalkRestoreMovementRateVariable);
             var hasMovementRateRestore = restoreMovementRate > 0f;
             var baseMovementRate = hasMovementRateRestore
@@ -1061,11 +1119,7 @@ namespace SWLOR.Game.Server.Service
                 : hasMovementRateRestore
                     ? GetLocalFloat(creature, WalkRestoreMaximumMovementRateVariable)
                     : MaximumMovementSpeedMultiplier;
-            var clampedRate = Math.Clamp(movementRate, MinimumMovementSpeedMultiplier, maximumMovementRate);
-
-            // A pilot in space moves at the speed of the ship's hull and modules.
-            var shipSpeed = isWalking ? 0f : GetLocalFloat(creature, ShipMovementSpeedVariable);
-            return shipSpeed > 0f ? clampedRate * shipSpeed : clampedRate;
+            return Math.Clamp(movementRate, MinimumMovementSpeedMultiplier, maximumMovementRate);
         }
 
         private static float GetMovementSpeedAdjustment(uint creature)

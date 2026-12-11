@@ -146,6 +146,20 @@ class ProfileBoundaryTests(unittest.TestCase):
     def test_generated_profile_is_silent_private_and_background_ready(self):
         self.validate()
 
+    def test_anisotropic_filtering_option_is_written_and_validated(self):
+        import tomllib
+        settings = tomllib.loads((self.owned/'settings.tml').read_text())
+        self.assertEqual(settings['graphics']['video']['anisotropic-filtering']['mode'], 1)
+        owned = profile.create_profile(16)
+        try:
+            settings = tomllib.loads((owned/'settings.tml').read_text())
+            self.assertEqual(settings['graphics']['video']['anisotropic-filtering']['mode'], 16)
+            profile.validate_profile(owned,['nwmain.exe','-userdirectory',str(owned)],5)
+        finally:
+            profile.cleanup(owned)
+        with self.assertRaises(ValueError):
+            profile.create_profile(3)
+
     def test_fresh_profile_accepts_its_first_native_screenshot(self):
         from PIL import Image
 

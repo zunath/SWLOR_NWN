@@ -225,8 +225,10 @@ namespace SWLOR.Game.Server.Feature
             var host = GetUniqueObject(GetLocalString(stop, "ECHANI_HOST"));
             var hostPresent = GetIsObjectValid(host) && GetObjectType(host) == ObjectType.Creature &&
                               GetArea(host) == GetArea(stop) && GetDistanceBetween(host, stop) <= 8f;
-            var hostCanReply = beat == Tags.Length && hostPresent && Available(host) &&
-                               GetCurrentAction(host) == ActionType.Invalid;
+            var hostAvailable = beat == Tags.Length && hostPresent && Available(host);
+            var hostAction = hostAvailable ? GetCurrentAction(host) : ActionType.Invalid;
+            var hostCanReply = hostAvailable && CanReplyDuringAction(hostAction,
+                CivilianPatrol.HasRoute(host), CivilianPatrol.OwnsMovement(host));
             var speakerIndex = SceneSpeakerIndex(beat, hostCanReply);
             if (speakerIndex < 0)
             {
@@ -238,8 +240,9 @@ namespace SWLOR.Game.Server.Feature
 
             if (speakerIndex == Tags.Length)
             {
-                // Existing residents keep their movement and conversation queues.
-                SetFacingPoint(GetPosition(monks[monks.Length - 1]), host);
+                // Speak immediately without turning a walking resident or interrupting the patrol queue.
+                if (hostAction != ActionType.MoveToPoint)
+                    SetFacingPoint(GetPosition(monks[monks.Length - 1]), host);
                 AssignCommand(host, () => SpeakString(Reply(scene)));
                 return;
             }
@@ -253,6 +256,10 @@ namespace SWLOR.Game.Server.Feature
                 ActionPlayAnimation(Animation.LoopingTalkNormal, 1f, 3f);
             });
         }
+
+        private static bool CanReplyDuringAction(ActionType action, bool hasPatrol, bool patrolMoving) =>
+            action == ActionType.Invalid ||
+            hasPatrol && (action == ActionType.Wait || action == ActionType.MoveToPoint && patrolMoving);
 
         private static int SceneSpeakerIndex(int beat, bool hostCanReply) =>
             beat >= 0 && beat < Tags.Length ? beat :

@@ -31,6 +31,12 @@ namespace SWLOR.Game.Server.Service.TradeService
         public DateTime Deadline { get; set; }
 
         /// <summary>
+        /// The boot (UTC) that last gave the contract its whole window again, because a restart or crash sent its ship back
+        /// to its dock while the deadline ran (<see cref="FreightContractRules.RestartDeadline"/>); the default until one does.
+        /// </summary>
+        public DateTime DeadlineRestartedAt { get; set; }
+
+        /// <summary>
         /// A faction agent's sealed courier run (plan section 29): no fee or deposit, the agent pays on delivery, and it
         /// does not count toward the freight contract limit. Its id is the mission's.
         /// </summary>

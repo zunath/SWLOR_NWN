@@ -51,5 +51,18 @@ namespace SWLOR.Game.Server.Entity
         /// the key as spent, or drops them when it returns the key. Older records read as null.
         /// </summary>
         public Dictionary<string, Dictionary<string, IncursionPayout>> HeldRiftPayouts { get; set; }
+
+        /// <summary>
+        /// Run id to each Rift Run opened with a spent key that is neither cleared nor failed yet. A run is saved here before
+        /// the character save that spends its key, and dropped in the same save that pays or fails it, so a run still here at
+        /// boot was cut short by a restart or crash (<see cref="PendingRiftKeyRefunds"/>). Older records read as null.
+        /// </summary>
+        public Dictionary<string, OpenRiftRun> OpenRiftRuns { get; set; }
+
+        /// <summary>
+        /// Run id to each Rift Run a restart or crash cut short, waiting for its key user's next login: the key comes back
+        /// when their character file holds it as spent on that run. Older records read as null.
+        /// </summary>
+        public Dictionary<string, OpenRiftRun> PendingRiftKeyRefunds { get; set; }
     }
 }

@@ -76,6 +76,9 @@ namespace SWLOR.Game.Server.Service
                 ReturnFromRiftPocket(run, pilot);
 
             run.Phase = RiftRunPhase.Closing;
+            // A closed run owes no key on a restart, even one before the run's next tick.
+            if (ForgetOpenRiftRun(run))
+                SaveIncursions();
             Log.Write(LogGroup.DM, $"{GetName(dm)} closed the tier {run.Key.TierLabel} Rift Pocket {run.Id}.");
             return (true, "Closed the Rift Pocket. Its ships return; it is removed once everyone, you included, has left.");
         }

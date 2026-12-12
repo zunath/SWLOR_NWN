@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.GuiService;
@@ -9,20 +10,31 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     /// A house's specialization: what it is now, what each choice does, and when it can change next. Anyone in the house can read it;
     /// only the owner can pick a Workshop (with its crafting skill), a Storehouse or a Greenhouse, once every 30 days.
     /// </summary>
+    /// <remarks>
+    /// The page leaves its width unset so it fills the window, and every sentence is wrapped text: a label with no width of its own
+    /// is cut to the narrowest row of its column, which squeezed the whole page into the width of one button. Each text box is tall
+    /// enough for its lines at the default width, so the window never gets narrower than that (see the view model).
+    /// </remarks>
     public class HouseSpecializationDefinition : IGuiWindowDefinition
     {
         private readonly GuiWindowBuilder<HouseSpecializationViewModel> _builder = new();
 
-        private const float ContentPanelWidth = 460f;
-        private const float LabelHeight = 20f;
-        private const float MessageHeight = 48f;
-        private const float InfoHeight = 76f;
-        private const float RowHeight = 32f;
+        /// <summary>The window's default width, and the narrowest it can be made.</summary>
+        public const float WindowWidth = 560f;
+        public const float WindowHeight = 660f;
+
+        private const float OneLineTextHeight = 26f;
+        private const float TwoLineTextHeight = 44f;
+        private const float EffectTextHeight = 140f;
+        private const float SkillRowHeight = 32f;
+        private const float SkillListHeight = 5 * SkillRowHeight + 8f;
+        private const float ChoiceButtonWidth = 150f;
+        private const float ChoiceButtonHeight = 32f;
 
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.HouseSpecialization)
-                .SetInitialGeometry(0, 0, 520f, 560f)
+                .SetInitialGeometry(0, 0, WindowWidth, WindowHeight)
                 .SetTitle("House Specialization")
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
@@ -42,96 +54,85 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddGroup(panel =>
                     {
                         panel.SetShowBorder(false);
-                        panel.SetScrollbars(NuiScrollbars.None);
-                        panel.AddColumn(content =>
-                        {
-                            AddLine(content, model => model.HeaderText, GuiColor.Cyan);
-                            AddLine(content, model => model.CurrentText);
-                            AddLine(content, model => model.NextChangeText);
-
-                            content.AddRow(line =>
-                            {
-                                line.AddText()
-                                    .BindText(model => model.EffectText)
-                                    .SetShowBorder(false)
-                                    .SetScrollbars(NuiScrollbars.None)
-                                    .SetHeight(InfoHeight);
-                            });
-
-                            content.AddRow(line =>
-                            {
-                                line.AddText()
-                                    .BindText(model => model.MessageText)
-                                    .SetShowBorder(false)
-                                    .SetScrollbars(NuiScrollbars.None)
-                                    .SetHeight(MessageHeight);
-                            });
-
-                            AddLine(content, model => model.SkillHeaderText, GuiColor.Cyan);
-
-                            content.AddRow(line =>
-                            {
-                                line.AddList(template =>
-                                {
-                                    template.AddCell(cell =>
-                                    {
-                                        cell.AddToggleButton()
-                                            .BindText(model => model.SkillNames)
-                                            .BindIsToggled(model => model.SkillToggles)
-                                            .BindOnClicked(model => model.OnClickSkill());
-                                    });
-                                })
-                                    .BindRowCount(model => model.SkillNames)
-                                    .SetRowHeight(RowHeight);
-                            });
-
-                            content.AddRow(line =>
-                            {
-                                line.AddButton()
-                                    .SetText("Make a Workshop")
-                                    .BindIsEnabled(model => model.CanSetWorkshop)
-                                    .BindDisabledTooltip(model => model.WorkshopTooltip)
-                                    .BindOnClicked(model => model.OnClickWorkshop());
-                            });
-
-                            content.AddRow(line =>
-                            {
-                                line.AddButton()
-                                    .SetText("Make a Storehouse")
-                                    .BindIsEnabled(model => model.CanSetStorehouse)
-                                    .BindDisabledTooltip(model => model.StorehouseTooltip)
-                                    .BindOnClicked(model => model.OnClickStorehouse());
-                            });
-
-                            content.AddRow(line =>
-                            {
-                                line.AddButton()
-                                    .SetText("Make a Greenhouse")
-                                    .BindIsEnabled(model => model.CanSetGreenhouse)
-                                    .BindDisabledTooltip(model => model.GreenhouseTooltip)
-                                    .BindOnClicked(model => model.OnClickGreenhouse());
-                            });
-                        });
-                    })
-                        .SetWidth(ContentPanelWidth);
+                        panel.SetScrollbars(NuiScrollbars.Auto);
+                        panel.AddColumn(AddContent);
+                    });
                 });
             });
         }
 
-        private static void AddLine(
+        private static void AddContent(GuiColumn<HouseSpecializationViewModel> content)
+        {
+            AddWrappedText(content, model => model.HeaderText, TwoLineTextHeight, GuiColor.Cyan);
+            AddWrappedText(content, model => model.CurrentText, OneLineTextHeight);
+            AddWrappedText(content, model => model.NextChangeText, OneLineTextHeight);
+            AddWrappedText(content, model => model.EffectText, EffectTextHeight);
+            AddWrappedText(content, model => model.MessageText, TwoLineTextHeight);
+            AddWrappedText(content, model => model.SkillHeaderText, TwoLineTextHeight, GuiColor.Cyan);
+
+            content.AddRow(line =>
+            {
+                line.AddList(template =>
+                {
+                    template.AddCell(cell =>
+                    {
+                        cell.AddToggleButton()
+                            .BindText(model => model.SkillNames)
+                            .BindIsToggled(model => model.SkillToggles)
+                            .BindOnClicked(model => model.OnClickSkill());
+                    });
+                })
+                    .BindRowCount(model => model.SkillNames)
+                    .SetRowHeight(SkillRowHeight)
+                    .SetHeight(SkillListHeight);
+            });
+
+            content.AddRow(line =>
+            {
+                line.AddButton()
+                    .SetText("Make a Workshop")
+                    .BindIsEnabled(model => model.CanSetWorkshop)
+                    .BindDisabledTooltip(model => model.WorkshopTooltip)
+                    .BindOnClicked(model => model.OnClickWorkshop())
+                    .SetWidth(ChoiceButtonWidth)
+                    .SetHeight(ChoiceButtonHeight);
+
+                line.AddButton()
+                    .SetText("Make a Storehouse")
+                    .BindIsEnabled(model => model.CanSetStorehouse)
+                    .BindDisabledTooltip(model => model.StorehouseTooltip)
+                    .BindOnClicked(model => model.OnClickStorehouse())
+                    .SetWidth(ChoiceButtonWidth)
+                    .SetHeight(ChoiceButtonHeight);
+
+                line.AddButton()
+                    .SetText("Make a Greenhouse")
+                    .BindIsEnabled(model => model.CanSetGreenhouse)
+                    .BindDisabledTooltip(model => model.GreenhouseTooltip)
+                    .BindOnClicked(model => model.OnClickGreenhouse())
+                    .SetWidth(ChoiceButtonWidth)
+                    .SetHeight(ChoiceButtonHeight);
+
+                line.AddSpacer();
+            });
+        }
+
+        private static void AddWrappedText(
             GuiColumn<HouseSpecializationViewModel> content,
-            System.Linq.Expressions.Expression<System.Func<HouseSpecializationViewModel, string>> text,
+            Expression<System.Func<HouseSpecializationViewModel, string>> text,
+            float height,
             GuiColor color = null)
         {
             content.AddRow(line =>
             {
-                var label = line.AddLabel()
+                var box = line.AddText()
                     .BindText(text)
-                    .SetHeight(LabelHeight)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                    .SetHeight(height)
+                    .SetShowBorder(false)
+                    .SetScrollbars(NuiScrollbars.None);
 
                 if (color != null)
-                    label.SetColor(color);
+                    box.SetColor(color);
             });
         }
     }

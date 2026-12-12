@@ -44104,24 +44104,6 @@
           "type": "byte",
           "value": 0
         },
-        "VisualTransform": {
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 1.0
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 1.0
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 1.52
-            }
-          }
-        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -44132,11 +44114,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 15.45
+          "value": 14.25
         },
         "Z": {
           "type": "float",
-          "value": -0.02
+          "value": 0.93
         }
       },
       {
@@ -47372,29 +47354,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 16.52
+          "value": 15.78
         },
         "Z": {
           "type": "float",
           "value": 0.015
-        },
-        "VisualTransform": {
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 1.035
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 1.07
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 3.38
-            }
-          }
         }
       },
       {

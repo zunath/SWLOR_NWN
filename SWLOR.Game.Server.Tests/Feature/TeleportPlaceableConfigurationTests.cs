@@ -46,7 +46,8 @@ public class TeleportPlaceableConfigurationTests
         using var arrival = ReadArea(destination);
         var device = AssertPersonalPassage(departure, deviceTag, arrival, landingTag);
         GetLocalString(device, "TELEPORT_WARNING").Should().Be(warning);
-        AssertInvisibleTargetBesideScenery(departure, device, 20448, allowScaledFacade: true);
+        AssertInvisibleTargetBesideScenery(departure, device, 20448, allowScaledFacade: deviceTag == "eu_d_hearta",
+            maxDistance: deviceTag == "eu_d_heartb" ? 4 : 3, allowInertInsetFacade: deviceTag == "eu_d_heartb");
     }
 
     [Test]
@@ -71,8 +72,7 @@ public class TeleportPlaceableConfigurationTests
         Number(door, "Y").Should().BeLessThan(Number(destination, "Y") - 2);
         Number(backing, "X").Should().Be(Number(door, "X"));
         Number(backing, "Y").Should().BeLessThan(Number(door, "Y") - 0.5);
-        Number(door.GetProperty("VisualTransform").GetProperty("value"), "ScaleZ")
-            .Should().BeGreaterThan(3, "the tall door should fill the central stock arch");
+        Number(backing, "Z").Should().BeGreaterThan(0.85, "the opaque stone closes the peak of the tall stock arch");
 
         foreach (var (west, east, appearance) in new[]
                  {
@@ -262,7 +262,7 @@ public class TeleportPlaceableConfigurationTests
     }
 
     private static void AssertInvisibleTargetBesideScenery(
-        JsonDocument departure, JsonElement device, int sceneryAppearance, bool allowScaledFacade = false, double maxDistance = 3)
+        JsonDocument departure, JsonElement device, int sceneryAppearance, bool allowScaledFacade = false, double maxDistance = 3, bool allowInertInsetFacade = false)
     {
         Number(device, "Appearance").Should().Be(479,
             "tele_obj uses the stock large invisible object for its click target");
@@ -270,7 +270,8 @@ public class TeleportPlaceableConfigurationTests
             Number(obj, "Appearance") == sceneryAppearance &&
             new[] { "X", "Y", "Z" }.Sum(axis => Math.Pow(Number(obj, axis) - Number(device, axis), 2)) <= maxDistance * maxDistance);
         // The engine ignores an instance scale on static placeables.
-        scenery.Should().Contain(obj => (Number(obj, "Static") == 1 || (allowScaledFacade && HasScaledFacade(obj)))
+        scenery.Should().Contain(obj => (Number(obj, "Static") == 1 || (allowScaledFacade && HasScaledFacade(obj)) ||
+                (allowInertInsetFacade && Number(obj, "Plot") == 1))
             && Number(obj, "Useable") == 0 && GetString(obj, "OnUsed") == "" && GetString(obj, "OnClick") == "",
             "the visible scenery must mark the click target without handling the transition");
     }

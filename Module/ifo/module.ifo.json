@@ -11,20 +11,6 @@
         "__struct_id": 6,
         "Area_Name": {
           "type": "resref",
-          "value": "pw_sc_es_cerin"
-        }
-      },
-      {
-        "__struct_id": 6,
-        "Area_Name": {
-          "type": "resref",
-          "value": "esh_veyr_house"
-        }
-      },
-      {
-        "__struct_id": 6,
-        "Area_Name": {
-          "type": "resref",
           "value": "v_apartment_s00"
         }
       },
@@ -3336,6 +3322,13 @@
         "__struct_id": 6,
         "Area_Name": {
           "type": "resref",
+          "value": "pw_sc_es_oldgate"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
           "value": "pw_sc_es_plains"
         }
       },
@@ -3392,7 +3385,21 @@
         "__struct_id": 6,
         "Area_Name": {
           "type": "resref",
+          "value": "pw_sc_esvein"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
           "value": "sc_eshfarmland"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
+          "value": "sc_esscraplands"
         }
       },
       {
@@ -3476,6 +3483,20 @@
         "__struct_id": 6,
         "Area_Name": {
           "type": "resref",
+          "value": "pw_sc_es_cerin"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
+          "value": "esh_veyr_house"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
           "value": "pw_sc_hclibrary"
         }
       },
@@ -3491,13 +3512,6 @@
         "Area_Name": {
           "type": "resref",
           "value": "pw_sc_es_grandct"
-        }
-      },
-      {
-        "__struct_id": 6,
-        "Area_Name": {
-          "type": "resref",
-          "value": "pw_sc_es_oldgate"
         }
       },
       {
@@ -3526,20 +3540,6 @@
         "Area_Name": {
           "type": "resref",
           "value": "esh_sluicemkt"
-        }
-      },
-      {
-        "__struct_id": 6,
-        "Area_Name": {
-          "type": "resref",
-          "value": "pw_sc_esvein"
-        }
-      },
-      {
-        "__struct_id": 6,
-        "Area_Name": {
-          "type": "resref",
-          "value": "sc_esscraplands"
         }
       },
       {

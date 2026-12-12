@@ -81,4 +81,3 @@ public sealed class CinderheartRewardTests
 
     private static string Value(JToken token, string field) => token[field]!["value"]!.Value<string>()!;
 }
-

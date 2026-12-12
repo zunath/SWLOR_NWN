@@ -3679,15 +3679,7 @@
   },
   "TriggerList": {
     "type": "list",
-    "value": [
-      {
-        "__struct_id": 1,
-        "Comment": {
-          "type": "cexostring",
-          "value": "The Veiled Descent"
-        }
-      }
-    ]
+    "value": []
   },
   "WaypointList": {
     "type": "list",

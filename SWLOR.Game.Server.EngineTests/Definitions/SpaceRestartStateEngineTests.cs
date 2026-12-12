@@ -15,9 +15,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions;
 
 /// <summary>
 /// What a restart owes a player, saved and reloaded through the database the live server uses (SpaceRevampPlan sections
-/// 13 and 31, restart state update): a Rift Run the restart cut short refunds its key at login, once; a freight contract
-/// on time when the server went down gets its whole window again, once; a ship at a lost Wild Space station goes to the
-/// station's home port through the real boot cleanup.
+/// 13 and 31, restart state update): a Rift Run the restart cut short refunds its key at login, once, when the character
+/// file holds it as spent; a freight contract on time at each restart gets its whole window again, once; a ship at a lost
+/// Wild Space station goes to the station's home port through the real boot cleanup.
 /// </summary>
 public static class SpaceRestartStateEngineTests
 {
@@ -47,49 +47,62 @@ public static class SpaceRestartStateEngineTests
         return count;
     }
 
-    [EngineTest("A Rift Run cut short by a restart gives its key back at the next login, once", Category = "SpaceRestartState", TimeoutSeconds = 60f)]
+    private static List<string> SpentRuns(uint player) =>
+        (List<string>)typeof(Space).GetMethod("GetSpentRiftRuns", Private)!.Invoke(null, new object[] { player });
+
+    [EngineTest("A Rift Run cut short by a restart gives its key back at the next login, once, only if the file holds it as spent", Category = "SpaceRestartState", TimeoutSeconds = 60f)]
     public static async Task RiftRunKeyRefundSurvivesARestart(EngineTestContext ctx)
     {
         using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
         var key = RiftRunTuning.Keys.Single(x => x.TierTenths == 20);
-        var run = new RiftRun { Key = key, KeyUserId = fixture.Id, KeySpendSaved = true, StartedAt = DateTime.UtcNow };
+        var spent = new RiftRun { Key = key, KeyUserId = fixture.Id, StartedAt = DateTime.UtcNow };
+        // A run saved as open whose spending save never happened: the file still holds the pending mark, not this run.
+        var unspent = new RiftRun { Key = RiftRunTuning.Keys.Single(x => x.TierTenths == 10), KeyUserId = fixture.Id, StartedAt = DateTime.UtcNow };
         CharacterCheckpoint.SetSaveOverride(_ => true);
         try
         {
             var before = CountItems(fixture.Creature, key.Resref);
+            var beforeUnspent = CountItems(fixture.Creature, unspent.Key.Resref);
 
-            // The pocket opened and its spend was saved: the run is saved as open.
-            await ctx.ExecuteInCreatureContextAsync(fixture.Creature, () => InvokeSpace("RecordOpenRiftRun", run));
+            // The pocket opened: the run is saved as open, then the spending save lists it in the character file.
+            await ctx.ExecuteInCreatureContextAsync(fixture.Creature, () =>
+            {
+                InvokeSpace("RecordOpenRiftRun", spent);
+                InvokeSpace("RecordOpenRiftRun", unspent);
+                InvokeSpace("SetSpentRiftRuns", fixture.Creature, new[] { spent.Id });
+            });
             await ctx.WaitFrameAsync();
-            ctx.Assert(SavedIncursions().OpenRiftRuns?.ContainsKey(run.Id) == true, "the open run is saved");
+            ctx.Assert(SavedIncursions().OpenRiftRuns?.ContainsKey(spent.Id) == true, "the open run is saved");
 
-            // The server stops with the run open. The boot reads the saved record and owes the key user their key.
+            // The server stops with the runs open. The boot reads the saved records and holds them for the key user's login.
             ReloadIncursionRecord();
             await ctx.ExecuteInCreatureContextAsync(fixture.Creature, Space.RefundInterruptedRiftRuns);
             await ctx.WaitFrameAsync();
             var saved = SavedIncursions();
-            ctx.Assert(saved.OpenRiftRuns?.ContainsKey(run.Id) != true, "the boot forgets the run it refunds");
-            ctx.Assert(saved.PendingRiftKeyRefunds?.TryGetValue(fixture.Id, out var owed) == true && owed.Items.SequenceEqual(new[] { key.Resref }),
-                "the key user is owed exactly the spent key");
+            ctx.Assert(saved.OpenRiftRuns?.ContainsKey(spent.Id) != true, "the boot moves the run out of the open runs");
+            ctx.Assert(saved.PendingRiftKeyRefunds?.TryGetValue(spent.Id, out var owed) == true && owed.KeyResref == key.Resref && owed.KeyUserId == fixture.Id,
+                "the run waits for its key user's login with its spent key");
 
-            // A second boot before the login owes nothing more.
+            // A second boot before the login moves nothing more.
             ReloadIncursionRecord();
             await ctx.ExecuteInCreatureContextAsync(fixture.Creature, Space.RefundInterruptedRiftRuns);
             await ctx.WaitFrameAsync();
-            ctx.AssertEqual(1, SavedIncursions().PendingRiftKeyRefunds[fixture.Id].Items.Count, "keys owed after a second boot");
+            ctx.AssertEqual(2, SavedIncursions().PendingRiftKeyRefunds.Values.Count(x => x.KeyUserId == fixture.Id), "runs waiting after a second boot");
 
-            // The login hands the key over and clears the debt; later logins and boots give nothing more.
+            // The login hands over the listed run's key and drops the other; later logins and boots give nothing more.
             for (var cycle = 1; cycle <= 3; cycle++)
             {
                 ReloadIncursionRecord();
                 await ctx.ExecuteInCreatureContextAsync(fixture.Creature, () => Space.CollectRiftKeyRefund(fixture.Creature));
                 await ctx.ExecuteInCreatureContextAsync(fixture.Creature, Space.RefundInterruptedRiftRuns);
                 await ctx.WaitFrameAsync();
-                ctx.AssertEqual(before + 1, CountItems(fixture.Creature, key.Resref), $"cycle {cycle}: keys in the inventory");
-                ctx.Assert(SavedIncursions().PendingRiftKeyRefunds?.ContainsKey(fixture.Id) != true, $"cycle {cycle}: no refund is still owed");
+                ctx.AssertEqual(before + 1, CountItems(fixture.Creature, key.Resref), $"cycle {cycle}: spent keys in the inventory");
+                ctx.AssertEqual(beforeUnspent, CountItems(fixture.Creature, unspent.Key.Resref), $"cycle {cycle}: a key the file never held as spent is not refunded");
+                ctx.Assert(SavedIncursions().PendingRiftKeyRefunds?.Values.Any(x => x.KeyUserId == fixture.Id) != true, $"cycle {cycle}: nothing is still owed");
+                ctx.Assert(!SpentRuns(fixture.Creature).Contains(spent.Id), $"cycle {cycle}: the refunded run left the character's spent list");
             }
 
-            ctx.SetResultDetail($"An open tier 2 run saved in SPACE_INCURSIONS became a pending {key.Resref} refund at a simulated boot, a second boot added nothing, and three login and boot cycles gave exactly one key.");
+            ctx.SetResultDetail($"Two open runs saved in SPACE_INCURSIONS waited for login across two simulated boots; the login gave one {key.Resref} for the run the character file listed as spent, dropped the run it did not, and three more login and boot cycles gave nothing more.");
         }
         finally
         {
@@ -97,8 +110,12 @@ public static class SpaceRestartStateEngineTests
             var state = SavedIncursions();
             if (state != null)
             {
-                state.OpenRiftRuns?.Remove(run.Id);
-                state.PendingRiftKeyRefunds?.Remove(fixture.Id);
+                foreach (var id in new[] { spent.Id, unspent.Id })
+                {
+                    state.OpenRiftRuns?.Remove(id);
+                    state.PendingRiftKeyRefunds?.Remove(id);
+                }
+
                 DB.Set(state);
             }
 
@@ -106,42 +123,56 @@ public static class SpaceRestartStateEngineTests
         }
     }
 
-    [EngineTest("A freight contract on time when the server went down gets its whole window again at login, once", Category = "SpaceRestartState", TimeoutSeconds = 60f)]
+    [EngineTest("A freight contract on time at each restart gets its whole window again at login, once", Category = "SpaceRestartState", TimeoutSeconds = 60f)]
     public static async Task FreightDeadlineRestartsAfterARestart(EngineTestContext ctx)
     {
         using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
         var now = DateTime.UtcNow;
-        var lastAlive = now.AddMinutes(-3);
-        var boot = now.AddMinutes(-1);
+        // Two restarts while the player was offline: down for 10 minutes, up for 8, then down for 4.
+        var restarts = new List<ServerRestartGap>
+        {
+            new() { StoppedAt = now.AddMinutes(-30), BootedAt = now.AddMinutes(-20) },
+            new() { StoppedAt = now.AddMinutes(-12), BootedAt = now.AddMinutes(-8) },
+        };
+        var lastBoot = restarts[1].BootedAt;
         var onTime = new FreightContract
         {
             Id = "engine-restart-on-time", Origin = TradeExchangeType.Viscara, Destination = TradeExchangeType.Hutlar,
             AcceptedAt = now.AddMinutes(-30), Deadline = now.AddMinutes(10),
         };
+        var dueInTheFirstDowntime = new FreightContract
+        {
+            Id = "engine-restart-two", Origin = TradeExchangeType.Viscara, Destination = TradeExchangeType.Dathomir,
+            AcceptedAt = now.AddMinutes(-40), Deadline = now.AddMinutes(-25),
+        };
         var late = new FreightContract
         {
             Id = "engine-restart-late", Origin = TradeExchangeType.Viscara, Destination = TradeExchangeType.MonCala,
-            AcceptedAt = now.AddMinutes(-60), Deadline = now.AddMinutes(-20),
+            AcceptedAt = now.AddMinutes(-60), Deadline = now.AddMinutes(-35),
         };
         var dbPlayer = DB.Get<Player>(fixture.Id);
         dbPlayer.FreightContracts.Add(onTime);
+        dbPlayer.FreightContracts.Add(dueInTheFirstDowntime);
         dbPlayer.FreightContracts.Add(late);
         DB.Set(dbPlayer);
 
         for (var cycle = 1; cycle <= 3; cycle++)
         {
-            await ctx.ExecuteInCreatureContextAsync(fixture.Creature, () => Trade.RestartFreightDeadlines(fixture.Creature, lastAlive, boot));
+            await ctx.ExecuteInCreatureContextAsync(fixture.Creature, () => Trade.RestartFreightDeadlines(fixture.Creature, restarts));
             await ctx.WaitFrameAsync();
             var contracts = DB.Get<Player>(fixture.Id).FreightContracts;
             var restarted = contracts.Single(x => x.Id == onTime.Id);
-            ctx.Assert(Math.Abs((restarted.Deadline - boot.AddMinutes(40)).TotalSeconds) < 1,
-                $"cycle {cycle}: the on-time contract is due 40 minutes after the boot, not {restarted.Deadline:O}");
-            ctx.Assert(Math.Abs((restarted.DeadlineRestartedAt - boot).TotalSeconds) < 1, $"cycle {cycle}: the restart is recorded");
+            ctx.Assert(Math.Abs((restarted.Deadline - lastBoot.AddMinutes(40)).TotalSeconds) < 1,
+                $"cycle {cycle}: the on-time contract is due 40 minutes after the last boot, not {restarted.Deadline:O}");
+            ctx.Assert(Math.Abs((restarted.DeadlineRestartedAt - lastBoot).TotalSeconds) < 1, $"cycle {cycle}: the restart is recorded");
+            var twice = contracts.Single(x => x.Id == dueInTheFirstDowntime.Id);
+            ctx.Assert(Math.Abs((twice.Deadline - lastBoot.AddMinutes(15)).TotalSeconds) < 1,
+                $"cycle {cycle}: the contract due in the first downtime is due its 15-minute window after the last boot, not {twice.Deadline:O}");
             ctx.Assert(Math.Abs((contracts.Single(x => x.Id == late.Id).Deadline - late.Deadline).TotalSeconds) < 1,
                 $"cycle {cycle}: the contract already late when the server went down stays late");
         }
 
-        ctx.SetResultDetail("A contract accepted 30 minutes before a restart with 10 minutes left became due 40 minutes after the boot, saved and reloaded three times without growing; a contract already late when the server went down kept its deadline.");
+        ctx.SetResultDetail("Across two restarts while the player was offline, a contract with 10 minutes left became due 40 minutes after the last boot, one due during the first downtime got its 15-minute window after each boot, and one already late kept its deadline; saved and reloaded three times without growing.");
     }
 
     [EngineTest("A restart sends a ship from a lost Wild Space station to the station's home port", Category = "SpaceRestartState", TimeoutSeconds = 90f)]

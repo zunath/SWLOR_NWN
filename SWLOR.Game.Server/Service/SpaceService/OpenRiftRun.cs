@@ -1,8 +1,8 @@
 namespace SWLOR.Game.Server.Service.SpaceService
 {
     /// <summary>
-    /// A Rift Run whose key is saved as spent and that has not been cleared or failed yet, saved so a restart or crash that
-    /// empties the pocket gives the key back (<see cref="RiftRunRules.RefundInterruptedRuns"/>).
+    /// A Rift Run opened with a spent key that has not been cleared or failed yet, saved so a restart or crash that empties
+    /// the pocket gives the key back (<see cref="RiftRunRules.InterruptRuns"/>).
     /// </summary>
     public class OpenRiftRun
     {

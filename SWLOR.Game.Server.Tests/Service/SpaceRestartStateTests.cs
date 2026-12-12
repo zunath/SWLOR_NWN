@@ -1,6 +1,8 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StationService;
@@ -46,15 +48,16 @@ public class SpaceRestartStateTests
         StartedAt = Start,
         NextAt = Start.AddSeconds(RiftRunTuning.WaveDelaySeconds),
         KeyUserId = "key-user",
-        KeySpendSaved = true,
     };
 
     // Rift Run key refund
 
     [Test]
-    public void AnOpenRunWithASavedSpend_OwesItsKeyOnARestart()
+    public void AnOpenRunWithASpentKey_OwesItsKeyOnARestart()
     {
         var run = KeyRun();
+        RiftRunRules.RefundsKeyOnRestart(run).Should().BeTrue("it is saved as open before the save that spends the key");
+        run.KeySpendSaved = true;
         RiftRunRules.RefundsKeyOnRestart(run).Should().BeTrue();
 
         foreach (var phase in new[] { RiftRunPhase.Waiting, RiftRunPhase.Fighting, RiftRunPhase.Advancing })
@@ -65,7 +68,7 @@ public class SpaceRestartStateTests
     }
 
     [Test]
-    public void ASettledOrUnspentRun_OwesNoKey()
+    public void ASettledRun_OwesNoKey()
     {
         RiftRunRules.RefundsKeyOnRestart(null).Should().BeFalse();
 
@@ -81,10 +84,6 @@ public class SpaceRestartStateTests
         failed.Failed = true;
         RiftRunRules.RefundsKeyOnRestart(failed).Should().BeFalse("a failed run spent its key");
 
-        var unsaved = KeyRun();
-        unsaved.KeySpendSaved = false;
-        RiftRunRules.RefundsKeyOnRestart(unsaved).Should().BeFalse("the character file still holds the pending key mark, which returns the key at login");
-
         var refunded = KeyRun();
         refunded.KeyRefunded = true;
         RiftRunRules.RefundsKeyOnRestart(refunded).Should().BeFalse("the key is already on its way back");
@@ -95,7 +94,7 @@ public class SpaceRestartStateTests
     }
 
     [Test]
-    public void ARunCutShortByARestart_BecomesAKeyRefundForItsKeyUser()
+    public void ARunCutShortByARestart_WaitsForItsKeyUsersLogin()
     {
         var run = KeyRun(50);
         var open = RiftRunRules.RecordOpenRun(run);
@@ -107,64 +106,85 @@ public class SpaceRestartStateTests
 
         var other = RiftRunRules.RecordOpenRun(KeyRun(10));
         other.KeyUserId = "other-user";
+        var earlier = RiftRunRules.RecordOpenRun(KeyRun(20));
         var openRuns = new Dictionary<string, OpenRiftRun> { [open.RunId] = open, [other.RunId] = other };
-        var refunds = new Dictionary<string, IncursionPayout>();
+        var interrupted = new Dictionary<string, OpenRiftRun> { [earlier.RunId] = earlier };
 
-        var refunded = RiftRunRules.RefundInterruptedRuns(openRuns, refunds);
+        var moved = RiftRunRules.InterruptRuns(openRuns, interrupted);
 
-        refunded.Should().HaveCount(2);
-        openRuns.Should().BeEmpty("a run is refunded once");
-        refunds["key-user"].Items.Should().Equal("rift_key_t5");
-        refunds["key-user"].Credits.Should().Be(0, "the key comes back, nothing else");
-        refunds["key-user"].RegionName.Should().Be(run.Key.Name);
-        refunds["other-user"].Items.Should().Equal("rift_key_t1");
+        moved.Should().HaveCount(2);
+        openRuns.Should().BeEmpty("a run is interrupted once");
+        interrupted.Keys.Should().BeEquivalentTo(new[] { open.RunId, other.RunId, earlier.RunId }, "one waiting from an earlier restart stays");
     }
 
     [Test]
-    public void RefundsForTheSameKeyUser_AddUp()
-    {
-        var refunds = new Dictionary<string, IncursionPayout>
-        {
-            ["key-user"] = new() { Id = "waiting", Items = new List<string> { "rift_key_t2" } },
-        };
-        var openRuns = new Dictionary<string, OpenRiftRun>
-        {
-            ["run"] = RiftRunRules.RecordOpenRun(KeyRun(30)),
-        };
-
-        RiftRunRules.RefundInterruptedRuns(openRuns, refunds);
-
-        refunds["key-user"].Id.Should().Be("waiting", "a refund still waiting from an earlier restart keeps its delivery mark");
-        refunds["key-user"].Items.Should().Equal("rift_key_t2", "rift_key_t3");
-    }
-
-    [Test]
-    public void ABrokenRecord_RefundsNothingAndIsDropped()
+    public void ABrokenRecord_IsDroppedAtBoot()
     {
         var openRuns = new Dictionary<string, OpenRiftRun>
         {
             ["no-user"] = new() { RunId = "no-user", KeyResref = "rift_key_t1" },
             ["no-key"] = new() { RunId = "no-key", KeyUserId = "key-user" },
+            ["no-id"] = new() { KeyUserId = "key-user", KeyResref = "rift_key_t1" },
             ["null"] = null,
         };
-        var refunds = new Dictionary<string, IncursionPayout>();
+        var interrupted = new Dictionary<string, OpenRiftRun>();
 
-        RiftRunRules.RefundInterruptedRuns(openRuns, refunds).Should().BeEmpty();
-        RiftRunRules.RefundInterruptedRuns(null, refunds).Should().BeEmpty();
-        refunds.Should().BeEmpty();
+        RiftRunRules.InterruptRuns(openRuns, interrupted).Should().BeEmpty();
+        RiftRunRules.InterruptRuns(null, interrupted).Should().BeEmpty();
+        interrupted.Should().BeEmpty();
         openRuns.Should().BeEmpty();
     }
 
     [Test]
-    public void TheRunSavesItsOpenRecordWhereTheSpendIsSaved_AndDropsItWhenSettled()
+    public void TheLogin_RefundsOnlyRunsTheCharacterFileHoldsAsSpent()
+    {
+        var spentInFile = RiftRunRules.RecordOpenRun(KeyRun(30));
+        var notSaved = RiftRunRules.RecordOpenRun(KeyRun(40));
+        var otherUser = RiftRunRules.RecordOpenRun(KeyRun(10));
+        otherUser.KeyUserId = "other-user";
+        var file = RiftRunRules.ParseSpentRuns(RiftRunRules.FormatSpentRuns(new[] { spentInFile.RunId, "settled-run" }));
+
+        var (refund, drop) = RiftRunRules.SettleInterruptedRuns(new[] { spentInFile, notSaved, otherUser, null }, "key-user", file);
+
+        refund.Should().Equal(spentInFile);
+        drop.Should().Equal(new[] { notSaved }, "a file without the run still holds the pending mark, which returns the key itself");
+        RiftRunRules.SettleInterruptedRuns(new[] { spentInFile }, "key-user", new List<string>()).Refund
+            .Should().BeEmpty("a refund already given left the list in the save that gave the key");
+    }
+
+    [Test]
+    public void TheSpentList_RoundTripsThroughTheCharacterFile()
+    {
+        RiftRunRules.FormatSpentRuns(new[] { "a", "b", "a", "", null }).Should().Be("a,b");
+        RiftRunRules.ParseSpentRuns("a, b,,a").Should().Equal("a", "b");
+        RiftRunRules.ParseSpentRuns(null).Should().BeEmpty();
+        RiftRunRules.FormatSpentRuns(null).Should().BeEmpty();
+    }
+
+    [Test]
+    public void TheRunIsSavedBeforeTheSpend_AndTheSpendNamesTheRun()
     {
         var runs = ReadSource("Service", "SpaceRiftRuns.cs");
+        var open = Between(runs, "private static void OpenSpentRiftKey(", "private static RiftKeySpend GetRiftKeySpend(");
+        var record = open.IndexOf("RecordOpenRiftRun(run);", StringComparison.Ordinal);
+        var list = open.IndexOf("SetSpentRiftRuns(user, GetSpentRiftRuns(user).Append(run.Id));", StringComparison.Ordinal);
+        var clear = open.IndexOf("ObjectPlugin.DeleteString(user, PendingRiftKeyVariable);", StringComparison.Ordinal);
+        var save = open.IndexOf("if (CharacterCheckpoint.Save(user))", StringComparison.Ordinal);
+        record.Should().BeGreaterThan(0).And.BeLessThan(list, "a stop between the saves finds the pending mark, and the record is dropped at login");
+        list.Should().BeLessThan(save, "the save that clears the mark lists the run as spent");
+        clear.Should().BeGreaterThan(list).And.BeLessThan(save);
 
-        // Every place that marks the spend saved also records the run as open.
-        var saved = System.Text.RegularExpressions.Regex.Matches(runs, @"run\.KeySpendSaved = true;\s*\n\s*(\S+)");
-        saved.Count.Should().Be(3);
-        foreach (System.Text.RegularExpressions.Match match in saved)
-            match.Groups[1].Value.Should().Be("RecordOpenRiftRun(run);");
+        // A refund instead of the spend takes the run off the list with the mark put back, so the file never holds both.
+        var settled = Between(runs, "private static RiftKeySpend GetRiftKeySpend(", "public static void ReturnPendingRiftKey()");
+        settled.IndexOf("SetSpentRiftRuns(player, GetSpentRiftRuns(player).Where(x => x != run.Id));", StringComparison.Ordinal)
+            .Should().BeGreaterThan(settled.IndexOf("run.KeyRefunded = true;", StringComparison.Ordinal))
+            .And.BeLessThan(settled.IndexOf("ObjectPlugin.SetString(player, PendingRiftKeyVariable, resref, true);", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void ASettledRun_DropsItsRecord_EvenADmCloseOrARestartBeforeItsTick()
+    {
+        var runs = ReadSource("Service", "SpaceRiftRuns.cs");
 
         // A cleared run drops its record in the same save as its spoils.
         var pay = Between(runs, "private static void PayRiftRun(", "public static void DeliverPendingRiftRunPayout()");
@@ -172,44 +192,56 @@ public class SpaceRestartStateTests
         forget.Should().BeGreaterThan(pay.IndexOf("var spend = GetRiftKeySpend(run);", StringComparison.Ordinal));
         forget.Should().BeLessThan(pay.IndexOf("SaveIncursions();", StringComparison.Ordinal));
 
-        // A withheld payout (a refunded key) saves nothing: its key was never saved as spent, so it has no record.
-        var withheld = KeyRun();
-        withheld.KeySpendSaved = false;
-        withheld.KeyRefunded = true;
-        RiftRunRules.RefundsKeyOnRestart(withheld).Should().BeFalse();
-
-        // A failed, abandoned or closing run (a DM's close included) drops it too.
+        // A failed, abandoned or closing run drops it too, and so does a DM's close at once.
         var process = Between(runs, "private static void ProcessRiftRun(RiftRun run)", "private static void SpawnRiftWave(");
         process.Should().Contain("if (!RiftRunRules.RefundsKeyOnRestart(run) && ForgetOpenRiftRun(run))\n                SaveIncursions();");
         process.IndexOf("if (ForgetOpenRiftRun(run))", StringComparison.Ordinal).Should()
             .BeLessThan(process.IndexOf("CloseRiftPocket(run);", StringComparison.Ordinal));
+        var close = Between(ReadSource("Service", "SpaceDmTools.cs").Replace("\r\n", "\n"), "public static (bool Closed, string Message) DmCloseRiftPocket(", "public static List<string> DmListRiftPockets()");
+        close.IndexOf("if (ForgetOpenRiftRun(run))\n                SaveIncursions();", StringComparison.Ordinal).Should()
+            .BeGreaterThan(close.IndexOf("run.Phase = RiftRunPhase.Closing;", StringComparison.Ordinal));
+
+        // The forget also takes the run off an online key user's list.
+        Between(runs, "private static bool ForgetOpenRiftRun(RiftRun run)", "/// <summary>The run a ship is in")
+            .Should().Contain("SetSpentRiftRuns(keyUser, GetSpentRiftRuns(keyUser).Where(x => x != run.Id));");
     }
 
     [Test]
-    public void TheBootRefundsInterruptedRuns_AndTheLoginHandsTheKeyOut()
+    public void TheBootInterruptsOpenRuns_AndTheLoginGivesTheKeyOnceInOneSave()
     {
         var runs = ReadSource("Service", "SpaceRiftRuns.cs");
         var boot = Between(runs, "[NWNEventHandler(ScriptName.OnModuleLoad)]\n        public static void RefundInterruptedRiftRuns()", "public static void DeliverRiftKeyRefund()");
-        boot.Should().Contain("RiftRunRules.RefundInterruptedRuns(state.OpenRiftRuns, state.PendingRiftKeyRefunds);");
+        boot.Should().Contain("RiftRunRules.InterruptRuns(state.OpenRiftRuns, state.PendingRiftKeyRefunds);");
         boot.IndexOf("SaveIncursions();", StringComparison.Ordinal).Should()
-            .BeGreaterThan(boot.IndexOf("RiftRunRules.RefundInterruptedRuns(", StringComparison.Ordinal));
+            .BeGreaterThan(boot.IndexOf("RiftRunRules.InterruptRuns(", StringComparison.Ordinal));
 
-        var login = Between(runs, "[NWNEventHandler(ScriptName.OnModuleEnter)]\n        public static void DeliverRiftKeyRefund()", "private static void RecordOpenRiftRun(");
+        var login = Between(runs, "public static void DeliverRiftKeyRefund()", "public static void CollectRiftKeyRefund(uint player)");
         login.Should().Contain("DelayCommand(6f, () => CollectRiftKeyRefund(player));");
-        login.Should().Contain("CollectPendingPayout(player, pending, playerId, \"Rift Key refund\", \"RIFT KEY REFUND\");",
-            "the key goes through the marked, saved payout delivery, so it is never given twice");
+
+        var collect = Between(runs, "public static void CollectRiftKeyRefund(uint player)", "private static List<string> GetSpentRiftRuns(");
+        var give = collect.IndexOf("FarmItems.GiveToInventory(player, run.KeyResref, 1)", StringComparison.Ordinal);
+        var unlist = collect.IndexOf("spent.Remove(run.RunId);", StringComparison.Ordinal);
+        var save = collect.IndexOf("if (!CharacterCheckpoint.Save(player))", StringComparison.Ordinal);
+        var drop = collect.IndexOf("pending.Remove(run.RunId);\n                SaveIncursions();", StringComparison.Ordinal);
+        give.Should().BeGreaterThan(0).And.BeLessThan(unlist);
+        unlist.Should().BeLessThan(save, "the key and the run leaving the list are in one character save");
+        drop.Should().BeGreaterThan(save, "the record goes only after that save, and a record the file no longer lists is dropped");
+        collect.Should().Contain("RiftRunRules.SettleInterruptedRuns(pending.Values.ToList(), playerId, spent);");
 
         var state = ReadSource("Entity", "IncursionState.cs");
         state.Should().Contain("public Dictionary<string, OpenRiftRun> OpenRiftRuns { get; set; }");
-        state.Should().Contain("public Dictionary<string, IncursionPayout> PendingRiftKeyRefunds { get; set; }");
+        state.Should().Contain("public Dictionary<string, OpenRiftRun> PendingRiftKeyRefunds { get; set; }");
     }
 
     [Test]
     public void APlannedRestart_PausesTheRunsSoTheMassLogoutFailsNone()
     {
         var tick = Between(ReadSource("Service", "SpaceRiftRuns.cs"), "private static void ProcessRiftRuns()", "private static void ProcessRiftRun(RiftRun run)");
-        tick.IndexOf("if (ServerRestart.IsRestarting)\n                return;", StringComparison.Ordinal).Should()
-            .BeGreaterThan(0).And.BeLessThan(tick.IndexOf("foreach (var run in _riftRuns.Values.ToList())", StringComparison.Ordinal));
+        var restarting = tick.IndexOf("if (ServerRestart.IsRestarting)", StringComparison.Ordinal);
+        restarting.Should().BeGreaterThan(0).And.BeLessThan(tick.IndexOf("foreach (var run in _riftRuns.Values.ToList())", StringComparison.Ordinal));
+        var paused = tick[restarting..tick.IndexOf("foreach (var run in _riftRuns.Values.ToList())", StringComparison.Ordinal)];
+        paused.Should().Contain("_riftRuns.Values.Where(x => !RiftRunRules.RefundsKeyOnRestart(x))", "a run already settled still drops its record")
+            .And.Contain("return;");
         ReadSource("Service", "ServerRestart.cs").Should().Contain("IsRestarting = true;", "booting players for a restart sets the flag first");
     }
 
@@ -222,6 +254,8 @@ public class SpaceRestartStateTests
         AcceptedAt = Start.AddMinutes(-acceptedMinutesBeforeStart),
         Deadline = Start.AddMinutes(windowMinutes - acceptedMinutesBeforeStart),
     };
+
+    private static ServerRestartGap Gap(DateTime stoppedAt, DateTime bootedAt) => new() { StoppedAt = stoppedAt, BootedAt = bootedAt };
 
     [Test]
     public void AContractOnTimeWhenTheServerWentDown_GetsItsWholeWindowFromTheBoot()
@@ -264,6 +298,43 @@ public class SpaceRestartStateTests
         FreightContractRules.RestartDeadline(unknown, default, Start.AddMinutes(5)).Should().BeFalse("no saved heartbeat says when the server went down");
         FreightContractRules.RestartDeadline(unknown, Start, default).Should().BeFalse();
         FreightContractRules.RestartDeadline(null, Start, Start.AddMinutes(5)).Should().BeFalse();
+        FreightContractRules.RestartDeadline(unknown, (IEnumerable<ServerRestartGap>)null).Should().BeFalse();
+    }
+
+    [Test]
+    public void APlayerOfflineThroughTwoRestarts_GetsTheWindowForEachOneTheContractWasOnTimeAt()
+    {
+        // Due during the first downtime; the server crashed 10 minutes after the first boot; the owner logs in after the second.
+        var contract = Contract(40, 35);
+        var first = Gap(Start, Start.AddMinutes(10));
+        var second = Gap(first.BootedAt.AddMinutes(10), first.BootedAt.AddMinutes(14));
+
+        FreightContractRules.RestartDeadline(contract, new[] { second, first }).Should().BeTrue();
+        contract.Deadline.Should().Be(second.BootedAt.AddMinutes(40), "it was on time at the first stop, and again at the second");
+        contract.DeadlineRestartedAt.Should().Be(second.BootedAt);
+        FreightContractRules.RestartDeadline(contract, new[] { first, second }).Should().BeFalse("each restart applies once");
+
+        // One that ran out while the server was up between the restarts stays late.
+        var expired = Contract(40, 35);
+        var longUp = Gap(first.BootedAt.AddMinutes(90), first.BootedAt.AddMinutes(95));
+        FreightContractRules.RestartDeadline(expired, new[] { first, longUp }).Should().BeTrue();
+        expired.Deadline.Should().Be(first.BootedAt.AddMinutes(40), "the second restart came after the window ran out");
+    }
+
+    [Test]
+    public void TheRestartHistory_KeepsTheRecentRestartsOldestFirst()
+    {
+        var week = TimeSpan.FromDays(7);
+        var old = Gap(Start.AddDays(-8), Start.AddDays(-8).AddMinutes(5));
+        var recent = Gap(Start.AddDays(-1), Start.AddDays(-1).AddMinutes(5));
+
+        var history = ServerUptime.AddRestart(new[] { recent, old, null }, Start, Start.AddMinutes(4), week);
+        history.Select(x => x.BootedAt).Should().Equal(recent.BootedAt, Start.AddMinutes(4));
+        history[^1].StoppedAt.Should().Be(Start);
+
+        ServerUptime.AddRestart(null, default, Start, week).Should().BeEmpty("a first boot has no previous heartbeat");
+        ServerUptime.AddRestart(new[] { recent }, default, Start, week).Should().Equal(recent);
+        ServerUptime.RestartHistory.Should().BeGreaterThan(TimeSpan.FromDays(1));
     }
 
     [Test]
@@ -275,23 +346,27 @@ public class SpaceRestartStateTests
     }
 
     [Test]
-    public void TheLoginRestartsDeadlinesFromTheSavedHeartbeat()
+    public void TheLoginRestartsDeadlinesFromTheRestartHistory_AndTheHeartbeatSurvivesAFailedSave()
     {
         var freight = ReadSource("Service", "TradeFreight.cs");
         var login = Between(freight, "[NWNEventHandler(ScriptName.OnModuleEnter)]\n        public static void RestartFreightDeadlines()", "/// <summary>Finishes a delivery");
-        login.Should().Contain("RestartFreightDeadlines(player, ServerUptime.PreviousLastAliveUtc, ServerUptime.BootedAtUtc);");
-        login.Should().Contain("FreightContractRules.RestartDeadline(x, lastAliveUtc, bootUtc)");
+        login.Should().Contain("RestartFreightDeadlines(player, ServerUptime.Restarts);");
+        login.Should().Contain("FreightContractRules.RestartDeadline(x, gaps)");
         login.Should().Contain("DB.Set(dbPlayer);");
 
         var uptime = ReadSource("Service", "ServerUptime.cs");
-        var load = Between(uptime, "[NWNEventHandler(ScriptName.OnModuleLoad)]", "private static void SaveHeartbeat()");
-        load.IndexOf("PreviousLastAliveUtc = DB.Get<ServerHeartbeat>", StringComparison.Ordinal).Should()
-            .BeLessThan(load.IndexOf("SaveHeartbeat();", StringComparison.Ordinal), "the previous run's heartbeat is read before this run overwrites it");
+        var load = Between(uptime, "[NWNEventHandler(ScriptName.OnModuleLoad)]", "public static List<ServerRestartGap> AddRestart(");
+        load.IndexOf("BootedAtUtc = DateTime.UtcNow;", StringComparison.Ordinal).Should().BeLessThan(load.IndexOf("SaveHeartbeat();", StringComparison.Ordinal));
         load.Should().Contain("Scheduler.ScheduleRepeating(SaveHeartbeat, HeartbeatInterval);");
-        ServerUptimeInterval().Should().Be(TimeSpan.FromMinutes(1));
+        var save = uptime[uptime.IndexOf("private static void SaveHeartbeat()", StringComparison.Ordinal)..];
+        save.IndexOf("try", StringComparison.Ordinal).Should().BeLessThan(save.IndexOf("DB.Get<ServerHeartbeat>", StringComparison.Ordinal),
+            "a failed read or write is logged and retried, never thrown out of the load");
+        save.IndexOf("heartbeat.Restarts = AddRestart(heartbeat.Restarts, heartbeat.LastAliveAt, BootedAtUtc, RestartHistory);", StringComparison.Ordinal)
+            .Should().BeLessThan(save.IndexOf("_heartbeat.LastAliveAt = DateTime.UtcNow;", StringComparison.Ordinal),
+                "the previous run's heartbeat is read before this run overwrites it");
+        save.Should().Contain("catch (Exception ex)");
+        ServerUptime.HeartbeatInterval.Should().Be(TimeSpan.FromMinutes(1));
     }
-
-    private static TimeSpan ServerUptimeInterval() => SWLOR.Game.Server.Service.ServerUptime.HeartbeatInterval;
 
     // Wild Space station home port
 

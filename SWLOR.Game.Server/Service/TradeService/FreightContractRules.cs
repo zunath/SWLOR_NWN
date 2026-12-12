@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.TradeDefinition;
 using SWLOR.Game.Server.Service.FactionService;
 
@@ -177,6 +178,22 @@ namespace SWLOR.Game.Server.Service.TradeService
                 contract.Deadline = restarted;
             contract.DeadlineRestartedAt = bootUtc;
             return true;
+        }
+
+        /// <summary>
+        /// Applies every remembered restart in turn (<see cref="RestartDeadline(FreightContract, DateTime, DateTime)"/>), so a
+        /// player offline through several restarts gets the window back for each one their contract was still on time at.
+        /// </summary>
+        /// <returns>Whether the deadline was restarted.</returns>
+        public static bool RestartDeadline(FreightContract contract, IEnumerable<ServerRestartGap> restarts)
+        {
+            if (contract == null || restarts == null)
+                return false;
+
+            var restarted = false;
+            foreach (var restart in restarts.Where(x => x != null).OrderBy(x => x.BootedAt))
+                restarted |= RestartDeadline(contract, restart.StoppedAt, restart.BootedAt);
+            return restarted;
         }
 
         /// <summary>The sealed lot the contract loads into the ship.</summary>

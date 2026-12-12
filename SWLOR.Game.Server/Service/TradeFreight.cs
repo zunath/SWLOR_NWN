@@ -182,8 +182,8 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// A restart or crash sent the player's ships back to their docks while their freight deadlines ran: each contract
-        /// still on time when the server went down gets its whole window again from the boot
-        /// (<see cref="FreightContractRules.RestartDeadline"/>).
+        /// still on time when the server went down gets its whole window again from the boot, for every restart since
+        /// (<see cref="FreightContractRules.RestartDeadline(FreightContract, IEnumerable{ServerRestartGap})"/>).
         /// </summary>
         [NWNEventHandler(ScriptName.OnModuleEnter)]
         public static void RestartFreightDeadlines()
@@ -192,17 +192,18 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsPC(player) || GetIsDM(player))
                 return;
 
-            RestartFreightDeadlines(player, ServerUptime.PreviousLastAliveUtc, ServerUptime.BootedAtUtc);
+            RestartFreightDeadlines(player, ServerUptime.Restarts);
         }
 
-        /// <summary>Restarts the deadlines of the player's contracts that a restart between those times interrupted.</summary>
-        public static void RestartFreightDeadlines(uint player, DateTime lastAliveUtc, DateTime bootUtc)
+        /// <summary>Restarts the deadlines of the player's contracts that these restarts interrupted.</summary>
+        public static void RestartFreightDeadlines(uint player, IEnumerable<ServerRestartGap> restarts)
         {
             var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             if (dbPlayer?.FreightContracts == null || dbPlayer.FreightContracts.Count == 0)
                 return;
 
-            var restarted = dbPlayer.FreightContracts.Where(x => FreightContractRules.RestartDeadline(x, lastAliveUtc, bootUtc)).ToList();
+            var gaps = restarts?.ToList() ?? new List<ServerRestartGap>();
+            var restarted = dbPlayer.FreightContracts.Where(x => FreightContractRules.RestartDeadline(x, gaps)).ToList();
             if (restarted.Count == 0)
                 return;
 
@@ -213,7 +214,7 @@ namespace SWLOR.Game.Server.Service
                 SendMessageToPC(player, ColorToken.Cyan(
                     $"After the server restart, your freight to {TradeLookup.GetExchange(contract.Destination)?.Name ?? "its exchange"} " +
                     $"has its full time again: {minutes} minutes left."));
-                Log.Write(LogGroup.Space, $"FREIGHT DEADLINE RESTARTED - {PlayerName.GetAuditName(player)} - {contract.Id} now due {contract.Deadline:O} (server last alive {lastAliveUtc:O}, booted {bootUtc:O})");
+                Log.Write(LogGroup.Space, $"FREIGHT DEADLINE RESTARTED - {PlayerName.GetAuditName(player)} - {contract.Id} now due {contract.Deadline:O} (restarted at the boot of {contract.DeadlineRestartedAt:O})");
             }
         }
 

@@ -47144,7 +47144,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 20448
+          "value": 30303
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -47152,7 +47152,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.5707963267948966
+          "value": -3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -47302,7 +47302,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "Tag": {
           "type": "cexostring",
@@ -47354,7 +47354,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 15.78
+          "value": 16.4
         },
         "Z": {
           "type": "float",

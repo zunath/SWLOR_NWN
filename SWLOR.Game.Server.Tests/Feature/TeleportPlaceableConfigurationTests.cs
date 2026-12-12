@@ -46,8 +46,9 @@ public class TeleportPlaceableConfigurationTests
         using var arrival = ReadArea(destination);
         var device = AssertPersonalPassage(departure, deviceTag, arrival, landingTag);
         GetLocalString(device, "TELEPORT_WARNING").Should().Be(warning);
-        AssertInvisibleTargetBesideScenery(departure, device, 20448, allowScaledFacade: deviceTag == "eu_d_hearta",
-            maxDistance: deviceTag == "eu_d_heartb" ? 4 : 3, allowInertInsetFacade: deviceTag == "eu_d_heartb");
+        // Keep the Prism's original gate; the Nexus uses the taller stock Tatooine door.
+        var fromPrism = deviceTag == "eu_d_hearta";
+        AssertInvisibleTargetBesideScenery(departure, device, fromPrism ? 20448 : 30303, allowScaledFacade: fromPrism);
     }
 
     [Test]
@@ -62,6 +63,8 @@ public class TeleportPlaceableConfigurationTests
         JsonElement Find(string tag) => placeables.Single(obj => GetString(obj, "Tag") == tag);
         var destination = Find("eu_d_heartb");
         var door = Find("eu_v_heartb");
+        Number(door, "Appearance").Should().Be(30303, "the stock Tatooine leaf is taller than the old stone door");
+        door.TryGetProperty("VisualTransform", out _).Should().BeFalse("the larger door is native-size");
         var arch = Find("eu_nx_triumph");
         var backing = Find("eu_nx_backing");
         var center = Number(arch, "X");
@@ -262,7 +265,7 @@ public class TeleportPlaceableConfigurationTests
     }
 
     private static void AssertInvisibleTargetBesideScenery(
-        JsonDocument departure, JsonElement device, int sceneryAppearance, bool allowScaledFacade = false, double maxDistance = 3, bool allowInertInsetFacade = false)
+        JsonDocument departure, JsonElement device, int sceneryAppearance, bool allowScaledFacade = false, double maxDistance = 3)
     {
         Number(device, "Appearance").Should().Be(479,
             "tele_obj uses the stock large invisible object for its click target");
@@ -270,8 +273,7 @@ public class TeleportPlaceableConfigurationTests
             Number(obj, "Appearance") == sceneryAppearance &&
             new[] { "X", "Y", "Z" }.Sum(axis => Math.Pow(Number(obj, axis) - Number(device, axis), 2)) <= maxDistance * maxDistance);
         // The engine ignores an instance scale on static placeables.
-        scenery.Should().Contain(obj => (Number(obj, "Static") == 1 || (allowScaledFacade && HasScaledFacade(obj)) ||
-                (allowInertInsetFacade && Number(obj, "Plot") == 1))
+        scenery.Should().Contain(obj => (Number(obj, "Static") == 1 || (allowScaledFacade && HasScaledFacade(obj)))
             && Number(obj, "Useable") == 0 && GetString(obj, "OnUsed") == "" && GetString(obj, "OnClick") == "",
             "the visible scenery must mark the click target without handling the transition");
     }

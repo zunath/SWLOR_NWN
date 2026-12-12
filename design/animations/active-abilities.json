@@ -1669,7 +1669,7 @@
   },
   {
     "Id": "AbsoluteDefense",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Absolute Defense",
     "DisplayName": "Absolute Defense",
     "InternalName": "sw_abs_defen",
@@ -1691,7 +1691,7 @@
   },
   {
     "Id": "BastionStance",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Bastion Stance",
     "DisplayName": "Bastion Stance",
     "InternalName": "sw_baststn",
@@ -1711,7 +1711,7 @@
   },
   {
     "Id": "BlazingSpikes",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Blazing Spikes",
     "DisplayName": "Blazing Spikes",
     "InternalName": "sw_blaz_spik",
@@ -1731,7 +1731,7 @@
   },
   {
     "Id": "Earthshatter",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Earthshatter",
     "DisplayName": "Earthshatter",
     "InternalName": "sw_earthshtr",
@@ -1752,7 +1752,7 @@
   },
   {
     "Id": "Flash",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Flash",
     "DisplayName": "Flash",
     "InternalName": "sw_flash",
@@ -1774,7 +1774,7 @@
   },
   {
     "Id": "FortressStrike",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Fortress Strike",
     "DisplayName": "Fortress Strike",
     "InternalName": "sw_fort_stri",
@@ -1796,7 +1796,7 @@
   },
   {
     "Id": "Rampart",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Rampart",
     "DisplayName": "Rampart",
     "InternalName": "sw_rampart",
@@ -1818,7 +1818,7 @@
   },
   {
     "Id": "SacrificialBlade",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Sacrificial Blade",
     "DisplayName": "Sacrificial Blade",
     "InternalName": "sw_sacr_blad",
@@ -1838,7 +1838,7 @@
   },
   {
     "Id": "SoulBurst",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Soul Burst",
     "DisplayName": "Soul Burst",
     "InternalName": "sw_soulburst",
@@ -1858,7 +1858,7 @@
   },
   {
     "Id": "SoulDevourerStance",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Soul Devourer Stance",
     "DisplayName": "Soul Devourer Stance",
     "InternalName": "sw_soul_devo",
@@ -1878,7 +1878,7 @@
   },
   {
     "Id": "SoulStorm",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Soul Storm",
     "DisplayName": "Soul Storm",
     "InternalName": "sw_soulstorm",
@@ -1898,7 +1898,7 @@
   },
   {
     "Id": "SoulStrike",
-    "EquipmentRequirement": "TwoHanded",
+    "EquipmentRequirement": "HeavyBladeWithFreeOffHand",
     "Name": "Soul Strike",
     "DisplayName": "Soul Strike",
     "InternalName": "sw_soul_stri",

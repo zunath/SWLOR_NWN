@@ -79,7 +79,7 @@ public class SpaceRevampBugListTests
     public void PilotingRank_ChangesNoCombatStat()
     {
         // Plan section 9: hull and gear carry the stats; Piloting rank gates hulls and modules and sets only the built-in
-        // hull, shield and Evasion, which ShipStatCalculator takes as an argument (ShipBuiltInHpRules).
+        // hull, shield, Defense and Evasion, which ShipStatCalculator takes as an argument (ShipBuiltInHpRules).
         foreach (var path in new[] { new[] { "Service", "SpaceService", "ShipStatCalculator.cs" },
                      new[] { "Service", "SpaceService", "SpaceCombatMath.cs" }, new[] { "Service", "Space.cs" } })
         {

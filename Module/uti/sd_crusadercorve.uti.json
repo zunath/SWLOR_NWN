@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "This deed can be used to register a starship in your name at any starport.\n\nBuilt-in hull, shield and Evasion grow with the pilot's Piloting rank (up to rank 45)."
+      "0": "This deed can be used to register a starship in your name at any starport.\n\nBuilt-in hull, shield, Defense and Evasion grow with the pilot's Piloting rank (up to rank 45)."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "This deed can be used to register a starship in your name at any starport.\n\nBuilt-in hull, shield and Evasion grow with the pilot's Piloting rank (up to rank 45)."
+      "0": "This deed can be used to register a starship in your name at any starport.\n\nBuilt-in hull, shield, Defense and Evasion grow with the pilot's Piloting rank (up to rank 45)."
     }
   },
   "Identified": {

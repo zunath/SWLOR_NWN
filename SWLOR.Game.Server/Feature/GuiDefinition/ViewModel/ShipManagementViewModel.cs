@@ -799,7 +799,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
-        /// <summary>The ship info line on a revamp hull's built-in hull, shield and Evasion (empty for a legacy ship).</summary>
+        /// <summary>The ship info line on a revamp hull's built-in hull, shield, Defense and Evasion (empty for a legacy ship).</summary>
         public string BuiltInHpText
         {
             get => Get<string>();

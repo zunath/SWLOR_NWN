@@ -412,6 +412,52 @@ internal sealed class FakeCraftSessionWorld : ICraftSessionWorld
     /// <summary>Writes the character file as it stands, as a logout or an unrelated export does.</summary>
     public void ExportNow() => WriteFile();
 
+    /// <summary>Recipes the fake treats as built at a station Shipyard (Capital hull deeds).</summary>
+    public HashSet<RecipeType> ShipyardRecipes { get; } = new();
+
+    /// <summary>The refusal a Shipyard recipe's start gets while the crafter has a construction under way.</summary>
+    public string ConstructionProblem { get; set; } = string.Empty;
+
+    public string ShipyardBuildingId { get; set; } = "shipyard-1";
+
+    /// <summary>Construction jobs started, by session id: the deed and the debit sequence they carry.</summary>
+    public Dictionary<string, (string Deed, int DebitSequence, string BuildingId)> Constructions { get; } = new();
+
+    public List<string> DiscardedUnits { get; } = new();
+
+    public bool IsShipyardRecipe(RecipeDetail recipe) => ShipyardRecipes.Contains(FindRecipeType(recipe));
+
+    private RecipeType FindRecipeType(RecipeDetail recipe)
+    {
+        foreach (var (type, detail) in Recipes)
+        {
+            if (ReferenceEquals(detail, recipe))
+                return type;
+        }
+
+        return RecipeType.Invalid;
+    }
+
+    public string GetConstructionProblem(uint player, RecipeDetail recipe) =>
+        IsShipyardRecipe(recipe) ? ConstructionProblem : string.Empty;
+
+    public string GetShipyardBuildingId(uint player, RecipeDetail recipe) =>
+        IsShipyardRecipe(recipe) ? ShipyardBuildingId : string.Empty;
+
+    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed)
+    {
+        Events.Add("construction");
+        Constructions[record.SessionId] = (serializedDeed, record.DebitSequence, record.ShipyardBuildingId);
+    }
+
+    public bool HasConstruction(string sessionId) => Constructions.ContainsKey(sessionId);
+
+    public void DiscardUnits(IReadOnlyList<CraftedUnit> units)
+    {
+        foreach (var unit in units)
+            DiscardedUnits.Add(unit.Serialized);
+    }
+
     public void Message(uint player, string text) => Messages.Add(text);
 
     public void LogCraft(uint player, string text)

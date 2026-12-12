@@ -271,8 +271,11 @@ def hull_bill(role, adv, maker=None):
 
     W11o: a Capital hull takes the capital parts (components.CAPITAL_PARTS) for its Hull Frames, Ship Reactor and
     Thruster Assembly and five fewer refined ore per part. A Capital Advanced hull takes its maker's rare component in
-    place of the part it is built on and its electronics (components.RARE_REPLACES); smaller Advanced hulls take the
-    rare-trait slot instead, which is not a recipe component (the crafting window fills it, ShipRareComponentRules).
+    place of one of the parts it is built on (components.RARE_REPLACES); smaller Advanced hulls take the rare-trait slot
+    instead, which is not a recipe component (the crafting window fills it, ShipRareComponentRules).
+
+    Capital construction (2026-12-12): every line of a Capital bill is multiplied by components.CAPITAL_BILL_SCALE (10)
+    before the rare component replaces one part; the rare component stays at 1 and the electronics stay.
     """
     r = m.ROLES[role]
     gate = m.GATE[r["size"]] + (10 if adv else 0)
@@ -294,12 +297,15 @@ def hull_bill(role, adv, maker=None):
         ore -= comp.CAPITAL_PART_ORE_SAVED * sum(n for *_x, n, _d in comp.CAPITAL_PARTS)
         assert ore >= 0, role
         wires -= comp.CAPITAL_ELECTRONICS_SAVED  # review fix 2026-10-30: the full production cost band (production.py)
+        # Capital construction (2026-12-12): every line of the bill x CAPITAL_BILL_SCALE; the rare component stays at 1.
+        bill = [(res, q * comp.CAPITAL_BILL_SCALE) for res, q in bill]
+        ore *= comp.CAPITAL_BILL_SCALE
+        wires *= comp.CAPITAL_BILL_SCALE
     if adv and maker and r["size"] in comp.RARE_COMPONENT_SIZES:  # the Bible's per-role table passes no maker
         rare = comp.advanced_rare_resref(maker)
         replaced = comp.RARE_REPLACES[next(f[1] for f in comp.RARE_FAMILIES if comp.rare_resref(f[0]) == rare)]
         bill = [(res, q - 1 if res == replaced else q) for res, q in bill]
         bill = [x for x in bill if x[1] > 0] + [(rare, 1)]
-        wires = 0
     return bill + [(res, q) for res, q in ((refined, ore), (elec, wires)) if q > 0]
 
 
@@ -597,7 +603,8 @@ def ships(recipe_start):
             RepairCostMultiplier=r["repair"], Theme=mk["theme"]))
         recipe += 1
     for row in advanced_cost_rows(out):
-        assert row["Worst"] <= comp.HULL_COST_BAND * row["Pre"], row
+        # Capital hulls are exempt (capital construction, components.CAPITAL_BILL_SCALE): reported, not held.
+        assert row["Size"] == "Capital" or row["Worst"] <= comp.HULL_COST_BAND * row["Pre"], row
     return out
 
 
@@ -613,7 +620,8 @@ def stand_in_families(hull):
 
 def advanced_cost_rows(hulls):
     """Every Advanced hull's material value against its pre-revamp value (the W11e 1.27x band), with its rare component
-    or rare-trait slot filled by the cheapest and the dearest qualifying item."""
+    or rare-trait slot filled by the cheapest and the dearest qualifying item. Capital rows are reported only: a Capital
+    hull's bill is 10x (components.CAPITAL_BILL_SCALE) and it is exempt from the band."""
     rows = []
     for h in hulls:
         if not h["Advanced"]:

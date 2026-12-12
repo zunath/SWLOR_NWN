@@ -250,6 +250,15 @@ RARE_COMPONENT_SIZES = {"Capital"}
 RARE_REPLACES = {"ThorilideCore": "capc_react", "AurodiumPlating": "capc_struc", "PrototypeCore": "sc_sensor_5"}
 HULL_COST_BAND = 1.27
 
+# Capital construction (owner decision 2026-12-12): a Capital hull is a multi-day build at a station Shipyard, about
+# 5,000,000 credits in all for a Standard and 10,000,000 for an Advanced (stations.CAPITAL_CONSTRUCTION). Its material
+# bill is 10x the W11o bill (about 48,000 credits of materials, was about 4,800): every line of a Capital hull recipe is
+# multiplied by this scale except the Advanced hull's rare component, which stays at 1 and replaces one of the scaled
+# parts it is built on (the electronics stay). The rest of the price is the daily build charge. Capital hulls are
+# therefore exempt from HULL_COST_BAND (catalog.ships, catalog.advanced_cost_rows, production.py report them apart).
+# Capital part recipes, part Cost and deed Cost are unchanged.
+CAPITAL_BILL_SCALE = 10
+
 
 def advanced_rare_resref(maker):
     return rare_resref(next(f[0] for f in RARE_FAMILIES if f[1] == RARE_BY_MAKER[maker]))

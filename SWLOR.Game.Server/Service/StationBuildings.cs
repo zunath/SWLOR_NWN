@@ -131,11 +131,16 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// A building's structure is being deleted (retrieved, or its station lost): an assigned droid goes back to its owner
-        /// through the overflow store (/overflow), and the stored ore and settings go with the building.
+        /// A building's structure is being deleted (retrieved, or its station lost): a Shipyard's Capital hulls under construction are
+        /// unassigned (a finished deed goes to its builder's /overflow, <see cref="CapitalConstruction.OnShipyardDeleted"/>), an assigned
+        /// droid goes back to its owner through the overflow store (/overflow), and the stored ore and settings go with the building.
         /// </summary>
         public static void OnDeleted(WorldProperty building)
         {
+            // Capital hulls under construction there are settled with the droid still assigned, before it leaves.
+            if (building.StructureType == StructureType.Shipyard)
+                CapitalConstruction.OnShipyardDeleted(building);
+
             var state = DB.Get<StationBuildingState>(StationBuildingState.KeyFor(building.Id));
             if (state == null)
                 return;
@@ -225,7 +230,20 @@ namespace SWLOR.Game.Server.Service
         public static string GetShipyardError(uint player)
         {
             var console = GetNearbyShipyard(player);
+            return GetShipyardAccessError(player, GetIsObjectValid(console) ? GetBuildingOfConsole(console) : null);
+        }
+
+        /// <summary>The Shipyard building whose console the player stands at, or an empty string.</summary>
+        public static string GetNearbyShipyardBuildingId(uint player)
+        {
+            var console = GetNearbyShipyard(player);
             var building = GetIsObjectValid(console) ? GetBuildingOfConsole(console) : null;
+            return GetStation(building) == null ? string.Empty : building.Id;
+        }
+
+        /// <summary>Why the Shipyard building does not admit the player to build there, or an empty string.</summary>
+        public static string GetShipyardAccessError(uint player, WorldProperty building)
+        {
             var station = GetStation(building);
             if (station == null)
                 return StationBuildingRules.DescribeShipyardRefusal(ShipyardRefusal.NotAtShipyard);
@@ -497,11 +515,18 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Mines a drill's ore up to now at the rate it has before its droid changes, so a droid assigned or recalled while
-        /// the drill menu was open never changes the output of the time before.
+        /// Settles the building's work up to now at the rate it has before its droid changes, so a droid assigned or recalled while
+        /// the menu was open never changes the time before: a drill's ore is mined, and a Shipyard's Capital hulls under construction
+        /// are brought up to now (each day keeps the droid speed it started with).
         /// </summary>
-        private static void SettleDrillBeforeDroidChange(WorldProperty building, StationBuildingState state)
+        private static void SettleBeforeDroidChange(WorldProperty building, StationBuildingState state)
         {
+            if (building.StructureType == StructureType.Shipyard)
+            {
+                CapitalConstruction.SettleShipyard(building.Id);
+                return;
+            }
+
             if (building.StructureType != StructureType.AsteroidDrill)
                 return;
 
@@ -530,7 +555,7 @@ namespace SWLOR.Game.Server.Service
                 return false;
             }
 
-            SettleDrillBeforeDroidChange(building, state);
+            SettleBeforeDroidChange(building, state);
 
             // The controller is marked and saved with the character before the building takes it, so a restart in between
             // leaves a marked controller the next login settles: it stays if the building never saved the droid, and goes
@@ -577,7 +602,7 @@ namespace SWLOR.Game.Server.Service
             if (string.IsNullOrWhiteSpace(state.SerializedDroid))
                 return;
 
-            SettleDrillBeforeDroidChange(building, state);
+            SettleBeforeDroidChange(building, state);
 
             if (GetObjectUUID(player) != state.DroidOwnerPlayerId)
             {

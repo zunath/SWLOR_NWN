@@ -40,6 +40,12 @@ namespace SWLOR.Game.Server.Entity
         public string StationFeePropertyId { get; set; }
 
         /// <summary>
+        /// The Shipyard building a Capital hull deed's craft started at (space revamp), or empty for every other craft. Its success begins the
+        /// hull's construction there.
+        /// </summary>
+        public string ShipyardBuildingId { get; set; }
+
+        /// <summary>
         /// The city the craft's station stands in (Player City Revamp), or empty when it is not in a city. Recorded when the craft starts,
         /// so Artisans' Charter reads the place the craft was made at when its XP is settled, even after a logout or a restart.
         /// </summary>

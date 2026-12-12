@@ -50,6 +50,33 @@ public interface ICraftSessionWorld
     void CreditStationFee(uint player, PendingStationFee fee);
 
     /// <summary>
+    /// True when the recipe is built at a station Shipyard (the Capital hull deeds, space revamp): its success saves the finished deed in a
+    /// construction job (<see cref="BeginConstruction"/>) instead of delivering it.
+    /// </summary>
+    bool IsShipyardRecipe(RecipeDetail recipe);
+
+    /// <summary>
+    /// Why the player cannot start the recipe's craft because of a Capital hull they already have under construction, or an empty string.
+    /// Only Shipyard recipes are refused: a character has one construction at a time.
+    /// </summary>
+    string GetConstructionProblem(uint player, RecipeDetail recipe);
+
+    /// <summary>The Shipyard building the player stands at, for a Shipyard recipe, or an empty string. A craft records it when it starts.</summary>
+    string GetShipyardBuildingId(uint player, RecipeDetail recipe);
+
+    /// <summary>
+    /// Saves a construction job holding the finished deed of a Shipyard recipe's craft, at the Shipyard the craft recorded. The job's id is
+    /// the craft session's (<see cref="HasConstruction"/>), and it carries the craft's debit sequence.
+    /// </summary>
+    void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed);
+
+    /// <summary>True when a construction job holds the session's deed: the craft succeeded, even if the save that ended it did not land.</summary>
+    bool HasConstruction(string sessionId);
+
+    /// <summary>Destroys finished units that never reach the inventory (a Shipyard recipe's deed, kept in its construction job instead).</summary>
+    void DiscardUnits(IReadOnlyList<CraftedUnit> units);
+
+    /// <summary>
     /// Takes exactly the recipe's components from the player's inventory, one serialized item per stack taken. When the
     /// inventory lacks any of them, it takes nothing and returns false.
     /// </summary>

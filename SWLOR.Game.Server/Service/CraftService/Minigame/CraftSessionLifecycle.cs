@@ -68,6 +68,12 @@ public sealed class CraftSessionLifecycle
         }
 
         var recipe = _world.GetRecipe(request.Recipe);
+
+        // A Capital hull deed starts a construction at the Shipyard, and a character has one at a time.
+        var constructionProblem = _world.GetConstructionProblem(player, recipe);
+        if (!string.IsNullOrEmpty(constructionProblem))
+            return CraftSessionStartResult.Refused(constructionProblem);
+
         if (request.HasBlueprint)
         {
             var problem = _world.ValidateBlueprint(player, request.BlueprintItem, request.Recipe);
@@ -111,6 +117,7 @@ public sealed class CraftSessionLifecycle
             Enhancements = enhancements,
             StationFee = stationFee?.Fee ?? 0,
             StationFeePropertyId = stationFee?.PropertyId,
+            ShipyardBuildingId = _world.GetShipyardBuildingId(player, recipe),
             CityId = _world.GetStationCityId(player),
             WorkshopBonus = _world.GetWorkshopBonus(player, recipe.Skill)
         };
@@ -187,6 +194,9 @@ public sealed class CraftSessionLifecycle
         // after that save leaves a return the next login gives again, and a stop before it leaves the session to settle as unfinished.
         // The XP the craft earned is entitled in the same save, so a stop between this save and the award loses neither.
         var units = _world.PrepareUnits(player, item, recipe);
+        if (_world.IsShipyardRecipe(recipe))
+            return SucceedIntoConstruction(player, dbPlayer, record, recipe, item, outcome, units);
+
         var output = units.Count > 0 ? RecordReturn(player, dbPlayer, units.Select(unit => unit.Serialized).ToList()) : null;
         dbPlayer.ActiveCraftSession = null;
         QueueStationFee(dbPlayer, record);
@@ -221,6 +231,55 @@ public sealed class CraftSessionLifecycle
     }
 
     /// <summary>
+    /// Finishes a Capital hull deed's craft (a Shipyard recipe): the finished deed, its traits, enhancements and blueprint bonuses applied,
+    /// goes into a construction job at the Shipyard instead of the inventory, and the hull is built over the following days
+    /// (<c>CapitalConstruction</c>). The XP and the Shipyard fee settle as any craft's.
+    /// <para>
+    /// The job is saved before the save that ends the session: a stop between the two leaves a session whose settlement finds the job
+    /// (<see cref="ICraftSessionWorld.HasConstruction"/>) and ends it without a refund, never a job beside returned materials.
+    /// </para>
+    /// </summary>
+    private CraftSessionSuccess SucceedIntoConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe,
+        uint item, CraftOutcome outcome, List<CraftedUnit> units)
+    {
+        var deed = units.Count > 0 ? units[0].Serialized : string.Empty;
+        _world.DiscardUnits(units);
+        if (!string.IsNullOrEmpty(deed))
+            _world.BeginConstruction(player, dbPlayer, record, recipe, deed);
+
+        dbPlayer.ActiveCraftSession = null;
+        QueueStationFee(dbPlayer, record);
+        if (outcome.Xp > 0)
+            AddPendingXp(dbPlayer, recipe.Skill, outcome.Xp);
+        _world.SaveRecord(dbPlayer);
+        CreditStationFees(player, dbPlayer);
+        _world.EndStationWork(player);
+
+        // XP last, from the entitlement the settlement saved.
+        GrantPendingXp(player, dbPlayer);
+        _world.LogCraft(player, $"successfully crafted '{recipe.Resref}' and began its construction at Shipyard '{record.ShipyardBuildingId}'.");
+
+        return new CraftSessionSuccess(item, outcome, !string.IsNullOrEmpty(deed));
+    }
+
+    /// <summary>
+    /// Ends a session whose construction job is already saved (<see cref="SucceedIntoConstruction"/> stopped before the save that ends it):
+    /// nothing is returned, since the materials are in the job's deed, and the Shipyard fee settles as any craft's. The XP of that success
+    /// was not saved and is not given.
+    /// </summary>
+    private void EndBuiltSession(uint player, Player dbPlayer, CraftSessionRecord record)
+    {
+        // The file holds the debit (and the fee paid with it) before the fee reaches the treasury.
+        FlushDebit(player, record);
+        dbPlayer.ActiveCraftSession = null;
+        QueueStationFee(dbPlayer, record);
+        _world.SaveRecord(dbPlayer);
+        CreditStationFees(player, dbPlayer);
+        _world.EndStationWork(player);
+        _world.LogCraft(player, $"had the craft of '{record.Recipe}' ended without a refund: its construction job {record.SessionId} was already saved.");
+    }
+
+    /// <summary>
     /// Ends the saved craft as a failure: each committed component stack and enhancement comes back on a roll above the loss
     /// chance, and the attempt still grants 15% of the base XP. Items that do not fit the inventory are held on the player until
     /// there is room. Does nothing when no craft is saved.
@@ -236,6 +295,12 @@ public sealed class CraftSessionLifecycle
         var record = dbPlayer.ActiveCraftSession;
         if (record == null)
             return CraftSettlement.None;
+
+        if (_world.HasConstruction(record.SessionId))
+        {
+            EndBuiltSession(player, dbPlayer, record);
+            return CraftSettlement.None;
+        }
 
         DropExportedReturns(player, dbPlayer);
         FlushDebit(player, record);

@@ -169,6 +169,29 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     public void CreditStationFee(uint player, PendingStationFee fee) =>
         StationBuildings.CreditShipyardFee(fee.PropertyId, fee.Id, fee.Fee, PlayerName.GetAuditName(player));
 
+    public bool IsShipyardRecipe(RecipeDetail recipe) => Craft.IsShipyardRecipe(recipe);
+
+    public string GetConstructionProblem(uint player, RecipeDetail recipe) =>
+        Craft.IsShipyardRecipe(recipe) ? CapitalConstruction.GetStartProblem(player) : string.Empty;
+
+    public string GetShipyardBuildingId(uint player, RecipeDetail recipe) =>
+        Craft.IsShipyardRecipe(recipe) ? StationBuildings.GetNearbyShipyardBuildingId(player) : string.Empty;
+
+    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed) =>
+        CapitalConstruction.Begin(player, dbPlayer, record, recipe, serializedDeed);
+
+    public bool HasConstruction(string sessionId) =>
+        !string.IsNullOrEmpty(sessionId) && DB.Exists<CapitalConstructionJob>(sessionId);
+
+    public void DiscardUnits(IReadOnlyList<CraftedUnit> units)
+    {
+        foreach (var unit in units)
+        {
+            if (GetIsObjectValid(unit.Item))
+                DestroyObject(unit.Item);
+        }
+    }
+
     public void ApplyComponentTraits(uint item, RecipeType recipeType, RecipeDetail recipe, IReadOnlyList<string> components) =>
         ShipComponents.ApplyCraftedTraits(recipeType, recipe, item, components);
 

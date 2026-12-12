@@ -129,7 +129,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .Name("Remote Charge")
 
                 .AddPerkLevel()
-                .Description("Arms a visible charge at your target location that detonates after 3 seconds in a 5m-radius blast for 30 fire DMG plus PER scaling.")
+                .Description("Arms a visible charge at your target location that detonates after 3 seconds in a 5m-radius blast for half gadget DMG + 30 fire DMG plus PER scaling.")
                 .Price(3)
                 .RequirementSkill(SkillType.Devices, 12)
                 .RequirementCharacterType(CharacterType.Standard)
@@ -137,7 +137,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .GrantsFeat(FeatType.RemoteCharge1)
 
                 .AddPerkLevel()
-                .Description("Arms a visible charge at your target location that detonates after 3 seconds in a 5m-radius blast for 42 fire DMG plus PER scaling and inflicts Knockdown for 6 seconds.")
+                .Description("Arms a visible charge at your target location that detonates after 3 seconds in a 5m-radius blast for half gadget DMG + 42 fire DMG plus PER scaling and inflicts Knockdown for 6 seconds.")
                 .Price(4)
                 .RequirementSkill(SkillType.Devices, 28)
                 .RequirementCharacterType(CharacterType.Standard)
@@ -174,12 +174,12 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.DiagnosticSweepTrait)
-                .Description("Field Engineer beacons, fields, charges, and jammers reveal hidden enemies in their affected area and reduce Evasion by 4% for 30 seconds.")
+                .Description("Field Engineer beacons, fields, charges, and jammers reveal hidden enemies in their affected area and reduce Evasion by 8% for 30 seconds.")
                 .Price(5)
                 .RequirementSkill(SkillType.Devices, 35)
                 .RequirementCharacterType(CharacterType.Standard)
                 .IncreasesStat(StatType.FieldEngineerAreaRevealHidden, 1)
-                .IncreasesStat(StatType.FieldEngineerAreaEvasionPenaltyPercent, 4)
+                .IncreasesStat(StatType.FieldEngineerAreaEvasionPenaltyPercent, 8)
                 .IncreasesStat(StatType.FieldEngineerAreaEvasionPenaltyDurationSeconds, 30);
         }
 

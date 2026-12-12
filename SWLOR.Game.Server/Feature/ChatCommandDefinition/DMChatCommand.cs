@@ -901,16 +901,22 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return;
                     }
 
-                    var playerId = GetObjectUUID(target);
-                    var dbPlayer = DB.Get<Player>(playerId);
+                    var faction = (FactionType)int.Parse(args[0]);
+                    var amount = int.Parse(args[1]);
+                    Faction.AdjustPlayerFactionStanding(target, faction, amount);
 
-                    foreach (var (faction, standingDetail) in dbPlayer.Factions)
-                    {
-                        var factionDetail = Faction.GetFactionDetail(faction);
+                    var dbPlayer = DB.Get<Player>(GetObjectUUID(target));
+                    var standing = dbPlayer.Factions.TryGetValue(faction, out var standingDetail)
+                        ? standingDetail.Standing
+                        : 0;
 
-                        SendMessageToPC(user, $"{factionDetail.Name}: {standingDetail.Standing}");
-                    }
+                    SendMessageToPC(user, FormatAdjustedFactionStanding(GetName(target), Faction.GetFactionDetail(faction).Name, amount, standing));
                 });
+        }
+
+        public static string FormatAdjustedFactionStanding(string targetName, string factionName, int amount, int standing)
+        {
+            return $"{targetName}'s standing with {factionName} adjusted by {amount:+#;-#;0}. New standing: {standing}.";
         }
 
         private void GetFactionStanding()

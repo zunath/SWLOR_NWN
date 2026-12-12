@@ -190,6 +190,41 @@ public class DMChatCommandTests
         command.ValidateArguments(0, factionId, amount).Should().BeEmpty();
     }
 
+    [Test]
+    public void AdjustFactionStanding_ActionAdjustsTheTargetsStandingAndReportsIt()
+    {
+        var root = FindRepositoryRoot();
+        var source = File.ReadAllText(Path.Combine(
+            root.FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "ChatCommandDefinition",
+            "DMChatCommand.cs"));
+        var methodStart = source.IndexOf("private void AdjustFactionStanding()", StringComparison.Ordinal);
+        var methodEnd = source.IndexOf("private void GetFactionStanding()", methodStart, StringComparison.Ordinal);
+        var action = source[source.IndexOf(".Action(", methodStart, StringComparison.Ordinal)..methodEnd];
+
+        // Until this fix the action was a copy of /getfactionstanding: it listed every standing and changed nothing.
+        action.Should().Contain("if (!GetIsPC(target) || GetIsDM(target))", "only players carry faction standings")
+            .And.Contain("var faction = (FactionType)int.Parse(args[0]);")
+            .And.Contain("var amount = int.Parse(args[1]);")
+            .And.Contain("Faction.AdjustPlayerFactionStanding(target, faction, amount);")
+            .And.Contain("FormatAdjustedFactionStanding(GetName(target), Faction.GetFactionDetail(faction).Name, amount, standing)")
+            .And.NotContain("foreach (var (faction, standingDetail) in dbPlayer.Factions)");
+        action.IndexOf("if (!GetIsPC(target) || GetIsDM(target))", StringComparison.Ordinal).Should()
+            .BeLessThan(action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal), "a non-player target is refused before anything changes");
+        action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal).Should()
+            .BeLessThan(action.IndexOf("DB.Get<Player>", StringComparison.Ordinal), "the reported standing is read after the adjustment is saved");
+    }
+
+    [TestCase(100, 350, "Kara's standing with Republic Military adjusted by +100. New standing: 350.")]
+    [TestCase(-250, -250, "Kara's standing with Republic Military adjusted by -250. New standing: -250.")]
+    [TestCase(0, 50, "Kara's standing with Republic Military adjusted by 0. New standing: 50.")]
+    public void AdjustFactionStanding_TellsTheDMTheFactionAndNewStanding(int amount, int standing, string expected)
+    {
+        DMChatCommand.FormatAdjustedFactionStanding("Kara", "Republic Military", amount, standing).Should().Be(expected);
+    }
+
     [TestCase("abc")]
     [TestCase("99999999999")]
     public void SetXPBonus_NonNumericAmount_ShowsRangeInsteadOfThrowing(string amount)

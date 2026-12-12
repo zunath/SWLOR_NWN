@@ -13,9 +13,10 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class GripTests
 {
     [TestCase(0, 0)]
-    [TestCase(1, 1)]
-    [TestCase(2, 1)]
+    [TestCase(1, 0)]
+    [TestCase(2, 0)]
     [TestCase(3, 1)]
+    [TestCase(4, 1)]
     public void DoublehandRankAutomaticallySelectsStyle(int rank, int expected)
     {
         Grip.GetMode(rank, BaseItem.Lightsaber, false).Should().Be(expected);
@@ -79,10 +80,34 @@ public class GripTests
     [TestCase(BaseItem.PowerGlove, 0)]
     public void OnlySupportedOneHandedBladesReceiveTwoHandedStyle(BaseItem weapon, int expected)
     {
-        Grip.GetMode(1, weapon, false).Should().Be(expected);
+        Grip.GetMode(3, weapon, false).Should().Be(expected);
         Grip.GetMode(0, weapon, false).Should().Be(0);
-        Grip.GetMode(1, weapon, true).Should().Be(0);
-        Grip.GetMode(1, null, false).Should().Be(0);
+        Grip.GetMode(1, weapon, false).Should().Be(0);
+        Grip.GetMode(2, weapon, false).Should().Be(0);
+        Grip.GetMode(3, weapon, true).Should().Be(0);
+        Grip.GetMode(3, null, false).Should().Be(0);
+    }
+
+    [TestCase(BaseItem.Lightsaber)]
+    [TestCase(BaseItem.Longsword)]
+    [TestCase(BaseItem.Electroblade)]
+    public void DowngradingDoublehandIIIToIIClearsTwoHandedMappings(BaseItem weapon)
+    {
+        var mappings = new Dictionary<string, string> { ["dodges"] = "custom_dodge" };
+        void Replace(string source, string destination)
+        {
+            if (destination.Length == 0) mappings.Remove(source);
+            else mappings[source] = destination;
+        }
+
+        var applied = Grip.GetMode(3, weapon, false);
+        Grip.ApplyTransition(applied, 0, true, Replace);
+        mappings.Should().HaveCount(23);
+
+        var desired = Grip.GetMode(2, weapon, false);
+        Grip.ApplyTransition(desired, applied, true, Replace);
+        mappings.Should().ContainSingle().Which.Should()
+            .Be(new KeyValuePair<string, string>("dodges", "custom_dodge"));
     }
 
     [Test]

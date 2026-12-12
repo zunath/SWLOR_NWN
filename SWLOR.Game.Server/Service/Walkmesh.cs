@@ -95,7 +95,8 @@ namespace SWLOR.Game.Server.Service
                 ? storedMTime
                 : 0;
 
-            // Replacing the whole record also drops the every-area point lists that older builds kept in it.
+            // Replacing the whole record also drops the every-area point lists that older builds kept in it. This is
+            // the one call that still frees all of them, once; if a busy host times it out, Redis still finishes it.
             DB.Set(new ModuleCache
             {
                 LastModuleMTime = lastModuleMTime,

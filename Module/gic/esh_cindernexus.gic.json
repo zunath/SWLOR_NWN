@@ -1755,6 +1755,20 @@
           "type": "cexostring",
           "value": "East fissure sparks"
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Crater throat flow"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Crater throat crest"
+        }
       }
     ]
   },

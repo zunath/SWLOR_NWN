@@ -518,8 +518,9 @@ out.append(f"Change in mean time to kill against the same fight with no environm
            f"change helps and hurts both sides. Target: no environment moves a fight more than about +-{wildspace.FIGHT_BAND}% "
            f"(worst {worst_env:.1f}%, {band('N', 'no environment moves a fight more than about 10% (build A)', f'{worst_env:.1f}%', worst_env <= wildspace.FIGHT_BAND + 0.5)}). Speed, ability damage "
            "and capacitor use do not change an auto-fire fight here: the Black Hole's speed matters for kiting and escape, the "
-           "Red Giant's ability damage only for pilots who use abilities (about a quarter of a fit's damage, so about 5% "
-           "faster kills), and a laser fit's capacitor does not run dry in these fights.\n")
+           "Red Giant's ability damage only for pilots who use abilities (on top of its damage taken: about 5% faster kills for "
+           "an Ace or Ordnance pilot), and a laser fit's capacitor does not run dry in these fights. Every environment moves "
+           "this fight by about 7-9%, so each system feels different in an ordinary fight.\n")
 
 # O. Incursions and Rift Runs (W15b)
 import events  # noqa: E402

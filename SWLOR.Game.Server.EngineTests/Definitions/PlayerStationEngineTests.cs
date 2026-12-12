@@ -208,6 +208,28 @@ public static class PlayerStationEngineTests
                     deedName = GetName(deed);
                 });
 
+                // A deposit whose hull is gone comes back, and the refund stays journaled until a character file holds it.
+                await ctx.ExecuteInCreatureContextAsync(player, () =>
+                {
+                    var dbPlayer = DB.Get<Player>(fixture.Id);
+                    dbPlayer.PendingConstructionDeposits ??= new List<PendingConstructionDeposit>();
+                    dbPlayer.PendingConstructionDeposits.Add(new PendingConstructionDeposit
+                    {
+                        Id = "orphan-deposit",
+                        JobId = jobId,
+                        Amount = 20_000,
+                        Sequence = NwnCraftSessionWorld.Instance.ExportedSequence(player),
+                    });
+                    DB.Set(dbPlayer);
+
+                    ctx.Assert(CapitalConstruction.CreditDeposits(player), "the deposit for the claimed hull settles");
+                    ctx.AssertEqual(85_000, GetGold(player), "its credits come back");
+                    var kept = DB.Get<Player>(fixture.Id).PendingConstructionDeposits.Single();
+                    ctx.AssertEqual(20_000, kept.Refund, "the deposit records its refund");
+                    ctx.Assert(kept.RefundSequence > NwnCraftSessionWorld.Instance.ExportedSequence(player),
+                        "the refund is kept until a character file holds it");
+                });
+
                 await ctx.ExecuteInCreatureContextAsync(player, () => characterFile = SavedCharacterMigration.SaveFile(player));
                 record = SavedCharacterMigration.CopyRecord(DB.Get<Player>(fixture.Id));
             }
@@ -221,15 +243,41 @@ public static class PlayerStationEngineTests
                 await ctx.ExecuteInCreatureContextAsync(character, () =>
                 {
                     CapitalConstruction.RecoverAtLogin(character);
+                    CapitalConstruction.CreditDeposits(character, atLogin: true);
+                    ctx.Assert(DB.Get<Player>(login.Id).PendingConstructionDeposits?.Count is null or 0,
+                        $"{label}: a refund the file holds is forgotten, not given again");
                     ctx.AssertEqual(1, CountItems(character, detail.Resref), $"{label}: the deed is in the inventory once");
                     var deed = Snapshot(character).First(item => GetResRef(item) == detail.Resref);
                     ctx.AssertEqual(deedName, GetName(deed), $"{label}: the deed keeps its name");
                     ctx.Assert(GetLocalBool(deed, Item.PlayerProducedItemVariable), $"{label}: the deed is still the crafted one");
                     ctx.Assert(CapitalConstruction.GetJob(login.Id) == null, $"{label}: no job comes back");
-                    ctx.AssertEqual(65_000, GetGold(character), $"{label}: the gold paid stays paid");
+                    ctx.AssertEqual(85_000, GetGold(character), $"{label}: the gold paid stays paid, and the refund stays given");
                     characterFile = SavedCharacterMigration.SaveFile(character);
                 });
                 record = SavedCharacterMigration.CopyRecord(DB.Get<Player>(login.Id));
+
+                if (reload == 2)
+                {
+                    // A refund given just before a stop that the loaded file lacks is given again at login.
+                    await ctx.ExecuteInCreatureContextAsync(character, () =>
+                    {
+                        var dbPlayer = DB.Get<Player>(login.Id);
+                        dbPlayer.PendingConstructionDeposits ??= new List<PendingConstructionDeposit>();
+                        dbPlayer.PendingConstructionDeposits.Add(new PendingConstructionDeposit
+                        {
+                            Id = "lost-refund",
+                            JobId = jobId,
+                            Amount = 5_000,
+                            Sequence = 1,
+                            Refund = 5_000,
+                            RefundSequence = NwnCraftSessionWorld.Instance.LoadedSequence(character) + 1,
+                        });
+                        DB.Set(dbPlayer);
+
+                        ctx.Assert(CapitalConstruction.CreditDeposits(character, atLogin: true), "the lost refund settles");
+                        ctx.AssertEqual(90_000, GetGold(character), "a refund the loaded file lacks is given again");
+                    });
+                }
             }
         }
         finally

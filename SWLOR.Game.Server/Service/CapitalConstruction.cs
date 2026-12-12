@@ -164,7 +164,8 @@ namespace SWLOR.Game.Server.Service
             if (dbPlayer == null)
                 return "Your character could not be loaded.";
 
-            var inFlight = dbPlayer.PendingConstructionDeposits?.Where(x => x.JobId == jobId).Sum(x => (long)x.Amount) ?? 0;
+            // A deposit already credited (its refund awaiting the character file) is in the escrow, not in flight.
+            var inFlight = dbPlayer.PendingConstructionDeposits?.Where(x => x.JobId == jobId && x.RefundSequence == 0).Sum(x => (long)x.Amount) ?? 0;
             var problem = CapitalConstructionRules.GetDepositProblem(job, amount, inFlight, GetGold(player));
             if (!string.IsNullOrEmpty(problem))
                 return problem;
@@ -188,10 +189,11 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Adds to their jobs' escrow every deposit of the player that a character file holds, each once, and forgets it. While playing that
-        /// is a deposit at or below the exported sequence; at login (<paramref name="atLogin"/>) one at or below the loaded file's, and a
-        /// deposit above it is dropped, because the crash that lost its payment gave the credits back. A deposit whose job is gone, or what
-        /// is over what its hull still needs, goes back to the player. Returns whether any deposit was settled.
+        /// Adds to their jobs' escrow every deposit of the player that a character file holds, each once. While playing that is a deposit at
+        /// or below the exported sequence; at login (<paramref name="atLogin"/>) one at or below the loaded file's, and a deposit above it is
+        /// dropped, because the crash that lost its payment gave the credits back. A deposit whose job is gone, or what is over what its hull
+        /// still needs, goes back to the player: the deposit is kept with the sequence of that refund until a character file holds it, and
+        /// a login whose file lacks the refund gives it again. Returns whether any deposit was settled.
         /// </summary>
         public static bool CreditDeposits(uint player, bool atLogin = false)
         {
@@ -202,27 +204,54 @@ namespace SWLOR.Game.Server.Service
 
             var held = atLogin ? Files.LoadedSequence(player) : Files.ExportedSequence(player);
             var settled = false;
-            long refund = 0;
+            var refunds = new List<PendingConstructionDeposit>();
             foreach (var deposit in pending.ToList())
             {
+                if (deposit.RefundSequence > 0)
+                {
+                    // Credited, and its refund given: forgotten once a file holds the refund; given again when the loaded file lacks it.
+                    if (deposit.RefundSequence <= held)
+                    {
+                        pending.Remove(deposit);
+                        settled = true;
+                    }
+                    else if (atLogin)
+                    {
+                        refunds.Add(deposit);
+                        settled = true;
+                        Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - refund of {deposit.Refund} credits for deposit {deposit.Id} by {PlayerName.GetAuditName(player)} given again: the character file (sequence {held}) predates it (sequence {deposit.RefundSequence}).");
+                    }
+
+                    continue;
+                }
+
                 if (deposit.Sequence <= held)
                 {
+                    long refund;
                     var job = DB.Get<CapitalConstructionJob>(deposit.JobId);
                     if (job == null)
                     {
-                        refund += deposit.Amount;
+                        refund = deposit.Amount;
                         Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - deposit {deposit.Id} of {deposit.Amount} credits by {PlayerName.GetAuditName(player)} returned: job {deposit.JobId} no longer exists.");
                     }
-                    else if (CapitalConstructionRules.CreditDeposit(job, deposit.Id, deposit.Amount, DateTime.UtcNow, GetDroidPercent(job), out var excess))
+                    else if (CapitalConstructionRules.CreditDeposit(job, deposit.Id, deposit.Amount, DateTime.UtcNow, GetDroidPercent(job), out refund))
                     {
-                        // The job saves the credit with the deposit's id before the player forgets the deposit, so a stop in between credits nothing twice.
+                        // The job saves the credit and its excess under the deposit's id before the player's record changes, so a stop in
+                        // between neither credits it twice nor loses what it returns.
                         DB.Set(job);
-                        refund += excess;
-                        Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - job {job.Id} took deposit {deposit.Id} ({deposit.Amount - excess} of {deposit.Amount} credits); escrow {job.Escrow}, {job.Status}.");
+                        Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - job {job.Id} took deposit {deposit.Id} ({deposit.Amount - refund} of {deposit.Amount} credits); escrow {job.Escrow}, {job.Status}.");
                     }
 
-                    pending.Remove(deposit);
                     settled = true;
+                    if (refund > 0)
+                    {
+                        deposit.Refund = (int)refund;
+                        refunds.Add(deposit);
+                    }
+                    else
+                    {
+                        pending.Remove(deposit);
+                    }
                 }
                 else if (atLogin)
                 {
@@ -232,14 +261,22 @@ namespace SWLOR.Game.Server.Service
                 }
             }
 
-            if (settled)
-                DB.Set(dbPlayer);
-
-            if (refund > 0)
+            if (refunds.Count > 0)
             {
-                GiveGoldToCreature(player, (int)refund);
-                Files.PersistCharacter(player);
-                SendMessageToPC(player, $"{refund:N0} credits of your Shipyard deposit were returned: the hull did not need them.");
+                var total = refunds.Sum(x => (long)x.Refund);
+                GiveGoldToCreature(player, (int)total);
+                var sequence = Files.AdvanceFileSequence(player);
+                foreach (var deposit in refunds)
+                    deposit.RefundSequence = sequence;
+
+                DB.Set(dbPlayer);
+                SendMessageToPC(player, $"{total:N0} credits of your Shipyard deposit were returned: the hull did not need them.");
+                // Once the file holds the refund, the next pass forgets the deposits.
+                Files.FlushCharacterAfterScript(player, () => CreditDeposits(player));
+            }
+            else if (settled)
+            {
+                DB.Set(dbPlayer);
             }
 
             return settled;

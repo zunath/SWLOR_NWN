@@ -82,8 +82,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                  "with a droid at the Shipyard. An unpaid day pauses the build until the escrow covers one. Anyone may deposit; " +
                                  "the credits are spent on the hull and only its builder gets back what is left, by cancelling or claiming.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
-                        .SetHeight(112f));
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(120f));
 
                     content.AddRow(row =>
                     {

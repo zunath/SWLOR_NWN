@@ -79,7 +79,10 @@ namespace SWLOR.Game.Server.Entity
         /// <summary>The craft file sequence of the claim or cancel that hands the deed or the escrow to the builder; 0 until one is made.</summary>
         public int DeliverySequence { get; set; }
 
-        /// <summary>The deposits already added to <see cref="Escrow"/>, so a retry after a stop never adds one twice.</summary>
-        public HashSet<string> CreditedDepositIds { get; set; } = new();
+        /// <summary>
+        /// The deposits already added to <see cref="Escrow"/>, each with the credits the escrow did not need and returned to its depositor,
+        /// so a retry after a stop never adds one twice and still knows what to return.
+        /// </summary>
+        public Dictionary<string, long> CreditedDeposits { get; set; } = new();
     }
 }

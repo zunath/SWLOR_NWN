@@ -175,19 +175,19 @@ namespace SWLOR.Game.Server.Service.StationService
         /// Adds a deposit to the escrow once (a deposit id already credited adds nothing) and brings the job up to now, so a paused job
         /// starts a day when the escrow now covers one. The escrow never takes more than the hull still needs: what is over that (two
         /// deposits made at the same moment, or one for a hull that finished meanwhile) is returned in <paramref name="excess"/> for the
-        /// depositor. Returns false when the deposit was already credited.
+        /// depositor. Returns false when the deposit was already credited; <paramref name="excess"/> is then what that credit returned.
         /// </summary>
         public static bool CreditDeposit(CapitalConstructionJob job, string depositId, long amount, DateTime nowUtc, int droidPercent, out long excess)
         {
-            excess = 0;
-            job.CreditedDepositIds ??= new();
-            if (!job.CreditedDepositIds.Add(depositId))
+            job.CreditedDeposits ??= new();
+            if (job.CreditedDeposits.TryGetValue(depositId, out excess))
                 return false;
 
             Advance(job, nowUtc, droidPercent);
             amount = Math.Max(0, amount);
             var taken = Math.Min(amount, StillNeeded(job));
             excess = amount - taken;
+            job.CreditedDeposits[depositId] = excess;
             job.Escrow += taken;
             Advance(job, nowUtc, droidPercent);
             return true;

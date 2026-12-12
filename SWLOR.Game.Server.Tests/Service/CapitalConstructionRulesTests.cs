@@ -198,6 +198,19 @@ public class CapitalConstructionRulesTests
     }
 
     [Test]
+    public void ACreditRetriedAfterAStop_ReturnsTheSameExcess()
+    {
+        var job = NewJob();
+        CapitalConstructionRules.CreditDeposit(job, "a", 4000000, Monday, 0, out _);
+        CapitalConstructionRules.CreditDeposit(job, "b", 4000000, Monday, 0, out var excess).Should().BeTrue();
+        excess.Should().Be(3065000);
+
+        CapitalConstructionRules.CreditDeposit(job, "b", 4000000, Monday, 0, out var retried).Should().BeFalse();
+        retried.Should().Be(3065000, "the depositor is still owed what the first credit returned");
+        (job.Escrow + job.TotalCharged).Should().Be(4935000);
+    }
+
+    [Test]
     public void ADepositForAFinishedHull_ComesBackWhole()
     {
         var job = NewJob();

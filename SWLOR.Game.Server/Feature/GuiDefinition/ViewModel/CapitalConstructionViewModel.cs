@@ -223,8 +223,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var payload = new PriceSelectionPayload(GuiWindowType.CapitalConstruction, jobId, 0, job.HullName,
-                "Credits to deposit:");
+            var payload = new PriceSelectionPayload(GuiWindowType.CapitalConstruction, jobId, 0, string.Empty, "Deposit:");
             Gui.TogglePlayerWindow(Player, GuiWindowType.PriceSelection, payload, TetherObject);
         };
 

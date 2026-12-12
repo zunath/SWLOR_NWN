@@ -51,6 +51,7 @@ namespace SWLOR.Game.Server.Service
         public static void LoadWalkmeshes()
         {
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            MarkStoredWalkmeshesIncomplete();
             StoreNoSpawnZoneTriggers();
             _placeableSpawnPointsByArea = new Dictionary<string, List<Vector3>>();
             _walkPointsByArea.Clear();
@@ -71,9 +72,20 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Clears the stored bake version before a bake starts. A bake or save cut short then leaves no record that the
+        /// next boot accepts as current, so it bakes again instead of loading older points or a mix of new and old
+        /// areas. The save sets the version again once every area is written.
+        /// </summary>
+        private static void MarkStoredWalkmeshesIncomplete()
+        {
+            if (DB.TryGetJsonProperty<ModuleCache, int>(ModuleCache.RecordId,
+                    nameof(ModuleCache.WalkmeshBakeVersion), out var bakeVersion) && bakeVersion != 0)
+                DB.SetUnindexedJsonProperty<ModuleCache>(ModuleCache.RecordId, nameof(ModuleCache.WalkmeshBakeVersion), "0");
+        }
+
+        /// <summary>
         /// Stores each area's points in its own record, so no single write or later read carries every area at once.
-        /// The cache record is written last, so a save cut short leaves the older version behind and is baked again
-        /// at the next boot.
+        /// The cache record, with the current bake version, is written last.
         /// </summary>
         private static void SaveWalkmeshes()
         {

@@ -89,6 +89,22 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             ctx.Assert(TryReadStored(out _), "the restored cache loads again");
+
+            try
+            {
+                // A bake clears the stored version first, so one cut short is never loaded as current.
+                typeof(Walkmesh).GetMethod("MarkStoredWalkmeshesIncomplete", BindingFlags.Static | BindingFlags.NonPublic)!
+                    .Invoke(null, null);
+                ctx.Assert(TryGetProperty<int>(ModuleCache.RecordId, nameof(ModuleCache.WalkmeshBakeVersion), out var cleared) &&
+                           cleared == 0, "a starting bake clears the stored version");
+                ctx.Assert(!TryReadStored(out _), "a cache whose bake did not finish is baked again instead of loaded");
+            }
+            finally
+            {
+                database.JsonSet(key, original);
+            }
+
+            ctx.Assert(TryReadStored(out _), "the cache loads again once the bake version is back");
             return Task.CompletedTask;
         }
 

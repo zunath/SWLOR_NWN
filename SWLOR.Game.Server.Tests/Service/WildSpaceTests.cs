@@ -55,13 +55,37 @@ public class WildSpaceTests
         Stats(WildSpaceEnvironment.BlackHole).Should().BeEquivalentTo(new[] { StatType.MovementSpeedPercentAdjustment, StatType.SpaceAccuracyPercentAdjustment });
         Stats(WildSpaceEnvironment.IonStorm).Should().BeEquivalentTo(new[] { StatType.SpaceEmDamagePercentAdjustment, StatType.SpaceShieldDamageTakenPercentAdjustment });
         Stats(WildSpaceEnvironment.Magnetar).Should().BeEquivalentTo(new[] { StatType.DamageDealtPercentAdjustment, StatType.EvasionPercentAdjustment });
-        Stats(WildSpaceEnvironment.RedGiant).Should().BeEquivalentTo(new[] { StatType.SpaceAbilityDamagePercentAdjustment, StatType.SpaceCapacitorCostPercentAdjustment });
-        Stats(WildSpaceEnvironment.ShipGraveyard).Should().Contain(new[] { StatType.SpaceSalvageYieldBonus, StatType.SpaceScanStrengthPercent });
+        Stats(WildSpaceEnvironment.RedGiant).Should().BeEquivalentTo(new[] { StatType.SpaceAbilityDamagePercentAdjustment, StatType.SpaceDamageTakenPercentAdjustment, StatType.SpaceCapacitorCostPercentAdjustment });
+        Stats(WildSpaceEnvironment.ShipGraveyard).Should().BeEquivalentTo(new[]
+        {
+            StatType.SpaceSalvageYieldBonus, StatType.SpaceRareTraitChance, StatType.EvasionPercentAdjustment, StatType.SpaceScanStrengthPercent
+        });
 
         WildSpaceRules.Effects(WildSpaceEnvironment.Pulsar, false).Single(x => x.Stat == StatType.SpaceShieldDamageTakenPercentAdjustment).Amount
             .Should().BeNegative("stronger shields take less shield damage");
         WildSpaceRules.Effects(WildSpaceEnvironment.ShipGraveyard, false).Single(x => x.Stat == StatType.SpaceScanStrengthPercent).Amount
             .Should().BeNegative("weaker scanning");
+    }
+
+    [Test]
+    public void TheRedGiantAndTheGraveyard_ChangeAnOrdinaryFight()
+    {
+        // 2026-12-12: both moved an auto-fire fight 0%, so testers barely noticed them. The plan's checks.py section N
+        // puts these at about -8% and +8% of a fight, like the other four systems.
+        var redGiant = WildSpaceRules.Effects(WildSpaceEnvironment.RedGiant, false).Single(x => x.Stat == StatType.SpaceDamageTakenPercentAdjustment);
+        redGiant.Amount.Should().Be(5);
+        redGiant.Penalty.Should().BeTrue("the Raider Prowler shrugs off the heat");
+        WildSpaceRules.Effects(WildSpaceEnvironment.RedGiant, true).Should().NotContain(x => x.Stat == StatType.SpaceDamageTakenPercentAdjustment);
+        WildSpaceRules.EffectText(redGiant).Should().Be("+5% damage taken");
+
+        var graveyard = WildSpaceRules.Effects(WildSpaceEnvironment.ShipGraveyard, false).Single(x => x.Stat == StatType.EvasionPercentAdjustment);
+        graveyard.Amount.Should().Be(4);
+        graveyard.Penalty.Should().BeFalse("cover among the wrecks helps every ship");
+        WildSpaceRules.EffectText(graveyard).Should().Be("+4% Evasion");
+
+        var space = ReadServerSource("Service", "Space.cs");
+        space.Should().Contain("Stat.GetStatAdjustment(target, StatType.SpaceDamageTakenPercentAdjustment)", "the heat reaches every hit on the ship");
+        space.Should().Contain("Stat.GetStatAdjustment(defender, StatType.EvasionPercentAdjustment)", "the cover reaches the ship's Evasion");
     }
 
     [Test]

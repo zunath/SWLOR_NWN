@@ -53,6 +53,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 StatType.SpaceSalvageYieldBonus => $"{sign}{effect.Amount} salvage item per cycle",
                 StatType.SpaceRareTraitChance => $"{sign}{effect.Amount} rare-trait chance on salvaged components",
                 StatType.SpaceShieldDamageTakenPercentAdjustment => $"{sign}{effect.Amount}% shield damage taken",
+                StatType.SpaceDamageTakenPercentAdjustment => $"{sign}{effect.Amount}% damage taken",
                 StatType.SpaceCapacitorRegenPercentAdjustment => $"{sign}{effect.Amount}% capacitor regen",
                 StatType.SpaceEmDamagePercentAdjustment => $"{sign}{effect.Amount}% EM damage",
                 StatType.SpaceAbilityDamagePercentAdjustment => $"{sign}{effect.Amount}% ability damage",

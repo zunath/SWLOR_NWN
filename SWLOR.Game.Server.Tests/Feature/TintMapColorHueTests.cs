@@ -149,20 +149,34 @@ public class TintMapColorHueTests
         AppearanceTintPickerLayout.Equipment.IsOnHueBar(x).Should().Be(hueBar);
     }
 
-    [TestCase(17f, 54.0)]
+    [TestCase(1f, 0.0)]
     [TestCase(2f, 0.0)]
+    [TestCase(27f, 90.0)]
+    [TestCase(52f, 180.0)]
+    [TestCase(101f, 356.4)]
     [TestCase(102f, 360.0)]
     [TestCase(-20f, 0.0)]
     [TestCase(400f, 360.0)]
-    public void HueBarPositionsMapToTheirHue(float y, double hue)
+    public void BodyHueBarPositionsMapToTheirHue(float y, double hue)
     {
+        // The bar is 100 rows tall and starts at the 2 px inset, so it ends at y=102;
+        // its last row (mouse y 101) is hue 356.4, still red.
         AppearanceTintPickerLayout.Body.GetHueBarHue(y).Should().BeApproximately(hue, 0.001);
     }
 
-    [Test]
-    public void TheShorterHueBarSpansItsOwnHeight()
+    [TestCase(1f, 0.0)]
+    [TestCase(2f, 0.0)]
+    [TestCase(26f, 90.0)]
+    [TestCase(50f, 180.0)]
+    [TestCase(97f, 356.25)]
+    [TestCase(98f, 360.0)]
+    [TestCase(-20f, 0.0)]
+    [TestCase(400f, 360.0)]
+    public void EquipmentHueBarPositionsMapToTheirHue(float y, double hue)
     {
-        AppearanceTintPickerLayout.Equipment.GetHueBarHue(2f + 48f).Should().BeApproximately(180.0, 0.001);
+        // The bar is 96 rows tall and starts at the 2 px inset, so it ends at y=98;
+        // its last row (mouse y 97) is hue 356.25.
+        AppearanceTintPickerLayout.Equipment.GetHueBarHue(y).Should().BeApproximately(hue, 0.001);
     }
 
     private static double Hue(TintMapColor color)

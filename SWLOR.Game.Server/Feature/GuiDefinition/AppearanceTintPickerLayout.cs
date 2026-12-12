@@ -5,7 +5,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     /// colour element, in the element's mouse coordinates. Measured in the client on both pickers:
     /// the picker draws 2 px inside its rectangle whatever its margin, the saturation/value square
     /// fills the width less two bar-wide strips, the hue bar fills the first strip (red at the top,
-    /// hue rising downward over the full height), and the second strip stays empty.
+    /// hue rising downward). The bar is as tall as the picker's rectangle but starts at the inset, so it
+    /// ends 2 px below the rectangle (rows y=2 to y=Height+2). The second strip stays empty.
     /// </summary>
     public readonly record struct AppearanceTintPickerLayout(float Width, float Height)
     {

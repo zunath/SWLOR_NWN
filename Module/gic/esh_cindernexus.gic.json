@@ -1466,6 +1466,20 @@
         "__struct_id": 5,
         "Comment": {
           "type": "cexostring",
+          "value": "Wardstone spawn (W)"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Wardstone spawn (E)"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
           "value": "Encounter Boss"
         }
       },

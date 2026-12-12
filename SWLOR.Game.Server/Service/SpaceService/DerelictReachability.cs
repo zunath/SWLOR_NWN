@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using SWLOR.Game.Server.Service.SpawnService;
+using Vector3 = System.Numerics.Vector3;
+
+namespace SWLOR.Game.Server.Service.SpaceService
+{
+    /// <summary>
+    /// Which walk points of a derelict interior boarders can walk to from where they arrive. The ship templates carry
+    /// walkable ground no boarder reaches, such as the sunken floor beside the Throne Yacht's bridge, and an enemy,
+    /// slicing terminal or strongbox placed there can never be fought or opened.
+    /// </summary>
+    public static class DerelictReachability
+    {
+        private static readonly (int X, int Y)[] _steps = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+
+        /// <summary>
+        /// Floods the walk point lattice from where boarders arrive: a cell joins when it is a walk point a creature can
+        /// walk to in a straight line from a joined neighbour to its north, south, east or west. The flood starts from
+        /// the walk points within two cells of the arrival that it can walk to in a straight line.
+        /// </summary>
+        /// <param name="latticeStep">Distance, in meters, between neighbouring lattice cells.</param>
+        /// <param name="arrival">Where boarders arrive.</param>
+        /// <param name="tryGetWalkPoint">Looks up a cell's walk point.</param>
+        /// <param name="canWalkStraight">Returns true when nothing blocks the straight line between two points.</param>
+        /// <returns>The reachable cells and their walk points; empty when no walk point lies beside the arrival.</returns>
+        public static Dictionary<(int X, int Y), Vector3> FindReachablePoints(float latticeStep, Vector3 arrival,
+            RandomWalkDestination.TryGetWalkPoint tryGetWalkPoint, Func<Vector3, Vector3, bool> canWalkStraight)
+        {
+            var reached = new Dictionary<(int X, int Y), Vector3>();
+            var queue = new Queue<(int X, int Y)>();
+            var arrivalX = (int)MathF.Round(arrival.X / latticeStep);
+            var arrivalY = (int)MathF.Round(arrival.Y / latticeStep);
+            for (var x = arrivalX - 2; x <= arrivalX + 2; x++)
+            {
+                for (var y = arrivalY - 2; y <= arrivalY + 2; y++)
+                {
+                    if (tryGetWalkPoint(x, y, out var point) && canWalkStraight(arrival, point))
+                    {
+                        reached[(x, y)] = point;
+                        queue.Enqueue((x, y));
+                    }
+                }
+            }
+
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                var from = reached[cell];
+                foreach (var (dx, dy) in _steps)
+                {
+                    var next = (cell.X + dx, cell.Y + dy);
+                    if (reached.ContainsKey(next) ||
+                        !tryGetWalkPoint(next.Item1, next.Item2, out var point) ||
+                        !canWalkStraight(from, point))
+                        continue;
+
+                    reached[next] = point;
+                    queue.Enqueue(next);
+                }
+            }
+
+            return reached;
+        }
+
+        /// <summary>
+        /// Returns true when boarders can walk to the position: the walk point of its nearest lattice cell was reached,
+        /// and the position is that walk point or a straight walk from it.
+        /// </summary>
+        /// <param name="reachable">The reachable walk points, from <see cref="FindReachablePoints"/>.</param>
+        /// <param name="latticeStep">Distance, in meters, between neighbouring lattice cells.</param>
+        /// <param name="position">The position to test.</param>
+        /// <param name="canWalkStraight">Returns true when nothing blocks the straight line between two points.</param>
+        public static bool IsReachable(IReadOnlyDictionary<(int X, int Y), Vector3> reachable, float latticeStep,
+            Vector3 position, Func<Vector3, Vector3, bool> canWalkStraight)
+        {
+            var cell = ((int)MathF.Round(position.X / latticeStep), (int)MathF.Round(position.Y / latticeStep));
+            if (!reachable.TryGetValue(cell, out var point))
+                return false;
+
+            return Vector3.DistanceSquared(point, position) < 0.01f || canWalkStraight(point, position);
+        }
+    }
+}

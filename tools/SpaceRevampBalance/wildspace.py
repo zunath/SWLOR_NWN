@@ -80,9 +80,11 @@ NEW_STATS = {
     "SpaceCapacitorCostPercentAdjustment": 1284,
 }
 # Stats where a negative value is the good side (a penalty is then a positive value).
-BENEFICIAL_WHEN_NEGATIVE = {"SpaceShieldDamageTakenPercentAdjustment", "SpaceCapacitorCostPercentAdjustment"}
+BENEFICIAL_WHEN_NEGATIVE = {"SpaceShieldDamageTakenPercentAdjustment", "SpaceCapacitorCostPercentAdjustment",
+                            "SpaceDamageTakenPercentAdjustment"}
 STAT_TEXT = {
     "SpaceShieldDamageTakenPercentAdjustment": "shield damage taken",
+    "SpaceDamageTakenPercentAdjustment": "damage taken",
     "SpaceCapacitorRegenPercentAdjustment": "capacitor regen",
     "SpaceEmDamagePercentAdjustment": "EM damage",
     "SpaceAbilityDamagePercentAdjustment": "ability damage (overcharged shots and volleys)",
@@ -101,8 +103,12 @@ ENVIRONMENTS = {
     "BlackHole": [("MovementSpeedPercentAdjustment", 25), ("SpaceAccuracyPercentAdjustment", -4)],
     "IonStorm": [("SpaceEmDamagePercentAdjustment", 25), ("SpaceShieldDamageTakenPercentAdjustment", 15)],
     "Magnetar": [("DamageDealtPercentAdjustment", 4), ("EvasionPercentAdjustment", -1)],
-    "RedGiant": [("SpaceAbilityDamagePercentAdjustment", 20), ("SpaceCapacitorCostPercentAdjustment", 20)],
-    "ShipGraveyard": [("SpaceSalvageYieldBonus", 1), ("SpaceRareTraitChance", 5), ("SpaceScanStrengthPercent", -25)],
+    # The star's heat scorches every hull (2026-12-12: +5% damage taken, about -8% fight length, so an ordinary fight feels it).
+    "RedGiant": [("SpaceAbilityDamagePercentAdjustment", 20), ("SpaceDamageTakenPercentAdjustment", 5),
+                 ("SpaceCapacitorCostPercentAdjustment", 20)],
+    # Ships take cover among the wrecks (2026-12-12: +4% Evasion, about +8% fight length).
+    "ShipGraveyard": [("SpaceSalvageYieldBonus", 1), ("SpaceRareTraitChance", 5), ("EvasionPercentAdjustment", 4),
+                      ("SpaceScanStrengthPercent", -25)],
 }
 # The Raider Prowler's signature: "Scans Wild Space 50% faster and ignores environment penalties."
 PROWLER_TAG = "sd_raiderprowler"
@@ -126,7 +132,7 @@ def environment_text(env):
 
 # ---------------------------------------------------------------------------------------------------------------
 # Environments in the simulator (checks.py section N). Every ship in the fight takes the environment. Stats the
-# simulator does not model (speed, abilities, salvage, scanning) change nothing here.
+# simulator does not model here (speed, ability damage, salvage, scanning) change nothing.
 # ---------------------------------------------------------------------------------------------------------------
 def apply_environment(players, npcs, env):
     """Copies of the fight's ships with the environment on every one of them."""
@@ -151,6 +157,9 @@ def apply_environment(players, npcs, env):
                 # Every EM shot does more: WildSpaceRules.EnvironmentDamagePercent joins the ship's EM damage bonus.
                 bonus = ship.get("damageBonusPercent", {"em": 0, "thermal": 0, "explosive": 0})
                 ship["damageBonusPercent"] = dict(bonus, em=bonus["em"] + amount)
+            elif stat == "SpaceDamageTakenPercentAdjustment":
+                # Every ship's damage-taken stat, applied to each hit after resistance (SpaceCombatMath.ApplyDamageTaken).
+                ship["damageTakenPercent"] = ship.get("damageTakenPercent", 0) + amount
             elif stat == "DamageDealtPercentAdjustment":
                 # Every ship's damage-dealt stat, applied to its rolled damage (SpaceCombatMath.ApplyDamageDealt).
                 ship["damageDealtPercent"] = ship.get("damageDealtPercent", 0) + amount
@@ -162,7 +171,7 @@ def apply_environment(players, npcs, env):
 
 SIMULATED = {"SpaceShieldDamageTakenPercentAdjustment", "SpaceCapacitorRegenPercentAdjustment", "SpaceAccuracyPercentAdjustment",
              "EvasionPercentAdjustment", "SpaceEmDamagePercentAdjustment", "SpaceCapacitorCostPercentAdjustment",
-             "DamageDealtPercentAdjustment"}
+             "DamageDealtPercentAdjustment", "SpaceDamageTakenPercentAdjustment"}
 FIGHT_BAND = 10  # percent: an environment may move a same-level fight by about this much either way
 
 

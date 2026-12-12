@@ -519,9 +519,26 @@ namespace SWLOR.Game.Server.Service
             var tempStorage = GetObjectByTag("TEMP_ITEM_STORAGE");
             var item = CreateItemOnObject(detail.Resref, tempStorage);
 
+            // A space revamp ship item keeps its effects in the ship catalogs, not in item properties: a module shows
+            // what its examine text shows, a component says it has none of its own, and the blank marker row goes.
+            var itemTag = GetTag(item);
+            var moduleDescription = Space.IsRegisteredShipModule(itemTag)
+                ? Space.GetShipModuleDetailByItemTag(itemTag).Description
+                : null;
+            var shipLines = ShipRecipeProperties.Lines(detail.Resref, moduleDescription, ShipComponents.GetTraits(item));
+
             foreach (var ip in Item.BuildItemPropertyList(item))
             {
+                if (shipLines.Count > 0 && string.IsNullOrWhiteSpace(ip))
+                    continue;
+
                 recipeDetails.Add(ip);
+                recipeDetailColors.Add(GuiColor.White);
+            }
+
+            foreach (var line in shipLines)
+            {
+                recipeDetails.Add(line);
                 recipeDetailColors.Add(GuiColor.White);
             }
 

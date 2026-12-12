@@ -7,11 +7,44 @@ namespace SWLOR.Game.Server.Service.SpaceService
     /// <summary>
     /// Which walk points of a derelict interior boarders can walk to from where they arrive. The ship templates carry
     /// walkable ground no boarder reaches, such as the sunken floor beside the Throne Yacht's bridge, and an enemy,
-    /// slicing terminal or strongbox placed there can never be fought or opened.
+    /// slicing terminal or strongbox placed there can never be fought or opened, and neither can one behind a locked
+    /// door.
     /// </summary>
     public static class DerelictReachability
     {
         private static readonly (int X, int Y)[] _steps = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+
+        /// <summary>
+        /// How close, in meters, a walk may pass a locked door's position before the door blocks it. The tile walkmesh
+        /// runs through a doorway whether or not its door opens, and boarders carry no keys.
+        /// </summary>
+        public const float LockedDoorMeters = 1.5f;
+
+        /// <summary>
+        /// Returns true when the straight walk from <paramref name="from"/> to <paramref name="to"/> passes within
+        /// <see cref="LockedDoorMeters"/> of a locked door, measured across the ground.
+        /// </summary>
+        /// <param name="from">The start of the walk.</param>
+        /// <param name="to">The end of the walk.</param>
+        /// <param name="lockedDoors">The positions of the area's locked doors.</param>
+        public static bool CrossesLockedDoor(Vector3 from, Vector3 to, IReadOnlyList<Vector3> lockedDoors)
+        {
+            var dx = to.X - from.X;
+            var dy = to.Y - from.Y;
+            var lengthSquared = dx * dx + dy * dy;
+            foreach (var door in lockedDoors)
+            {
+                var t = lengthSquared <= 0f
+                    ? 0f
+                    : Math.Clamp(((door.X - from.X) * dx + (door.Y - from.Y) * dy) / lengthSquared, 0f, 1f);
+                var nearestX = from.X + dx * t - door.X;
+                var nearestY = from.Y + dy * t - door.Y;
+                if (nearestX * nearestX + nearestY * nearestY < LockedDoorMeters * LockedDoorMeters)
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Floods the walk point lattice from where boarders arrive: a cell joins when it is a walk point a creature can

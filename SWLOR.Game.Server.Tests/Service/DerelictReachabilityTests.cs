@@ -64,6 +64,46 @@ public class DerelictReachabilityTests
     }
 
     [Test]
+    public void ALockedDoor_BlocksTheWalksThroughItsDoorway()
+    {
+        var doors = new[] { new Vector3(21f, 10f, 0f) };
+
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), doors).Should().BeTrue();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 14f, 0f), new Vector3(22f, 14f, 0f), doors).Should().BeFalse();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(20f, 10f, 0f), doors).Should().BeTrue();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), Array.Empty<Vector3>()).Should().BeFalse();
+    }
+
+    [Test]
+    public void ARoomBehindALockedDoor_IsNotReachable()
+    {
+        // A wall along x = 21 m whose only doorway, at y = 10 m, has a locked door.
+        var doors = new[] { new Vector3(21f, 10f, 0f) };
+        bool ThroughTheDoorway(Vector3 from, Vector3 to) =>
+            ((from.X < 21f) == (to.X < 21f) || MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f) &&
+            !DerelictReachability.CrossesLockedDoor(from, to, doors);
+
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, ThroughTheDoorway);
+
+        reachable.Should().ContainKey((10, 3));
+        reachable.Should().NotContainKey((11, 3));
+        reachable.Should().NotContainKey((11, 5));
+        reachable.Should().NotContainKey((19, 19));
+    }
+
+    [Test]
+    public void TheSameRoomWithItsDoorUnlocked_IsReachable()
+    {
+        static bool ThroughTheDoorway(Vector3 from, Vector3 to) =>
+            (from.X < 21f) == (to.X < 21f) || MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f;
+
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, ThroughTheDoorway);
+
+        reachable.Should().ContainKey((11, 5));
+        reachable.Should().ContainKey((19, 19));
+    }
+
+    [Test]
     public void AnArrivalWithNoWalkPointBesideIt_ReachesNothing()
     {
         var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(100f, 100f, 0f), Deck, CanStep);
@@ -82,6 +122,7 @@ public class DerelictReachabilityTests
         var source = File.ReadAllText(Path.Combine(directory!.FullName, "SWLOR.Game.Server", "Service", "SpaceDerelicts.cs"));
 
         source.Should().Contain("!isReachable(position)");
+        source.Should().Contain("!DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to)");
         source.Should().Contain("var reachable = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);");
     }
 }

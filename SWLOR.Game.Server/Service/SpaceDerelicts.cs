@@ -366,8 +366,12 @@ namespace SWLOR.Game.Server.Service
 
             SetLocalString(interior, DerelictInteriorVariable, boarding.SignatureId);
             var anchors = new List<Vector3>();
+            var lockedDoors = new List<Vector3>();
             for (var obj = GetFirstObjectInArea(interior); GetIsObjectValid(obj); obj = GetNextObjectInArea(interior))
             {
+                if (GetObjectType(obj) == ObjectType.Door && GetLocked(obj))
+                    lockedDoors.Add(GetPosition(obj));
+
                 if (GetObjectType(obj) != ObjectType.Placeable)
                     continue;
 
@@ -398,7 +402,8 @@ namespace SWLOR.Game.Server.Service
             var used = new List<Vector3>();
             var template = plan.TemplateResref;
             var grid = Walkmesh.CreateWalkGrid(interior);
-            bool CanWalkStraight(Vector3 from, Vector3 to) => Walkmesh.CanWalkStraight(interior, grid, from, to);
+            bool CanWalkStraight(Vector3 from, Vector3 to) =>
+                !DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to);
             var reachable = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
             // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
             bool IsReachable(Vector3 position) => reachable.Count == 0 ||

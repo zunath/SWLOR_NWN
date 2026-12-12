@@ -31,9 +31,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         public static readonly float GoadRange = SpaceRadii.FromGround(15f);
 
         /// <summary>
-        /// Sets up an ability that fires at one target: a hostile single-target cast whose validation turns the
-        /// ship away before the capacitor is paid when no weapon of the family can fire at the target. The caller names
-        /// the ability, sets its level and recast, and passes the impact.
+        /// Sets up an ability that fires at one target: a hostile single-target cast at the ship's selected target,
+        /// with no cursor, whose validation turns the ship away before the capacitor is paid when no weapon of the
+        /// family can fire at the target. The caller names the ability, sets its level and recast, and passes the impact.
         /// </summary>
         public static AbilityBuilder ConfigureTargetedShot(
             AbilityBuilder ability,
@@ -48,6 +48,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsSingleTargetAbility()
                 .RequiresTarget()
+                .UsesSelectedShipTarget()
                 .HasActivationDelay(0f)
                 .RequirementShipCapacitor(capacitor)
                 .BreaksStealth()
@@ -85,8 +86,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         }
 
         /// <summary>
-        /// Sets up an area ability that bursts around the target ship: a hostile area cast whose cursor picks the
-        /// enemy ship and whose blast reaches the ships within <paramref name="radius"/> of it. Its range is
+        /// Sets up an area ability that bursts around the target ship: a hostile area cast at the ship's selected
+        /// target, with no cursor, whose blast reaches the ships within <paramref name="radius"/> of it. Its range is
         /// <paramref name="maxRange"/>; the weapon the ship fires still decides what it can reach.
         /// </summary>
         public static AbilityBuilder ConfigureTargetedBurst(
@@ -105,6 +106,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsAreaAbility()
                 .RequiresTarget()
+                .UsesSelectedShipTarget()
                 .HasMaxRange(maxRange)
                 .HasActivationDelay(0f)
                 .RequirementShipCapacitor(capacitor)
@@ -131,7 +133,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         }
 
         /// <summary>
-        /// Sets up a goad at one enemy ship: a hostile single-target cast that fires no weapon and costs nothing.
+        /// Sets up a goad at one enemy ship: a hostile single-target cast at the ship's selected target, with no
+        /// cursor, that fires no weapon and costs nothing.
         /// </summary>
         public static AbilityBuilder ConfigureGoad(AbilityBuilder ability, AbilityImpactAction impact)
         {
@@ -142,6 +145,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsSingleTargetAbility()
                 .RequiresTarget()
+                .UsesSelectedShipTarget()
                 .HasMaxRange(GoadRange)
                 .HasActivationDelay(0f)
                 .BreaksStealth()
@@ -150,8 +154,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         }
 
         /// <summary>
-        /// Sets up a goad at an enemy ship and the enemy ships near it: a hostile area cast whose cursor picks the
-        /// ship, fires no weapon and costs nothing.
+        /// Sets up a goad at an enemy ship and the enemy ships near it: a hostile area cast at the ship's selected
+        /// target, with no cursor, that fires no weapon and costs nothing.
         /// </summary>
         public static AbilityBuilder ConfigureAreaGoad(
             AbilityBuilder ability,
@@ -166,6 +170,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 .IsHostileAbility()
                 .IsAreaAbility()
                 .RequiresTarget()
+                .UsesSelectedShipTarget()
                 .HasMaxRange(GoadRange)
                 .HasActivationDelay(0f)
                 .BreaksStealth()

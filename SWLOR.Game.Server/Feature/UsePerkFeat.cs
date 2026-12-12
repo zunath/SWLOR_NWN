@@ -111,7 +111,8 @@ namespace SWLOR.Game.Server.Feature
             if (ability.CanBeUsedInSpace && Space.IsShipInSpace(activator))
             {
                 var usesSelectedTarget = ability.UsesActiveAttackTarget ||
-                                         ability.IsHostileAbility && ability.RequiresTarget && !GetIsObjectValid(target);
+                                         ability.IsHostileAbility && ability.RequiresTarget &&
+                                         (!GetIsObjectValid(target) || target == activator && ability.UsesSelectedShipTarget);
                 if (!usesSelectedTarget)
                     return (target, targetLocation);
 
@@ -587,7 +588,7 @@ namespace SWLOR.Game.Server.Feature
 
         /// <summary>
         /// A crew member's ability target seen from their ship: their own selected target for a hostile ability
-        /// cast without one, and the ship for an ability they aim at themselves.
+        /// cast without one or one that fires at the selected target, and the ship for an ability they aim at themselves.
         /// </summary>
         private static (uint Target, Location TargetLocation) ResolveCrewStationAbilityTarget(
             uint crewMember,
@@ -596,10 +597,12 @@ namespace SWLOR.Game.Server.Feature
             Location targetLocation,
             AbilityDetail ability)
         {
-            if (target == crewMember)
+            // A feat that presents no cursor arrives aimed at its user.
+            var firesAtSelection = ability.UsesSelectedShipTarget && target == crewMember;
+            if (target == crewMember && !firesAtSelection)
                 return (ship, GetLocation(ship));
 
-            var usesSelectedTarget = ability.UsesActiveAttackTarget ||
+            var usesSelectedTarget = ability.UsesActiveAttackTarget || firesAtSelection ||
                                      ability.IsHostileAbility && ability.RequiresTarget && !GetIsObjectValid(target);
             if (!usesSelectedTarget)
                 return (target, targetLocation);

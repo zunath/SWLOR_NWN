@@ -551,6 +551,18 @@ namespace SWLOR.Game.Server.Service.AbilityService
             return this;
         }
 
+        /// <summary>
+        /// Indicates this space ability fires at the target its user selected in space, the way a ship module does,
+        /// so its feat presents no cursor. The selected target is still required.
+        /// </summary>
+        /// <returns>An ability builder with the configured options.</returns>
+        public AbilityBuilder UsesSelectedShipTarget()
+        {
+            _activeAbility.UsesSelectedShipTarget = true;
+
+            return this;
+        }
+
         /// <summary>Opts a self-legal support ability into the optional cursor-free self-cast command.</summary>
         public AbilityBuilder AllowsSelfQuickCast()
         {

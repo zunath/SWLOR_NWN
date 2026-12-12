@@ -21,4 +21,16 @@ public class DebuggingChatCommandTests
         commands["objectid"].AvailableToAllOnTestEnvironment.Should().BeFalse();
         commands["resetbeast"].AvailableToAllOnTestEnvironment.Should().BeFalse();
     }
+
+    [Test]
+    public void UnlockDockhands_IsAStaffCommandOpenToPlayersOnlyOnTheTestServer()
+    {
+        var commands = new DebuggingChatCommand().BuildChatCommands();
+
+        commands.Should().ContainKey("unlockdockhands");
+        var command = commands["unlockdockhands"];
+        command.Authorization.Should().Be(AuthorizationLevel.DM | AuthorizationLevel.Admin);
+        command.AvailableToAllOnTestEnvironment.Should().BeTrue("testers use it to skip the CZ-220 tutorial before the dockhands");
+        command.RequiresTarget.Should().BeFalse();
+    }
 }

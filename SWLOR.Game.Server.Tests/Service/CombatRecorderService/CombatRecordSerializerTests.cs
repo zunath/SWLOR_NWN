@@ -21,7 +21,7 @@ public class CombatRecordSerializerTests
             CombatRecordEvent.AbilityCast(1, 2, "Force Lightning I", (int)FeatType.ForceLightning1, 1, 1, 1500),
             CombatRecordEvent.AbilityQueued(1, 2, "Rending Strike I", 0, 1),
             CombatRecordEvent.AbilityImpact(1, 2, "Force Lightning I", (int)FeatType.ForceLightning1, 1, 1, 0, 30),
-            CombatRecordEvent.AbilityCost(1, "Force Lightning I", (int)FeatType.ForceLightning1, 1, 4, 0),
+            CombatRecordEvent.AbilityCost(1, "Force Lightning I", (int)FeatType.ForceLightning1, 1, 4, 0, 0),
             CombatRecordEvent.Attack(1, 2, CombatRecordAttackResult.Critical, 85, null),
             CombatRecordEvent.DamageApplied(1, 2, CombatRecordSourceKind.Ability, "Force Lightning I", 0, Damage(force: 30), 100, 80, 10, 0, 10, 120),
             CombatRecordEvent.TemporaryHitPointsAbsorbed(1, 2, "FORCE_BARRIER", 10, 3, CombatRecordSourceKind.Ability, "Force Barrier I"),
@@ -268,6 +268,16 @@ public class CombatRecordSerializerTests
         json.GetProperty("target").GetInt32().Should().Be(2);
         json.GetProperty("killer").ValueKind.Should().Be(JsonValueKind.Null);
         json.GetProperty("last_damage_source").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Test]
+    public void SpaceAbilityCost_RecordsTheCapacitorItsShipPaid()
+    {
+        var json = Parse(CombatRecordEvent.AbilityCost(1, "Double Shot I", (int)FeatType.AceDoubleShot1, 1, 0, 0, 4));
+
+        json.GetProperty("fp").GetInt32().Should().Be(0);
+        json.GetProperty("stm").GetInt32().Should().Be(0);
+        json.GetProperty("capacitor").GetInt32().Should().Be(4);
     }
 
     [Test]

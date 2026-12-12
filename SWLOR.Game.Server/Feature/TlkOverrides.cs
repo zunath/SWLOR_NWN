@@ -198,9 +198,18 @@ namespace SWLOR.Game.Server.Feature
             if (detail.IsMimicryTrait)
                 return $"Name: {detail.Name}\nType: Passive Trait\nDescription: {description}\n";
 
+            var recast = detail.RecastDelay?.Invoke(OBJECT_INVALID) ?? 0f;
+            // A space ability pays the ship's capacitor and nothing else (plan section 5).
+            if (detail.CanBeUsedInSpace)
+            {
+                var capacitor = detail.Requirements.OfType<AbilityRequirementShipCapacitor>().LastOrDefault()?.RequiredCapacitor ?? 0;
+                return string.Format(CultureInfo.InvariantCulture,
+                    "Name: {0}\nCAP: {1}\nRecast: {2}s\nDescription: {3}\n",
+                    detail.Name, capacitor, recast, description);
+            }
+
             var fp = detail.Requirements.OfType<AbilityRequirementFP>().LastOrDefault()?.RequiredFP ?? 0;
             var stamina = detail.Requirements.OfType<AbilityRequirementStamina>().LastOrDefault()?.RequiredSTM ?? 0;
-            var recast = detail.RecastDelay?.Invoke(OBJECT_INVALID) ?? 0f;
             return string.Format(CultureInfo.InvariantCulture,
                 "Name: {0}\nFP: {1}\nSTM: {2}\nRecast: {3}s\nDescription: {4}\n",
                 detail.Name, fp, stamina, recast, description);

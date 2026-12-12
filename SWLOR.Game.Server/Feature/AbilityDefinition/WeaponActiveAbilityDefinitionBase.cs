@@ -2076,8 +2076,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 .RemoveStatusEffectOnPerkRefund(type)
                 .HasImpactAction((activator, target, level, targetLocation) =>
                 {
-                    ToggleDeactivationNotice.ReplaceStances(activator, type);
-                    if (StatusEffect.ApplyStatusEffect(activator, activator, statusEffectFactory(), 0f))
+                    // A crew member's stance from a ship's station is theirs: it sits on the ship, with them as its
+                    // source (Space.GetShotStatAdjustment), and its notices go to them. Anywhere else the user is the activator.
+                    var user = Service.SpaceService.SpaceCrew.GetAbilityUser(activator);
+                    ToggleDeactivationNotice.ReplaceStances(activator, type, user);
+                    if (StatusEffect.ApplyStatusEffect(user, activator, statusEffectFactory(), 0f))
                         Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
                 })
                 .IsCastedAbility()
@@ -2159,7 +2162,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 return true;
 
             StatusEffect.RemoveStatusEffect(activator, type, false);
-            ToggleDeactivationNotice.SendStance(activator, type);
+            ToggleDeactivationNotice.SendStance(Service.SpaceService.SpaceCrew.GetAbilityUser(activator), type, holder: activator);
             if (CombatRecorder.IsRecording)
                 CombatRecorder.NoteToggleDeactivated(activator);
             return false;

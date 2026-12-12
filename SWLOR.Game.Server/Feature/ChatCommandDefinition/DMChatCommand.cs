@@ -65,7 +65,9 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
             Notes();
             CreatureManager();
             DMTools();
+            Cities();
             BattleGrid();
+            AreaEditorWindow();
             MusicWindow();
             Broadcast();
             AreaShout();
@@ -1110,6 +1112,17 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 });
         }
 
+        private void Cities()
+        {
+            _builder.Create("cities", "citywindow")
+                .Description("Toggles the City window: every city's mayor, officers, recent logins, Edicts, Gazette, and story request, with a planetary council summons.")
+                .Permissions(AuthorizationLevel.DM, AuthorizationLevel.Admin)
+                .Action((user, target, location, args) =>
+                {
+                    DMPresence.ToggleWindow(user, GuiWindowType.DMCities);
+                });
+        }
+
         private void BattleGrid()
         {
             _builder.Create("battlegrid")
@@ -1119,6 +1132,18 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .Action((user, target, location, args) =>
                 {
                     DMPresence.ToggleWindow(user, GuiWindowType.DMBattleGrid);
+                });
+        }
+
+        private void AreaEditorWindow()
+        {
+            _builder.Create("areaeditor")
+                .Description("Toggles the Area Editor window: build, save and load custom areas.")
+                // Admins on their own characters may build areas too, the same as DMs.
+                .Permissions(AuthorizationLevel.DM, AuthorizationLevel.Admin)
+                .Action((user, target, location, args) =>
+                {
+                    DMPresence.ToggleWindow(user, GuiWindowType.DMAreaEditor);
                 });
         }
 

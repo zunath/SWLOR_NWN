@@ -2146,5 +2146,6 @@ namespace SWLOR.NWN.API.NWScript.Enum
         SWLORShatterveinWolf = 10280,
         SWLOREshanDireWolfAlpha = 10281,
         SWLORChirodactylBoss = 10345,
+        Astromech = 10346,
     }
 }

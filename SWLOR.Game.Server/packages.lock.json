@@ -26,6 +26,15 @@
           "StackExchange.Redis": "2.2.88"
         }
       },
+      "Nwn.Authoring": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.11, )",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "X/8rRKdNIEy7RktMC1+fOGTGKpj3+3rvqpppgJPd5fmhTfddsGcZtoorBSqI2/10qj9IQ3UOGedkf+ZdVXd7qQ==",
+        "dependencies": {
+          "Nwn.Formats": "0.1.0-preview.11"
+        }
+      },
       "NWN.Core": {
         "type": "Direct",
         "requested": "[8193.37.4, )",
@@ -34,6 +43,12 @@
         "dependencies": {
           "NWNX.NET": "1.0.3"
         }
+      },
+      "Nwn.Formats": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.11, )",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "YlUqC6CTBgjNHcol45I+zBMBIBTH66kztm90NkKbM5ZaXot7pAEBx8inTdeLIo+Ep2ZPLT7bDSoBYgLgN4+oTw=="
       },
       "NWN.Native": {
         "type": "Direct",

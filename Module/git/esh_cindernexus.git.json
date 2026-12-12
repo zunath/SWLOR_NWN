@@ -42276,7 +42276,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592979431152
+          "value": -3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -42345,7 +42345,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Basalt stair lintel"
+            "0": "Cinderheart central triumphal arch"
           }
         },
         "OnClick": {
@@ -42430,7 +42430,7 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": ""
+          "value": "eu_nx_triumph"
         },
         "TemplateResRef": {
           "type": "resref",
@@ -42470,21 +42470,17 @@
         },
         "VisualTransform": {
           "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.7799999713897705
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.6200000047683716
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.6800000071525574
-            }
+          "ScaleX": {
+            "type": "float",
+            "value": 0.91
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.76
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 0.78
           }
         },
         "Will": {
@@ -42497,11 +42493,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 16.14999961853027
+          "value": 16.1
         },
         "Z": {
           "type": "float",
-          "value": -0.02999999932944775
+          "value": -0.028
         }
       },
       {
@@ -43923,7 +43919,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 6409
+          "value": 2185
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -43931,7 +43927,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.14
+          "value": -3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -44000,7 +43996,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Basalt stair cheek"
+            "0": "Cinderheart west arcade"
           }
         },
         "OnClick": {
@@ -44085,7 +44081,7 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": ""
+          "value": "eu_nx_arc_w"
         },
         "TemplateResRef": {
           "type": "resref",
@@ -44125,21 +44121,17 @@
         },
         "VisualTransform": {
           "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.52
-            }
+          "ScaleX": {
+            "type": "float",
+            "value": 0.55
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.68
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 0.55
           }
         },
         "Will": {
@@ -44148,15 +44140,15 @@
         },
         "X": {
           "type": "float",
-          "value": 86.05
+          "value": 82.5
         },
         "Y": {
           "type": "float",
-          "value": 19.8
+          "value": 14.72
         },
         "Z": {
           "type": "float",
-          "value": 0.0
+          "value": -0.035
         }
       },
       {
@@ -44167,7 +44159,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 6409
+          "value": 2185
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -44175,7 +44167,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.14
+          "value": -3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -44244,7 +44236,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Basalt stair cheek"
+            "0": "Cinderheart east arcade"
           }
         },
         "OnClick": {
@@ -44329,7 +44321,7 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": ""
+          "value": "eu_nx_arc_e"
         },
         "TemplateResRef": {
           "type": "resref",
@@ -44369,21 +44361,17 @@
         },
         "VisualTransform": {
           "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.52
-            }
+          "ScaleX": {
+            "type": "float",
+            "value": 0.55
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.68
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 0.55
           }
         },
         "Will": {
@@ -44392,15 +44380,15 @@
         },
         "X": {
           "type": "float",
-          "value": 96.4
+          "value": 99.5
         },
         "Y": {
           "type": "float",
-          "value": 19.8
+          "value": 14.72
         },
         "Z": {
           "type": "float",
-          "value": 0.0
+          "value": -0.035
         }
       },
       {
@@ -44411,7 +44399,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 6409
+          "value": 30020
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -44419,7 +44407,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.14
+          "value": 3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -44488,7 +44476,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Basalt stair cheek"
+            "0": "Cinderheart west jamb pillar"
           }
         },
         "OnClick": {
@@ -44557,7 +44545,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "PortraitId": {
           "type": "word",
@@ -44573,11 +44561,11 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": ""
+          "value": "eu_nx_jamb_w"
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "_mdrn_pl_carpt04"
+          "value": ""
         },
         "TrapDetectable": {
           "type": "byte",
@@ -44611,40 +44599,36 @@
           "type": "byte",
           "value": 0
         },
-        "VisualTransform": {
-          "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.52
-            }
-          }
-        },
         "Will": {
           "type": "byte",
           "value": 0
         },
         "X": {
           "type": "float",
-          "value": 86.05
+          "value": 88.98
         },
         "Y": {
           "type": "float",
-          "value": 24.05
+          "value": 17.09
         },
         "Z": {
           "type": "float",
-          "value": 0.0
+          "value": -0.025
+        },
+        "VisualTransform": {
+          "__struct_id": 6,
+          "ScaleX": {
+            "type": "float",
+            "value": 0.64
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.64
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 0.77
+          }
         }
       },
       {
@@ -44655,7 +44639,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 6409
+          "value": 30020
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -44663,7 +44647,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.14
+          "value": 3.141592653589793
         },
         "BodyBag": {
           "type": "byte",
@@ -44732,7 +44716,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Basalt stair cheek"
+            "0": "Cinderheart east jamb pillar"
           }
         },
         "OnClick": {
@@ -44801,7 +44785,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "PortraitId": {
           "type": "word",
@@ -44817,11 +44801,11 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": ""
+          "value": "eu_nx_jamb_e"
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "_mdrn_pl_carpt04"
+          "value": ""
         },
         "TrapDetectable": {
           "type": "byte",
@@ -44855,24 +44839,245 @@
           "type": "byte",
           "value": 0
         },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 93.02
+        },
+        "Y": {
+          "type": "float",
+          "value": 17.09
+        },
+        "Z": {
+          "type": "float",
+          "value": -0.025
+        },
         "VisualTransform": {
           "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.58
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.52
-            }
+          "ScaleX": {
+            "type": "float",
+            "value": 0.64
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.64
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 0.77
           }
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 30013
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 3.141592653589793
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {}
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Cinderheart west processional brazier"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 1
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "eu_nx_brazier_w"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": ""
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
         },
         "Will": {
           "type": "byte",
@@ -44880,15 +45085,240 @@
         },
         "X": {
           "type": "float",
-          "value": 96.4
+          "value": 86.6
         },
         "Y": {
           "type": "float",
-          "value": 24.05
+          "value": 22.25
         },
         "Z": {
           "type": "float",
-          "value": 0.0
+          "value": -0.015
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 30013
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 3.141592653589793
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {}
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Cinderheart east processional brazier"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 1
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "eu_nx_brazier_e"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": ""
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 95.4
+        },
+        "Y": {
+          "type": "float",
+          "value": 22.25
+        },
+        "Z": {
+          "type": "float",
+          "value": -0.015
         }
       },
       {
@@ -46122,7 +46552,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.57079633
+          "value": 1.5707963267948966
         },
         "BodyBag": {
           "type": "byte",
@@ -46320,33 +46750,29 @@
         },
         "X": {
           "type": "float",
-          "value": 91.0719
+          "value": 91.067
         },
         "Y": {
           "type": "float",
-          "value": 16.5
+          "value": 16.52
         },
         "Z": {
           "type": "float",
-          "value": 0.03126
+          "value": 0.015
         },
         "VisualTransform": {
           "__struct_id": 6,
-          "type": "struct",
-          "value": {
-            "__struct_id": 6,
-            "ScaleX": {
-              "type": "float",
-              "value": 0.8
-            },
-            "ScaleY": {
-              "type": "float",
-              "value": 0.7
-            },
-            "ScaleZ": {
-              "type": "float",
-              "value": 0.95
-            }
+          "ScaleX": {
+            "type": "float",
+            "value": 0.94
+          },
+          "ScaleY": {
+            "type": "float",
+            "value": 0.91
+          },
+          "ScaleZ": {
+            "type": "float",
+            "value": 1.28
           }
         }
       }

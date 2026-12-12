@@ -56,7 +56,7 @@ public class SpaceWindowLayoutTests
     }
 
     [Test]
-    public void ShipHudScanner_NameAndDetailShareOneTwoLineCell()
+    public void ShipHudScanner_NameAndDetailShareOneWrappingCell()
     {
         // The Ship HUD's view model is internal to the server, so its widgets are matched by type name and bind name.
         var partials = Partials(new ShipHudDefinition(), out var window);
@@ -70,7 +70,9 @@ public class SpaceWindowLayoutTests
                 "a one-line label cuts the signature's name and location short");
 
         var list = scanner.Single(x => x.GetType().Name == "GuiList`1" && Read<string>(x, "RowCountBindName") == "SignatureTexts_RowCount");
-        Read<float>(list, "RowHeight").Should().BeGreaterThanOrEqualTo(48f, "two lines of text need the module list's row height");
+        Read<float>(list, "RowHeight").Should().Be(ShipHudDefinition.SignatureRowHeight);
+        ShipHudDefinition.SignatureRowHeight.Should().BeGreaterThanOrEqualTo(66f,
+            "a derelict's location and threat wrap onto a third line at the default width");
     }
 
     [Test]

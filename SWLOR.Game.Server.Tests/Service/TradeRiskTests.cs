@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Feature.ShipModuleDefinition;
 using SWLOR.Game.Server.Feature.SpaceObjectDefinition;
 using SWLOR.Game.Server.Feature.SpawnDefinition;
 using SWLOR.Game.Server.Feature.TradeDefinition;
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.FactionService;
 using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StationService;
@@ -91,6 +92,16 @@ public class TradeRiskTests
         CustomsRules.PayRefusal(2750, 2750, false).Should().BeEmpty();
         CustomsRules.PayRefusal(100, 2750, false).Should().Be("You need 2750 credits to pay the fine.");
         CustomsRules.PayRefusal(5000, 2750, true).Should().Be("The scan is already being sliced.");
+    }
+
+    [Test]
+    public void CustomsSlice_RefusalTooltipDropsTheChatColours()
+    {
+        CustomsRules.TooltipText(ColorToken.Red("Slicing rank 1 is required for this target."))
+            .Should().Be("Slicing rank 1 is required for this target.");
+        CustomsRules.TooltipText("The customs patrol is out of reach.").Should().Be("The customs patrol is out of reach.");
+        CustomsRules.TooltipText(string.Empty).Should().BeEmpty();
+        CustomsRules.TooltipText(null).Should().BeEmpty();
     }
 
     [Test]

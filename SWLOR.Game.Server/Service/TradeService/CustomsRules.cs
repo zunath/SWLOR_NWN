@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.ShipModuleDefinition;
 using SWLOR.Game.Server.Service.SpaceService;
@@ -190,6 +191,36 @@ namespace SWLOR.Game.Server.Service.TradeService
             if (isBeingSliced)
                 return "The scan is already being sliced.";
             return gold < fine ? $"You need {fine} credits to pay the fine." : string.Empty;
+        }
+
+        /// <summary>
+        /// A refusal written for the chat log, without its colour tokens, for a disabled button's tooltip: NUI shows the
+        /// tokens as raw characters ("Slicing rank 1 is required" arrives wrapped in red).
+        /// </summary>
+        public static string TooltipText(string message)
+        {
+            if (string.IsNullOrEmpty(message))
+                return string.Empty;
+
+            var text = new StringBuilder(message.Length);
+            for (var index = 0; index < message.Length; index++)
+            {
+                if (ColorToken.TryDecodeStartToken(message, index, out _, out _, out _))
+                {
+                    index += 5;
+                    continue;
+                }
+
+                if (string.CompareOrdinal(message, index, "</c>", 0, 4) == 0)
+                {
+                    index += 3;
+                    continue;
+                }
+
+                text.Append(message[index]);
+            }
+
+            return text.ToString();
         }
 
         /// <summary>The authority's display name: "Republic", "Czerka", "Sith".</summary>

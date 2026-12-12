@@ -53,7 +53,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 PayDisabledTooltip = CustomsRules.PayRefusal(gold, scan.Fine, scan.IsBeingSliced);
                 CanPay = string.IsNullOrEmpty(PayDisabledTooltip);
                 IsPending = !scan.IsBeingSliced;
-                SliceDisabledTooltip = Trade.GetCustomsSliceError(Player, out _, out _, out _);
+                SliceDisabledTooltip = CustomsRules.TooltipText(Trade.GetCustomsSliceError(Player, out _, out _, out _));
                 CanSlice = string.IsNullOrEmpty(SliceDisabledTooltip);
                 TickDeadline(_countdownVersion);
             }

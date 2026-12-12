@@ -94,6 +94,84 @@ namespace SWLOR.Game.Server.Service.SpaceService
             return true;
         }
 
+        // Restarts
+
+        /// <summary>
+        /// Whether a restart now would owe the key user their Rift Key back, provided their character file holds the key as
+        /// spent on this run: the run was opened with a spent key that is not refunded, and it is neither cleared (returning)
+        /// nor over (closing, failed). A DM's pocket spends no key.
+        /// </summary>
+        public static bool RefundsKeyOnRestart(RiftRun run) =>
+            run != null && !string.IsNullOrEmpty(run.KeyUserId) && run.Key != null && !run.KeyRefunded &&
+            !run.Failed && run.Phase is not (RiftRunPhase.Returning or RiftRunPhase.Closing);
+
+        /// <summary>The saved record of a run whose key a restart would give back.</summary>
+        public static OpenRiftRun RecordOpenRun(RiftRun run) => new()
+        {
+            RunId = run.Id,
+            KeyUserId = run.KeyUserId,
+            KeyResref = run.Key.Resref,
+            KeyName = run.Key.Name,
+            OpenedAt = run.StartedAt,
+        };
+
+        /// <summary>
+        /// Moves every run a restart or crash cut short (still saved as open at boot) to <paramref name="interrupted"/>, where
+        /// it waits for its key user's next login, and forgets the open runs. Broken records are dropped. Returns the moved runs.
+        /// </summary>
+        public static List<OpenRiftRun> InterruptRuns(Dictionary<string, OpenRiftRun> openRuns, Dictionary<string, OpenRiftRun> interrupted)
+        {
+            var moved = new List<OpenRiftRun>();
+            if (openRuns == null || openRuns.Count == 0)
+                return moved;
+
+            foreach (var open in openRuns.Values)
+            {
+                if (open == null || string.IsNullOrWhiteSpace(open.RunId) || string.IsNullOrWhiteSpace(open.KeyUserId) ||
+                    string.IsNullOrWhiteSpace(open.KeyResref))
+                {
+                    continue;
+                }
+
+                interrupted[open.RunId] = open;
+                moved.Add(open);
+            }
+
+            openRuns.Clear();
+            return moved;
+        }
+
+        /// <summary>
+        /// Splits a key user's interrupted runs by what their character file holds: a run the file lists as spent is refunded;
+        /// any other run's key was never saved as spent (the pending mark returns it, or the save failed), so it is dropped.
+        /// </summary>
+        public static (List<OpenRiftRun> Refund, List<OpenRiftRun> Drop) SettleInterruptedRuns(
+            IEnumerable<OpenRiftRun> interrupted, string keyUserId, ICollection<string> spentInFile)
+        {
+            var refund = new List<OpenRiftRun>();
+            var drop = new List<OpenRiftRun>();
+            foreach (var run in interrupted ?? Enumerable.Empty<OpenRiftRun>())
+            {
+                if (run == null || string.IsNullOrEmpty(keyUserId) || run.KeyUserId != keyUserId)
+                    continue;
+
+                if (spentInFile != null && spentInFile.Contains(run.RunId))
+                    refund.Add(run);
+                else
+                    drop.Add(run);
+            }
+
+            return (refund, drop);
+        }
+
+        /// <summary>The run ids in a character's spent-key list (<see cref="FormatSpentRuns"/>).</summary>
+        public static List<string> ParseSpentRuns(string value) =>
+            (value ?? string.Empty).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Distinct().ToList();
+
+        /// <summary>A character's spent-key list as saved: the ids of the runs whose key the file holds as spent.</summary>
+        public static string FormatSpentRuns(IEnumerable<string> runIds) =>
+            string.Join(",", (runIds ?? Enumerable.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
+
         public static RiftKeyDetail FindKey(string resref) =>
             RiftRunTuning.Keys.FirstOrDefault(x => x.Resref == resref);
 

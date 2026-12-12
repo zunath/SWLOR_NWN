@@ -29,7 +29,8 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition
                 if (trait != null)
                 {
                     recipe.Name(row.Name)
-                        .EffectDescription(new[] { $"Trait: {trait.Name} ({trait.Description})" });
+                        // Wrapped so the whole trait shows in the recipe detail column, which clips a long row.
+                        .EffectDescription(ShipRecipeProperties.Wrap($"Trait: {trait.Name} ({trait.Description})"));
                 }
 
                 foreach (var (resref, quantity) in row.Components)

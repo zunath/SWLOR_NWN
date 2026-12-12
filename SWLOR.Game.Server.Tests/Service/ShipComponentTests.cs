@@ -249,7 +249,10 @@ public class ShipComponentTests
             else
             {
                 recipe.Name.Should().Be(row.Name);
-                recipe.EffectLines.Should().ContainSingle().Which.Should().Contain(ShipTraitRules.Get(row.Trait).Description);
+                var trait = ShipTraitRules.Get(row.Trait);
+                string.Join(" ", recipe.EffectLines).Should().Be($"Trait: {trait.Name} ({trait.Description})");
+                recipe.EffectLines.Should().Equal(ShipRecipeProperties.Wrap($"Trait: {trait.Name} ({trait.Description})"),
+                    "each row fits the recipe detail column");
             }
         }
     }

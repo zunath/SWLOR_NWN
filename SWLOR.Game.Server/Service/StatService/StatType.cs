@@ -2521,7 +2521,7 @@ namespace SWLOR.Game.Server.Service.StatService
         FieldSupportAllyOverclockRoutine = 449,
 
         /// <summary>
-        /// Enables Assault Gadget damage to apply Tactical Uplink.
+        /// Enables Assault Gadget hits to inflict Uplinked (Tactical Uplink).
         /// </summary>
         [StatType(StatTypeCategory.BeneficialWhenPositive)]
         AssaultGadgetTacticalUplink = 450,

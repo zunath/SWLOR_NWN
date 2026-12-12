@@ -1804,6 +1804,7 @@
 "StatusEffect","UnnervedStatusEffect","Unnerved","Harmful","","ief_unnerved","SWLOR.Game.Server\Feature\StatusEffectDefinition\UnnervedStatusEffect.cs",""
 "StatusEffect","UnstablePressureStatusEffect","Unstable Pressure","Harmful","","ief_nstblprssr","SWLOR.Game.Server\Feature\StatusEffectDefinition\UnstablePressureStatusEffect.cs",""
 "StatusEffect","UntouchableInstinct1StatusEffect","Untouchable Instinct","Beneficial","1","ief_untchinst1","SWLOR.Game.Server\Feature\StatusEffectDefinition\UntouchableInstinct1StatusEffect.cs",""
+"StatusEffect","UplinkedStatusEffect","Uplinked","Harmful","","ief_uplinked","SWLOR.Game.Server\Feature\StatusEffectDefinition\UplinkedStatusEffect.cs",""
 "StatusEffect","VenomStatusEffect","Venom","Harmful","","ief_vnm","SWLOR.Game.Server\Feature\StatusEffectDefinition\VenomStatusEffect.cs",""
 "StatusEffect","VigorStanceStatusEffect","Vigor Stance","Beneficial","","ief_vgrstnc","SWLOR.Game.Server\Feature\StatusEffectDefinition\VigorStanceStatusEffect.cs",""
 "StatusEffect","VitalStrikeStatusEffect","Vital Strike","Harmful","","ief_vitalstrk","SWLOR.Game.Server\Feature\StatusEffectDefinition\VitalStrikeStatusEffect.cs",""

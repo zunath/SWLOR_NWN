@@ -104,6 +104,35 @@ public class DerelictReachabilityTests
     }
 
     [Test]
+    public void ADoorwayTooNarrowForAWalkPoint_JoinsTheRoomsOnEitherSide()
+    {
+        // A wall two meters thick along x = 22 m (lattice column 11) with a doorway at y = 10 m. Its frame leaves no
+        // standing room, so the column has no walk point at all, the doorway's included, like the Throne Yacht's bridge door.
+        static bool WithWall(int x, int y, out Vector3 point) => Deck(x, y, out point) && x != 11;
+        static bool ThroughTheDoorway(Vector3 from, Vector3 to) =>
+            MathF.Max(from.X, to.X) < 21f || MathF.Min(from.X, to.X) > 23f ||
+            MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f;
+
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), WithWall, ThroughTheDoorway);
+
+        reachable.Should().ContainKey((12, 5));
+        reachable.Should().ContainKey((19, 2));
+        reachable.Should().NotContainKey((11, 5));
+    }
+
+    [Test]
+    public void AWallTooThickForAWalkPoint_StillBlocksWithoutADoorway()
+    {
+        static bool WithWall(int x, int y, out Vector3 point) => Deck(x, y, out point) && x != 11;
+        static bool Walled(Vector3 from, Vector3 to) => MathF.Max(from.X, to.X) < 21f || MathF.Min(from.X, to.X) > 23f;
+
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), WithWall, Walled);
+
+        reachable.Should().ContainKey((10, 10));
+        reachable.Should().NotContainKey((12, 5));
+    }
+
+    [Test]
     public void AnArrivalWithNoWalkPointBesideIt_ReachesNothing()
     {
         var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(100f, 100f, 0f), Deck, CanStep);

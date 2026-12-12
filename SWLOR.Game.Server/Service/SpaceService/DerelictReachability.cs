@@ -12,7 +12,17 @@ namespace SWLOR.Game.Server.Service.SpaceService
     /// </summary>
     public static class DerelictReachability
     {
-        private static readonly (int X, int Y)[] _steps = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+        private static readonly (int X, int Y)[] _steps =
+        {
+            (1, 0), (-1, 0), (0, 1), (0, -1),
+            (1, 1), (1, -1), (-1, 1), (-1, -1),
+        };
+
+        /// <summary>
+        /// The farthest, in lattice cells, the flood reaches past a cell it cannot step onto. A doorway has no walk
+        /// point of its own when its frame leaves no standing room, so the flood walks through it to the cell beyond.
+        /// </summary>
+        private const int MaximumReach = 2;
 
         /// <summary>
         /// How close, in meters, a walk may pass a locked door's position before the door blocks it. The tile walkmesh
@@ -48,8 +58,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
         /// <summary>
         /// Floods the walk point lattice from where boarders arrive: a cell joins when it is a walk point a creature can
-        /// walk to in a straight line from a joined neighbour to its north, south, east or west. The flood starts from
-        /// the walk points within two cells of the arrival that it can walk to in a straight line.
+        /// walk to in a straight line from a joined neighbour in any of the eight directions. When the neighbour cannot
+        /// be stepped onto, the cell beyond it in that direction is tried, so a doorway too narrow for a walk point of
+        /// its own still joins the rooms on either side. The flood starts from the walk points within two cells of the
+        /// arrival that it can walk to in a straight line.
         /// </summary>
         /// <param name="latticeStep">Distance, in meters, between neighbouring lattice cells.</param>
         /// <param name="arrival">Where boarders arrive.</param>
@@ -81,14 +93,19 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 var from = reached[cell];
                 foreach (var (dx, dy) in _steps)
                 {
-                    var next = (cell.X + dx, cell.Y + dy);
-                    if (reached.ContainsKey(next) ||
-                        !tryGetWalkPoint(next.Item1, next.Item2, out var point) ||
-                        !canWalkStraight(from, point))
-                        continue;
+                    for (var reach = 1; reach <= MaximumReach; reach++)
+                    {
+                        var next = (cell.X + dx * reach, cell.Y + dy * reach);
+                        if (reached.ContainsKey(next))
+                            break;
 
-                    reached[next] = point;
-                    queue.Enqueue(next);
+                        if (!tryGetWalkPoint(next.Item1, next.Item2, out var point) || !canWalkStraight(from, point))
+                            continue;
+
+                        reached[next] = point;
+                        queue.Enqueue(next);
+                        break;
+                    }
                 }
             }
 

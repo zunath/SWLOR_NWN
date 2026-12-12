@@ -220,10 +220,9 @@ public class ShipBuiltInHpRulesTests
 
         // Both run the helm-change recalculation (station effectiveness, no fill, HUD refresh) on that player.
         var stations = File.ReadAllText(Path.Combine(server, "Service", "SpaceCrewStations.cs"));
-        Handler(stations, "ScriptName.OnSWLORGainSkillPoint").Should().Contain("RecalculateCrewedShip(OBJECT_SELF);");
-        var decay = Handler(stations, "ScriptName.OnSWLORSkillLostByDecay");
-        decay.Should().Contain("skill == (int)SkillType.Piloting");
-        decay.Should().Contain("RecalculateCrewedShip(OBJECT_SELF);");
+        // The pilot holds no seat, so their own ship is the one they work (SpaceCrewStationTests covers crew members).
+        Handler(stations, "ScriptName.OnSWLORGainSkillPoint").Should().Contain("RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));");
+        Handler(stations, "ScriptName.OnSWLORSkillLostByDecay").Should().Contain("RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));");
 
         var recalculation = Handler(stations, "private static void RecalculateCrewedShip(uint pilot)");
         recalculation.Should().Contain("!IsPlayerInSpaceMode(pilot)");

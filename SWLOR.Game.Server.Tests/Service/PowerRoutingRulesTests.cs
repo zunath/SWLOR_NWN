@@ -87,6 +87,15 @@ public class PowerRoutingRulesTests
     }
 
     [Test]
+    public void TheRoutingsGain_FollowsTheEngineeringRankOfWhoWorksIt_AndBalancedCarriesNone()
+    {
+        PowerRoutingRules.GetBonusPercent(ShipPowerRouting.Balanced, 50).Should().Be(0);
+        PowerRoutingRules.GetBonusPercent(ShipPowerRouting.Weapons, 0).Should().Be(0);
+        PowerRoutingRules.GetBonusPercent(ShipPowerRouting.Shields, 20).Should().Be(10);
+        PowerRoutingRules.GetBonusPercent(ShipPowerRouting.Engines, 50).Should().Be(ShipSeatSkillRules.EngineeringRoutingMaximumPercent);
+    }
+
+    [Test]
     public void EachMode_HasItsFeat()
     {
         PowerRoutingRules.Feats.Should().Equal(FeatType.ShipPowerBalanced, FeatType.ShipPowerWeapons, FeatType.ShipPowerShields, FeatType.ShipPowerEngines);

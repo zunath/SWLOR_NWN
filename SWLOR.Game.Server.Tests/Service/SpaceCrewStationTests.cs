@@ -267,6 +267,47 @@ public class SpaceCrewStationTests
     }
 
     [Test]
+    public void ARankChange_ReachesTheShipItsPlayerCrews_AndAnUnseatedPlayerReachesOnlyTheirOwn()
+    {
+        SpaceCrew.AssignSeat(Ship, ShipCrewSeat.Engineer, Engineer).Should().BeTrue();
+
+        SpaceCrew.GetWorkedShip(Engineer).Should().Be(Ship, "a crew member's ranks reach the ship they crew, through its pilot");
+        SpaceCrew.GetWorkedShip(Ship).Should().Be(Ship, "the pilot's ranks reach their own ship");
+        SpaceCrew.GetWorkedShip(Gunner).Should().Be(Gunner, "a player with no seat reaches only a ship they fly themselves");
+
+        SpaceCrew.ReleaseSeat(Engineer).Should().BeTrue();
+        SpaceCrew.GetWorkedShip(Engineer).Should().Be(Engineer, "a crew member who left the station reaches the ship no longer");
+    }
+
+    [Test]
+    public void ACrewRankGainedOrLostInFlight_RecalculatesTheCrewedShip_AndAnUnseatedRankChangeChangesNothing()
+    {
+        var stations = ReadServerSource("Service", "SpaceCrewStations.cs");
+
+        // A rank gained and a rank lost to decay, in any skill, reach the ship the player works: a crew member's seat
+        // skill decides whether their station modules count, their Engineering the routing's gain, and the pilot's
+        // Leadership the crew's effectiveness.
+        Method(stations, "ScriptName.OnSWLORGainSkillPoint").Should().Contain("RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));");
+        var decay = Method(stations, "ScriptName.OnSWLORSkillLostByDecay");
+        decay.Should().Contain("RecalculateCrewedShip(SpaceCrew.GetWorkedShip(OBJECT_SELF));");
+        decay.Should().NotContain("SKILL_TYPE_ID", "decay in every skill reaches the ship");
+
+        // The helm-change recalculation: nothing for a player who is not flying (an unseated player, a crew member, a
+        // viewport passenger), station slots at their effectiveness now, no fill, the routing's gain from the
+        // router's Engineering now, and a HUD refresh.
+        var recalculation = Method(stations, "private static void RecalculateCrewedShip(uint pilot)");
+        recalculation.Should().Contain("if (!GetIsObjectValid(pilot) || !IsPlayerInSpaceMode(pilot))\n                return;");
+        recalculation.Should().Contain("RecalculateShipStats(status, pilot, false,");
+        recalculation.Should().Contain("GetStationSlotEffectiveness(pilot, status, slot)");
+        recalculation.Should().Contain("PowerRoutingRules.GetBonusPercent(status.PowerRouting, GetPlayerSkillRank(router, SkillType.Engineering))");
+        recalculation.Should().Contain("ExecuteScript(\"pc_target_upd\", pilot);");
+
+        // A station slot reads its crew member's rank when the ship is worked out, never a rank kept from seat time.
+        Method(stations, "public static double GetStationSlotEffectiveness(uint ship, ShipStatus status, int slotNumber)")
+            .Should().Contain("skill => GetPlayerSkillRank(crewMember, skill)");
+    }
+
+    [Test]
     public void StationFire_ReadsTheCrewMembersStats_AndFiresOnlyTheirSeatsSlots()
     {
         var status = Status(Frigate());
@@ -508,6 +549,14 @@ public class SpaceCrewStationTests
         cleanup.Should().BeGreaterThan(hotBar);
         board.Substring(hotBar, cleanup - hotBar).Should().NotContain("isViewer",
             "a passenger's ground aura must not keep buffing the crew in flight");
+    }
+
+    private static string Method(string source, string marker)
+    {
+        var start = source.IndexOf(marker, StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, marker);
+        var end = source.IndexOf("\n        }", start, StringComparison.Ordinal);
+        return source.Substring(start, end - start);
     }
 
     private static string ReadServerSource(params string[] path)

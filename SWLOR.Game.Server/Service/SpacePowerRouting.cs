@@ -68,9 +68,7 @@ namespace SWLOR.Game.Server.Service
 
             status.PowerRouting = mode;
             status.PowerRoutingChangedAt = now;
-            status.PowerRoutingBonusPercent = mode == ShipPowerRouting.Balanced
-                ? 0
-                : ShipSeatSkillRules.EngineeringRoutingPercent(GetPlayerSkillRank(player, SkillType.Engineering));
+            status.PowerRoutingBonusPercent = PowerRoutingRules.GetBonusPercent(mode, GetPlayerSkillRank(player, SkillType.Engineering));
             SaveShipStatus(ship, status);
             ApplyShipSpeed(ship, status);
 

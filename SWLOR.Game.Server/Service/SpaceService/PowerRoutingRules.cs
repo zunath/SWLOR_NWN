@@ -36,6 +36,13 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// <summary>Weapons and Shields modes: speed falls by this much (percent).</summary>
         public const int SpeedPenaltyPercent = 10;
 
+        /// <summary>
+        /// The bonus percent a routing carries for the Engineering rank of the player who works it: none while power
+        /// is Balanced.
+        /// </summary>
+        public static int GetBonusPercent(ShipPowerRouting mode, int engineeringRank) =>
+            mode == ShipPowerRouting.Balanced ? 0 : ShipSeatSkillRules.EngineeringRoutingPercent(engineeringRank);
+
         /// <summary>A mode's gain after the Engineer's Engineering bonus, rounded half away from zero.</summary>
         public static int ScaleGain(int gainPercent, int bonusPercent) =>
             SpaceCombatMath.ScaleByPercent(gainPercent, Math.Max(0, bonusPercent));

@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
     /// </summary>
     public static class ShipHpSteps
     {
-        /// <summary>The highest Piloting rank step a hull's built-in hull and shield reach.</summary>
+        /// <summary>The highest Piloting rank step a hull's built-in hull, shield and Evasion reach.</summary>
         public const int MaximumBuiltInRank = 45;
 
         /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield and Evasion.</summary>

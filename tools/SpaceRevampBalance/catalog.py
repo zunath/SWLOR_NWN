@@ -741,7 +741,7 @@ def hp_steps_cs():
         '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>), as its built-in Evasion does.',
         "    /// </summary>",
         "    public static class ShipHpSteps", "    {",
-        "        /// <summary>The highest Piloting rank step a hull's built-in hull and shield reach.</summary>",
+        "        /// <summary>The highest Piloting rank step a hull's built-in hull, shield and Evasion reach.</summary>",
         f"        public const int MaximumBuiltInRank = {m.BUILT_IN_HP_MAXIMUM_RANK};",
         "",
         "        /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield and Evasion.</summary>",

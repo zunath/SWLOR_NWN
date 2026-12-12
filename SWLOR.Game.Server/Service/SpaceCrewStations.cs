@@ -311,7 +311,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// A rank gained in flight reaches the ship at once instead of at the next launch: the pilot's Piloting sets
-        /// the hull's built-in hull and shield and their Leadership the crew's effectiveness, and a crew member's
+        /// the hull's built-in hull, shield and Evasion and their Leadership the crew's effectiveness, and a crew member's
         /// ranks decide whether the station modules they work count and how much the power routing gains. A crew
         /// member's rank reaches the ship they crew (<see cref="SpaceCrew.GetWorkedShip"/>). The rank-up event does
         /// not name the skill; the recalculation is cheap and does nothing for a player who neither flies nor crews.

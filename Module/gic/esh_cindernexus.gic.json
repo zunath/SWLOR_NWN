@@ -1391,6 +1391,20 @@
           "type": "cexostring",
           "value": "Stone door to the Drowned Prism"
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart west corner arcade"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart east corner arcade"
+        }
       }
     ]
   },

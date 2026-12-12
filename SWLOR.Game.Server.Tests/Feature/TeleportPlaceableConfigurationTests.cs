@@ -72,11 +72,12 @@ public class TeleportPlaceableConfigurationTests
         Number(backing, "X").Should().Be(Number(door, "X"));
         Number(backing, "Y").Should().BeLessThan(Number(door, "Y") - 0.5);
         Number(door.GetProperty("VisualTransform").GetProperty("value"), "ScaleZ")
-            .Should().BeGreaterThan(1.2, "the door should occupy the arch rather than looking like a small door in the opening");
+            .Should().BeGreaterThan(2, "the tall door should fill the central stock arch");
 
         foreach (var (west, east, appearance) in new[]
                  {
                      ("eu_nx_arc_w", "eu_nx_arc_e", 2185),
+                     ("eu_nx_corner_w", "eu_nx_corner_e", 2185),
                      ("eu_nx_jamb_w", "eu_nx_jamb_e", 30020),
                      ("eu_nx_brazier_w", "eu_nx_brazier_e", 30013),
                      ("eu_nx_glow_w", "eu_nx_glow_e", 9443),
@@ -91,10 +92,22 @@ public class TeleportPlaceableConfigurationTests
             Number(b, "Appearance").Should().Be(appearance);
         }
 
+        foreach (var stock in new[]
+                 {
+                     arch, Find("eu_nx_arc_w"), Find("eu_nx_arc_e"), Find("eu_nx_corner_w"),
+                     Find("eu_nx_corner_e"), Find("eu_nx_jamb_w"), Find("eu_nx_jamb_e")
+                 })
+        {
+            stock.TryGetProperty("VisualTransform", out _).Should().BeFalse("the arches and columns keep their original proportions");
+        }
+
+        Number(Find("eu_nx_corner_w"), "X").Should().BeLessThan(Number(Find("eu_nx_arc_w"), "X") - 7);
+        Number(Find("eu_nx_corner_w"), "Y").Should().BeGreaterThan(Number(Find("eu_nx_arc_w"), "Y") + 5);
+
         foreach (var scenery in new[]
                  {
-                     arch, door, backing, Find("eu_nx_arc_w"), Find("eu_nx_arc_e"), Find("eu_nx_jamb_w"),
-                     Find("eu_nx_jamb_e"), Find("eu_nx_brazier_w"), Find("eu_nx_brazier_e"),
+                     arch, door, backing, Find("eu_nx_arc_w"), Find("eu_nx_arc_e"), Find("eu_nx_corner_w"),
+                     Find("eu_nx_corner_e"), Find("eu_nx_jamb_w"), Find("eu_nx_jamb_e"), Find("eu_nx_brazier_w"), Find("eu_nx_brazier_e"),
                      Find("eu_nx_glow_w"), Find("eu_nx_glow_e")
                  })
         {

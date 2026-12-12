@@ -1786,7 +1786,6 @@
 "StatusEffect","SuppressionStanceStatusEffect","Suppression Stance","Beneficial","","ief_supstnc","SWLOR.Game.Server\Feature\StatusEffectDefinition\SuppressionStanceStatusEffect.cs",""
 "StatusEffect","SuppressionStatusEffect","Suppression","Harmful","","ief_sup","SWLOR.Game.Server\Feature\StatusEffectDefinition\SuppressionStatusEffect.cs",""
 "StatusEffect","SustainBurnStanceStatusEffect","Sustain Burn Stance","Self","","ief_sstnburn","SWLOR.Game.Server\Feature\StatusEffectDefinition\SustainBurnStanceStatusEffect.cs",""
-"StatusEffect","SweepingGuardStatusEffect","Sweeping Guard","Beneficial","","ief_sweepgrd","SWLOR.Game.Server\Feature\StatusEffectDefinition\SweepingGuardStatusEffect.cs",""
 "StatusEffect","TacticalUplinkStatusEffect","Tactical Uplink","Beneficial","","ief_tctclplnk","SWLOR.Game.Server\Feature\StatusEffectDefinition\TacticalUplinkStatusEffect.cs",""
 "StatusEffect","TempestMarkStatusEffect","Tempest Mark","Harmful","","ief_tempmark","SWLOR.Game.Server\Feature\StatusEffectDefinition\TempestMarkStatusEffect.cs",""
 "StatusEffect","TempestStanceStatusEffect","Tempest Stance","Beneficial","","ief_tempstnc","SWLOR.Game.Server\Feature\StatusEffectDefinition\TempestStanceStatusEffect.cs",""

@@ -4823,12 +4823,6 @@ namespace SWLOR.Game.Server.Service.StatService
         AbilityUsedPerkCategorySelfDefensePercentAdjustment = 844,
 
         /// <summary>
-        /// Force Defense granted to self after using an ability from a matching perk category.
-        /// </summary>
-        [StatType(StatTypeCategory.BeneficialWhenPositive)]
-        AbilityUsedPerkCategorySelfForceDefensePercentAdjustment = 845,
-
-        /// <summary>
         /// Duration in seconds for category-triggered self defensive stat riders.
         /// </summary>
         [StatType(StatTypeCategory.NonBeneficial)]

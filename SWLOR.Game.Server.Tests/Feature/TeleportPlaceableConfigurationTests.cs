@@ -72,7 +72,7 @@ public class TeleportPlaceableConfigurationTests
         Number(backing, "X").Should().Be(Number(door, "X"));
         Number(backing, "Y").Should().BeLessThan(Number(door, "Y") - 0.5);
         Number(door.GetProperty("VisualTransform").GetProperty("value"), "ScaleZ")
-            .Should().BeGreaterThan(2, "the tall door should fill the central stock arch");
+            .Should().BeGreaterThan(3, "the tall door should fill the central stock arch");
 
         foreach (var (west, east, appearance) in new[]
                  {
@@ -101,7 +101,7 @@ public class TeleportPlaceableConfigurationTests
             stock.TryGetProperty("VisualTransform", out _).Should().BeFalse("the arches and columns keep their original proportions");
         }
 
-        Number(Find("eu_nx_corner_w"), "X").Should().BeLessThan(Number(Find("eu_nx_arc_w"), "X") - 7);
+        Number(Find("eu_nx_corner_w"), "X").Should().BeLessThan(Number(Find("eu_nx_arc_w"), "X") - 4.5);
         Number(Find("eu_nx_corner_w"), "Y").Should().BeGreaterThan(Number(Find("eu_nx_arc_w"), "Y") + 5);
 
         foreach (var scenery in new[]

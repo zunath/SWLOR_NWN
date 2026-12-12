@@ -15,7 +15,9 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     /// The channeler's half of Shield Wall. While the channel lasts, the channeler and party members
     /// within <see cref="RadiusMeters"/> carry <see cref="ShieldWallStatusEffect"/>: it is granted on
     /// entering the radius and taken away on leaving it, checked every second, and a ground circle marks
-    /// the radius. Creatures inside several walls take only the strongest.
+    /// the radius. Creatures inside several walls take only the strongest. Its own icon shows the
+    /// channeler how long the channel has left; its stats stay empty, because the channeler takes its
+    /// reduction from <see cref="ShieldWallStatusEffect"/> like everyone else.
     /// </summary>
     public sealed class ShieldWallChannelStatusEffect : StatusEffectBase
     {
@@ -35,7 +37,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public int DamageReductionPercent { get; }
 
         public override string Name => "Shield Wall Channel";
-        public override EffectIconType Icon => EffectIconType.Invalid;
+        public override EffectIconType Icon => EffectIconType.ShieldWallChannelStatusEffect;
         public override bool SendsApplicationMessage => false;
         public override bool SendsWornOffMessage => false;
         public override bool PersistsOnLogout => false;

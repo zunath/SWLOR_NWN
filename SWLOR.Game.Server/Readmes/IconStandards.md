@@ -204,7 +204,7 @@ Required fields:
 - `IconResRef`: icon resource reference without extension.
 - `SourcePath`: file or data source that owns the icon.
 
-Generated status-effect labels in `effecticons.2da` must use compact PascalCase without underscores, such as `AilmentResistance3`. Icon file resrefs should be short, meaningful abbreviations that stay within NWN's 16-character resource limit. Do not append opaque hash, collision, or generator suffixes such as random-looking letters or digits after the meaningful abbreviation.
+Generated status-effect labels in `effecticons.2da` must use compact PascalCase without underscores, such as `AilmentResistance3`. Icon file resrefs should be short, meaningful abbreviations that stay within NWN's 16-character resource limit. Do not append opaque hash, collision, or generator suffixes such as random-looking letters or digits after the meaningful abbreviation. A ranked ability or trait may end its resref in its own rank (`ife_pf_dance2`, `ife_pf_encore2` for Encore II); that number is meaningful, not opaque.
 
 ## Enforcement
 

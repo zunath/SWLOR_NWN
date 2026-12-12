@@ -54,6 +54,33 @@ namespace SWLOR.Game.Server.Service
             _cachedEntities.Remove(id);
         }
 
+        /// <summary>
+        /// Reads one property of a stored entity without the rest of its record, so a small field of a large record
+        /// costs a small reply. Returns false when the record or the property is missing.
+        /// </summary>
+        internal static bool TryGetJsonProperty<T, TValue>(string id, string propertyName, out TValue value)
+            where T : EntityBase
+        {
+            if (typeof(T).GetProperty(propertyName) == null)
+                throw new ArgumentException("A declared entity property is required.", nameof(propertyName));
+
+            var key = $"{_keyPrefixByType[typeof(T)]}:{id}";
+            var profile = FrameProfiler.Start();
+            var json = _multiplexer.GetDatabase().JsonGet(key, $"$.{propertyName}").ToString();
+            FrameProfiler.Stop(FrameMetric.DBOther, profile, FrameProfiler.Utf8Bytes(json));
+
+            // A JSONPath read answers with an array of matches: empty when the property is missing.
+            var matches = string.IsNullOrWhiteSpace(json) ? null : JsonConvert.DeserializeObject<List<TValue>>(json);
+            if (matches == null || matches.Count == 0)
+            {
+                value = default;
+                return false;
+            }
+
+            value = matches[0];
+            return true;
+        }
+
         private static ApplicationSettings _appSettings;
         private static readonly Dictionary<Type, string> _keyPrefixByType = new();
         private static readonly Dictionary<Type, Client> _searchClientsByType = new();

@@ -1752,6 +1752,7 @@
 "StatusEffect","Shielding1StatusEffect","Shielding I","Beneficial","1","ief_shld1","SWLOR.Game.Server\Feature\StatusEffectDefinition\Shielding1StatusEffect.cs",""
 "StatusEffect","Shielding2StatusEffect","Shielding II","Beneficial","2","ief_shld2","SWLOR.Game.Server\Feature\StatusEffectDefinition\Shielding2StatusEffect.cs",""
 "StatusEffect","Shielding3StatusEffect","Shielding III","Beneficial","3","ief_shld3","SWLOR.Game.Server\Feature\StatusEffectDefinition\Shielding3StatusEffect.cs",""
+"StatusEffect","ShieldWallChannelStatusEffect","Shield Wall Channel","Beneficial","","ief_shldwlchan","SWLOR.Game.Server\Feature\StatusEffectDefinition\ShieldWallChannelStatusEffect.cs",""
 "StatusEffect","ShieldWallStatusEffect","Shield Wall","Beneficial","","ief_shldwall","SWLOR.Game.Server\Feature\StatusEffectDefinition\ShieldWallStatusEffect.cs",""
 "StatusEffect","ShockStatusEffect","Shock","Harmful","","ief_shock","SWLOR.Game.Server\Feature\StatusEffectDefinition\ShockStatusEffect.cs",""
 "StatusEffect","SignalJammerStatusEffect","Signal Jammer","Harmful","","ief_sgnljmmr","SWLOR.Game.Server\Feature\StatusEffectDefinition\SignalJammerStatusEffect.cs",""

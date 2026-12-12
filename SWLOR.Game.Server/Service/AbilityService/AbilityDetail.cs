@@ -86,6 +86,10 @@ namespace SWLOR.Game.Server.Service.AbilityService
         public bool RequiresTarget { get; set; }
         public bool HasExplicitMaxRange { get; set; }
         public bool UsesActiveAttackTarget { get; set; }
+        /// <summary>
+        /// A space ability that fires at the target its user selected in space, like a ship module, with no cursor.
+        /// </summary>
+        public bool UsesSelectedShipTarget { get; set; }
         /// <summary>Allows the optional cursor-free self-cast command for a self-legal support cast.</summary>
         public bool AllowsSelfQuickCast { get; set; }
         public int AbilityLevel { get; set; }
@@ -211,6 +215,7 @@ namespace SWLOR.Game.Server.Service.AbilityService
             RequiresTarget = false;
             HasExplicitMaxRange = false;
             UsesActiveAttackTarget = false;
+            UsesSelectedShipTarget = false;
             AbilityLevel = 1;
             SkillType = SkillType.Invalid;
             CombatImpactDamageAbility = AbilityType.Invalid;

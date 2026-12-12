@@ -111,6 +111,10 @@ public class QuickCastTests
         ability.UsesActiveAttackTarget = true;
         QuickCastPolicy.IsEligible(ability, QuickCastTargetType.CurrentEnemy).Should().BeFalse();
         ability.UsesActiveAttackTarget = false;
+        ability.UsesSelectedShipTarget = true;
+        QuickCastPolicy.IsEligible(ability, QuickCastTargetType.CurrentEnemy).Should().BeFalse(
+            "a space ability that fires at the selected ship already needs no cursor");
+        ability.UsesSelectedShipTarget = false;
         ability.Targeting = new AbilityTargetingDetail(Spell.Invalid, AbilityTargetingShapeType.Cone, 5f, 2f, AbilityTargetingFlags.HarmsEnemies, null);
         QuickCastPolicy.IsEligible(ability, QuickCastTargetType.CurrentEnemy).Should().BeFalse();
     }

@@ -187,6 +187,52 @@ public class AreaAbilityTargetingTests
     }
 
     [Test]
+    public void SelectedShipTargetAbilities_DoNotPromptForATargetInFeat2da()
+    {
+        var feats = ReadFeat2da();
+        var playerFeats = GetPlayerGrantedFeats();
+        var abilities = GetAllAbilities()
+            .Where(x => x.UsesSelectedShipTarget)
+            .Where(x => playerFeats.Contains(x.Feat))
+            .ToList();
+        abilities.Should().NotBeEmpty("the Piloting shots, Volley and Hail fire at the selected ship");
+
+        var offenders = new List<string>();
+        foreach (var ability in abilities)
+        {
+            if (!feats.TryGetValue(ability.Feat.ToString(), out var row))
+            {
+                offenders.Add($"{ability.Feat} has no feat.2da row");
+                continue;
+            }
+
+            if (row.TargetSelf != "1" || row.HostileFeat != "****")
+            {
+                offenders.Add(
+                    $"{ability.Feat} has TARGETSELF={row.TargetSelf} HostileFeat={row.HostileFeat}, " +
+                    "expected TARGETSELF=1 HostileFeat=****");
+            }
+        }
+
+        offenders.Should().BeEmpty(
+            "a space ability fires at the ship its user selected, like a module, so a cursor would make the " +
+            $"player click a small, fast ship again. Offenders: {string.Join("; ", offenders)}");
+    }
+
+    [Test]
+    public void HostileSpaceAbilitiesRequiringATarget_FireAtTheSelectedShip()
+    {
+        var offenders = GetAllAbilities()
+            .Where(x => x.CanBeUsedInSpace && x.IsHostile && x.RequiresTarget && !x.UsesSelectedShipTarget)
+            .Select(x => $"{x.DefinitionName}.{x.Feat}")
+            .ToList();
+
+        offenders.Should().BeEmpty(
+            "a hostile space ability aimed at a ship must call UsesSelectedShipTarget() so it fires at the " +
+            "selected target like a ship module");
+    }
+
+    [Test]
     public void SelfCenteredAreaAbilities_DoNotRequireATargetInCode()
     {
         var playerFeats = GetPlayerGrantedFeats();
@@ -263,7 +309,9 @@ public class AreaAbilityTargetingTests
         bool HasExplicitMaxRange,
         SkillType SkillType,
         AbilityActivationType ActivationType,
-        bool IsMimicryTechnique);
+        bool IsMimicryTechnique,
+        bool UsesSelectedShipTarget,
+        bool CanBeUsedInSpace);
 
     /// <summary>
     /// Beast abilities originate on the companion, not the player, so there is nothing for the
@@ -277,6 +325,11 @@ public class AreaAbilityTargetingTests
 
     private static bool IsAimedArea(TargetedAbility ability)
     {
+        // A space ability aimed at a ship bursts around the ship its user selected, like a module, so the player
+        // never aims it.
+        if (ability.UsesSelectedShipTarget)
+            return false;
+
         return AimedShapes.Contains(ability.Targeting.Shape) ||
                ability.Targeting.Shape == AbilityTargetingShapeType.Sphere &&
                !ability.Targeting.Flags.HasFlag(AbilityTargetingFlags.OriginOnSelf);
@@ -315,7 +368,9 @@ public class AreaAbilityTargetingTests
                     ability.HasExplicitMaxRange,
                     ability.SkillType,
                     ability.ActivationType,
-                    ability.IsMimicryTechnique);
+                    ability.IsMimicryTechnique,
+                    ability.UsesSelectedShipTarget,
+                    ability.CanBeUsedInSpace);
             }
         }
     }

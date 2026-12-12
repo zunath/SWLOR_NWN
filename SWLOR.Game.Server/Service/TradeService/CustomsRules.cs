@@ -177,6 +177,21 @@ namespace SWLOR.Game.Server.Service.TradeService
                 .ToDictionary(x => x.Key, x => x.Value.Units);
         }
 
+        /// <summary>The hail's deadline, counting down: "Answer within 12 seconds. No answer counts as running."</summary>
+        public static string DeadlineText(DateTime answerBy, DateTime now)
+        {
+            var seconds = Math.Max(0, (int)Math.Ceiling((answerBy - now).TotalSeconds));
+            return $"Answer within {seconds} {(seconds == 1 ? "second" : "seconds")}. No answer counts as running.";
+        }
+
+        /// <summary>Why the fine cannot be paid now, or empty: the Pay Fine button shows it while disabled.</summary>
+        public static string PayRefusal(int gold, int fine, bool isBeingSliced)
+        {
+            if (isBeingSliced)
+                return "The scan is already being sliced.";
+            return gold < fine ? $"You need {fine} credits to pay the fine." : string.Empty;
+        }
+
         /// <summary>The authority's display name: "Republic", "Czerka", "Sith".</summary>
         public static string GetAuthorityName(TradeAuthority authority) => authority.ToString();
     }

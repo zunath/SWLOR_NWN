@@ -19,6 +19,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string MarketTabPartial = "TRADEEXCHANGE_MARKET";
         public const string FreightTabPartial = "TRADEEXCHANGE_FREIGHT";
 
+        /// <summary>The cargo line, and the reason a freight button is disabled, while no ship of the player's is docked here.</summary>
+        public const string NoShipText = "No ship of yours is docked here to trade.";
+
         private const int MarketTabId = 0;
         private const int FreightTabId = 1;
         private const int DefaultUnits = 10;
@@ -72,8 +75,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         public bool HasShip { get => Get<bool>(); set => Set(value); }
-        public bool NoShipVisible { get => Get<bool>(); set => Set(value); }
         public string CargoText { get => Get<string>(); set => Set(value); }
+        public GuiColor CargoColor { get => Get<GuiColor>(); set => Set(value); }
         public string CreditsText { get => Get<string>(); set => Set(value); }
         public string UnitsText { get => Get<string>(); set => Set(value); }
         public string OtherCargoText { get => Get<string>(); set => Set(value); }
@@ -96,6 +99,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> OfferDeposits { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<string> OfferMinutes { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<bool> OfferCanAccept { get => Get<GuiBindingList<bool>>(); set => Set(value); }
+        public GuiBindingList<string> OfferAcceptRefusals { get => Get<GuiBindingList<string>>(); set => Set(value); }
 
         public string ContractsTitle { get => Get<string>(); set => Set(value); }
         public GuiBindingList<string> ContractRoutes { get => Get<GuiBindingList<string>>(); set => Set(value); }
@@ -103,6 +107,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> ContractDue { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<GuiColor> ContractDueColors { get => Get<GuiBindingList<GuiColor>>(); set => Set(value); }
         public GuiBindingList<bool> ContractCanDeliver { get => Get<GuiBindingList<bool>>(); set => Set(value); }
+        public GuiBindingList<string> ContractDeliverRefusals { get => Get<GuiBindingList<string>>(); set => Set(value); }
 
         protected override void Initialize(TradeExchangePayload initialPayload)
         {
@@ -131,8 +136,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShipOptions = new GuiBindingList<GuiComboEntry>();
             SelectedShipIndex = 0;
             HasShip = false;
-            NoShipVisible = true;
             CargoText = string.Empty;
+            CargoColor = GuiColor.White;
             CreditsText = string.Empty;
             UnitsText = DefaultUnits.ToString();
             OtherCargoText = string.Empty;
@@ -153,12 +158,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             OfferDeposits = new GuiBindingList<string>();
             OfferMinutes = new GuiBindingList<string>();
             OfferCanAccept = new GuiBindingList<bool>();
+            OfferAcceptRefusals = new GuiBindingList<string>();
             ContractsTitle = string.Empty;
             ContractRoutes = new GuiBindingList<string>();
             ContractTooltips = new GuiBindingList<string>();
             ContractDue = new GuiBindingList<string>();
             ContractDueColors = new GuiBindingList<GuiColor>();
             ContractCanDeliver = new GuiBindingList<bool>();
+            ContractDeliverRefusals = new GuiBindingList<string>();
 
             WatchOnClient(model => model.TabToggleValue);
             WatchOnClient(model => model.SelectedShipIndex);
@@ -234,12 +241,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var ship = GetSelectedShip();
             var hasShip = ship != null && Trade.IsDockedAt(ship, _dockId);
             HasShip = _shipIds.Count > 0;
-            NoShipVisible = !hasShip;
             RefreshStandingAndTariff();
 
             var cargo = hasShip ? ship.Cargo : new Dictionary<CommodityType, CargoLot>();
             var capacity = hasShip ? Trade.GetCargoCapacity(ship) : 0;
-            CargoText = hasShip ? $"Cargo bay: {Trade.GetUsedVolume(ship)} / {capacity}" : "Cargo bay: -";
+            // With no ship docked, the cargo line says so: a notice row of its own would hold empty space while hidden.
+            CargoText = hasShip ? $"Cargo bay: {Trade.GetUsedVolume(ship)} / {capacity}" : NoShipText;
+            CargoColor = hasShip ? GuiColor.White : GuiColor.Red;
             CreditsText = $"Credits: {GetGold(Player)}";
 
             RefreshMarket(hasShip, cargo, capacity);
@@ -365,17 +373,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var deposits = new GuiBindingList<string>();
             var minutes = new GuiBindingList<string>();
             var canAccept = new GuiBindingList<bool>();
+            var acceptRefusals = new GuiBindingList<string>();
             foreach (var offer in offers)
             {
                 var refusal = FreightContractRules.CanAccept(offer, contracts, taken, capacity, freeVolume, credits, standing);
+                var refusalText = refusal == FreightRefusal.StandingTooLow
+                    ? $"Needs {TradeStandingRules.GetTierName(TradeStandingRules.GetTier(offer.MinimumStanding))} standing with {factionName} ({offer.MinimumStanding})."
+                    : FreightContractRules.GetRefusalMessage(refusal);
                 routes.Add($"{TradeLookup.GetExchange(offer.Destination)?.Name} ({offer.Hops} jumps)");
-                tooltips.Add(refusal switch
-                {
-                    FreightRefusal.None => "The load is sealed: it fills cargo volume, cannot be sold and is not scanned. Deliver late and the deposit is forfeit.",
-                    FreightRefusal.StandingTooLow =>
-                        $"Needs {TradeStandingRules.GetTierName(TradeStandingRules.GetTier(offer.MinimumStanding))} standing with {factionName} ({offer.MinimumStanding}).",
-                    _ => FreightContractRules.GetRefusalMessage(refusal),
-                });
+                tooltips.Add(refusal == FreightRefusal.None
+                    ? "The load is sealed: it fills cargo volume, cannot be sold and is not scanned. Deliver late and the deposit is forfeit."
+                    : refusalText);
+                acceptRefusals.Add(ship == null ? NoShipText : refusalText);
                 volumes.Add(offer.Volume.ToString());
                 fees.Add(offer.Fee.ToString());
                 deposits.Add(offer.Deposit.ToString());
@@ -390,6 +399,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             OfferDeposits = deposits;
             OfferMinutes = minutes;
             OfferCanAccept = canAccept;
+            OfferAcceptRefusals = acceptRefusals;
 
             ContractsTitle = $"Your freight contracts ({FreightContractRules.CountFreight(contracts)} of {TradeTuning.FreightMaximumActive})";
             _contractIds = contracts.Select(x => x.Id).ToList();
@@ -398,6 +408,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var due = new GuiBindingList<string>();
             var dueColors = new GuiBindingList<GuiColor>();
             var canDeliver = new GuiBindingList<bool>();
+            var deliverRefusals = new GuiBindingList<string>();
             foreach (var contract in contracts)
             {
                 var late = now > contract.Deadline;
@@ -409,8 +420,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     : $"Aboard {shipName}. Fee {contract.Fee} credits, deposit {contract.Deposit} credits.");
                 due.Add(late ? (contract.IsAgentCourier ? "Late: the agent will not pay" : "Late: deposit lost") : $"Due in {left} min");
                 dueColors.Add(late ? GuiColor.Red : GuiColor.Green);
-                canDeliver.Add(ship != null && contract.Destination == _exchange &&
-                               ship.SealedFreight.Any(x => x.ContractId == contract.Id));
+                var deliverRefusal = contract.Destination != _exchange
+                    ? FreightContractRules.GetRefusalMessage(FreightRefusal.WrongExchange)
+                    : ship == null
+                        ? NoShipText
+                        : ship.SealedFreight.Any(x => x.ContractId == contract.Id)
+                            ? string.Empty
+                            : FreightContractRules.GetRefusalMessage(FreightRefusal.LoadNotAboard);
+                canDeliver.Add(string.IsNullOrEmpty(deliverRefusal));
+                deliverRefusals.Add(deliverRefusal);
             }
 
             ContractRoutes = contractRoutes;
@@ -418,6 +436,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ContractDue = due;
             ContractDueColors = dueColors;
             ContractCanDeliver = canDeliver;
+            ContractDeliverRefusals = deliverRefusals;
         }
 
         private static string GetRoleText(CommodityRole role, CommodityLegality legality, bool blackMarket)

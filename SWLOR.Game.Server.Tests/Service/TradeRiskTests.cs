@@ -74,6 +74,26 @@ public class TradeRiskTests
     }
 
     [Test]
+    public void CustomsDeadline_CountsDownToZero()
+    {
+        var answerBy = new DateTime(2026, 12, 12, 12, 0, 30, DateTimeKind.Utc);
+
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-30)).Should().Be("Answer within 30 seconds. No answer counts as running.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-11.5)).Should().StartWith("Answer within 12 seconds.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-1)).Should().StartWith("Answer within 1 second.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(5)).Should().StartWith("Answer within 0 seconds.");
+    }
+
+    [Test]
+    public void CustomsPayFine_SaysWhyItIsDisabled()
+    {
+        CustomsRules.PayRefusal(5000, 2750, false).Should().BeEmpty();
+        CustomsRules.PayRefusal(2750, 2750, false).Should().BeEmpty();
+        CustomsRules.PayRefusal(100, 2750, false).Should().Be("You need 2750 credits to pay the fine.");
+        CustomsRules.PayRefusal(5000, 2750, true).Should().Be("The scan is already being sliced.");
+    }
+
+    [Test]
     public void PayingTheFine_ConfiscatesOnlyTheBannedGoods()
     {
         var cargo = Cargo((CommodityType.Moonspice, 10), (CommodityType.SithRelics, 5), (CommodityType.Grain, 40));

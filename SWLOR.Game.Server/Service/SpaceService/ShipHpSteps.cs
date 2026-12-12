@@ -8,16 +8,22 @@ namespace SWLOR.Game.Server.Service.SpaceService
 {
     /// <summary>
     /// The HP step by Piloting rank (model.HP_STEP). Hull Plating and Shield Booster give 2/3 of it; a hull's built-in
-    /// hull and shield take the rest at the pilot's rank (<see cref="ShipBuiltInHpRules"/>).
+    /// hull and shield take the rest at the pilot's rank (<see cref="ShipBuiltInHpRules"/>), as its built-in Evasion does.
     /// </summary>
     public static class ShipHpSteps
     {
         /// <summary>The highest Piloting rank step a hull's built-in hull and shield reach.</summary>
         public const int MaximumBuiltInRank = 45;
 
-        /// <summary>The ship deed and Ship Management line that explains the built-in hull and shield.</summary>
-        public const string Description = "Built-in hull and shield grow with the pilot's Piloting rank (up to rank 45).";
+        /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield and Evasion.</summary>
+        public const string Description = "Built-in hull, shield and Evasion grow with the pilot's Piloting rank (up to rank 45).";
 
         public static readonly IReadOnlyDictionary<int, int> ByRank = new Dictionary<int, int> { [0] = 10, [5] = 40, [10] = 95, [15] = 150, [20] = 200, [25] = 250, [30] = 290, [35] = 325, [40] = 360, [45] = 395 };
+
+        /// <summary>
+        /// The Evasion a hull holds by Piloting rank step (model.BUILT_IN_EVASION): 4/5 of the Evasion step (2 x rank);
+        /// Thrusters give the other 1/5, so a fit with Thrusters keeps the full step.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<int, int> EvasionByRank = new Dictionary<int, int> { [0] = 0, [5] = 8, [10] = 16, [15] = 24, [20] = 32, [25] = 40, [30] = 48, [35] = 56, [40] = 64, [45] = 72 };
     }
 }

@@ -98,7 +98,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// The pilot's <paramref name="might"/> adds their base STM budget to max capacitor after the hull's percent
         /// bonuses (<see cref="ShipAbilityCapacitorRules.PilotCapacitor"/>), because Piloting abilities pay capacitor.
         /// The pilot's <paramref name="pilotingRank"/> sets the hull's built-in hull and shield
-        /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses.
+        /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses,
+        /// and its built-in Evasion (<see cref="ShipBuiltInHpRules.Evasion"/>), added beside the best Thrusters'.
         /// </summary>
         public static ShipStatResult Calculate(
             ShipHullEntry hull,
@@ -201,7 +202,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 Attack = hull.Attack,
                 Accuracy = Percent(hull.Accuracy + bestAccuracy + deed.Accuracy, ShipTraitStat.Accuracy),
                 Defense = Percent(hull.Defense + bestDefense, ShipTraitStat.Defense),
-                Evasion = hull.Evasion + bestEvasion + evasionPenalty + traitEvasion + H(ShipTraitStat.Evasion) + deed.Evasion,
+                Evasion = hull.Evasion + ShipBuiltInHpRules.Evasion(pilotingRank) + bestEvasion + evasionPenalty + traitEvasion +
+                          H(ShipTraitStat.Evasion) + deed.Evasion,
                 ShieldRegenBonusPercent = hull.ShieldRegenPercent + deed.ShieldRechargeRate,
                 CriticalBonus = hull.CriticalBonus,
                 Speed = hull.Speed * (1 + speedPercent / 100.0),

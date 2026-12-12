@@ -1552,7 +1552,8 @@ namespace SWLOR.Game.Server.Service
         /// <summary>
         /// Retrieves the NPC starport landing and orbit of the planet a saved orbit belongs to. Planet.GetPlanetType
         /// leaves space areas unresolved, and one orbit area can hold several planets' orbits, so the orbit resolves to
-        /// the planet whose orbit waypoint is nearest.
+        /// the planet whose orbit waypoint is nearest. A Wild Space system has no planet: it resolves to the home port of
+        /// its nearest station anchor, where a ship from a lost station there goes.
         /// </summary>
         /// <param name="orbit">A ship's saved orbit.</param>
         /// <returns>The planet's landing and orbit locations, or null if no planet's orbit is in that area or its waypoints are missing.</returns>
@@ -1563,7 +1564,10 @@ namespace SWLOR.Game.Server.Service
                 .Where(planet => GetIsObjectValid(planet.Waypoint))
                 .Select(planet => (planet.Planet, ToPropertyLocation(planet.Waypoint)));
 
-            return GetStarportOfPlanet(StarshipDockReturn.FindOrbitPlanet(orbit, planetOrbits));
+            var stationHomes = StationTuning.Anchors
+                .Select(anchor => (anchor.HomePlanet, new PropertyLocation { AreaResref = anchor.AreaResref, X = anchor.X, Y = anchor.Y }));
+
+            return GetStarportOfPlanet(StarshipDockReturn.FindOrbitPlanet(orbit, planetOrbits, stationHomes));
         }
 
         private static (PropertyLocation Landing, PropertyLocation Orbit)? GetStarportOfPlanet(PlanetType planetType)

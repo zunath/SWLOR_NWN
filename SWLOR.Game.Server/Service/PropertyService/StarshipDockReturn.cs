@@ -175,18 +175,33 @@ namespace SWLOR.Game.Server.Service.PropertyService
         /// <summary>
         /// The planet a saved orbit belongs to: of the planets whose orbit waypoint is in the orbit's area, the one
         /// whose waypoint is nearest the orbit's position, since one orbit area can hold several planets' orbits.
+        /// A system with no planet of its own (Wild Space) belongs to the home port of its nearest station anchor: the
+        /// nearest open port its stations' shuttles run to, never a dock the ship last used many jumps away.
         /// </summary>
         /// <param name="orbit">The orbit to look up, such as a ship's saved orbit.</param>
         /// <param name="planetOrbits">Each planet and the location of its orbit waypoint.</param>
-        /// <returns>The planet, or PlanetType.Invalid if no planet's orbit is in that area.</returns>
-        public static PlanetType FindOrbitPlanet(PropertyLocation orbit, IEnumerable<(PlanetType Planet, PropertyLocation OrbitWaypoint)> planetOrbits)
+        /// <param name="stationHomes">Each station anchor's location and the planet whose port serves it; optional.</param>
+        /// <returns>The planet, or PlanetType.Invalid if no planet's orbit or station anchor is in that area.</returns>
+        public static PlanetType FindOrbitPlanet(
+            PropertyLocation orbit,
+            IEnumerable<(PlanetType Planet, PropertyLocation OrbitWaypoint)> planetOrbits,
+            IEnumerable<(PlanetType HomePlanet, PropertyLocation Anchor)> stationHomes = null)
         {
             if (!IsAreaLocation(orbit))
                 return PlanetType.Invalid;
 
+            var planet = FindNearest(orbit, planetOrbits);
+            return planet == PlanetType.Invalid && stationHomes != null
+                ? FindNearest(orbit, stationHomes)
+                : planet;
+        }
+
+        /// <summary>The planet of the location nearest the orbit's position in the orbit's area, or PlanetType.Invalid.</summary>
+        private static PlanetType FindNearest(PropertyLocation orbit, IEnumerable<(PlanetType Planet, PropertyLocation Location)> locations)
+        {
             var nearestPlanet = PlanetType.Invalid;
             var nearestDistanceSquared = float.MaxValue;
-            foreach (var (planet, waypoint) in planetOrbits)
+            foreach (var (planet, waypoint) in locations)
             {
                 if (!IsAreaLocation(waypoint) ||
                     !string.Equals(waypoint.AreaResref, orbit.AreaResref, StringComparison.OrdinalIgnoreCase))

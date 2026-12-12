@@ -99,7 +99,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// bonuses (<see cref="ShipAbilityCapacitorRules.PilotCapacitor"/>), because Piloting abilities pay capacitor.
         /// The pilot's <paramref name="pilotingRank"/> sets the hull's built-in hull and shield
         /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses,
-        /// and its built-in Evasion (<see cref="ShipBuiltInHpRules.Evasion"/>), added beside the best Thrusters'.
+        /// and its built-in Defense and Evasion (<see cref="ShipBuiltInHpRules.Defense"/>, <see cref="ShipBuiltInHpRules.Evasion"/>),
+        /// added beside the best Hull Plating's and Thrusters' (Defense before the hull's Defense trait percent).
         /// </summary>
         public static ShipStatResult Calculate(
             ShipHullEntry hull,
@@ -201,7 +202,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 CapacitorRegenPerSecond = capacitorRegen,
                 Attack = hull.Attack,
                 Accuracy = Percent(hull.Accuracy + bestAccuracy + deed.Accuracy, ShipTraitStat.Accuracy),
-                Defense = Percent(hull.Defense + bestDefense, ShipTraitStat.Defense),
+                Defense = Percent(hull.Defense + ShipBuiltInHpRules.Defense(pilotingRank) + bestDefense, ShipTraitStat.Defense),
                 Evasion = hull.Evasion + ShipBuiltInHpRules.Evasion(pilotingRank) + bestEvasion + evasionPenalty + traitEvasion +
                           H(ShipTraitStat.Evasion) + deed.Evasion,
                 ShieldRegenBonusPercent = hull.ShieldRegenPercent + deed.ShieldRechargeRate,

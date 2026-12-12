@@ -136,7 +136,7 @@ FAMILIES = [
     ("TargetingComputer", "Targeting Computer", "Tgt Computer", "sm_tcomp", "Mid", "Piloting", "Passive", 0, 0, 0, "targeting_system", False,
      p(ModuleAccuracy=lambda r: 2 + round(0.4 * r)), lambda r, s: f"+{s['ModuleAccuracy']} Accuracy. Only your best Targeting Computer counts."),
     ("HullPlating", "Hull Plating", "Plating", "sm_plate", "Low", "Piloting", "Passive", 0, 0, 0, "hull_booster", False,
-     p(Hull=lambda r: HP[r], ModuleDefense=lambda r: round(1.8 * r)),
+     p(Hull=lambda r: HP[r], ModuleDefense=lambda r: m.PLATING_DEFENSE[r]),
      lambda r, s: f"+{s['Hull']} max hull (scales with hull size) and +{s['ModuleDefense']} Defense. Only your best plating's Defense counts."),
     ("HullRepairer", "Hull Repairer", "Hu Repair", "sm_hrep", "Low", "Piloting", "Toggle", 4.0, 4, 30, "hull_repairer", False,
      p(Repair=lambda r: max(1, round(REP[r] * 0.8))), lambda r, s: f"Restores {s['Repair']} hull to its locked target, or you, every 4 seconds while on (scales with hull size)."),
@@ -170,7 +170,7 @@ FAMILIES = [
     ("RedundantShieldGenerator", "Redundant Shield Generator", "Red Shields", "sm_redsh", "Low", "Piloting", "Passive", 0, 0, 0, "redundant_shields", True,
      p(Shield=lambda r: m.HP_STEP[r]), lambda r, s: f"Capital: +{s['Shield']} max shield (scales with hull size)."),
     ("ReinforcedPlating", "Reinforced Plating", "Reinforced", "sm_reinf", "Low", "Piloting", "Passive", 0, 0, 0, "reinforced_plating", True,
-     p(Hull=lambda r: m.HP_STEP[r], ModuleDefense=lambda r: round(1.8 * r)),
+     p(Hull=lambda r: m.HP_STEP[r], ModuleDefense=lambda r: m.PLATING_DEFENSE[r]),
      lambda r, s: f"Capital: +{s['Hull']} max hull (scales with hull size) and +{s['ModuleDefense']} Defense. Counts as Hull Plating."),
     ("TargetingArray", "Targeting Array", "Tgt Array", "sm_tarr", "Low", "Piloting", "Passive", 0, 0, 0, "targeting_array", True,
      p(ModuleAccuracy=lambda r: 2 + round(0.45 * r)), lambda r, s: f"Capital: +{s['ModuleAccuracy']} Accuracy. Counts as a Targeting Computer."),
@@ -728,26 +728,33 @@ def uti(template, tag, name, base, model_part, cost, props, description=None):
 
 
 # The ship deed and Ship Management's ship info line (ShipHpSteps.Description).
-BUILT_IN_HP_TEXT = f"Built-in hull, shield and Evasion grow with the pilot's Piloting rank (up to rank {m.BUILT_IN_HP_MAXIMUM_RANK})."
+BUILT_IN_HP_TEXT = f"Built-in hull, shield, Defense and Evasion grow with the pilot's Piloting rank (up to rank {m.BUILT_IN_HP_MAXIMUM_RANK})."
 
 
 def hp_steps_cs():
     rows = ", ".join(f"[{r}] = {v}" for r, v in m.HP_STEP.items())
+    defense = ", ".join(f"[{r}] = {v}" for r, v in m.BUILT_IN_DEFENSE.items())
     evasion = ", ".join(f"[{r}] = {v}" for r, v in m.BUILT_IN_EVASION.items())
     lines = [
         "using System.Collections.Generic;", "", "namespace SWLOR.Game.Server.Service.SpaceService", "{",
         "    /// <summary>",
         "    /// The HP step by Piloting rank (model.HP_STEP). Hull Plating and Shield Booster give 2/3 of it; a hull's built-in",
-        '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>), as its built-in Evasion does.',
+        '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>), as its built-in Defense and Evasion do.',
         "    /// </summary>",
         "    public static class ShipHpSteps", "    {",
-        "        /// <summary>The highest Piloting rank step a hull's built-in hull, shield and Evasion reach.</summary>",
+        "        /// <summary>The highest Piloting rank step a hull's built-in hull, shield, Defense and Evasion reach.</summary>",
         f"        public const int MaximumBuiltInRank = {m.BUILT_IN_HP_MAXIMUM_RANK};",
         "",
-        "        /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield and Evasion.</summary>",
+        "        /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield, Defense and Evasion.</summary>",
         f'        public const string Description = "{BUILT_IN_HP_TEXT}";',
         "",
         f"        public static readonly IReadOnlyDictionary<int, int> ByRank = new Dictionary<int, int> {{ {rows} }};",
+        "",
+        "        /// <summary>",
+        "        /// The Defense a hull holds by Piloting rank step (model.BUILT_IN_DEFENSE): 4/5 of the Defense step (1.8 x rank,",
+        "        /// rounded); Hull Plating gives the other 1/5, so a fit with Hull Plating keeps the full step.",
+        "        /// </summary>",
+        f"        public static readonly IReadOnlyDictionary<int, int> DefenseByRank = new Dictionary<int, int> {{ {defense} }};",
         "",
         "        /// <summary>",
         "        /// The Evasion a hull holds by Piloting rank step (model.BUILT_IN_EVASION): 4/5 of the Evasion step (2 x rank);",

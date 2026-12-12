@@ -2,9 +2,10 @@
 SWLOR.CombatSim's space mode.
 
 Rules (plan sections 5, 7, 8, 9, 11):
-- Piloting rank adds nothing. The ground 8 + 2*rank terms live on gear: the hull carries the flat 8, each weapon
-  step carries Attack 2r and Accuracy 2r, Thrusters carry Evasion 2r, Hull Plating carries Defense 1.8r
-  (ground armor 1.2r plus armor gear).
+- Piloting rank adds no Attack, Accuracy or Defense. The ground 8 + 2*rank terms live on gear: the hull carries the
+  flat 8, each weapon step carries Attack 2r and Accuracy 2r, Hull Plating carries Defense 1.8r (ground armor 1.2r plus
+  armor gear). Evasion's 2r is split: the hull holds 4/5 of it at the pilot's Piloting rank (built_in_evasion) and
+  Thrusters carry the other 1/5. Rank also sets the hull's built-in third of hull and shield (built_in_hp).
 - Accuracy and Evasion add AGI x 3 (launchers: PER x 3 for accuracy). Attack adds the damage attribute
   (PER energy, MGT launcher). Defense adds VIT.
 - NPC ships are the ground Enemy Stat Presets at the same level and difficulty, converted by role.
@@ -125,6 +126,12 @@ BUILT_IN_HP_MAXIMUM_RANK = 45  # the built-in pool stops at the rank 45 step; na
 # 2.5%: at 3% it beat the Shield Booster it replaces in every fight once the Booster gave 2/3.
 REPAIR_STEP = {r: max(2, round(0.03 * v)) for r, v in HP_STEP.items()}  # per 4 s cycle
 SHIELD_REPAIR_STEP = {r: max(2, round(0.025 * v)) for r, v in HP_STEP.items()}  # per 4 s cycle
+# Evasion step 2r (the ground's 2 x skill rank). Thrusters give 1/5 of it, as much as a Targeting Computer's Accuracy;
+# the hull holds the other 4/5 at the pilot's Piloting rank (built_in_evasion), so a standard fit (one Thrusters in
+# every role's FIT) keeps its total (2026-12-11: Thrusters carried all 2r, so NPCs hit a ship without them at the 95%
+# cap from tier 3 up).
+THRUSTER_EVASION = {r: round(2 * r / 5) for r in STEPS}
+BUILT_IN_EVASION = {r: 2 * r - THRUSTER_EVASION[r] for r in STEPS}
 CAP_STEP = {0: 10, 5: 15, 10: 20, 15: 25, 20: 30, 25: 35, 30: 40, 35: 45, 40: 50, 45: 55}
 CAP_REGEN_STEP = {r: round(0.3 + 0.03 * r, 2) for r in STEPS}
 
@@ -419,14 +426,20 @@ def built_in_hp(role, pilot_rank, size_mult):
     return round(step * thirds_hull / 3 * size_mult), round(step * thirds_shield / 3 * size_mult)
 
 
+def built_in_evasion(pilot_rank):
+    """The Evasion a hull holds under a pilot of this Piloting rank (ShipBuiltInHpRules.Evasion): 4/5 of the Evasion step at
+    the built-in step rank. The same on every hull; the sizes differ only in the hull's own Evasion."""
+    return BUILT_IN_EVASION[built_in_step_rank(pilot_rank)]
+
+
 def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A",
                 pilot_rank=None):
     """fit: dict of module family -> count. Weapons go in High, the rest as listed. Every module at `rank`; with named,
     every module is its family's named rank-50 module (rank 45 plus a share of the rank 40 -> 45 step, rewards.py).
     crew: effectiveness of the station seats (1 = players at matching rank, 0.75 = the best droid, 0 = solo pilot).
     Weapons fill Helm High slots first; the rest sit in Gunner slots. build: the legal reference build (BUILDS) flying it,
-    unless pilot gives the attributes. pilot_rank: the pilot's Piloting rank, which sets the built-in hull and shield
-    (default: the module rank)."""
+    unless pilot gives the attributes. pilot_rank: the pilot's Piloting rank, which sets the built-in hull, shield and
+    Evasion (default: the module rank)."""
     h = hull_stats(role, maker, advanced, extra)
     p = pilot or legal_pilot(build, rank)
     size = h["size"]
@@ -462,7 +475,7 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
             elif mod == "Shield Booster":
                 shield += round(nv(MODULE_HP_STEP[r], MODULE_HP_STEP.get(r40, 0)) * ms * e)
             elif mod == "Thrusters":
-                best["ev"] = max(best["ev"], nv(2 * r, 2 * r40))
+                best["ev"] = max(best["ev"], nv(THRUSTER_EVASION[r], THRUSTER_EVASION.get(r40, 0)))
             elif mod == "Targeting Computer":
                 best["acc"] = max(best["acc"], nv(2 + round(0.4 * r), 2 + round(0.4 * r40)))
             elif mod == "Capacitor Battery":
@@ -483,8 +496,9 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
                 res += nv(6 + r // 6, 6 + r40 // 6)
             else:
                 raise ValueError(mod)
-    df, ev, acc = df + best["df"], ev + best["ev"], acc + best["acc"]
-    built_hull, built_shield = built_in_hp(role, rank if pilot_rank is None else pilot_rank, ms)
+    pr = rank if pilot_rank is None else pilot_rank
+    df, ev, acc = df + best["df"], ev + best["ev"] + built_in_evasion(pr), acc + best["acc"]
+    built_hull, built_shield = built_in_hp(role, pr, ms)
     hull, shield = hull + built_hull, shield + built_shield
     hull = round(hull * (1 + h["pct"]["hull"] / 100))
     shield = round(shield * (1 + h["pct"]["shield"] / 100))

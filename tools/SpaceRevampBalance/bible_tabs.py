@@ -116,17 +116,21 @@ def starships():
     s.title("Ship stat rules")
     T = m.T
     s.table(["Rule", "Value", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Notes"], [
-        ["Piloting rank", "Gates hulls and modules; sets built-in hull and shield", *[""] * 19, "Piloting gates hulls and modules through RequiresSkill item properties, and the pilot's rank sets the hull's built-in hull and shield (next row). Every other ship stat comes from the hull, modules, attributes and perks."],
+        ["Piloting rank", "Gates hulls and modules; sets built-in hull, shield and Evasion", *[""] * 19, "Piloting gates hulls and modules through RequiresSkill item properties, and the pilot's rank sets the hull's built-in hull, shield and Evasion (next rows). Every other ship stat comes from the hull, modules, attributes and perks."],
         ["Built-in hull and shield", f"HP step at the pilot's Piloting rank (rounded down to 5, at most {m.BUILT_IN_HP_MAXIMUM_RANK}) x module output x built-in steps", *[""] * 19,
          "Hull Plating and Shield Booster give 2/3 of the HP step; the hull holds the other third for each Hull Plating and Shield Booster in its role's standard fit "
          "(Built-in steps column below), so a standard fit keeps its total and a bare or refitted hull keeps a third of it. Added before the hull's percent bonuses. "
          "Recalculated at launch, on a helm change, after a ship is destroyed and when modules are fitted; the current hull and shield never exceed the new maximums. "
          f"Named rank-50 modules add to the modules' 2/3 only: the built-in pool stops at rank {m.BUILT_IN_HP_MAXIMUM_RANK}. NPC ships take their hull and shield from their catalog."],
+        ["Built-in Evasion", f"4/5 of the Evasion step (2 x the pilot's Piloting rank, rounded down to 5, at most {m.BUILT_IN_HP_MAXIMUM_RANK}): {m.BUILT_IN_EVASION[m.BUILT_IN_HP_MAXIMUM_RANK]} at rank {m.BUILT_IN_HP_MAXIMUM_RANK}", *[""] * 19,
+         "Thrusters give the other 1/5, so a fit with Thrusters keeps the full 2 x rank (the ground's skill rank term) and a ship without them loses "
+         f"{m.THRUSTER_EVASION[m.BUILT_IN_HP_MAXIMUM_RANK]} Evasion, about {m.THRUSTER_EVASION[m.BUILT_IN_HP_MAXIMUM_RANK] // 2}% hit chance, instead of all of it (before 2026-12-11 NPCs hit a ship without Thrusters "
+         "at the 95% cap from tier 3 up). The same on every hull; recalculated with the built-in hull and shield."],
         ["Hull gate", "Small 0, Medium 10, Large 25, Capital 40", *[""] * 19, "Advanced ships add 10: Small 10, Medium 20, Large 35, Capital 50."],
         ["Ship formula", "Role baseline, then manufacturer, Advanced and signature", *[""] * 19, "Percent changes apply to the ship's totals with modules fitted. Flat changes (Attack, Accuracy, Defense, Evasion, resistances) add to the hull."],
         ["Advanced", f"+{m.ADVANCED['pool']}% max hull, shield and capacitor; +{m.ADVANCED['flat']} Attack, Accuracy, Defense and Evasion", *[""] * 19, "Plus its signature bonus. No Advanced ship gets an extra High slot; the Cutlass's signature is an extra Mid slot and +15% max shield."],
         ["Accuracy", "Hull + weapon step + best Targeting Computer + AGI x 3 (energy) or PER x 3 (launcher)", *[""] * 19, ""],
-        ["Evasion", "Hull + best Thrusters + AGI x 3", *[""] * 19, ""],
+        ["Evasion", "Hull + built-in Evasion + best Thrusters + AGI x 3", *[""] * 19, "Mirrors the ground 8 + 2 x rank + AGI x 3: the hull carries the 8 and 4/5 of the 2 x rank, Thrusters the rest."],
         ["Attack", "Hull + weapon step + PER (energy) or MGT (launcher)", *[""] * 19, "Mirrors the ground 8 + 2 x rank + attribute: the hull carries the 8, each weapon step its 2 x rank."],
         ["Defense", "Hull + best Hull Plating + VIT", *[""] * 19, "Mirrors the ground 8 + 1.2 x armor rank + VIT + armor gear."],
         ["Hit chance", "Combat.CalculateHitRate(Accuracy, Evasion) less the size penalty", *[""] * 19, "20-95% as on the ground."],
@@ -320,9 +324,9 @@ def modules():
     rows = []
     for r in m.STEPS:
         rows.append([f"Rank {r}", r, m.MODULE_HP_STEP[r], round(1.8 * r), m.MODULE_HP_STEP[r], m.SHIELD_REPAIR_STEP[r], max(1, round(m.REPAIR_STEP[r] * 0.8)),
-                     2 * r, 2 + round(0.4 * r), m.CAP_STEP[r], m.CAP_REGEN_STEP[r], 10 + r // 5, "",
+                     m.THRUSTER_EVASION[r], 2 + round(0.4 * r), m.CAP_STEP[r], m.CAP_REGEN_STEP[r], 10 + r // 5, "",
                      "Repairers: amount per 4 s cycle for 4 capacitor. Hull Plating and Shield Booster give 2/3 of the HP step "
-                     "(the hull holds the rest, Starships (Revamp)); the Shield Repairer repairs 2.5% of the HP step, the Hull Repairer "
+                     "(the hull holds the rest, Starships (Revamp)), and Thrusters 1/5 of the Evasion step (the hull holds 4/5); the Shield Repairer repairs 2.5% of the HP step, the Hull Repairer "
                      "80% of 3%." if r == 0 else ""])
     s.table(["Step", "Rank", "Hull Plating hull", "Hull Plating Defense", "Shield Booster shield", "Shield Repairer / cycle",
              "Hull Repairer / cycle", "Thrusters Evasion", "Targeting Computer Accuracy", "Capacitor Battery", "Capacitor Regulator /s",
@@ -337,7 +341,7 @@ def modules():
         ["Bulwark Shield Generator", "Mid", "Toggle", "+15% max shield to allies within 30 m", "+20%", *[""] * 8, "Engineer seat; 8 capacitor per 4 s."],
         ["Repair Field", "Mid", "Toggle", f"{round(m.REPAIR_STEP[40] * 1.1)} shield per 4 s to allies within 30 m", f"{round(m.REPAIR_STEP[45] * 1.1)}", *[""] * 8, "Engineer seat; 10 capacitor per 4 s; never the capital itself. Engineering adds +0.2% per rank (up to +10% at 50) for whoever runs it."],
         ["E-War Array", "Mid", "Toggle", "-12 Accuracy to enemies within 30 m", "-14", *[""] * 8, "Sensors seat; 8 capacitor per 4 s. Espionage adds +0.2% per rank (up to +10% at 50) to its strength for whoever runs it."],
-        ["Advanced Thrusters", "Low", "Passive", "+80 Evasion, +10% speed", "+90, +10%", *[""] * 8, "Counts as Thrusters for the best-one rule."],
+        ["Advanced Thrusters", "Low", "Passive", f"+{m.THRUSTER_EVASION[40]} Evasion, +10% speed", f"+{m.THRUSTER_EVASION[45]}, +10%", *[""] * 8, "Counts as Thrusters for the best-one rule. Like Thrusters it gives 1/5 of the Evasion step; the hull holds the rest."],
         ["Redundant Shield Generator", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.1)} max shield", f"+{round(m.HP_STEP[45] * 1.1)}", *[""] * 8, "1.5x a Shield Booster: the full HP step. Like the Booster it gives 2/3 of what it gave before the hull took a built-in third, so its edge over a Booster shrinks by a third."],
         ["Reinforced Plating", "Low", "Passive", f"+{round(m.HP_STEP[40] * 1.1)} max hull, +72 Defense", f"+{round(m.HP_STEP[45] * 1.1)}, +81", *[""] * 8, "1.5x a Hull Plating's hull: the full HP step. Like Plating it gives 2/3 of what it gave before the hull took a built-in third, so its edge over Plating shrinks by a third. Counts as Hull Plating for the best-one rule."],
         ["Targeting Array", "Low", "Passive", "+22 Accuracy", "+24", *[""] * 8, "Counts as a Targeting Computer for the best-one rule."],

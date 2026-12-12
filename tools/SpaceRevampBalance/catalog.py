@@ -151,7 +151,7 @@ FAMILIES = [
     ("CapacitorRegulator", "Capacitor Regulator", "Cap Regulator", "sm_capr", "Low", "Piloting", "Passive", 0, 0, 0, "fuel_tank", False,
      p(CapacitorRegen=lambda r: m.CAP_REGEN_STEP[r]), lambda r, s: f"+{s['CapacitorRegen']} capacitor per second (scales with hull size)."),
     ("Thrusters", "Thrusters", "Thrusters", "sm_thrust", "Low", "Piloting", "Passive", 0, 0, 0, "evasion_booster", False,
-     p(ModuleEvasion=lambda r: 2 * r, SpeedPercent=5), lambda r, s: f"+{s['ModuleEvasion']} Evasion and +5% speed. Only your best Thrusters' Evasion counts."),
+     p(ModuleEvasion=lambda r: m.THRUSTER_EVASION[r], SpeedPercent=5), lambda r, s: f"+{s['ModuleEvasion']} Evasion and +5% speed. Only your best Thrusters' Evasion counts."),
     ("ThermalAmplifier", "Thermal Amplifier", "Th Amp", "sm_ampth", "Low", "Piloting", "Passive", 0, 0, 0, "thermal_amplifier", False,
      p(DamageThermal=lambda r: 5 + r // 9), lambda r, s: f"+{s['DamageThermal']}% thermal damage."),
     ("EMAmplifier", "EM Amplifier", "EM Amp", "sm_ampem", "Low", "Piloting", "Passive", 0, 0, 0, "em_amplifier", False,
@@ -165,7 +165,7 @@ FAMILIES = [
     ("EWarArray", "E-War Array", "E-War", "sm_ewar", "Mid", "Piloting", "Toggle", 4.0, 8, 30, "ewar", True,
      p(AuraAccuracy=lambda r: -12 if r < 45 else -14), lambda r, s: f"Capital array: enemies within 30 m get {s['AuraAccuracy']} Accuracy while on."),
     ("AdvancedThrusters", "Advanced Thrusters", "Adv Thrusters", "sm_advthr", "Low", "Piloting", "Passive", 0, 0, 0, "advanced_thrusters", True,
-     p(ModuleEvasion=lambda r: 2 * r, SpeedPercent=10), lambda r, s: f"Capital: +{s['ModuleEvasion']} Evasion and +10% speed. Counts as Thrusters."),
+     p(ModuleEvasion=lambda r: m.THRUSTER_EVASION[r], SpeedPercent=10), lambda r, s: f"Capital: +{s['ModuleEvasion']} Evasion and +10% speed. Counts as Thrusters."),
     # The capital HP modules give 1.5x a Hull Plating or Shield Booster: the full HP step since those give 2/3 of it.
     ("RedundantShieldGenerator", "Redundant Shield Generator", "Red Shields", "sm_redsh", "Low", "Piloting", "Passive", 0, 0, 0, "redundant_shields", True,
      p(Shield=lambda r: m.HP_STEP[r]), lambda r, s: f"Capital: +{s['Shield']} max shield (scales with hull size)."),
@@ -728,25 +728,32 @@ def uti(template, tag, name, base, model_part, cost, props, description=None):
 
 
 # The ship deed and Ship Management's ship info line (ShipHpSteps.Description).
-BUILT_IN_HP_TEXT = f"Built-in hull and shield grow with the pilot's Piloting rank (up to rank {m.BUILT_IN_HP_MAXIMUM_RANK})."
+BUILT_IN_HP_TEXT = f"Built-in hull, shield and Evasion grow with the pilot's Piloting rank (up to rank {m.BUILT_IN_HP_MAXIMUM_RANK})."
 
 
 def hp_steps_cs():
     rows = ", ".join(f"[{r}] = {v}" for r, v in m.HP_STEP.items())
+    evasion = ", ".join(f"[{r}] = {v}" for r, v in m.BUILT_IN_EVASION.items())
     lines = [
         "using System.Collections.Generic;", "", "namespace SWLOR.Game.Server.Service.SpaceService", "{",
         "    /// <summary>",
         "    /// The HP step by Piloting rank (model.HP_STEP). Hull Plating and Shield Booster give 2/3 of it; a hull's built-in",
-        '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>).',
+        '    /// hull and shield take the rest at the pilot\'s rank (<see cref="ShipBuiltInHpRules"/>), as its built-in Evasion does.',
         "    /// </summary>",
         "    public static class ShipHpSteps", "    {",
-        "        /// <summary>The highest Piloting rank step a hull's built-in hull and shield reach.</summary>",
+        "        /// <summary>The highest Piloting rank step a hull's built-in hull, shield and Evasion reach.</summary>",
         f"        public const int MaximumBuiltInRank = {m.BUILT_IN_HP_MAXIMUM_RANK};",
         "",
-        "        /// <summary>The ship deed and Ship Management line that explains the built-in hull and shield.</summary>",
+        "        /// <summary>The ship deed and Ship Management line that explains the built-in hull, shield and Evasion.</summary>",
         f'        public const string Description = "{BUILT_IN_HP_TEXT}";',
         "",
         f"        public static readonly IReadOnlyDictionary<int, int> ByRank = new Dictionary<int, int> {{ {rows} }};",
+        "",
+        "        /// <summary>",
+        "        /// The Evasion a hull holds by Piloting rank step (model.BUILT_IN_EVASION): 4/5 of the Evasion step (2 x rank);",
+        "        /// Thrusters give the other 1/5, so a fit with Thrusters keeps the full step.",
+        "        /// </summary>",
+        f"        public static readonly IReadOnlyDictionary<int, int> EvasionByRank = new Dictionary<int, int> {{ {evasion} }};",
         "    }", "}",
     ]
     return HEADER + "\n".join(lines) + "\n"

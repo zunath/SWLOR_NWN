@@ -1242,7 +1242,7 @@
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": "Basalt stair lintel"
+          "value": "Cinderheart central triumphal arch"
         }
       },
       {
@@ -1291,28 +1291,42 @@
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": "Basalt stair cheek."
+          "value": "Cinderheart west arcade"
         }
       },
       {
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": "Basalt stair cheek."
+          "value": "Cinderheart east arcade"
         }
       },
       {
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": "Basalt stair cheek."
+          "value": "Cinderheart west jamb pillar"
         }
       },
       {
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": "Basalt stair cheek."
+          "value": "Cinderheart east jamb pillar"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart west processional brazier"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart east processional brazier"
         }
       },
       {

@@ -42414,7 +42414,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "PortraitId": {
           "type": "word",
@@ -42426,7 +42426,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -42469,18 +42469,21 @@
           "value": 0
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.91
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.76
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 0.78
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.91
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.76
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 0.78
+            }
           }
         },
         "Will": {
@@ -44065,7 +44068,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "PortraitId": {
           "type": "word",
@@ -44077,7 +44080,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -44120,18 +44123,21 @@
           "value": 0
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.55
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.68
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 0.55
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.55
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.68
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 0.55
+            }
           }
         },
         "Will": {
@@ -44305,7 +44311,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "PortraitId": {
           "type": "word",
@@ -44317,7 +44323,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -44360,18 +44366,21 @@
           "value": 0
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.55
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.68
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 0.55
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.55
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.68
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 0.55
+            }
           }
         },
         "Will": {
@@ -44557,7 +44566,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -44616,18 +44625,21 @@
           "value": -0.025
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.64
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.64
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 0.77
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.64
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.64
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 0.77
+            }
           }
         }
       },
@@ -44797,7 +44809,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -44856,18 +44868,21 @@
           "value": -0.025
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.64
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.64
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 0.77
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.64
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.64
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 0.77
+            }
           }
         }
       },
@@ -46702,7 +46717,7 @@
         },
         "Static": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Tag": {
           "type": "cexostring",
@@ -46761,18 +46776,21 @@
           "value": 0.015
         },
         "VisualTransform": {
-          "__struct_id": 6,
-          "ScaleX": {
-            "type": "float",
-            "value": 0.94
-          },
-          "ScaleY": {
-            "type": "float",
-            "value": 0.91
-          },
-          "ScaleZ": {
-            "type": "float",
-            "value": 1.28
+          "type": "struct",
+          "value": {
+            "__struct_id": 6,
+            "ScaleX": {
+              "type": "float",
+              "value": 0.94
+            },
+            "ScaleY": {
+              "type": "float",
+              "value": 0.91
+            },
+            "ScaleZ": {
+              "type": "float",
+              "value": 1.28
+            }
           }
         }
       }

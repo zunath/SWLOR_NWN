@@ -156,7 +156,8 @@ namespace SWLOR.Game.Server.Service
 
             if (string.IsNullOrWhiteSpace(message))
             {
-                // We can't handle empty messages, so skip it.
+                // A blank message has nothing to show, so the engine must not send it as a blank line either.
+                ChatPlugin.SkipMessage();
                 return;
             }
 

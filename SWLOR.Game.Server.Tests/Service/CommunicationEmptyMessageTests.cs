@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using FluentAssertions;
@@ -10,11 +11,12 @@ using SWLOR.Game.Server.Service;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-// A Comms message of only emote markup ("[]") parsed to no components, so the message body was
-// empty and ColorToken.Orange threw from on_nwnx_chat. Messages with no visible text are now
-// dropped before any channel colors them.
+// A Comms message of a lone "[" (DMFI's module chat script lets it through as a doubled lead-in)
+// parsed to no components, so the message body was empty and ColorToken.Orange threw from
+// on_nwnx_chat. Messages with no visible text are now dropped before any channel colors them.
 public class CommunicationEmptyMessageTests
 {
+    [TestCase("[")]
     [TestCase("[]")]
     [TestCase("[][]")]
     public void RegularStyle_EmptyBrackets_SplitIntoNoComponents(string message)
@@ -32,6 +34,8 @@ public class CommunicationEmptyMessageTests
         act.Should().Throw<ArgumentException>();
     }
 
+    [TestCase("[", EmoteStyle.Regular)]
+    [TestCase("[", EmoteStyle.Novel)]
     [TestCase("[]", EmoteStyle.Regular)]
     [TestCase("[ ]", EmoteStyle.Regular)]
     [TestCase("[][]", EmoteStyle.Regular)]
@@ -47,6 +51,7 @@ public class CommunicationEmptyMessageTests
     }
 
     [TestCase("hello", EmoteStyle.Regular)]
+    [TestCase("[[", EmoteStyle.Regular)]
     [TestCase("[waves]", EmoteStyle.Regular)]
     [TestCase("**", EmoteStyle.Regular)]
     [TestCase("hi [] there", EmoteStyle.Regular)]
@@ -77,6 +82,36 @@ public class CommunicationEmptyMessageTests
         var emote = components.Single(c => (string)c.GetType().GetProperty("Text")!.GetValue(c) == "waves");
 
         emote.GetType().GetProperty("IsEmote")!.GetValue(emote).Should().Be(true);
+    }
+
+    [Test]
+    public void BlankMessage_IsSkippedSoTheEngineSendsNoBlankLine()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Service",
+            "Communication.cs")).Replace("\r\n", "\n");
+
+        // Returning without SkipMessage let the engine send "/p" plus spaces as a blank Comms line.
+        source.Should().Contain(
+            "if (string.IsNullOrWhiteSpace(message))\n" +
+            "            {\n" +
+            "                // A blank message has nothing to show, so the engine must not send it as a blank line either.\n" +
+            "                ChatPlugin.SkipMessage();\n" +
+            "                return;\n" +
+            "            }");
+    }
+
+    private static DirectoryInfo FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory ?? throw new DirectoryNotFoundException("Repository root not found.");
     }
 
     private static List<object> BuildChatComponents(string message, EmoteStyle style)

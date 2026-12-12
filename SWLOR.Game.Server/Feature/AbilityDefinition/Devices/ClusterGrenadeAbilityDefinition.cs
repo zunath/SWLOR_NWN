@@ -98,6 +98,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 targetVisualEffect: VisualEffect.Vfx_Com_Hit_Fire,
                 areaVisualEffect: VisualEffect.None,
                 damagePercentAdjustment: DeviceAbilityEffects.GetBlastDamageAdjustment(activator),
+                baseDamageAdjustment: DeviceAbilityEffects.GetBlastGadgetBaseDamageAdjustment(activator),
                 sendsNoTargetMessage: sendsNoTargetMessage,
                 playImpactAnimation: false);
         }

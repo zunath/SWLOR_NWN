@@ -1574,6 +1574,47 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.SetResultDetail("Public VM Bind and six tab transitions preserved all 19 armor models, 120 native colors, APC markers, TMP baselines, and unapplied tint state. Headless server test; client watch delivery and rendered NUI layout are not exercised.");
         }
 
+        [EngineTest("Appearance editor keeps late slot tab updates off the other tabs", Category = "AppearanceEditor", TimeoutSeconds = 30f)]
+        public static async Task LateSlotTabUpdatesWaitForTheEquipmentTab(EngineTestContext ctx)
+        {
+            var civilian = await SpawnCivilianAsync(ctx);
+            var weapon = await ctx.EquipItemAsync(civilian, "nw_wswls001", InventorySlot.RightHand);
+            await RunAssignedAsync(ctx, civilian, () =>
+            {
+                // A registered model and colour on every part makes the weapon editable.
+                for (var index = 0; index < 3; ++index)
+                {
+                    EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponModel, index, 1);
+                    EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponColor, index, 1);
+                }
+                EquippedItemAppearance.Refresh(civilian, weapon);
+                var editor = BindWithoutClient(civilian);
+                editor.OnSelectEquipment()();
+                editor.IsSettingsVisible = true;
+                editor.OnSelectSettings()();
+                ctx.Assert(editor.IsSettingsSelected, "Settings tab is selected.");
+                // A Main Hand click that reaches the server after Settings opened: it used to load the slot page
+                // there and index Settings' empty colour category list.
+                ApplyWatchedValue(editor, nameof(editor.EquipmentTypeValue), AppearanceEditorViewModel.MainHandEquipmentValue);
+                ctx.AssertEqual(3, editor.SelectedItemTypeIndex, "Late Main Hand slot is kept");
+                ctx.Assert(editor.IsSettingsSelected && !editor.IsEquipmentSelected, "Settings stays selected.");
+
+                editor.OnSelectAppearance()();
+                ApplyWatchedValue(editor, nameof(editor.EquipmentTypeValue), AppearanceEditorViewModel.ArmorEquipmentValue);
+                ctx.AssertEqual(0, editor.SelectedItemTypeIndex, "Late Armor slot is kept");
+                ApplyWatchedValue(editor, nameof(editor.EquipmentTypeValue), AppearanceEditorViewModel.MainHandEquipmentValue);
+                ctx.AssertEqual(3, editor.SelectedItemTypeIndex, "Late Main Hand slot is kept on Appearance");
+                ctx.AssertEqual("Skin Color", editor.ColorCategoryOptions.FirstOrDefault(), "Appearance colour categories stay loaded");
+
+                editor.OnSelectEquipment()();
+                ctx.AssertEqual(3, editor.SelectedItemTypeIndex, "Equipment opens the recorded Main Hand slot");
+                ctx.AssertEqual(AppearanceEditorViewModel.MainHandEquipmentValue, editor.EquipmentTypeValue, "Main Hand slot tab");
+                ctx.Assert(editor.HasItemEquipped, $"The longsword must be editable: {FixtureDiagnostics(civilian)}");
+                ctx.AssertEqual("Weapon", editor.ColorCategoryOptions.SingleOrDefault(), "Main Hand page colour categories");
+            });
+            ctx.SetResultDetail("Late EquipmentTypeValue watch updates on the Settings and Appearance tabs kept the slot without loading its page; selecting Equipment then loaded the Main Hand page.");
+        }
+
         [EngineTest("Appearance editor global and part pickers preserve native inheritance", Category = "AppearanceEditor", TimeoutSeconds = 30f)]
         public static async Task GlobalAndPartColorActionsPreserveInheritance(EngineTestContext ctx)
         {

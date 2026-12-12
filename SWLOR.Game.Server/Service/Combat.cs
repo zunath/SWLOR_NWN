@@ -8503,13 +8503,10 @@ namespace SWLOR.Game.Server.Service
             var defense = Stat.GetStatAdjustment(
                 activator,
                 StatType.AbilityUsedPerkCategorySelfDefensePercentAdjustment);
-            var forceDefense = Stat.GetStatAdjustment(
-                activator,
-                StatType.AbilityUsedPerkCategorySelfForceDefensePercentAdjustment);
             var duration = Stat.GetStatAdjustment(
                 activator,
                 StatType.AbilityUsedPerkCategorySelfDefenseDurationSeconds);
-            if (duration <= 0 || evasion == 0 && defense == 0 && forceDefense == 0)
+            if (duration <= 0 || evasion == 0 && defense == 0)
                 return;
 
             var cooldown = Stat.GetStatAdjustment(
@@ -8526,7 +8523,7 @@ namespace SWLOR.Game.Server.Service
             StatusEffect.ApplyStatusEffect(
                 activator,
                 activator,
-                new GuardingStepStatusEffect(evasion, defense, forceDefense),
+                new GuardingStepStatusEffect(evasion, defense),
                 duration);
         }
 

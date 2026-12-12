@@ -791,10 +791,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     _colorTarget = ColorTarget.Global;
                     _selectedColorChannel = AppearanceArmorColor.Leather1;
                 }
-                ToggleItemEquippedFlags();
                 // Helmets, cloaks and weapons have no armor parts to colour.
                 if (value != 0)
                     SetIfChanged(nameof(IsPartColorsVisible), false);
+                // A slot tab click can reach the server after the player has left the Equipment tab.
+                // Keep the slot and let SelectEditorTab load its page when Equipment is selected again.
+                if (!IsEquipmentSelected)
+                    return;
+                ToggleItemEquippedFlags();
                 LoadColorCategoryOptions();
                 LoadPartCategoryOptions();
                 LoadItemParts();

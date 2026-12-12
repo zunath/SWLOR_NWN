@@ -255,8 +255,8 @@ namespace SWLOR.Game.Server.Feature
         private static bool TryRaiseWardstones(uint boss)
         {
             var area = GetArea(boss);
-            var west = GetWaypointByTag(West);
-            var east = GetWaypointByTag(East);
+            var west = GetWaypointByTag(West + "_wp");
+            var east = GetWaypointByTag(East + "_wp");
             if (!GetIsObjectValid(west) || !GetIsObjectValid(east) || GetArea(west) != area || GetArea(east) != area)
                 return false;
 

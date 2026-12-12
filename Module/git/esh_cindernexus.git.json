@@ -47253,7 +47253,7 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": "eu_nx_ward_w"
+          "value": "eu_nx_ward_w_wp"
         },
         "TemplateResRef": {
           "type": "resref",
@@ -47314,7 +47314,7 @@
         },
         "Tag": {
           "type": "cexostring",
-          "value": "eu_nx_ward_e"
+          "value": "eu_nx_ward_e_wp"
         },
         "TemplateResRef": {
           "type": "resref",

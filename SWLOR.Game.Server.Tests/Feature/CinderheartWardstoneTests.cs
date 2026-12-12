@@ -33,9 +33,9 @@ public class CinderheartWardstoneTests
             .Where(p => Field(p, "Tag").GetString()!.StartsWith("eu_nx_ward_", StringComparison.Ordinal))
             .ToDictionary(p => Field(p, "Tag").GetString()!);
 
-        markers.Keys.Should().BeEquivalentTo(new[] { "eu_nx_ward_w", "eu_nx_ward_e" });
-        Field(markers["eu_nx_ward_w"], "XPosition").GetSingle().Should().Be(90f);
-        Field(markers["eu_nx_ward_e"], "XPosition").GetSingle().Should().Be(110f);
+        markers.Keys.Should().BeEquivalentTo(new[] { "eu_nx_ward_w_wp", "eu_nx_ward_e_wp" });
+        Field(markers["eu_nx_ward_w_wp"], "XPosition").GetSingle().Should().Be(90f);
+        Field(markers["eu_nx_ward_e_wp"], "XPosition").GetSingle().Should().Be(110f);
         foreach (var marker in markers.Values)
         {
             Field(marker, "YPosition").GetSingle().Should().Be(94f);

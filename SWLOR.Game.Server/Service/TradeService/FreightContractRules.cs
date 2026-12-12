@@ -155,6 +155,30 @@ namespace SWLOR.Game.Server.Service.TradeService
             };
         }
 
+        /// <summary>
+        /// A restart or crash sends every ship back to the dock it launched from while the deadline keeps running, so a
+        /// contract still on time when the server went down (<paramref name="lastAliveUtc"/>) gets its whole window again
+        /// from the boot: the deadline becomes the boot plus the window, if that is later. It applies once per boot, to
+        /// contracts accepted (or last given their window) before it; one already late stays late.
+        /// </summary>
+        /// <returns>Whether the deadline was restarted.</returns>
+        public static bool RestartDeadline(FreightContract contract, DateTime lastAliveUtc, DateTime bootUtc)
+        {
+            if (contract == null || lastAliveUtc == default || bootUtc == default)
+                return false;
+
+            // The window counts from the acceptance or from the boot that last restarted it, so it is the same every time.
+            var windowStart = contract.DeadlineRestartedAt > contract.AcceptedAt ? contract.DeadlineRestartedAt : contract.AcceptedAt;
+            if (windowStart >= bootUtc || contract.Deadline <= lastAliveUtc)
+                return false;
+
+            var restarted = bootUtc + (contract.Deadline - windowStart);
+            if (restarted > contract.Deadline)
+                contract.Deadline = restarted;
+            contract.DeadlineRestartedAt = bootUtc;
+            return true;
+        }
+
         /// <summary>The sealed lot the contract loads into the ship.</summary>
         public static SealedFreightLot GetSealedLot(FreightContract contract)
         {

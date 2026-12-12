@@ -94,6 +94,53 @@ namespace SWLOR.Game.Server.Service.SpaceService
             return true;
         }
 
+        // Restarts
+
+        /// <summary>
+        /// Whether a restart now would owe the key user their Rift Key back: the run was opened with a key that is saved as
+        /// spent (not refunded), and it is neither cleared (returning) nor over (closing, failed). A DM's pocket spends no key.
+        /// </summary>
+        public static bool RefundsKeyOnRestart(RiftRun run) =>
+            run != null && !string.IsNullOrEmpty(run.KeyUserId) && run.Key != null && run.KeySpendSaved && !run.KeyRefunded &&
+            !run.Failed && run.Phase is not (RiftRunPhase.Returning or RiftRunPhase.Closing);
+
+        /// <summary>The saved record of a run whose key a restart would give back.</summary>
+        public static OpenRiftRun RecordOpenRun(RiftRun run) => new()
+        {
+            RunId = run.Id,
+            KeyUserId = run.KeyUserId,
+            KeyResref = run.Key.Resref,
+            KeyName = run.Key.Name,
+            OpenedAt = run.StartedAt,
+        };
+
+        /// <summary>
+        /// Turns every run a restart or crash cut short (still saved as open at boot) into its key user's refund of the key,
+        /// waiting in <paramref name="refunds"/> for their next login, and forgets the runs. Returns the refunded runs.
+        /// </summary>
+        public static List<OpenRiftRun> RefundInterruptedRuns(Dictionary<string, OpenRiftRun> openRuns, Dictionary<string, IncursionPayout> refunds)
+        {
+            var refunded = new List<OpenRiftRun>();
+            if (openRuns == null || openRuns.Count == 0)
+                return refunded;
+
+            foreach (var open in openRuns.Values)
+            {
+                if (open == null || string.IsNullOrWhiteSpace(open.KeyUserId) || string.IsNullOrWhiteSpace(open.KeyResref))
+                    continue;
+
+                CapitalBattleRules.AddPending(refunds, open.KeyUserId, new IncursionPayout
+                {
+                    Items = new List<string> { open.KeyResref },
+                    RegionName = open.KeyName,
+                });
+                refunded.Add(open);
+            }
+
+            openRuns.Clear();
+            return refunded;
+        }
+
         public static RiftKeyDetail FindKey(string resref) =>
             RiftRunTuning.Keys.FirstOrDefault(x => x.Resref == resref);
 

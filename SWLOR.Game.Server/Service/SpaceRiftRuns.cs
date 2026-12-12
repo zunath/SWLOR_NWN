@@ -19,7 +19,8 @@ namespace SWLOR.Game.Server.Service
     /// 15-minute timer pays by the key's tier and the time left and returns the party where it opened the pocket. When the
     /// timer runs out the pocket collapses and destroys every ship in it, so everyone aboard ejects in escape pods with
     /// the normal XP debt (SpaceDeath). Runs live in memory: a restart empties the pockets and the ships go back to their
-    /// docks at boot.
+    /// docks at boot. A run whose spent key is saved is also saved as open until it is paid or fails, so a run a restart
+    /// or crash cut short gives its key back at the key user's next login (<see cref="RefundInterruptedRiftRuns"/>).
     /// </summary>
     public static partial class Space
     {
@@ -43,6 +44,79 @@ namespace SWLOR.Game.Server.Service
         {
             Scheduler.ScheduleRepeating(ProcessRiftRuns, TimeSpan.FromSeconds(1));
         }
+
+        /// <summary>
+        /// At boot, every Rift Run still saved as open was cut short by the restart or a crash: its pocket is gone and its
+        /// ships are back at their docks, so its key user is owed the key, given at their next login
+        /// (<see cref="DeliverRiftKeyRefund"/>).
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnModuleLoad)]
+        public static void RefundInterruptedRiftRuns()
+        {
+            var state = IncursionRecord;
+            if (state.OpenRiftRuns == null || state.OpenRiftRuns.Count == 0)
+                return;
+
+            state.PendingRiftKeyRefunds ??= new Dictionary<string, IncursionPayout>();
+            var refunded = RiftRunRules.RefundInterruptedRuns(state.OpenRiftRuns, state.PendingRiftKeyRefunds);
+            SaveIncursions();
+            foreach (var run in refunded)
+                Log.Write(LogGroup.Space, $"RIFT KEY REFUND OWED - key user {run.KeyUserId} - {run.KeyResref} - run {run.RunId} opened {run.OpenedAt:O} was cut short by a restart");
+        }
+
+        /// <summary>A key user whose Rift Run a restart cut short collects the key at login.</summary>
+        [NWNEventHandler(ScriptName.OnModuleEnter)]
+        public static void DeliverRiftKeyRefund()
+        {
+            var player = GetEnteringObject();
+            if (!GetIsPC(player) || GetIsDM(player))
+                return;
+
+            var pending = IncursionRecord.PendingRiftKeyRefunds;
+            if (pending == null || !pending.ContainsKey(GetObjectUUID(player)))
+                return;
+
+            // The refund stays pending until delivery: a player who disconnects within the delay collects it at the next login.
+            DelayCommand(6f, () => CollectRiftKeyRefund(player));
+        }
+
+        /// <summary>
+        /// Gives a player the Rift Keys a restart owes them, through the marked and saved payout delivery: a full inventory
+        /// or a failed save leaves the rest for the next login, and a key is never given twice.
+        /// </summary>
+        public static void CollectRiftKeyRefund(uint player)
+        {
+            if (!GetIsObjectValid(player))
+                return;
+
+            var playerId = GetObjectUUID(player);
+            var pending = IncursionRecord.PendingRiftKeyRefunds;
+            if (pending == null || !pending.TryGetValue(playerId, out var refund))
+                return;
+
+            SendMessageToPC(player, ColorToken.Cyan(
+                $"A server restart closed your rift pocket before the run was over, so your {refund.RegionName} is returned."));
+            CollectPendingPayout(player, pending, playerId, "Rift Key refund", "RIFT KEY REFUND");
+        }
+
+        /// <summary>Saves the run as open when a restart now would owe its key user the key back.</summary>
+        private static void RecordOpenRiftRun(RiftRun run)
+        {
+            if (!RiftRunRules.RefundsKeyOnRestart(run))
+                return;
+
+            var state = IncursionRecord;
+            state.OpenRiftRuns ??= new Dictionary<string, OpenRiftRun>();
+            state.OpenRiftRuns[run.Id] = RiftRunRules.RecordOpenRun(run);
+            SaveIncursions();
+        }
+
+        /// <summary>
+        /// Drops the saved open run once it is settled (failed, closed or cleared), so a restart afterwards owes nothing.
+        /// Returns whether a record was dropped; the caller saves the record.
+        /// </summary>
+        private static bool ForgetOpenRiftRun(RiftRun run) =>
+            IncursionRecord.OpenRiftRuns?.Remove(run.Id) == true;
 
         /// <summary>The run a ship is in: the pilot's own, or the one of the ship whose station a crew member holds.</summary>
         public static RiftRun FindRiftRun(uint player)
@@ -132,7 +206,10 @@ namespace SWLOR.Game.Server.Service
                 if (CharacterCheckpoint.Save(user))
                 {
                     if (run != null)
+                    {
                         run.KeySpendSaved = true;
+                        RecordOpenRiftRun(run);
+                    }
                 }
                 else
                 {
@@ -169,6 +246,7 @@ namespace SWLOR.Game.Server.Service
             {
                 DeleteLocalString(player, RiftKeySpendUnsavedVariable);
                 run.KeySpendSaved = true;
+                RecordOpenRiftRun(run);
                 return RiftKeySpend.Saved;
             }
 
@@ -197,9 +275,14 @@ namespace SWLOR.Game.Server.Service
             foreach (var run in _riftRuns.Values.Where(x => x.KeyUserId == playerId && !x.KeySpendSaved && !x.KeyRefunded))
             {
                 if (string.IsNullOrEmpty(resref))
+                {
                     run.KeySpendSaved = true;
+                    RecordOpenRiftRun(run);
+                }
                 else
+                {
                     run.KeyRefunded = true;
+                }
             }
 
             SettleHeldRiftPayouts(playerId, spendSaved: string.IsNullOrEmpty(resref));
@@ -438,6 +521,11 @@ namespace SWLOR.Game.Server.Service
 
         private static void ProcessRiftRuns()
         {
+            // A planned restart logs every pilot out at once. The runs wait for the stop instead of reading that as every
+            // pilot leaving, which would fail them and wreck the ships left in their pockets; the boot refunds their keys.
+            if (ServerRestart.IsRestarting)
+                return;
+
             foreach (var run in _riftRuns.Values.ToList())
             {
                 try
@@ -456,6 +544,9 @@ namespace SWLOR.Game.Server.Service
             var now = DateTime.UtcNow;
             if (run.Phase == RiftRunPhase.Closing)
             {
+                // A closing run (failed, cleared or closed by a DM) owes no key on a restart.
+                if (ForgetOpenRiftRun(run))
+                    SaveIncursions();
                 CloseRiftPocket(run);
                 return;
             }
@@ -506,6 +597,10 @@ namespace SWLOR.Game.Server.Service
                     Log.Write(LogGroup.Space, $"RIFT RUN ABANDONED - {run.Key.Resref}, no ships left in the pocket");
                     break;
             }
+
+            // A failed or closing run spent its key for good; a cleared one dropped its record with the payout.
+            if (!RiftRunRules.RefundsKeyOnRestart(run) && ForgetOpenRiftRun(run))
+                SaveIncursions();
         }
 
         private static void SpawnRiftWave(RiftRun run)
@@ -564,6 +659,10 @@ namespace SWLOR.Game.Server.Service
             // keeps the key user apart from its pilots, so one who left the controls is still checked. A key user who left
             // before a save held the spend cannot be told apart yet: the run's spoils are held for their next login.
             var spend = GetRiftKeySpend(run);
+
+            // The cleared run is no longer owed its key on a restart: the record goes in the same save as the spoils. A
+            // refunded key was never saved as spent, so that run has no record to drop.
+            ForgetOpenRiftRun(run);
             var participants = run.Pilots.Concat(run.Pilots.SelectMany(GetShipCrewPlayers)).Distinct()
                 .Where(x => x != run.KeyUser && GetIsObjectValid(x)).ToList();
             if (spend == RiftKeySpend.Refunded)

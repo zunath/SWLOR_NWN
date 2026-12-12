@@ -51,5 +51,18 @@ namespace SWLOR.Game.Server.Entity
         /// the key as spent, or drops them when it returns the key. Older records read as null.
         /// </summary>
         public Dictionary<string, Dictionary<string, IncursionPayout>> HeldRiftPayouts { get; set; }
+
+        /// <summary>
+        /// Run id to each Rift Run whose key is saved as spent and that is neither cleared nor failed yet. A run is dropped
+        /// in the same save that pays or fails it, so a run still here at boot was cut short by a restart or crash and its
+        /// key goes back (<see cref="PendingRiftKeyRefunds"/>). Older records read as null.
+        /// </summary>
+        public Dictionary<string, OpenRiftRun> OpenRiftRuns { get; set; }
+
+        /// <summary>
+        /// Key user id to the Rift Keys a restart or crash owes them (the payout's items), given at their next login through
+        /// the same marked, saved delivery as the Rift Run spoils. Older records read as null.
+        /// </summary>
+        public Dictionary<string, IncursionPayout> PendingRiftKeyRefunds { get; set; }
     }
 }

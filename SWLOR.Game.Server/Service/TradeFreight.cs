@@ -180,6 +180,43 @@ namespace SWLOR.Game.Server.Service
             DB.Set(dbPlayer);
         }
 
+        /// <summary>
+        /// A restart or crash sent the player's ships back to their docks while their freight deadlines ran: each contract
+        /// still on time when the server went down gets its whole window again from the boot
+        /// (<see cref="FreightContractRules.RestartDeadline"/>).
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnModuleEnter)]
+        public static void RestartFreightDeadlines()
+        {
+            var player = GetEnteringObject();
+            if (!GetIsPC(player) || GetIsDM(player))
+                return;
+
+            RestartFreightDeadlines(player, ServerUptime.PreviousLastAliveUtc, ServerUptime.BootedAtUtc);
+        }
+
+        /// <summary>Restarts the deadlines of the player's contracts that a restart between those times interrupted.</summary>
+        public static void RestartFreightDeadlines(uint player, DateTime lastAliveUtc, DateTime bootUtc)
+        {
+            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
+            if (dbPlayer?.FreightContracts == null || dbPlayer.FreightContracts.Count == 0)
+                return;
+
+            var restarted = dbPlayer.FreightContracts.Where(x => FreightContractRules.RestartDeadline(x, lastAliveUtc, bootUtc)).ToList();
+            if (restarted.Count == 0)
+                return;
+
+            DB.Set(dbPlayer);
+            foreach (var contract in restarted)
+            {
+                var minutes = Math.Max(0, (int)Math.Ceiling((contract.Deadline - DateTime.UtcNow).TotalMinutes));
+                SendMessageToPC(player, ColorToken.Cyan(
+                    $"After the server restart, your freight to {TradeLookup.GetExchange(contract.Destination)?.Name ?? "its exchange"} " +
+                    $"has its full time again: {minutes} minutes left."));
+                Log.Write(LogGroup.Space, $"FREIGHT DEADLINE RESTARTED - {PlayerName.GetAuditName(player)} - {contract.Id} now due {contract.Deadline:O} (server last alive {lastAliveUtc:O}, booted {bootUtc:O})");
+            }
+        }
+
         /// <summary>Finishes a delivery whose proceeds the character file holds but whose settling a restart interrupted.</summary>
         [NWNEventHandler(ScriptName.OnModuleEnter)]
         public static void ClearPaidContract()

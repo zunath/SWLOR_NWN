@@ -46,8 +46,74 @@ public class TeleportPlaceableConfigurationTests
         using var arrival = ReadArea(destination);
         var device = AssertPersonalPassage(departure, deviceTag, arrival, landingTag);
         GetLocalString(device, "TELEPORT_WARNING").Should().Be(warning);
-        AssertInvisibleTargetBesideScenery(departure, device, 20448, allowScaledFacade: deviceTag == "eu_d_hearta");
+        AssertInvisibleTargetBesideScenery(departure, device, 20448, allowScaledFacade: true);
     }
+
+    [Test]
+    public void CinderheartReturnGallery_LeavesTheTravelAndFightLanesClear()
+    {
+        using var nexus = ReadArea("esh_cindernexus");
+        using var editor = ReadArea("esh_cindernexus", "gic");
+        var placeables = Objects(nexus, "Placeable List").ToArray();
+        var editorNotes = Objects(editor, "Placeable List").ToArray();
+        editorNotes.Length.Should().Be(placeables.Length, "the Toolset pairs placeable comments by index");
+
+        JsonElement Find(string tag) => placeables.Single(obj => GetString(obj, "Tag") == tag);
+        var destination = Find("eu_d_heartb");
+        var door = Find("eu_v_heartb");
+        var arch = Find("eu_nx_triumph");
+        var backing = Find("eu_nx_backing");
+        var center = Number(arch, "X");
+
+        Number(destination, "X").Should().Be(center);
+        Number(destination, "Y").Should().BeApproximately(19.35, 0.001);
+        Number(door, "X").Should().BeApproximately(center, 0.15);
+        Number(door, "Y").Should().BeLessThan(Number(destination, "Y") - 2);
+        Number(backing, "X").Should().Be(Number(door, "X"));
+        Number(backing, "Y").Should().BeLessThan(Number(door, "Y") - 0.5);
+        Number(door.GetProperty("VisualTransform").GetProperty("value"), "ScaleZ")
+            .Should().BeGreaterThan(1.2, "the door should occupy the arch rather than looking like a small door in the opening");
+
+        foreach (var (west, east, appearance) in new[]
+                 {
+                     ("eu_nx_arc_w", "eu_nx_arc_e", 2185),
+                     ("eu_nx_jamb_w", "eu_nx_jamb_e", 30020),
+                     ("eu_nx_brazier_w", "eu_nx_brazier_e", 30013),
+                     ("eu_nx_glow_w", "eu_nx_glow_e", 9443),
+                 })
+        {
+            var a = Find(west);
+            var b = Find(east);
+            Number(a, "X").Should().BeLessThan(center - 1.5);
+            Number(b, "X").Should().BeApproximately(2 * center - Number(a, "X"), 0.001);
+            Number(a, "Y").Should().BeApproximately(Number(b, "Y"), 0.001);
+            Number(a, "Appearance").Should().Be(appearance);
+            Number(b, "Appearance").Should().Be(appearance);
+        }
+
+        foreach (var scenery in new[]
+                 {
+                     arch, door, backing, Find("eu_nx_arc_w"), Find("eu_nx_arc_e"), Find("eu_nx_jamb_w"),
+                     Find("eu_nx_jamb_e"), Find("eu_nx_brazier_w"), Find("eu_nx_brazier_e"),
+                     Find("eu_nx_glow_w"), Find("eu_nx_glow_e")
+                 })
+        {
+            Number(scenery, "Y").Should().BeLessThan(27, "the entrance composition must stay out of the open raid floor");
+            Number(scenery, "Useable").Should().Be(0);
+            GetString(scenery, "OnUsed").Should().BeEmpty();
+            GetString(scenery, "OnClick").Should().BeEmpty();
+            if (scenery.TryGetProperty("VisualTransform", out _))
+            {
+                Number(scenery, "Static").Should().Be(0, "the client ignores an instance scale on static props");
+                Number(scenery, "Plot").Should().Be(1);
+            }
+
+            var index = Array.IndexOf(placeables, scenery);
+            GetString(editorNotes[index], "Comment").Should().Be(GetLocalizedString(scenery, "LocName"));
+        }
+    }
+
+
 
     [Test]
     public void SilverGateMedbay_HasASeparateExitControlBesideTheWorkingDoor()
@@ -197,7 +263,8 @@ public class TeleportPlaceableConfigurationTests
     }
 
     private static bool HasScaledFacade(JsonElement obj) => Number(obj, "Plot") == 1 &&
-        obj.TryGetProperty("VisualTransform", out var transform) && Number(transform.GetProperty("value"), "ScaleX") > 1;
+        obj.TryGetProperty("VisualTransform", out var transform) && new[] { "ScaleX", "ScaleY", "ScaleZ" }.Any(axis =>
+            transform.GetProperty("value").TryGetProperty(axis, out _) && Number(transform.GetProperty("value"), axis) > 1);
 
     private static JsonElement AssertPersonalPassage(JsonDocument departure, string deviceTag, JsonDocument arrival, string landingTag)
     {

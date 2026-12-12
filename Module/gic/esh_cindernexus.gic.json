@@ -1291,6 +1291,13 @@
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
+          "value": "Cinderheart recessed basalt wall"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
           "value": "Cinderheart west arcade"
         }
       },
@@ -1327,6 +1334,20 @@
         "Comment": {
           "type": "cexostring",
           "value": "Cinderheart east processional brazier"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart west brazier glow"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Cinderheart east brazier glow"
         }
       },
       {

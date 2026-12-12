@@ -21,13 +21,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         /// <summary>The window's default width, and the narrowest it can be made.</summary>
         public const float WindowWidth = 560f;
-        public const float WindowHeight = 660f;
+        public const float WindowHeight = 680f;
 
         private const float OneLineTextHeight = 26f;
         private const float TwoLineTextHeight = 44f;
-        private const float EffectTextHeight = 140f;
-        private const float SkillRowHeight = 32f;
-        private const float SkillListHeight = 5 * SkillRowHeight + 8f;
+        private const float EffectTextHeight = 136f;
+        private const float SkillRowHeight = 28f;
+        // Room for the five crafting skills: the client spaces list rows 4 pixels apart and pads the list.
+        private const float SkillListHeight = 5 * (SkillRowHeight + 4f) + 12f;
         private const float ChoiceButtonWidth = 150f;
         private const float ChoiceButtonHeight = 32f;
 
@@ -68,7 +69,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             AddWrappedText(content, model => model.NextChangeText, OneLineTextHeight);
             AddWrappedText(content, model => model.EffectText, EffectTextHeight);
             AddWrappedText(content, model => model.MessageText, TwoLineTextHeight);
-            AddWrappedText(content, model => model.SkillHeaderText, TwoLineTextHeight, GuiColor.Cyan);
+            AddWrappedText(content, model => model.SkillHeaderText, OneLineTextHeight, GuiColor.Cyan);
 
             content.AddRow(line =>
             {

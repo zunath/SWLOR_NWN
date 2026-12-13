@@ -6,8 +6,10 @@ using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Extension;
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.Game.Server.Service.SpawnService;
+using SWLOR.Game.Server.Service.StationService;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -893,6 +895,128 @@ public class SpawnExclusionRulesTests
     {
         // Fishing points, slicing terminals and the like carry neither loot table.
         SpawnExclusionRules.GetPlaceableClass(false, false, false).Should().Be(SpawnExclusionClass.Other);
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void GetPlaceableClass_AGroundNode_KeepsTheClassItHadBeforeAsteroidsCounted(bool harvest, bool scavenge)
+    {
+        // Ground placeables never carry an asteroid loot table, so they classify exactly as before: a resource node
+        // when they carry a harvesting or scavenging loot table, otherwise Other.
+        var before = harvest || scavenge ? SpawnExclusionClass.ResourceNode : SpawnExclusionClass.Other;
+
+        SpawnExclusionRules.GetPlaceableClass(harvest, scavenge, false).Should().Be(before);
+    }
+
+    // Space areas with a player station
+
+    [Test]
+    public void ChooseZone_APlayerCity_KeepsItsOwnZoneAndNeverReadsStationExteriors()
+    {
+        var city = CityWithHallAndHouse();
+
+        var zone = SpawnExclusionRules.ChooseZone(
+            true,
+            () => city,
+            () => throw new AssertionException("a player city's zone never reads the station exteriors"));
+
+        zone.Should().BeSameAs(city, "a ground player city keeps exactly the zone it had before stations counted");
+    }
+
+    [Test]
+    public void ChooseZone_AnAreaWithoutAStation_HasNoZone()
+    {
+        var zone = SpawnExclusionRules.ChooseZone(
+            false,
+            () => throw new AssertionException("only a player property area has a city zone"),
+            () => new List<Vector2>());
+
+        zone.Should().BeSameAs(SpawnExclusionZone.None);
+    }
+
+    [Test]
+    public void ChooseZone_AStationInSpace_KeepsHostilesAndAsteroidsOffItsExteriorAndDock()
+    {
+        var exterior = new Vector2(160, 160);
+        var dock = new Vector2(160, 190);
+
+        var zone = SpawnExclusionRules.ChooseZone(false, () => throw new AssertionException("not a property area"), () => new List<Vector2> { exterior, dock });
+
+        zone.SettledCenter.Should().BeNull("a station in space has no Settled zone");
+        SpawnExclusionRules.IsLegal(zone, SpawnExclusionClass.ResourceNode, new Vector3(165, 160, 0)).Should().BeFalse();
+        SpawnExclusionRules.IsLegal(zone, SpawnExclusionClass.Hostile, new Vector3(160, 196, 0)).Should().BeFalse();
+        SpawnExclusionRules.IsLegal(zone, SpawnExclusionClass.ResourceNode, new Vector3(160, 140, 0)).Should().BeTrue();
+        SpawnExclusionRules.IsLegal(zone, SpawnExclusionClass.Other, new Vector3(160, 160, 0)).Should().BeTrue();
+    }
+
+    [Test]
+    public void ChooseZone_ReadsTheStationsAgainOnEveryCall()
+    {
+        // A station placed, moved, removed or levelled counts from the next spawn on: nothing is cached.
+        var stations = new List<Vector2> { new(50, 50) };
+        var first = SpawnExclusionRules.ChooseZone(false, () => SpawnExclusionZone.None, () => stations.ToList());
+        stations[0] = new Vector2(250, 250);
+        var moved = SpawnExclusionRules.ChooseZone(false, () => SpawnExclusionZone.None, () => stations.ToList());
+        stations.Clear();
+        var removed = SpawnExclusionRules.ChooseZone(false, () => SpawnExclusionZone.None, () => stations.ToList());
+
+        SpawnExclusionRules.IsLegal(first, SpawnExclusionClass.ResourceNode, new Vector3(50, 55, 0)).Should().BeFalse();
+        SpawnExclusionRules.IsLegal(moved, SpawnExclusionClass.ResourceNode, new Vector3(50, 55, 0)).Should().BeTrue();
+        SpawnExclusionRules.IsLegal(moved, SpawnExclusionClass.ResourceNode, new Vector3(250, 255, 0)).Should().BeFalse();
+        removed.Should().BeSameAs(SpawnExclusionZone.None);
+    }
+
+    [Test]
+    public void SpawnExclusion_ReadsASpaceAreasStationsLiveWithoutACache()
+    {
+        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Service", "SpawnExclusion.cs"));
+        var start = source.IndexOf("private static SpawnExclusionZone GetZone(", System.StringComparison.Ordinal);
+        var end = source.IndexOf("private static SpawnExclusionZone GetCityZone(", System.StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0);
+        end.Should().BeGreaterThan(start);
+
+        var getZone = source.Substring(start, end - start);
+        getZone.Should().Contain("() => Station.GetExteriorPositions(area)");
+        getZone.Should().NotContain("_zonesByCityId", "only a city's zone is cached; a space area's follows its stations at once");
+    }
+
+    [Test]
+    public void TheBuffer_ClearsTheLargestStationHullAndAnAsteroid()
+    {
+        // Measured horizontally from each model's origin over all its mesh vertices: the station exterior's hull
+        // (c_station3.mdl) reaches 3.9 m at scale 1, and the asteroid model every asteroid blueprint uses (ast1.mdl)
+        // reaches 2.82 m. The exterior is scaled by the city level, so the largest hull is the level 5 one.
+        const float hullRadiusAtScaleOne = 3.9f;
+        const float asteroidRadius = 2.82f;
+        var largestHull = hullRadiusAtScaleOne * StationTuning.ExteriorScaleByLevel.Max();
+
+        (largestHull + asteroidRadius).Should().BeLessThanOrEqualTo(SpawnExclusionRules.BuildingBufferMeters,
+            "an asteroid at the buffer's edge must not touch the largest station hull");
+    }
+
+    [Test]
+    public void TheMeasuredModels_AreTheStationExteriorAndEveryAsteroid()
+    {
+        const int stationExteriorAppearance = 31478; // c_station3
+        const int asteroidAppearance = 1068; // ast1
+        var utp = Path.Combine(FindRepositoryRoot().FullName, "Module", "utp");
+
+        AppearanceOf(Path.Combine(utp, StationTuning.ExteriorResref + ".utp.json")).Should().Be(stationExteriorAppearance);
+
+        var asteroids = Directory.GetFiles(utp, "*.utp.json")
+            .Where(path => File.ReadAllText(path, Encoding.Latin1).Contains("\"" + SpawnExclusion.AsteroidLootTableVariable + "\""))
+            .ToList();
+        asteroids.Should().NotBeEmpty();
+        asteroids.Select(AppearanceOf).Should().OnlyContain(appearance => appearance == asteroidAppearance,
+            "the buffer was sized for the ast1 asteroid model; a larger asteroid needs the buffer checked again");
+    }
+
+    private static int AppearanceOf(string utpPath)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(utpPath, Encoding.Latin1));
+        return document.RootElement.GetProperty("Appearance").GetProperty("value").GetInt32();
     }
 
     [Test]

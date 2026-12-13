@@ -877,8 +877,9 @@ namespace SWLOR.Game.Server.Service
         /// <summary>
         /// Chooses where a spawn is created. A fixed spawn uses its stored point and a random one draws from the area's
         /// walkable locations. In a player city, hostile creatures keep clear of the buffer around its buildings and
-        /// the Settled zone around City Hall, and harvest or scavenge nodes keep clear of the buffer; every other
-        /// spawn, and every spawn outside a city, is left as it is (see <see cref="SpawnExclusion"/>).
+        /// the Settled zone around City Hall, and harvest or scavenge nodes keep clear of the buffer. In a space area
+        /// with a player station, hostiles and asteroids keep clear of the buffer around each station exterior and
+        /// docking point. Every other spawn, and every spawn anywhere else, is left as it is (see <see cref="SpawnExclusion"/>).
         /// </summary>
         /// <param name="detail">The details of the spawn.</param>
         /// <param name="spawnClass">Which exclusion rules the spawn follows.</param>
@@ -1003,15 +1004,16 @@ namespace SWLOR.Game.Server.Service
                     return new SpawnResult { SpawnObject = OBJECT_INVALID };
                 }
 
-                // Only hostile creatures and harvest or scavenge nodes are excluded in a player city, and a blueprint
-                // shows which it is only once an object exists. The first spawn of a blueprint in a city is created
-                // as if unrestricted and then classified; every later one knows its class before it is placed.
+                // Only hostile creatures and harvest, scavenge or asteroid nodes are excluded, in a player city or around
+                // a player station in space, and a blueprint shows which it is only once an object exists. The first
+                // spawn of a blueprint there is created as if unrestricted and then classified; every later one knows
+                // its class before it is placed.
                 var isPlaceable = spawnObject.Type == ObjectType.Placeable;
                 var spawnClass = SpawnExclusionClass.Other;
                 var classKnown = !SpawnExclusion.HasZone(detail.Area) ||
                                  SpawnExclusion.TryGetClass(spawnObject.Type, spawnObject.Resref, out spawnClass);
 
-                // A player city's buildings may leave no legal spot. Nothing is created until the next respawn.
+                // A player city's buildings, or a player station in space, may leave no legal spot. Nothing is created until the next respawn.
                 if (!TryGetSpawnPosition(detail, spawnClass, isPlaceable, out var position))
                     return new SpawnResult { SpawnObject = OBJECT_INVALID, WasExcluded = true };
 

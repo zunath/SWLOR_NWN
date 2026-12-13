@@ -9,16 +9,18 @@ using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.Game.Server.Service.SpawnService;
 using SWLOR.Game.Server.Service.StationService;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.NWN.API.NWScript.Enum.Area;
 using ObjectType = SWLOR.NWN.API.NWScript.Enum.ObjectType;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions;
 
 /// <summary>
-/// Every station-only building's console can be used from the deck on at least three sides. Using a placeable walks the user to its
-/// model's use point first, so a console whose use point lands inside its own scenery model (the Shipyard's crane once stood over
-/// it) never runs its script: the player walks up and stops, and clicking it does nothing. Each building is spawned at its slot the
-/// way <see cref="Property"/> spawns a structure, and a creature walks up to the console from open floor on each side that has
-/// it and must register the use.
+/// Every station-only building's console, and the Bank's entrance, can be used from the deck on at least three sides. Using a
+/// placeable walks the user to its model's use point first, so a console whose use point lands inside its own scenery model (the
+/// Shipyard's crane once stood over it) never runs its script: the player walks up and stops, and clicking it does nothing. The
+/// Bank's entrance once stood deep in its building's porch, walled on two sides, and worked only from the front. Each building is
+/// spawned at its slot the way <see cref="Property"/> spawns a structure, and a creature walks up to the console or entrance from
+/// open floor on each side that has it and must register the use.
 /// </summary>
 public static class StationDeckBuildingUseEngineTests
 {
@@ -31,6 +33,9 @@ public static class StationDeckBuildingUseEngineTests
     // approach on all but one side: the building's own scenery model may stand on the last.
     private static readonly string[] Sides = { "east", "north", "west", "south" };
     private const int MinimumSides = 3;
+
+    // Civic buildings checked here: they are entered through the door their PositionChanged event spawns beside them.
+    private static readonly HashSet<StructureType> CivicBuildings = new() { StructureType.Bank };
 
     [EngineTest("Every station deck building's console is used by a walk from open floor on at least three sides of it",
         Category = "StationDeckUse", TimeoutSeconds = 420f)]
@@ -53,7 +58,8 @@ public static class StationDeckBuildingUseEngineTests
             await ctx.WaitFrameAsync();
             await ctx.ExecuteInCreatureContextAsync(context, () =>
             {
-                foreach (var slot in StationTuning.DeckSlots.Values.Where(slot => StationBuildingRules.GetBuilding(slot.Building) != null))
+                foreach (var slot in StationTuning.DeckSlots.Values.Where(slot =>
+                             StationBuildingRules.GetBuilding(slot.Building) != null || CivicBuildings.Contains(slot.Building)))
                 {
                     var structure = new WorldProperty
                     {
@@ -72,11 +78,13 @@ public static class StationDeckBuildingUseEngineTests
                     Property.AssignPropertyId(placeable, structure.Id);
                     Property.ApplyStructureWorldName(placeable, structure);
                     Property.RunStructureChangedEvent(slot.Building, StructureChangeType.PositionChanged, structure, placeable);
-                    consoles.Add((slot, placeable));
+                    consoles.Add((slot, CivicBuildings.Contains(slot.Building)
+                        ? GetLocalObject(placeable, StructureChangedAction.DoorVariable)
+                        : placeable));
                 }
             });
 
-            ctx.Assert(consoles.Count > 0, "The deck has a slot for at least one station-only building");
+            ctx.Assert(consoles.Count > CivicBuildings.Count, "The deck has a slot for at least one station-only building");
             foreach (var (slot, console) in consoles)
                 ctx.Assert(GetIsObjectValid(console) && GetUseableFlag(console), $"The {StationDeckRules.DescribeSlot(slot.Type)} has a usable console");
 
@@ -84,13 +92,15 @@ public static class StationDeckBuildingUseEngineTests
             // side, with a straight walk towards it that crosses no wall or scenery, so only the last steps are the engine's to
             // find. One walker at a time, so walkers never block each other.
             var grid = Walkmesh.CreateWalkGrid(deck);
+            var openFloor = FindOpenFloor(deck, grid);
+            ctx.Log($"{openFloor.Count} cells of open floor joined to the deck entrance");
             var server = NWNXLib.g_pAppManager.m_pServerExoApp;
             var results = new List<(bool Used, string Detail)>();
             foreach (var (slot, target) in consoles)
             {
                 var name = StationDeckRules.DescribeSlot(slot.Type);
                 var targetPosition = GetPosition(target);
-                var approaches = FindApproaches(deck, grid, targetPosition);
+                var approaches = FindApproaches(deck, grid, openFloor, targetPosition);
                 if (approaches.Count < MinimumSides)
                 {
                     var blocked = Enumerable.Range(0, Sides.Length).Where(side => approaches.All(approach => approach.Side != side)).Select(side => Sides[side]);
@@ -143,13 +153,59 @@ public static class StationDeckBuildingUseEngineTests
     }
 
     /// <summary>
-    /// Open floor near the target on each side: for each of the <see cref="Sides"/>, the first of four directions at each distance
-    /// from which a straight walk to a point <see cref="ApproachEndDistance"/> metres short of the target crosses no wall or scenery.
-    /// A side with no such direction has no approach.
+    /// The deck's open floor that players reach from where they arrive: the cells of a <see cref="WalkableGrid.CellSize"/> lattice
+    /// joined to the deck entrance by straight walks between neighbouring cells. A straight walk alone cannot tell open floor from
+    /// the inside of a building, because it sees only the edges of a walkmesh.
     /// </summary>
-    private static List<(int Side, Vector3 Start)> FindApproaches(uint area, WalkableGrid grid, Vector3 target)
+    private static HashSet<(int X, int Y)> FindOpenFloor(uint area, WalkableGrid grid)
+    {
+        const float Step = WalkableGrid.CellSize;
+        var width = (int)(GetAreaSize(Dimension.Width, area) * 10f / Step);
+        var height = (int)(GetAreaSize(Dimension.Height, area) * 10f / Step);
+        var heights = new Dictionary<(int X, int Y), float>();
+        Vector3 Point((int X, int Y) cell)
+        {
+            if (!heights.TryGetValue(cell, out var z))
+                heights[cell] = z = GetGroundHeight(Location(area, new Vector3(cell.X * Step, cell.Y * Step, 0f), 0f));
+            return new Vector3(cell.X * Step, cell.Y * Step, z);
+        }
+
+        var entrance = ((int)MathF.Round(StationTuning.DeckEntranceX / Step), (int)MathF.Round(StationTuning.DeckEntranceY / Step));
+        var open = new HashSet<(int X, int Y)> { entrance };
+        var queue = new Queue<(int X, int Y)>();
+        queue.Enqueue(entrance);
+        while (queue.Count > 0)
+        {
+            var cell = queue.Dequeue();
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var next = (X: cell.X + dx, Y: cell.Y + dy);
+                if (next.X < 1 || next.Y < 1 || next.X >= width || next.Y >= height || open.Contains(next) ||
+                    !Walkmesh.CanWalkStraight(area, grid, Point(cell), Point(next)))
+                    continue;
+
+                open.Add(next);
+                queue.Enqueue(next);
+            }
+        }
+
+        return open;
+    }
+
+    /// <summary>
+    /// Open floor near the target on each side: for each of the <see cref="Sides"/>, the first of four directions at each distance
+    /// from which a straight walk to a point <see cref="ApproachEndDistance"/> metres short of the target crosses no wall or scenery,
+    /// starting on open floor joined to the deck entrance. A side with no such direction has no approach.
+    /// </summary>
+    private static List<(int Side, Vector3 Start)> FindApproaches(uint area, WalkableGrid grid, HashSet<(int X, int Y)> openFloor, Vector3 target)
     {
         Vector3 Ground(float x, float y) => new(x, y, GetGroundHeight(Location(area, new Vector3(x, y, 0f), 0f)));
+        bool OnOpenFloor(Vector3 point)
+        {
+            var cell = ((int)MathF.Round(point.X / WalkableGrid.CellSize), (int)MathF.Round(point.Y / WalkableGrid.CellSize));
+            return openFloor.Contains(cell) &&
+                   Walkmesh.CanWalkStraight(area, grid, point, Ground(cell.Item1 * WalkableGrid.CellSize, cell.Item2 * WalkableGrid.CellSize));
+        }
 
         var approaches = new List<(int Side, Vector3 Start)>();
         for (var quarter = 0; quarter < Sides.Length; quarter++)
@@ -163,7 +219,7 @@ public static class StationDeckBuildingUseEngineTests
                     var (cos, sin) = (MathF.Cos(radians), MathF.Sin(radians));
                     var start = Ground(target.X + distance * cos, target.Y + distance * sin);
                     var end = Ground(target.X + ApproachEndDistance * cos, target.Y + ApproachEndDistance * sin);
-                    if (!Walkmesh.CanWalkStraight(area, grid, start, end))
+                    if (!OnOpenFloor(start) || !Walkmesh.CanWalkStraight(area, grid, start, end))
                         continue;
 
                     approaches.Add((quarter, start));

@@ -409,6 +409,18 @@ public class CloakingTests
     }
 
     [Test]
+    public void EndingACloak_StopsTheEngagePulse()
+    {
+        var cloak = ReadSource("Service", "SpaceCloak.cs");
+        ExtractMethod(cloak, "private static void BeginCloak(")
+            .Should().Contain("TagEffect(EffectVisualEffect(VisualEffect.Vfx_Dur_Aura_Pulse_Blue_White), CloakEngageEffectTag)");
+        ExtractMethod(cloak, "private static void EndCloak(")
+            .Should().Contain("RemoveEffectByTag(ship, CloakEffectTag, CloakEngageEffectTag)");
+        ExtractMethod(cloak, "private static void RemoveStaleCloakEffect(")
+            .Should().Contain("RemoveEffectByTag(creature, CloakEffectTag, CloakEngageEffectTag)");
+    }
+
+    [Test]
     public void EndingACloak_RestoresTheShipsSpeedVisibilityAndNpcTargets()
     {
         var end = ExtractMethod(ReadSource("Service", "SpaceCloak.cs"), "private static void EndCloak(");

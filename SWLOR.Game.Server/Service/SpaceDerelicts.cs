@@ -35,8 +35,12 @@ namespace SWLOR.Game.Server.Service
         private const double DerelictProcessSeconds = 2;
         private const int DerelictPlacementTries = 12;
         private const float DerelictSpotSpacing = 2f;
+        private const int DerelictTerminalTries = 4;
 
         private static readonly Dictionary<string, DerelictBoarding> _derelicts = new();
+
+        // The walk points boarders can reach in each interior template, worked out on the template's first boarding.
+        private static readonly Dictionary<string, Dictionary<(int X, int Y), Vector3>> _derelictReachablePoints = new();
 
         /// <summary>The derelict each boarder is aboard (player id to signature id), so a logout aboard returns there.</summary>
         private static readonly Dictionary<string, string> _derelictBoarders = new();
@@ -363,8 +367,12 @@ namespace SWLOR.Game.Server.Service
 
             SetLocalString(interior, DerelictInteriorVariable, boarding.SignatureId);
             var anchors = new List<Vector3>();
+            var lockedDoors = new List<Vector3>();
             for (var obj = GetFirstObjectInArea(interior); GetIsObjectValid(obj); obj = GetNextObjectInArea(interior))
             {
+                if (GetObjectType(obj) == ObjectType.Door && GetLocked(obj))
+                    lockedDoors.Add(GetPosition(obj));
+
                 if (GetObjectType(obj) != ObjectType.Placeable)
                     continue;
 
@@ -394,60 +402,132 @@ namespace SWLOR.Game.Server.Service
             var entrance = GetPositionFromLocation(GetDerelictEntrance(interior));
             var used = new List<Vector3>();
             var template = plan.TemplateResref;
+            var grid = Walkmesh.CreateWalkGrid(interior);
+            bool CanWalkStraight(Vector3 from, Vector3 to) =>
+                !DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to);
+            var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
+            var reachable = floor;
+            // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
+            bool IsReachable(Vector3 position) => reachable.Count == 0 ||
+                DerelictReachability.IsReachable(reachable, Walkmesh.LatticeStep, position, CanWalkStraight);
+            // Placeables can stand in a narrow passage, so after each one that could, the floor is flooded again
+            // around what stands and the later spawns go only where boarders still walk. False, with the last flood
+            // kept, when what stands boxes the arrival in; the caller takes it away again. A taken-away object stands
+            // until the boarding's script ends, so the floods after it still walk around it: they can only reach less.
+            bool FloodAroundPlaced()
+            {
+                if (floor.Count == 0)
+                    return true;
+
+                var around = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
+                    (int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);
+                if (around.Count == 0)
+                    return false;
+
+                reachable = around;
+                return true;
+            }
+
             // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
             // placed on the arriving crew or another spawn.
+            var dressing = new List<uint>();
             foreach (var resref in plan.Dressing)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used) is { } spot)
-                    CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachable) is { } spot)
+                    dressing.Add(CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360))));
             }
 
-            foreach (var resref in plan.Enemies)
+            // Dressing is only decor, so dressing that boxes the arrival in is all taken away.
+            if (!FloodAroundPlaced())
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used) is { } spot)
-                    SpawnDerelictEnemy(boarding, interior, resref, spot);
+                foreach (var piece in dressing)
+                    DestroyObject(piece);
+                Log.Write(LogGroup.Error, $"Derelict '{template}' dressing boxed in its airlock and was taken away.");
             }
 
+            // The terminals go before the enemies, so no terminal's crate strands an enemy, and a terminal that boxes the
+            // arrival in or that boarders can no longer walk up to, or to an earlier one, is taken away and placed
+            // elsewhere.
+            var terminalSpots = new List<Vector3>();
             foreach (var resref in plan.Terminals)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used) is { } spot)
-                    CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                for (var attempt = 0; attempt < DerelictTerminalTries; attempt++)
+                {
+                    if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is not { } spot)
+                        break;
+
+                    var before = reachable;
+                    var terminal = CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                    if (FloodAroundPlaced() && (reachable.Count == 0 ||
+                        terminalSpots.Append(spot).All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))))
+                    {
+                        terminalSpots.Add(spot);
+                        break;
+                    }
+
+                    DestroyObject(terminal);
+                    used.Remove(spot);
+                    reachable = before;
+                }
             }
 
-            // The strongbox is the boarding's goal, so it always stands: the farthest clear spot, else any walkable spot
-            // clear of the others, else the entrance.
-            var strongboxSpot = Enumerable.Range(0, DerelictPlacementTries)
-                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, false))
+            // The strongbox goes before the enemies, so its crate strands none of them. It is the boarding's goal, so it
+            // always stands: the farthest clear spot where boarders can still walk up to it and to every terminal, else
+            // any walkable spot clear of the others, else the entrance.
+            bool CanWalkUpToGoals(Vector3 strongboxSpot) =>
+                DerelictReachability.CanWalkUpTo(reachable, strongboxSpot, DerelictReachability.StrongboxStandMeters, CanWalkStraight) &&
+                terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight));
+            var strongboxCandidates = Enumerable.Range(0, DerelictPlacementTries)
+                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable, false))
                 .Where(x => x.HasValue)
                 .Select(x => x.Value)
                 .OrderByDescending(x => System.Numerics.Vector3.Distance(x, entrance))
-                .Cast<Vector3?>()
-                .FirstOrDefault()
-                ?? PickDerelictSpot(interior, template, entrance, anchors, 0f, used, false)
-                ?? entrance;
-            used.Add(strongboxSpot);
-            var strongbox = CreateObject(ObjectType.Placeable, plan.StrongboxResref, Location(interior, strongboxSpot, Random.Next(360)),
-                false, DerelictStrongboxTag);
-            if (GetIsObjectValid(strongbox))
+                .Take(DerelictTerminalTries);
+            var strongbox = OBJECT_INVALID;
+            foreach (var candidate in strongboxCandidates)
             {
-                SetName(strongbox, "Derelict Strongbox");
-                SetLocalString(strongbox, DerelictInteriorVariable, boarding.SignatureId);
-                SetEventScript(strongbox, EventScript.Placeable_OnUsed, ScriptName.OnDerelictStrongboxUsed);
-                boarding.Strongbox = strongbox;
+                var before = reachable;
+                var placed = CreateDerelictStrongbox(boarding, interior, plan.StrongboxResref, candidate);
+                if (FloodAroundPlaced() && (reachable.Count == 0 || CanWalkUpToGoals(candidate)))
+                {
+                    strongbox = placed;
+                    used.Add(candidate);
+                    break;
+                }
+
+                DestroyObject(placed);
+                reachable = before;
+            }
+
+            if (!GetIsObjectValid(strongbox))
+            {
+                var spot = PickDerelictSpot(interior, template, entrance, anchors, 0f, used, IsReachable, false) ?? entrance;
+                used.Add(spot);
+                strongbox = CreateDerelictStrongbox(boarding, interior, plan.StrongboxResref, spot);
+                if (!FloodAroundPlaced())
+                    Log.Write(LogGroup.Error, $"Derelict '{template}' has no strongbox spot that keeps its airlock open; it stands at {spot}.");
+            }
+
+            boarding.Strongbox = strongbox;
+
+            foreach (var resref in plan.Enemies)
+            {
+                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
+                    SpawnDerelictEnemy(boarding, interior, resref, spot);
             }
 
             return interior;
         }
 
         /// <summary>
-        /// A random walkable spot of the interior at least <paramref name="clearance"/> from the entrance and clear of the
-        /// spots already <paramref name="used"/>; with no baked walkmesh point (the dense ship templates bake none), a
-        /// walkable point 2-4 m beside one of the template's placeables, never on it. The walkmesh is looked up by the
-        /// <paramref name="template"/>'s resref, since the instance's own resref was never baked. Null when no try finds a
-        /// spot that passes both checks.
+        /// A random walkable spot of the interior that boarders can walk to from the entrance, at least
+        /// <paramref name="clearance"/> from the entrance and clear of the spots already <paramref name="used"/>; with no
+        /// baked walkmesh point (the dense ship templates bake none), a walkable point 2-4 m beside one of the template's
+        /// placeables, never on it. The walkmesh is looked up by the <paramref name="template"/>'s resref, since the
+        /// instance's own resref was never baked. Null when no try finds a spot that passes every check.
         /// </summary>
         private static Vector3? PickDerelictSpot(uint interior, string template, Vector3 entrance, IReadOnlyList<Vector3> anchors,
-            float clearance, List<Vector3> used, bool reserve = true)
+            float clearance, List<Vector3> used, Func<Vector3, bool> isReachable, bool reserve = true)
         {
             for (var attempt = 0; attempt < DerelictPlacementTries; attempt++)
             {
@@ -465,7 +545,8 @@ namespace SWLOR.Game.Server.Service
                 }
 
                 if (System.Numerics.Vector3.Distance(position, entrance) < clearance ||
-                    used.Any(x => System.Numerics.Vector3.Distance(x, position) < DerelictSpotSpacing))
+                    used.Any(x => System.Numerics.Vector3.Distance(x, position) < DerelictSpotSpacing) ||
+                    !isReachable(position))
                     continue;
 
                 if (reserve)
@@ -474,6 +555,40 @@ namespace SWLOR.Game.Server.Service
             }
 
             return null;
+        }
+
+        /// <summary>The boarding's strongbox, standing at <paramref name="position"/>, opened by its own script.</summary>
+        private static uint CreateDerelictStrongbox(DerelictBoarding boarding, uint interior, string resref, Vector3 position)
+        {
+            var strongbox = CreateObject(ObjectType.Placeable, resref, Location(interior, position, Random.Next(360)),
+                false, DerelictStrongboxTag);
+            if (!GetIsObjectValid(strongbox))
+                return OBJECT_INVALID;
+
+            SetName(strongbox, "Derelict Strongbox");
+            SetLocalString(strongbox, DerelictInteriorVariable, boarding.SignatureId);
+            SetEventScript(strongbox, EventScript.Placeable_OnUsed, ScriptName.OnDerelictStrongboxUsed);
+            return strongbox;
+        }
+
+        /// <summary>
+        /// The walk points boarders can reach from the entrance of an interior template, flooded on the template's first
+        /// boarding, before its dressing and spawns stand, and kept: every interior of a template has the same floor.
+        /// </summary>
+        private static Dictionary<(int X, int Y), Vector3> GetDerelictReachablePoints(uint interior, string template,
+            Vector3 entrance, Func<Vector3, Vector3, bool> canWalkStraight)
+        {
+            if (_derelictReachablePoints.TryGetValue(template, out var points))
+                return points;
+
+            points = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
+                (int x, int y, out Vector3 point) => Walkmesh.TryGetWalkPoint(interior, x, y, ulong.MaxValue, out point),
+                canWalkStraight);
+            if (points.Count == 0)
+                Log.Write(LogGroup.Error, $"Derelict template '{template}' has no walk point beside its entrance; its spawns are not checked for reach.");
+
+            _derelictReachablePoints[template] = points;
+            return points;
         }
 
         private static bool IsWalkable(uint area, Vector3 position)

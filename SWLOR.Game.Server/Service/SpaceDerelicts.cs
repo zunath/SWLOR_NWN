@@ -367,10 +367,11 @@ namespace SWLOR.Game.Server.Service
             SetLocalString(interior, DerelictInteriorVariable, boarding.SignatureId);
             var anchors = new List<Vector3>();
             var lockedDoors = new List<Vector3>();
+            var openableDoors = new List<Vector3>();
             for (var obj = GetFirstObjectInArea(interior); GetIsObjectValid(obj); obj = GetNextObjectInArea(interior))
             {
-                if (GetObjectType(obj) == ObjectType.Door && GetLocked(obj))
-                    lockedDoors.Add(GetPosition(obj));
+                if (GetObjectType(obj) == ObjectType.Door)
+                    (GetLocked(obj) ? lockedDoors : openableDoors).Add(GetPosition(obj));
 
                 if (GetObjectType(obj) != ObjectType.Placeable)
                     continue;
@@ -402,18 +403,21 @@ namespace SWLOR.Game.Server.Service
             var used = new List<Vector3>();
             var template = plan.TemplateResref;
             var grid = Walkmesh.CreateWalkGrid(interior);
-            bool CanWalkStraight(Vector3 from, Vector3 to) =>
-                !DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to);
+            bool CanWalkStraight(Vector3 from, Vector3 to) => DerelictReachability.CanBoardersWalk(from, to, lockedDoors, openableDoors,
+                (a, b) => grid.IsLineWalkable(a.X, a.Y, b.X, b.Y), (a, b) => Walkmesh.CanWalkStraight(interior, grid, a, b));
             var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
             var reachable = floor;
             // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
             bool IsReachable(Vector3 position) => reachable.Count == 0 ||
                 DerelictReachability.IsReachable(reachable, Walkmesh.LatticeStep, position, CanWalkStraight);
             // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
-            // placed on the arriving crew or another spawn.
+            // placed on the arriving crew or another spawn. Dressing also keeps clear of the doorways.
+            var doors = lockedDoors.Concat(openableDoors).ToList();
+            bool IsReachableClearOfDoors(Vector3 position) => IsReachable(position) &&
+                !DerelictReachability.IsNearAnyDoor(position, position, doors, DerelictReachability.DressingDoorMeters);
             foreach (var resref in plan.Dressing)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachable) is { } spot)
+                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachableClearOfDoors) is { } spot)
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
             }
 

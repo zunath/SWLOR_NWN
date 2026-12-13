@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.ChatCommandDefinition;
 using SWLOR.Game.Server.Service.BeastMasteryService;
+using SWLOR.Game.Server.Service.ChatCommandService;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -85,7 +86,7 @@ public class IncubationTestToolsTests
     [TestCase(ServerEnvironmentType.Development, false)]
     public void Commands_OnProductionOrAnUnnamedEnvironment_DoNotExist(ServerEnvironmentType environment, bool isExplicit)
     {
-        IncubationTestChatCommand.IsAvailable(environment, isExplicit).Should().BeFalse();
+        TestServerCommandRules.IsAvailable(environment, isExplicit).Should().BeFalse();
         new IncubationTestChatCommand().BuildChatCommands(environment, isExplicit).Should().BeEmpty();
     }
 
@@ -93,6 +94,6 @@ public class IncubationTestToolsTests
     [TestCase(ServerEnvironmentType.Development)]
     public void Commands_OnANamedTestOrDevServer_Exist(ServerEnvironmentType environment)
     {
-        IncubationTestChatCommand.IsAvailable(environment, true).Should().BeTrue();
+        TestServerCommandRules.IsAvailable(environment, true).Should().BeTrue();
     }
 }

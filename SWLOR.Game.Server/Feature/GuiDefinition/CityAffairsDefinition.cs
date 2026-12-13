@@ -24,6 +24,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
         private const float LabelHeight = 20f;
+
+        // A line of status text that may run long. Two lines tall, so a narrow window
+        // wraps it onto a second line, and it scrolls past that rather than being cut off.
+        private const float WrappedLineHeight = 40f;
         private const float ButtonHeight = 32f;
         private const float SituationRowHeight = 30f;
         private const float SituationListHeight = 96f;
@@ -92,11 +96,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         {
             content.AddRow(row =>
             {
-                row.AddLabel()
+                row.AddText()
                     .BindText(model => model.Instructions)
                     .BindColor(model => model.InstructionsColor)
-                    .SetHeight(LabelHeight)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                    .SetShowBorder(false)
+                    .SetScrollbars(NuiScrollbars.Auto)
+                    .SetHeight(WrappedLineHeight);
             });
         }
 
@@ -108,19 +113,21 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.StatusText)
                         .SetColor(GuiColor.Cyan)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .SetText($"Open situations (up to {SituationRules.MaxOpenSituations}). Undecided ones take their ignored outcome after {SituationRules.ExpiryHours} hours.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -143,10 +150,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsSituationListEmpty);
-                    row.AddLabel()
+                    row.AddText()
                         .SetText("No situations are open. New ones arrive when the server restarts.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -162,10 +170,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsSituationSelected);
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.SelectedTimeLeft)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -285,11 +294,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.OfficerSummary)
                         .SetColor(GuiColor.Cyan)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -337,10 +347,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayor);
-                    row.AddLabel()
+                    row.AddText()
                         .SetText("Appoint a citizen, or pick an officer above to change their title or remove them.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>

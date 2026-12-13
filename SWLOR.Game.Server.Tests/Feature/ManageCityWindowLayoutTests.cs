@@ -59,6 +59,26 @@ public class ManageCityWindowLayoutTests
             .Should().BeEmpty();
     }
 
+    // Labels whose bound value stays short: a level, a sum, a date, a name or a title.
+    private static readonly string[] ShortLabelBindings =
+    [
+        "CityLevel", "Treasury", "TreasuryHistoryTimes", "TreasuryHistoryAmounts", "CitizenCreditsOwed",
+        "SelectedTitle", "OfficerTitles", "OfficerDates",
+    ];
+
+    [TestCaseSource(nameof(Tabs))]
+    public void EveryStatusLineWraps_SoANarrowWindowDoesNotCutItOff(Type definitionType, string partial)
+    {
+        // A label never wraps, so a sentence in one is cut off once the window is narrower than it.
+        var labels = Walk(Authored(definitionType)[partial]).Where(IsLabel).ToArray();
+
+        labels.Select(label => ReadProperty<string>(label, "TextBindName"))
+            .Where(name => !string.IsNullOrEmpty(name))
+            .Should().BeSubsetOf(ShortLabelBindings);
+        labels.Select(label => ReadProperty<string>(label, "Text") ?? string.Empty)
+            .Should().OnlyContain(text => text.Length <= 40);
+    }
+
     [Test]
     public void BothWindowsOpenAtTheWidthTheyKeepAsTheirMinimum()
     {

@@ -22,12 +22,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                        .SetVerticalAlign(NuiVerticalAlign.Middle)
-                        .SetHeight(25f)
+                    row.AddText()
                         .BindText(model => model.TreasuryHistoryHeader)
-                        .BindColor(model => model.TreasuryHistoryHeaderColor);
+                        .BindColor(model => model.TreasuryHistoryHeaderColor)
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>

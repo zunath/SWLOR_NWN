@@ -17,6 +17,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         // A list in a panel without a fixed width collapses to a sliver unless it has a height of its own.
         private const float CitizenListHeight = 360f;
 
+        // A line of status text that may run long. Two lines tall, so a narrow window
+        // wraps it onto a second line, and it scrolls past that rather than being cut off.
+        private const float WrappedLineHeight = 40f;
+
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.ManageCity)
@@ -75,12 +79,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 layout.AddRow(row =>
                 {
-                    row.AddLabel()
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                        .SetVerticalAlign(NuiVerticalAlign.Middle)
-                        .SetHeight(25f)
+                    row.AddText()
                         .BindText(model => model.Instructions)
-                        .BindColor(model => model.InstructionsColor);
+                        .BindColor(model => model.InstructionsColor)
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 layout.AddRow(layoutRow =>
@@ -114,12 +118,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.MedicalCenterLevel)
-                                .BindTooltip(model => model.MedicalCenterCurrentUpgrade);
+                                .BindTooltip(model => model.MedicalCenterCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Med. Centers")
@@ -131,12 +135,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.StarportLevel)
-                                .BindTooltip(model => model.StarportCurrentUpgrade);
+                                .BindTooltip(model => model.StarportCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Starports")
@@ -148,12 +152,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.CantinaLevel)
-                                .BindTooltip(model => model.CantinaCurrentUpgrade);
+                                .BindTooltip(model => model.CantinaCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Cantinas")
@@ -165,12 +169,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.JumpBeaconLevel)
-                                .BindTooltip(model => model.JumpBeaconCurrentUpgrade);
+                                .BindTooltip(model => model.JumpBeaconCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Jump Beacon")
@@ -184,12 +188,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.HomeGroundLevel)
-                                .BindTooltip(model => model.HomeGroundTooltip);
+                                .BindTooltip(model => model.HomeGroundTooltip)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Build Home Ground")

@@ -37,6 +37,12 @@ namespace SWLOR.Game.Server.Service.TravelerService
         /// </summary>
         public const string HubWaypointTag = "VISCARA_LANDING";
 
+        /// <summary>
+        /// The spots travelers wait at in the hub's area, tagged <c>TRAVELER_HUB_SPOT_1</c>, <c>_2</c> and on, so travelers
+        /// waiting together each stand in their own place instead of on the landing waypoint.
+        /// </summary>
+        public const string HubSpotTagPrefix = "TRAVELER_HUB_SPOT_";
+
         /// <summary>What players call the hub when its area is not known.</summary>
         public const string HubName = "the Veles starport";
 
@@ -171,6 +177,49 @@ namespace SWLOR.Game.Server.Service.TravelerService
             }
 
             return order;
+        }
+
+        #endregion
+
+        #region The hub
+
+        /// <summary>The tag of a hub spot, counted from 0.</summary>
+        public static string GetHubSpotTag(int spot)
+        {
+            return $"{HubSpotTagPrefix}{spot + 1}";
+        }
+
+        /// <summary>
+        /// The hub spot a traveler waits at, counted from 0. Each traveler's own spot follows its place in the roster, so it
+        /// waits in the same place every week and after a restart. When another traveler already stands there, it takes the
+        /// next free spot; when every spot is taken, it shares its own. -1 when the hub has no spots.
+        /// </summary>
+        /// <param name="type">The traveler.</param>
+        /// <param name="roster">Every traveler.</param>
+        /// <param name="spotCount">How many spots the hub has.</param>
+        /// <param name="takenSpots">The spots travelers already stand at.</param>
+        public static int GetHubSpot(
+            TravelerType type,
+            IEnumerable<TravelerType> roster,
+            int spotCount,
+            IReadOnlyCollection<int> takenSpots)
+        {
+            if (spotCount <= 0)
+                return -1;
+
+            var order = (roster ?? Enumerable.Empty<TravelerType>()).Distinct().OrderBy(x => (int)x).ToList();
+            var index = order.IndexOf(type);
+            var home = (index >= 0 ? index : Math.Abs((int)type)) % spotCount;
+            var taken = takenSpots ?? Array.Empty<int>();
+
+            for (var offset = 0; offset < spotCount; offset++)
+            {
+                var spot = (home + offset) % spotCount;
+                if (!taken.Contains(spot))
+                    return spot;
+            }
+
+            return home;
         }
 
         #endregion

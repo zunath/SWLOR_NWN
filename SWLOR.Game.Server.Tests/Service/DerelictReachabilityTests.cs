@@ -208,8 +208,11 @@ public class DerelictReachabilityTests
         dressing.Should().BeLessThan(terminals);
         terminals.Should().BeLessThan(enemies);
         enemies.Should().BeLessThan(strongbox);
-        source.IndexOf("FloodAroundPlaced();", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, terminals);
-        source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, enemies);
+        source.IndexOf("if (!FloodAroundPlaced())", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, terminals);
+        source.IndexOf("if (FloodAroundPlaced() && (reachable.Count == 0 ||", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, enemies);
+        // A flood a placed blocker empties fails closed: the blocker is taken away, never the old flood trusted past it.
+        source.Should().Contain("if (around.Count == 0)").And.NotContain("checked against the last flood");
+        source.Substring(dressing, terminals - dressing).Should().Contain("DestroyObject(piece);");
         // A terminal that cuts the boarders off from an earlier one is taken away again.
         source.Substring(terminals, enemies - terminals).Should()
             .Contain("terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))")

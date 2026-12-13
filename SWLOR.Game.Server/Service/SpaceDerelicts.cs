@@ -411,32 +411,42 @@ namespace SWLOR.Game.Server.Service
             bool IsReachable(Vector3 position) => reachable.Count == 0 ||
                 DerelictReachability.IsReachable(reachable, Walkmesh.LatticeStep, position, CanWalkStraight);
             // Placeables can stand in a narrow passage, so after each one that could, the floor is flooded again
-            // around what stands and the later spawns go only where boarders still walk.
-            void FloodAroundPlaced()
+            // around what stands and the later spawns go only where boarders still walk. False, with the last flood
+            // kept, when what stands boxes the arrival in; the caller takes it away again. A taken-away object stands
+            // until the boarding's script ends, so the floods after it still walk around it: they can only reach less.
+            bool FloodAroundPlaced()
             {
                 if (floor.Count == 0)
-                    return;
+                    return true;
 
                 var around = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
                     (int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);
-                if (around.Count > 0)
-                    reachable = around;
-                else
-                    Log.Write(LogGroup.Error, $"Derelict '{template}' placeables block its entrance; its later spawns are checked against the last flood.");
+                if (around.Count == 0)
+                    return false;
+
+                reachable = around;
+                return true;
             }
 
             // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
             // placed on the arriving crew or another spawn.
+            var dressing = new List<uint>();
             foreach (var resref in plan.Dressing)
             {
                 if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachable) is { } spot)
-                    CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                    dressing.Add(CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360))));
             }
 
-            FloodAroundPlaced();
+            // Dressing is only decor, so dressing that boxes the arrival in is all taken away.
+            if (!FloodAroundPlaced())
+            {
+                foreach (var piece in dressing)
+                    DestroyObject(piece);
+                Log.Write(LogGroup.Error, $"Derelict '{template}' dressing boxed in its airlock and was taken away.");
+            }
 
-            // The terminals go before the enemies, so no terminal's crate strands an enemy, and a terminal that cuts the
-            // boarders off from an earlier one is taken away and placed elsewhere.
+            // The terminals go before the enemies, so no terminal's crate strands an enemy, and a terminal that boxes the
+            // arrival in or cuts the boarders off from an earlier one is taken away and placed elsewhere.
             var terminalSpots = new List<Vector3>();
             foreach (var resref in plan.Terminals)
             {
@@ -447,8 +457,8 @@ namespace SWLOR.Game.Server.Service
 
                     var before = reachable;
                     var terminal = CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
-                    FloodAroundPlaced();
-                    if (reachable.Count == 0 || terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight)))
+                    if (FloodAroundPlaced() && (reachable.Count == 0 ||
+                        terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))))
                     {
                         terminalSpots.Add(spot);
                         break;

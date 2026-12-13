@@ -36,6 +36,9 @@ public static class TwinPistolPairLifecycle
             TwinPistolEquipment.RemovePair(OBJECT_SELF, item);
     }
 
+    [NWNEventHandler(ScriptName.OnObjectScaled)]
+    public static void AfterScale() => TwinPistolEquipment.ShareScale(OBJECT_SELF);
+
     [NWNEventHandler(ScriptName.OnModuleEnter)]
     public static void OnEnter() => TwinPistolEquipment.RestorePair(GetEnteringObject());
 

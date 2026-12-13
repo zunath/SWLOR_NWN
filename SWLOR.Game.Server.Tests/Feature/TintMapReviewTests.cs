@@ -945,6 +945,42 @@ public class TintMapReviewTests
     }
 
     [Test]
+    public void CustomMetalColorsNeverResolveToTheMetalEffectRows()
+    {
+        // Bug report 2026-12-09: dark custom metal from the picker's bottom-left took the metal
+        // effect rows. 56,43,43 and 46,56,54 took copper-to-steel rows 52 and 53 and rendered
+        // bright peach and gold; navy took rainbow rows 48 and 49. They stay presets.
+        var metalLayers = new[] { TintMapLayerType.Metal1, TintMapLayerType.Metal2 };
+        foreach (var layer in Enum.GetValues<TintMapLayerType>())
+        {
+            var effectRows = Enumerable.Range(0, TintMapMaterialRegistry.PaletteColorCount)
+                .Where(colorId => TintMapPaletteColors.IsTexturedColor(layer, colorId))
+                .ToArray();
+            effectRows.Should().Equal(
+                metalLayers.Contains(layer)
+                    ? Enumerable.Range(48, 8).Append(TintMapPaletteColors.TexturedColorId)
+                    : new[] { TintMapPaletteColors.TexturedColorId },
+                $"{layer} textured rows");
+        }
+
+        TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, 52).Should().Be(new TintMapColor(51, 51, 51));
+        TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, 53).Should().Be(new TintMapColor(52, 52, 52));
+        TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, 48).Should().Be(new TintMapColor(12, 0, 82));
+        TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, 49).Should().Be(new TintMapColor(0, 0, 47));
+        foreach (var layer in metalLayers)
+        {
+            for (var red = 0; red <= 96; red += 4)
+            for (var green = 0; green <= 96; green += 4)
+            for (var blue = 0; blue <= 128; blue += 4)
+            {
+                var color = new TintMapColor((byte)red, (byte)green, (byte)blue);
+                TintMapPaletteColors.IsTexturedColor(layer, TintMapPaletteColors.GetClosestColorId(layer, color))
+                    .Should().BeFalse($"{layer} RGB {color}");
+            }
+        }
+    }
+
+    [Test]
     public void ToolsetPreviewUsesActualRgbOverrides()
     {
         var source = ReadSource("SWLOR.Toolset", "Viewport", "SwlorAreaViewportMaterialProvider.cs");

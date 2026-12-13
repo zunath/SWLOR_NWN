@@ -48,6 +48,8 @@ def main(argv=None):
     parser.add_argument('--capture', action='append', required=True, metavar='MARKER=label')
     parser.add_argument('--complete-marker', help='Optional log marker required after all captures')
     parser.add_argument('--timeout', type=float, default=120, help='Client wall-clock limit, at most 600 seconds')
+    parser.add_argument('--anisotropic-filtering', type=int, default=1, choices=profile.ANISOTROPIC_FILTERING,
+                        help="Client Anisotropic Filtering option, always written to the profile (1, the default, is off)")
     args = parser.parse_args(argv)
     captures = parse_captures(args.capture)
     if args.complete_marker is not None:
@@ -72,9 +74,10 @@ def main(argv=None):
     if output.is_relative_to(repo):
         raise ValueError('Evidence must be outside the repository')
     output.mkdir(parents=True,exist_ok=False)
-    owned = profile.create_profile()
+    owned = profile.create_profile(args.anisotropic_filtering)
     state = {'pid':None,'frames':None}
-    manifest = {'success':False,'client':str(client),'profile':str(owned),'captures':{},'inputs':{},'profile_removed':False}
+    manifest = {'success':False,'client':str(client),'profile':str(owned),'captures':{},'inputs':{},'profile_removed':False,
+                'anisotropic_filtering':args.anisotropic_filtering}
     run_error = None
     try:
         for hak in haks:

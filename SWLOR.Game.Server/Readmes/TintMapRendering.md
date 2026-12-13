@@ -250,8 +250,14 @@ colors and material selections; it must not retain the earlier edit's color or
 selection, which could overwrite a newer edit or miss a replacement head/robe.
 
 `TintMapShaderColor.Encode` carries all 24 RGB bits through the existing scalar
-row parameter. Atlas coordinates occupy [0,1). Custom values occupy [1,4),
-using the two float exponent ranges' 2^24 distinct values. Every tint shader
+row parameter. Atlas coordinates occupy [0,1). A custom value is the packed RGB
+plus one, a whole number in [1, 2^24]. The client never uploads the float it
+receives: `CNWCAnimBase::SetMaterialShaderParamList` prints the four values with
+`"%f %f %f %f"` and parses that text again, so only six decimals survive. The
+former fractional encoding in [1,4) lost its low two or three bits there, and
+colors with a blue byte near 0 or 255 wrapped (RGB 21,11,1 arrived as 21,10,254,
+bright blue). Whole numbers up to 2^24 print and parse exactly. The GPU tests
+pass every script-set row through the same text (`client_parameter`). Every tint shader
 (`fs_plt_tinter`, `_nm`, `fs_plt_hair_nm`, `fs_cloaktint`, `fs_hav_*`) decodes
 this value before lighting.
 
@@ -299,8 +305,21 @@ and rendered rusted (bug report 2026-12). The lookup leaves it out
 `TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
 the Toolset previews and the robes' nearest-preset projection in step. A
 color at its midtone takes the next nearest smooth swatch. The swatch stays a
-preset with its texture. `TestPaletteSwatchLookup` and `TintRgbShadingTests`
-fail if another palette row turns textured; exclude it in both places.
+preset with its texture.
+
+Custom metal never takes the metal palette's effect rows 48-55 either. They
+are not ramps of their midtone: 50-53 rise through copper to a grey midtone,
+51 and 53-55 jump between bands, and 48 and 49 cycle through a rainbow under a
+dark blue midtone. Dark picker colors from the bottom-left of the colour
+square chose them: 56,43,43 took row 52 and rendered bright peach, 46,56,54
+took row 53 and rendered gold, and navy took 48 or 49 and rendered teal and
+white bands (bug report 2026-12-09). The metal lookup group leaves them out
+(`PALETTE_METAL_EFFECT_COLORS`), and `TintMapPaletteColors.IsTexturedColor`
+skips them on Metal1 and Metal2 only; the same IDs are smooth rows on the
+other palettes. `TestPaletteSwatchLookup` and `TintRgbShadingTests` fail if
+another palette row ripples, jumps more than 30 levels between neighbouring
+shades, or carries a hue its near-neutral midtone lacks; exclude it in both
+places.
 
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
@@ -309,7 +328,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen; neither is the rust row 175. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175 nor a metal effect row. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows
@@ -1209,6 +1228,63 @@ engine's complete include tree for each supported shader quality. A material
 test adapter that declares extra uniforms cannot validate this contract; keep
 its numerical lighting checks separate from the production compilation checks.
 
+## Compile every shader for mobile
+
+Mobile NWN:EE clients compile every shader as GLSL ES 1.00 with `MOBILE`
+defined. One shader that fails there breaks its pass: a failing post-process
+shader (`fsfbpostpr`) turns the whole 3D view grey while music and the GUI still
+work, and a failing tint shader drops every dyed part. Desktop accepts all of
+these, so desktop testing never shows them. The post-process pass broke on mobile before
+(fixed in haks #557), and the tint shaders broke again when haks #664 added
+unguarded derivatives.
+
+- `SWLOR_Haks/tools/CheckMobileShaders.py` compiles every shipped shader with
+  glslang in all 24 quality, lighting, keyhole, and gamma configurations. It runs
+  in `BuildHaks.cmd`, so a HAK build stops on a shader mobile cannot compile.
+  Run it with `--shader <name>` while editing one shader; for an include, that
+  compiles every shipped shader that includes it. A complete shader another one
+  includes is compiled on its own too, unless it is only included for an older
+  client build (`fsflowmap_34`); the skip line names the condition.
+- It needs Khronos glslang, and `BuildHaks.cmd` stops without it. On Windows,
+  unzip the official `windows-x86_64-release` zip from the KhronosGroup/glslang
+  releases (check its published SHA-256), then put its `bin` folder on `PATH` or
+  set `GLSLANG` to `bin\glslang.exe`.
+- Each run compiles with `#version 100`, `precision mediump float;`, `#define
+  MOBILE`, and the client macros, and compiles shaders that use derivatives a
+  second time as a driver without `GL_OES_standard_derivatives` would. It prints
+  where this prelude may differ from the real mobile one, which a desktop
+  install does not contain: precision qualifiers are erased because the desktop
+  engine includes misplace them, the engine includes are desktop copies, and the
+  fixed macros take desktop values.
+- glslang enforces the GLSL ES 1.00 Appendix A limits the stock mobile shaders
+  meet (no `while` or `do`-`while`, constant-index sampler, varying, attribute,
+  and constant matrix indexing). The stock code breaks the other three: the
+  lighting include loops to `numLights` and indexes the light uniform arrays,
+  the stock `fs_pltgen` indexes `PLTscheme[int(...)]` as the tint shaders do,
+  and the stock post-process pass indexes a local array with a variable. Mobile
+  drivers that run NWN therefore accept them, and the check leaves them
+  unenforced. A unit test fails once the engine includes meet them.
+- Put mobile-only code in `#ifdef MOBILE ... #else <desktop code> #endif` so the
+  desktop text stays exactly as it was and dyes are unchanged.
+- ES 1.00 has no uniform initializers. A shader that gives a uniform a nonzero
+  default declares it bare under `MOBILE`, and every material that uses the
+  shader sets the parameter; the check fails a material that relies on a
+  desktop-only default, including one declared in a shipped include.
+- `dFdx`, `dFdy`, and `fwidth` need `GL_OES_standard_derivatives`: enable it
+  under `#ifdef GL_OES_standard_derivatives` and give mobile a fallback for
+  drivers without it.
+- No implicit int-to-float conversion (`float(worldtimerTimeOfDay)`), no bitwise
+  operators, no `#if` on a macro an earlier include has not defined, and no
+  `texelFetch`, `textureSize`, `texture()`, or `textureLod` outside
+  `#if __VERSION__ >= 130`.
+- The engine's own includes are read at run time from the local NWN:EE install
+  (`data/base_shaders.bif`): `NWN_GAME_DATA`, `--game-data`, or the default Steam
+  `data` folder. Beamdog's shader files are never committed. Without an install
+  a direct run skips the shader compile with a message, and `BuildHaks.cmd`
+  (which passes `--require-install`) fails. Every run, `--shader` included, also
+  checks the materials. After a client update, update
+  `BUILD_VERSION` and `BUILD_REVISION` in the script.
+
 ## Store a full mip chain in every packed mask
 
 Each generated ATI2/BC5 DDS in `sw_tint0`, `sw_tint1`, and `sw_tint2` stores
@@ -1287,6 +1363,30 @@ little. It only shows once a texel is smaller than a pixel.
 Robes render native palette colors through `useNativePalette`, but they still run
 the tint shader, so every sampling bug above shows on them. A robe is the quickest
 place to see grain and border fizz.
+
+## Sample reflections isotropically
+
+With the client's Anisotropic Filtering option above 1, the engine's biased
+environment-map lookups in `inc_standard` and `inc_lighting` pick a sharper mip
+level from the footprint's minor axis. Reflection coordinates come from vertex
+normals, so that level changes at every triangle edge and dyed metal breaks into
+pale triangular patches (reported on female bicep 61, forearm 58 and hand 63;
+every metal dye on every tint-shader part tested showed it). Matte dyes hide it
+because they have no environment coverage.
+
+The generated tint shaders (`fs_plt_tinter`, `fs_plt_tinter_nm`,
+`fs_plt_hair_nm`, and `fs_cloaktint` through `CloakTintAssets.py`) wrap
+`#include "inc_standard"` in a `texture2D` macro under `#if __VERSION__ >= 130`:
+biased reads use `textureLod` at the isotropic level
+`log2(max(length(dFdx(texels)), length(dFdy(texels)))) + bias`, the level they
+have with the option off, and unbiased reads keep the client's filtering. Keep the
+wrapper in these shaders, and check reflection changes in the client at 1 and 16
+(`--anisotropic-filtering`, `InEngineVisualVerification.md`).
+
+Known gap: `fs_hav_emit` (forearm 282) also has environment coverage and does not
+carry the wrapper, so its metal can still show the patches. The other `fs_hav_*`
+shaders have no environment coverage. Wrapping `fs_hav_emit` changes its dye
+baseline and needs its own before/after captures and owner approval.
 
 ## Check a shader or mask change in the client
 

@@ -142,15 +142,21 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             ApplyOverclockRoutine(activator, target);
         }
 
-        public static void ApplyTacticalUplink(uint activator)
+        /// <summary>
+        /// Tactical Uplink: an Assault Gadget hit marks the enemy it hit, lowering its fire, electrical,
+        /// and ice resistance while Uplinked lasts. A new hit refreshes the duration.
+        /// </summary>
+        public static void ApplyTacticalUplink(uint activator, uint target)
         {
-            if (Stat.GetStatAdjustment(activator, StatType.AssaultGadgetTacticalUplink) <= 0)
-                return;
-
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true))
+            if (Stat.GetStatAdjustment(activator, StatType.AssaultGadgetTacticalUplink) <= 0 ||
+                !GetIsObjectValid(target) ||
+                GetIsDead(target) ||
+                !GetIsReactionTypeHostile(target, activator))
             {
-                StatusEffect.ApplyStatusEffect(activator, friendly, new TacticalUplinkStatusEffect(), 30f);
+                return;
             }
+
+            StatusEffect.ApplyStatusEffect(activator, target, new UplinkedStatusEffect(), UplinkedStatusEffect.DurationSeconds);
         }
 
         public static void ApplyElectricArcVisual(uint activator, uint target)
@@ -346,6 +352,27 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 return playerDevicesRank;
 
             return npcDevicesRank ?? npcLevel;
+        }
+
+        /// <summary>
+        /// Half gadget DMG, rounded down: the base DMG damaging grenades, Disruption Pulse, and Remote Charge add.
+        /// </summary>
+        public static int GetBlastGadgetDamage(uint creature)
+        {
+            return CalculateBlastGadgetDamage(GetAssaultGadgetWeaponDamageEquivalent(creature));
+        }
+
+        public static int CalculateBlastGadgetDamage(int gadgetDamage)
+        {
+            return Math.Max(0, gadgetDamage) / 2;
+        }
+
+        public static Func<uint, int> GetBlastGadgetBaseDamageAdjustment(uint activator)
+        {
+            var adjustment = GetBlastGadgetDamage(activator);
+            return adjustment == 0
+                ? null
+                : _ => adjustment;
         }
 
         public static int CalculateAssaultGadgetWeaponDamageEquivalent(int devicesRank)

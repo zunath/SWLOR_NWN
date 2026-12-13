@@ -57,7 +57,7 @@ public class SkillSelectorStackingTests
     {
         var sources = new[]
         {
-            StatusSource(new TacticalUplinkStatusEffect()),
+            StatusSource(new FluxDiverterStatusEffect()),
             StatusSource(new StormcoreMatrixStatusEffect())
         };
 

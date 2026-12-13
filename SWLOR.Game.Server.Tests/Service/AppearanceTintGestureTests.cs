@@ -288,6 +288,53 @@ public class AppearanceTintGestureTests
             TintMapColorHue.WithHue(new TintMapColor(150, 80, 70), 0));
     }
 
+    // Measured in the 12-09 client: after a part's colour reloads as black, the native square turns
+    // red and a drag out of the bottom-left corner reports these colours.
+    private static readonly TintMapColor[] RedDragOutOfBlack =
+    [
+        new(5, 5, 5), new(8, 7, 7), new(13, 12, 12), new(24, 22, 22), new(45, 39, 39),
+        new(77, 62, 62), new(104, 77, 77), new(120, 84, 84), new(120, 72, 72),
+    ];
+
+    [TestCase(0, 0, 0)]
+    [TestCase(96, 96, 96)]
+    [TestCase(21, 20, 18)]
+    public void ReloadingAColourTooGreyForAHueKeepsTheHeldHue(byte red, byte green, byte blue)
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        var orange = new TintMapColor(127, 75, 55);
+        Invoke(editor, "SetSelectedTintColor", Gui(orange), true);
+        Invoke(editor, "SetSelectedTintColor", new GuiColor(red, green, blue), true);
+
+        Press(editor, applied.Add, x: 7f, RedDragOutOfBlack[0]);
+        foreach (var reported in RedDragOutOfBlack.Skip(1))
+        {
+            Queue(editor, Gui(reported)).Should().BeTrue();
+            Invoke(editor, "FlushPendingPickerColor");
+        }
+        Release(editor, y: 52f);
+
+        applied[^1].Should().Be(TintMapColorHue.WithHue(RedDragOutOfBlack[^1], Hue(orange)));
+        foreach (var color in applied.Where(color => TintMapColorHue.GetChroma(color) >= 16))
+            Hue(color).Should().BeApproximately(Hue(orange), 2.0, "the drag returns to the player's hue, not red");
+    }
+
+    [Test]
+    public void ReloadingAColourfulColourTakesItsHue()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        var blue = new TintMapColor(40, 60, 160);
+        Invoke(editor, "SetSelectedTintColor", new GuiColor(127, 75, 55), true);
+        Invoke(editor, "SetSelectedTintColor", Gui(blue), true);
+
+        Press(editor, applied.Add, x: 60f, new TintMapColor(30, 47, 120));
+        Release(editor, y: 40f);
+
+        applied.Should().Equal(TintMapColorHue.WithHue(new TintMapColor(30, 47, 120), Hue(blue)));
+    }
+
     private static void Press(AppearanceEditorViewModel editor, Action<TintMapColor> apply, float x, TintMapColor? pressColor)
     {
         // The native picker sends the press's colour watch just before mousedown.

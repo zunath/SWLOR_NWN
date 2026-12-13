@@ -965,6 +965,9 @@ namespace SWLOR.Game.Server.Service.AbilityService
         [RecastGroup("Tempo Shot", "Tempo Shot", true)]
         TempoShot = 632,
 
+        [RecastGroup("Suppressing Shot Technique", "Suppress Tech.", true)]
+        SuppressingShotTechnique = 633,
+
     }
 
     public class RecastGroupAttribute : Attribute

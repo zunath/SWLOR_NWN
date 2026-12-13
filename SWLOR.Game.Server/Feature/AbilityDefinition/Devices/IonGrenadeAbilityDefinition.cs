@@ -128,6 +128,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                         damagePercentAdjustment: DeviceAbilityEffects.GetBlastDamageAdjustment(
                             activator,
                             impactedTarget => IsDroid(impactedTarget) ? droidBonusPercent : 0),
+                        baseDamageAdjustment: DeviceAbilityEffects.GetBlastGadgetBaseDamageAdjustment(activator),
                         playImpactAnimation: false);
                 }
 

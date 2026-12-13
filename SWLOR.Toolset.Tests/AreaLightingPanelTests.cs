@@ -17,7 +17,7 @@ using SWLOR.Toolset.Workspace;
 namespace SWLOR.Toolset.Tests
 {
     /// <summary>
-    /// The area editor's Lighting panel, the right-click Make static action, and the colour editors
+    /// The inspector's Lighting card, the right-click Make static action, and the colour editors
     /// the area's light colours get.
     /// </summary>
     [TestFixture]
@@ -54,16 +54,18 @@ namespace SWLOR.Toolset.Tests
         }
 
         [AvaloniaTest]
-        public async Task ThePanelEditsThePropertiesPagesOwnLightingFieldsWithColourEditors()
+        public async Task TheLightingCardEditsTheAreasLightColoursWithColourEditors()
         {
             var editor = await CreateEditorAsync();
 
-            var pageLighting = editor.AreaPropertyGroups.Single(group => group.Title == "Lighting").Fields;
-            editor.LightingFields.Should().BeSameAs(pageLighting, "one set of field editors, one undo history");
-            editor.LightingFields.OfType<ColorFieldViewModel>().Select(field => field.Descriptor.FieldName)
-                .Should().BeEquivalentTo("SunAmbientColor", "SunDiffuseColor", "MoonAmbientColor", "MoonDiffuseColor");
+            var lighting = LightingFields(editor);
+            editor.PropertiesPage.CardFor("Lighting")!.Group.Fields.Should().BeSameAs(lighting,
+                "the inspector card draws the page's own field editors: one undo history");
+            lighting.OfType<ColorFieldViewModel>().Select(field => field.Descriptor.FieldName)
+                .Should().BeEquivalentTo("SunAmbientColor", "SunDiffuseColor", "MoonAmbientColor", "MoonDiffuseColor",
+                    "SunFogColor", "MoonFogColor");
 
-            var diffuse = editor.LightingFields.OfType<ColorFieldViewModel>()
+            var diffuse = lighting.OfType<ColorFieldViewModel>()
                 .Single(field => field.Descriptor.FieldName == "SunDiffuseColor");
             diffuse.Hex = "#FFA040";
 
@@ -71,16 +73,16 @@ namespace SWLOR.Toolset.Tests
                 "the engine stores colours as 0x00BBGGRR");
             editor.CanUndoAre.Should().BeTrue();
             editor.UndoAreCommand.Execute(null);
-            diffuse.Hex.Should().NotBe("#FFA040", "undo refreshes the panel's field");
+            diffuse.Hex.Should().NotBe("#FFA040", "undo refreshes the card's field");
         }
 
         [AvaloniaTest]
         public async Task NightPreviewIsOfferedOnlyForCycleAreasAndNeverWritesTheArea()
         {
             var editor = await CreateEditorAsync();
-            var cycle = editor.LightingFields.OfType<CheckFieldViewModel>()
+            var cycle = LightingFields(editor).OfType<CheckFieldViewModel>()
                 .Single(field => field.Descriptor.FieldName == "DayNightCycle");
-            var night = editor.LightingFields.OfType<CheckFieldViewModel>()
+            var night = LightingFields(editor).OfType<CheckFieldViewModel>()
                 .Single(field => field.Descriptor.FieldName == "IsNight");
 
             // prefab_space is a night-only area; make it a cycle area that opens on its day colours.
@@ -220,6 +222,9 @@ namespace SWLOR.Toolset.Tests
 
             throw new DirectoryNotFoundException("repo root not found");
         }
+
+        private static IReadOnlyList<FieldViewModel> LightingFields(AreaEditorViewModel editor) =>
+            editor.AreaPropertyGroups.Single(group => group.Title == "Lighting").Fields;
 
         private async Task<AreaEditorViewModel> CreateEditorAsync()
         {

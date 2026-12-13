@@ -798,10 +798,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     _colorTarget = ColorTarget.Global;
                     _selectedColorChannel = AppearanceArmorColor.Leather1;
                 }
-                ToggleItemEquippedFlags();
                 // Helmets, cloaks and weapons have no armor parts to colour.
                 if (value != 0)
                     SetIfChanged(nameof(IsPartColorsVisible), false);
+                // A slot tab click can reach the server after the player has left the Equipment tab.
+                // Keep the slot and let SelectEditorTab load its page when Equipment is selected again.
+                if (!IsEquipmentSelected)
+                    return;
+                ToggleItemEquippedFlags();
                 LoadColorCategoryOptions();
                 LoadPartCategoryOptions();
                 LoadItemParts();
@@ -3114,7 +3118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 foreach (var (channel, detail) in regions)
                 {
-                    GetType().GetProperty(detail.PropertyName)?.SetValue(this, BuildColorRegion(target, channel));
+                    SetColorRegion(target, channel, detail.PropertyName);
                     UpdateColorSwatch(target, channel, detail.PropertyName);
                 }
             }
@@ -3129,13 +3133,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (_colorTarget != ColorTarget.Global && target != _colorTarget)
                     continue;
                 var detail = regions[_selectedColorChannel];
-                var region = BuildColorRegion(target, _selectedColorChannel);
-                var previous = Get<GuiRectangle>(detail.PropertyName);
-                if (previous == null || previous.X != region.X || previous.Y != region.Y ||
-                    previous.Width != region.Width || previous.Height != region.Height)
-                    GetType().GetProperty(detail.PropertyName)?.SetValue(this, region);
+                SetColorRegion(target, _selectedColorChannel, detail.PropertyName);
                 UpdateColorSwatch(target, _selectedColorChannel, detail.PropertyName);
             }
+        }
+
+        // Sending an unchanged region costs a bind; a full refresh would resend all 120.
+        private void SetColorRegion(ColorTarget target, AppearanceArmorColor channel, string propertyName)
+        {
+            var region = BuildColorRegion(target, channel);
+            var previous = Get<GuiRectangle>(propertyName);
+            if (previous == null || previous.X != region.X || previous.Y != region.Y ||
+                previous.Width != region.Width || previous.Height != region.Height)
+                GetType().GetProperty(propertyName)?.SetValue(this, region);
         }
 
         private void UpdateTargetedColor()

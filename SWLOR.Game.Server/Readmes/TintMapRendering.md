@@ -1142,7 +1142,9 @@ unguarded derivatives.
 - The engine's own includes are read at run time from the local NWN:EE install
   (`data/base_shaders.bif`): `NWN_GAME_DATA`, `--game-data`, or the default Steam
   `data` folder. Beamdog's shader files are never committed. Without an install
-  the shader compile is skipped with a message. After a client update, update
+  a direct run skips the shader compile with a message, and `BuildHaks.cmd`
+  (which passes `--require-install`) fails. Every run, `--shader` included, also
+  checks the materials. After a client update, update
   `BUILD_VERSION` and `BUILD_REVISION` in the script.
 
 ## Store a full mip chain in every packed mask

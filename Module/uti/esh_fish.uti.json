@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Preserved river-fish fillets reclaimed from cold-packed scrapyard smuggler provisions in the Scrapland Caves. Used in Echani ginger-steamed fish."
+      "0": "Cold-packed river fish from the smugglers' stores in the Scraplands caves. Steam the fillets with ginger for a simple Echani dish."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Preserved river-fish fillets reclaimed from cold-packed scrapyard smuggler provisions in the Scrapland Caves. Used in Echani ginger-steamed fish."
+      "0": "Cold-packed river fish from the smugglers' stores in the Scraplands caves. Steam the fillets with ginger for a simple Echani dish."
     }
   },
   "Identified": {

@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Field research documenting the incubation of the Eshan Dire Wolf Alpha. Use it to record the mutation methods in your Incubation codex."
+      "0": "A field research record on incubating the Eshan Dire Wolf Alpha. Use the note to add the recorded mutation methods to your Incubation Codex."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Field research documenting the incubation of the Eshan Dire Wolf Alpha. Use it to record the mutation methods in your Incubation codex."
+      "0": "A field research record on incubating the Eshan Dire Wolf Alpha. Use the note to add the recorded mutation methods to your Incubation Codex."
     }
   },
   "Identified": {

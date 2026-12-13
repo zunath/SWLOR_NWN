@@ -454,6 +454,25 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.SmitheryRecipeDefinition
                 .Component("ref_plagionite", 5)
                 .Component("ref_keromber", 5)
                 .ForgeParameters(rangeCenter: 60, rangeWidth: 24, coolingRate: 4, startingThermal: 67, shapeShare: 34);
+
+            // Basalt Edge Greatsword
+            _builder.Create(RecipeType.BasaltEdgeGreatsword, SkillType.Smithery)
+                .Category(RecipeCategoryType.GreatSword)
+                .Resref("nx_basalt_gs")
+                .Level(52)
+                .Quantity(1)
+                .RequirementUnlocked()
+                .EnhancementSlots(RecipeEnhancementType.Weapon, 2)
+                .ResearchCostModifier(0.2f)
+                .Component("ref_arkoxit", 2)
+                .Component("ref_jasioclase", 10)
+                .Component("hyphae_wood", 20)
+                .Component("nx_basalt_ore", 2)
+                .Component("ref_veldite", 5)
+                .Component("ref_scordspar", 5)
+                .Component("ref_plagionite", 5)
+                .Component("ref_keromber", 5)
+                .ForgeParameters(rangeCenter: 60, rangeWidth: 24, coolingRate: 4, startingThermal: 67, shapeShare: 34);
         }
 
         private void Spears()

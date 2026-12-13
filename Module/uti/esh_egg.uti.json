@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Farm eggs reclaimed from Neo-Crusader provisions. Used in Echani savory rice porridge and marbled eggs."
+      "0": "Eggs from the Eshan Farmlands. Some turn up in Neo-Crusader rations or among the stolen provisions at Sluice Nine. Echani cooks use them in savory rice porridge and marbled eggs."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Farm eggs reclaimed from Neo-Crusader provisions. Used in Echani savory rice porridge and marbled eggs."
+      "0": "Eggs from the Eshan Farmlands. Some turn up in Neo-Crusader rations or among the stolen provisions at Sluice Nine. Echani cooks use them in savory rice porridge and marbled eggs."
     }
   },
   "Identified": {

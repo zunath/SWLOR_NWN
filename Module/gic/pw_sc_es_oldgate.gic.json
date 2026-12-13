@@ -37,13 +37,6 @@
           "type": "cexostring",
           "value": ""
         }
-      },
-      {
-        "__struct_id": 4,
-        "Comment": {
-          "type": "cexostring",
-          "value": ""
-        }
       }
     ]
   },
@@ -62,6 +55,13 @@
   "Placeable List": {
     "type": "list",
     "value": [
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Clickable target for existing Old Quarter storefront door."
+        }
+      },
       {
         "__struct_id": 9,
         "Comment": {
@@ -5407,20 +5407,6 @@
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": ""
-        }
-      },
-      {
-        "__struct_id": 9,
-        "Comment": {
-          "type": "cexostring",
-          "value": ""
-        }
-      },
-      {
-        "__struct_id": 9,
-        "Comment": {
-          "type": "cexostring",
           "value": "Source: LOKPak v3 by Danmar"
         }
       },
@@ -8580,12 +8566,26 @@
           "type": "cexostring",
           "value": ""
         }
+      },
+      {
+        "__struct_id": 1,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Grand Citadel District"
+        }
       }
     ]
   },
   "WaypointList": {
     "type": "list",
     "value": [
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Street return and shop automap pin."
+        }
+      },
       {
         "__struct_id": 5,
         "Comment": {
@@ -8843,6 +8843,27 @@
         "Comment": {
           "type": "cexostring",
           "value": "Echani monk waypoint: es_monk_path_old_grove"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Area transition arrival"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Echani monk waypoint: es_monk_path_cerin_entry"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Echani monk waypoint: es_monk_path_cerin_street"
         }
       }
     ]

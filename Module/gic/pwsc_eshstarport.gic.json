@@ -1158,13 +1158,6 @@
         "__struct_id": 9,
         "Comment": {
           "type": "cexostring",
-          "value": ""
-        }
-      },
-      {
-        "__struct_id": 9,
-        "Comment": {
-          "type": "cexostring",
           "value": "Class 3 shuttle centered in the eastern starport hangar (100, 80, 0)."
         }
       }

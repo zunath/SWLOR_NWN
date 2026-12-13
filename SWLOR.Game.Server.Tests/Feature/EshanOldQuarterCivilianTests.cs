@@ -10,7 +10,6 @@ public class EshanOldQuarterCivilianTests
     private const string Area = "pw_sc_es_oldgate";
 
     [TestCase("es_oq_ilya", 71f, 76f, 21f, 27f)]
-    [TestCase("es_oq_cerin", 71f, 75f, 44f, 52f)]
     [TestCase("es_oq_toren", 71f, 75f, 89f, 96f)]
     [TestCase("es_oq_sera", 67f, 73f, 106f, 114f)]
     public void CivilianRoutes_StayInTheirPublicAvenueSections(
@@ -49,13 +48,31 @@ public class EshanOldQuarterCivilianTests
     }
 
     [Test]
+    public void Cerin_IsTheSingleShopProprietorAndDoesNotPatrolTheAvenue()
+    {
+        var root = FindRepositoryRoot();
+        using var street = Read(root, $"Module/git/{Area}.git.json");
+        using var shop = Read(root, "Module/git/pw_sc_es_cerin.git.json");
+        bool IsCerin(JsonElement creature) => Value(creature, "Tag").GetString() == "es_oq_cerin" ||
+                                             Value(creature, "TemplateResRef").GetString() == "es_oq_cerin";
+
+        List(street.RootElement, "Creature List").Any(IsCerin).Should().BeFalse();
+        var cerin = List(shop.RootElement, "Creature List").Single(IsCerin);
+        Value(cerin, "Tag").GetString().Should().Be("es_oq_cerin");
+        Value(cerin, "TemplateResRef").GetString().Should().Be("es_oq_cerin");
+        var localNames = List(cerin, "VarTable").Select(variable => Value(variable, "Name").GetString()).ToArray();
+        localNames.Should().NotContain("ESHAN_PATROL_ROUTE");
+    }
+
+    [Test]
     public void Civilians_HaveDistinctCustomOutfitsAndMatchingPlacedEquipment()
     {
         var root = FindRepositoryRoot();
         using var area = Read(root, $"Module/git/{Area}.git.json");
+        using var shop = Read(root, "Module/git/pw_sc_es_cerin.git.json");
         var outfits = new List<string>();
         var appearances = new List<string>();
-        foreach (var npc in List(area.RootElement, "Creature List")
+        foreach (var npc in List(area.RootElement, "Creature List").Concat(List(shop.RootElement, "Creature List"))
                      .Where(npc => Value(npc, "TemplateResRef").GetString()!.StartsWith("es_oq_")))
         {
             var resref = Value(npc, "TemplateResRef").GetString()!;

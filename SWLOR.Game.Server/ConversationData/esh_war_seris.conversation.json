@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Enjoy the Crown, traveler, but prepare before you descend beyond Eshan City.",
+          "Text": "Enjoy the Crown. If you're headed past the city lamps, check your supplies before you go.",
           "Style": 0,
           "Color": null
         }
@@ -35,6 +35,76 @@
         {
           "ChoiceId": "reply-00001",
           "Conditions": []
+        },
+        {
+          "ChoiceId": "ledger-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_last_shuttle_ledger"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_last_shuttle_ledger"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-read-departure",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-read-arrival",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-report",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-after",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_last_shuttle_ledger"
+              ],
+              "IsNegated": false
+            }
+          ]
         },
         {
           "ChoiceId": "reply-99999",
@@ -93,6 +163,325 @@
           "Conditions": []
         }
       ]
+    },
+    "ledger-brief": {
+      "Id": "ledger-brief",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "We posted a road advisory after the evening inspection. A passenger says the garden board still says the road's clear. Would you check the Shuttle Departure Ledger here, then compare it with the Garden Arrival Board at the other end? I'd rather know both notices before I change either one.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "ledger-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_last_shuttle_ledger"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_last_shuttle_ledger"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-why",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-reason": {
+      "Id": "ledger-reason",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The station operator can tell me what was sent. I need someone to read what is actually on the wall. Travelers do not look at a dispatch log before they take the road.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "ledger-back",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-departure": {
+      "Id": "ledger-departure",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Read the Shuttle Departure Ledger east of this yard approach. Once you have seen the yard entry, take the shuttle to Verdant Gardens and compare the posted message.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-arrival": {
+      "Id": "ledger-arrival",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Look for the Garden Arrival Board on the east side of the landing, off the steps. You can inspect it without boarding or walking into the orchard.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-advise": {
+      "Id": "ledger-advise",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "I can strike the old clearance. What would you put first? People will skim this while holding children, bags, and whatever they thought worth buying on the Crown.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "ledger-lit",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "ledger-patrol",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-lit-response": {
+      "Id": "ledger-lit-response",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Wait under the yard lamps if the route is closed. Clear enough to follow even if the far end of the road is dark. I will put that at the top.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "ledger-payment",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-patrol-response": {
+      "Id": "ledger-patrol-response",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Check with the watch before leaving the last lamp. That puts a person in front of travelers when a printed notice may already be out of date. I will put that first.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "ledger-payment",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_last_shuttle_ledger",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "ledger-done": {
+      "Id": "ledger-done",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The old clearance is down. The yard and garden boards agree now. I will keep checking the two ends, as you did.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
     }
   },
   "Choices": {
@@ -122,7 +511,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +552,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -192,6 +581,309 @@
       "Comment": "",
       "JournalQuest": "",
       "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "vc-return": {
+      "Id": "vc-return",
+      "Text": {
+        "Text": "One more question.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "entry-00000",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "vc-farewell": {
+      "Id": "vc-farewell",
+      "Text": {
+        "Text": "Goodbye.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "ledger-offer": {
+      "Id": "ledger-offer",
+      "Text": {
+        "Text": "Do the shuttles post warnings for passengers?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-brief",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-read-departure": {
+      "Id": "ledger-read-departure",
+      "Text": {
+        "Text": "Which yard ledger am I checking?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-departure",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-read-arrival": {
+      "Id": "ledger-read-arrival",
+      "Text": {
+        "Text": "Where is the garden board?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-arrival",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-report": {
+      "Id": "ledger-report",
+      "Text": {
+        "Text": "The garden board still shows the old clearance.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-advise",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-after": {
+      "Id": "ledger-after",
+      "Text": {
+        "Text": "Did the advisory get posted?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-done",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-accept": {
+      "Id": "ledger-accept",
+      "Text": {
+        "Text": "I will compare the notices.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-accept-quest",
+          "Arguments": [
+            "eshan_last_shuttle_ledger"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-departure",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-why": {
+      "Id": "ledger-why",
+      "Text": {
+        "Text": "Why not call the garden station directly?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-reason",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-back": {
+      "Id": "ledger-back",
+      "Text": {
+        "Text": "What's the first stop?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-brief",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-lit": {
+      "Id": "ledger-lit",
+      "Text": {
+        "Text": "Tell passengers to wait under the yard lamps if the path is closed.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-lit-response",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-patrol": {
+      "Id": "ledger-patrol",
+      "Text": {
+        "Text": "Check with the watch before leaving the last lamp.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "ledger-patrol-response",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "ledger-payment": {
+      "Id": "ledger-payment",
+      "Text": {
+        "Text": "Thanks. Glad the notices agree now.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-advance-quest",
+          "Arguments": [
+            "eshan_last_shuttle_ledger"
+          ]
+        }
+      ],
       "Next": [],
       "EndsConversation": true,
       "IsAutomatic": false

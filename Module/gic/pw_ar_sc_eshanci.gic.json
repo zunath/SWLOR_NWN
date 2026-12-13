@@ -6198,6 +6198,48 @@
           "type": "cexostring",
           "value": "Echani monk waypoint: es_monk_path_silver_ret_04"
         }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: approach the east native transition to Highcrest Quarter."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Neris Tal: door-side start outside the Silver Gate house centered at (127.99, 40.59, 0.00)."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Davin Oris: door-side start outside the same Silver Gate house."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: turn onto the Silver Gate sidewalk west of the pillars."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: turn toward the east Highcrest gate past the pillars."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": ""
+        }
       }
     ]
   }

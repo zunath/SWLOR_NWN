@@ -112,7 +112,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I am Captain Teral Voss, and I command the city's defense. Officer Venn counts what comes at our walls, and it is my job to make it stop coming. I have work for anyone who can fight.",
+          "Text": "Captain Teral Voss. I command the city's defense. Security Officer Talia Venn tracks what comes up to our walls; I'm the one who has to send it back. If you can fight, I have work for you.",
           "Style": 0,
           "Color": null
         }
@@ -337,7 +337,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The city pays its defenders, and today that is you. Here is your pay. When you are ready, ask me what holds their line together, because that is the next job.",
+          "Text": "Here's the city's pay. Next I want to go after the troops who keep their front line standing. Ask me about them when you're ready.",
           "Style": 0,
           "Color": null
         }
@@ -431,7 +431,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Neo-Crusader Vanguards in the Ruined Garrison or the Winter Marches on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Neo-Crusader Vanguards in the Ruined Garrison or the Winter Marches on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -487,7 +487,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Neo-Crusader Vanguards in the Ruined Garrison or the Winter Marches on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Neo-Crusader Vanguards in the Ruined Garrison or the Winter Marches on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -517,7 +517,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good work. Here is your pay. All that is left in that garrison now is its command, so ask me who commands it when you are ready.",
+          "Text": "Good work. Here's your pay. Their command is still in the garrison. Ask me about the Captains when you're ready.",
           "Style": 0,
           "Color": null
         }
@@ -607,7 +607,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill six Neo-Crusader Field Medics and six Neo-Crusader Heavy Gunners in the Ruined Garrison or the Battlegrounds on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill six Neo-Crusader Field Medics and six Neo-Crusader Heavy Gunners in the Ruined Garrison or the Battlegrounds on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -633,7 +633,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill six Neo-Crusader Field Medics and six Neo-Crusader Heavy Gunners in the Ruined Garrison or the Battlegrounds on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill six Neo-Crusader Field Medics and six Neo-Crusader Heavy Gunners in the Ruined Garrison or the Battlegrounds on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -783,7 +783,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill five Neo-Crusader Captains in the Ruined Garrison or the Battlegrounds on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill five Neo-Crusader Captains in the Ruined Garrison or the Battlegrounds on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -809,7 +809,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill five Neo-Crusader Captains in the Ruined Garrison or the Battlegrounds on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill five Neo-Crusader Captains in the Ruined Garrison or the Battlegrounds on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -869,7 +869,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I respected those soldiers, and I still paid to have it done. That is what defending a city costs. Here is your pay.",
+          "Text": "I respected those soldiers. I'd still make the same call for this city. Here's what I owe you.",
           "Style": 0,
           "Color": null
         }
@@ -959,7 +959,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill eight Thyrsian Exiles in the Battlegrounds on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill eight Thyrsian Exiles in the Battlegrounds on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -985,7 +985,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill eight Thyrsian Exiles in the Battlegrounds on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill eight Thyrsian Exiles in the Battlegrounds on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1015,7 +1015,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Here is the patrol rate. The Marches will need another patrol tomorrow, so come back whenever you want the work again.",
+          "Text": "Here's the patrol rate. The Marches won't stay quiet. Ask me about another patrol when you're ready.",
           "Style": 0,
           "Color": null
         }
@@ -1105,7 +1105,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Neo-Crusader Scouts and ten Neo-Crusader Hunters in the Winter Marches on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Neo-Crusader Scouts and ten Neo-Crusader Hunters in the Winter Marches on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -1131,7 +1131,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Neo-Crusader Scouts and ten Neo-Crusader Hunters in the Winter Marches on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Neo-Crusader Scouts and ten Neo-Crusader Hunters in the Winter Marches on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1251,7 +1251,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Neo-Crusader Vanguards and ten Neo-Crusader Heavy Gunners in the Ruined Garrison on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Neo-Crusader Vanguards and ten Neo-Crusader Heavy Gunners in the Ruined Garrison on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -1277,7 +1277,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Neo-Crusader Vanguards and ten Neo-Crusader Heavy Gunners in the Ruined Garrison on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Neo-Crusader Vanguards and ten Neo-Crusader Heavy Gunners in the Ruined Garrison on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1307,7 +1307,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Nine days. I was going to write ten in the report, so she was right about me. Thank you, and here is something for the walk.",
+          "Text": "Nine days. I was going to write ten. Don't tell Ysa she was right about me. Here, for making the walk.",
           "Style": 0,
           "Color": null
         }
@@ -1516,7 +1516,7 @@
     "reply-00003": {
       "Id": "reply-00003",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1552,7 +1552,7 @@
     "reply-00005": {
       "Id": "reply-00005",
       "Text": {
-        "Text": "I'll do it. I will kill ten Neo-Crusader Vanguards.",
+        "Text": "I'll go after ten Neo-Crusader Vanguards.",
         "Style": 4,
         "Color": null
       },
@@ -1646,7 +1646,7 @@
     "reply-00009": {
       "Id": "reply-00009",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -1717,7 +1717,7 @@
     "reply-00012": {
       "Id": "reply-00012",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1824,7 +1824,7 @@
     "reply-00017": {
       "Id": "reply-00017",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -1918,7 +1918,7 @@
     "reply-00021": {
       "Id": "reply-00021",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1954,7 +1954,7 @@
     "reply-00023": {
       "Id": "reply-00023",
       "Text": {
-        "Text": "I'll take the job. I will kill five Neo-Crusader Captains.",
+        "Text": "I'll go after five Neo-Crusader Captains.",
         "Style": 4,
         "Color": null
       },
@@ -2025,7 +2025,7 @@
     "reply-00026": {
       "Id": "reply-00026",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2119,7 +2119,7 @@
     "reply-00030": {
       "Id": "reply-00030",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2155,7 +2155,7 @@
     "reply-00032": {
       "Id": "reply-00032",
       "Text": {
-        "Text": "I'll take the job. I will kill eight Thyrsian Exiles.",
+        "Text": "I'll go after eight Thyrsian Exiles.",
         "Style": 4,
         "Color": null
       },
@@ -2226,7 +2226,7 @@
     "reply-00035": {
       "Id": "reply-00035",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2297,7 +2297,7 @@
     "reply-00038": {
       "Id": "reply-00038",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2404,7 +2404,7 @@
     "reply-00043": {
       "Id": "reply-00043",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2475,7 +2475,7 @@
     "reply-00046": {
       "Id": "reply-00046",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2582,7 +2582,7 @@
     "reply-00051": {
       "Id": "reply-00051",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2653,7 +2653,7 @@
     "reply-00054": {
       "Id": "reply-00054",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2760,7 +2760,7 @@
     "reply-00059": {
       "Id": "reply-00059",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },

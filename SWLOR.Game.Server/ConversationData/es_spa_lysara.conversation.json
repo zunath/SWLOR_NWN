@@ -63,7 +63,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The bathing rooms are through the western passage. The guest suites lie farther inside, along the quiet corridor. Our attendants can help you find your room; please leave the treatment doors to the staff.",
+          "Text": "Take the western passage for the baths. The guest suites are farther in, along the quiet corridor. Ask an attendant if you can't find your room. The treatment rooms are staff-only.",
           "Style": 0,
           "Color": null
         }
@@ -267,7 +267,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "There was something else I wanted to ask.",
+        "Text": "One more question.",
         "Style": 4,
         "Color": null
       },
@@ -290,7 +290,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "Thank you. I will let you return to your day.",
+        "Text": "Thanks. I'll let you get back to it.",
         "Style": 4,
         "Color": null
       },

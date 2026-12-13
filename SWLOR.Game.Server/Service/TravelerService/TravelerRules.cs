@@ -43,6 +43,9 @@ namespace SWLOR.Game.Server.Service.TravelerService
         /// </summary>
         public const string HubSpotTagPrefix = "TRAVELER_HUB_SPOT_";
 
+        /// <summary>How far in front of a taken seat a traveler waits.</summary>
+        public const float SeatStepMeters = 1f;
+
         /// <summary>What players call the hub when its area is not known.</summary>
         public const string HubName = "the Veles starport";
 
@@ -182,6 +185,16 @@ namespace SWLOR.Game.Server.Service.TravelerService
         #endregion
 
         #region The hub
+
+        /// <summary>
+        /// Where a traveler waits when a player sits on its spot's seat: a step out from the seat, the way the seat faces,
+        /// so it stands clear of the player.
+        /// </summary>
+        public static (float X, float Y) GetBesideSeat(float seatX, float seatY, float seatFacingDegrees)
+        {
+            var radians = seatFacingDegrees * (MathF.PI / 180f);
+            return (seatX + SeatStepMeters * MathF.Cos(radians), seatY + SeatStepMeters * MathF.Sin(radians));
+        }
 
         /// <summary>The tag of a hub spot, counted from 0.</summary>
         public static string GetHubSpotTag(int spot)

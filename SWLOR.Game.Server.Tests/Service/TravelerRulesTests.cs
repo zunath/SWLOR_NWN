@@ -807,6 +807,18 @@ public class TravelerRulesTests
     }
 
     [Test]
+    public void ATravelerWhoseSeatIsTaken_WaitsAStepInFrontOfIt()
+    {
+        var north = TravelerRules.GetBesideSeat(90f, 38.9f, 90f);
+        north.X.Should().BeApproximately(90f, 0.001f);
+        north.Y.Should().BeApproximately(39.9f, 0.001f);
+
+        var south = TravelerRules.GetBesideSeat(91.7f, 41.7f, 270f);
+        south.X.Should().BeApproximately(91.7f, 0.001f);
+        south.Y.Should().BeApproximately(40.7f, 0.001f);
+    }
+
+    [Test]
     public void AHubWithoutSpots_LeavesTheTravelerAtTheLandingWaypoint()
     {
         TravelerRules.GetHubSpot(TravelerType.Prospector, Roster, 0, Array.Empty<int>()).Should().Be(-1);

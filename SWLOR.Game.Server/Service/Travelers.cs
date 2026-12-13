@@ -597,12 +597,31 @@ namespace SWLOR.Game.Server.Service
                     return false;
 
                 var spots = GetHubSpots(GetArea(hub));
+                // A spot is taken by another traveler standing there, or by a player sitting on its seat.
                 var taken = _present.Values
                     .Where(x => x.Type != type && x.HubSpot >= 0)
                     .Select(x => x.HubSpot)
                     .ToList();
+                for (var spot = 0; spot < spots.Count; spot++)
+                {
+                    var seat = GetSeat(GetLocation(spots[spot]));
+                    if (GetIsObjectValid(seat) && GetIsObjectValid(GetSittingCreature(seat)))
+                        taken.Add(spot);
+                }
+
                 hubSpot = TravelerRules.GetHubSpot(type, TravelerCatalog.All.Keys, spots.Count, taken);
                 location = GetLocation(hubSpot >= 0 ? spots[hubSpot] : hub);
+
+                // Every spot is taken and a player sits on this one's seat: wait a step in front of it instead.
+                var chosenSeat = hubSpot >= 0 ? GetSeat(location) : OBJECT_INVALID;
+                if (GetIsObjectValid(chosenSeat) && GetIsObjectValid(GetSittingCreature(chosenSeat)))
+                {
+                    var spotPosition = GetPositionFromLocation(location);
+                    var facing = GetFacingFromLocation(location);
+                    var step = TravelerRules.GetBesideSeat(spotPosition.X, spotPosition.Y, facing);
+                    location = Location(GetAreaFromLocation(location), Vector3(step.X, step.Y, spotPosition.Z), facing);
+                }
+
                 return true;
             }
 

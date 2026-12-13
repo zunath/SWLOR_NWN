@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.Service
     public static partial class Space
     {
         private const string CloakEffectTag = "SPACE_CLOAK";
+        private const string CloakEngageEffectTag = "SPACE_CLOAK_ENGAGE";
 
         private static readonly ShipCloakBook _cloaks = new();
 
@@ -159,8 +160,10 @@ namespace SWLOR.Game.Server.Service
             }
 
             ApplyShipSpeed(ship, status);
+            // Tagged so a cloak that fails or is cancelled while it engages stops pulsing with it.
             ApplyEffectToObject(DurationType.Temporary,
-                EffectVisualEffect(VisualEffect.Vfx_Dur_Aura_Pulse_Blue_White), ship, (float)profile.EngageSeconds);
+                TagEffect(EffectVisualEffect(VisualEffect.Vfx_Dur_Aura_Pulse_Blue_White), CloakEngageEffectTag), ship,
+                (float)profile.EngageSeconds);
             SendMessageToPC(ship, ColorToken.Cyan($"Cloaking: your ship vanishes in {profile.EngageSeconds:0.#} seconds."));
             Gui.PublishRefreshEvent(ship, new ShipHudRefreshEvent());
 
@@ -204,7 +207,7 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(ship))
                 return;
 
-            RemoveEffectByTag(ship, CloakEffectTag);
+            RemoveEffectByTag(ship, CloakEffectTag, CloakEngageEffectTag);
             if (end == ShipCloakEnd.Decloaked)
             {
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Magblue), ship);
@@ -244,11 +247,11 @@ namespace SWLOR.Game.Server.Service
             _cloaks.Clear(ship);
         }
 
-        /// <summary>Removes the cloak's ghost effect from a creature, if it has one.</summary>
+        /// <summary>Removes the cloak's ghost and engage effects from a creature, if it has them.</summary>
         private static void RemoveStaleCloakEffect(uint creature)
         {
             if (GetIsObjectValid(creature))
-                RemoveEffectByTag(creature, CloakEffectTag);
+                RemoveEffectByTag(creature, CloakEffectTag, CloakEngageEffectTag);
         }
 
         /// <summary>

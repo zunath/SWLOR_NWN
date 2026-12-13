@@ -151,6 +151,29 @@ namespace SWLOR.Game.Server.Service
             _exteriors[station.Id] = (model, dockingPoint);
         }
 
+        /// <summary>
+        /// Where the station exteriors and their docking points stand in an area, so random asteroids and hostiles
+        /// keep clear of both.
+        /// </summary>
+        /// <param name="area">The space area.</param>
+        public static List<Vector2> GetExteriorPositions(uint area)
+        {
+            var positions = new List<Vector2>();
+            foreach (var exterior in _exteriors.Values)
+            {
+                foreach (var placeable in new[] { exterior.Model, exterior.DockingPoint })
+                {
+                    if (!GetIsObjectValid(placeable) || GetArea(placeable) != area)
+                        continue;
+
+                    var position = GetPosition(placeable);
+                    positions.Add(new Vector2(position.X, position.Y));
+                }
+            }
+
+            return positions;
+        }
+
         /// <summary>Removes a station's exterior from space.</summary>
         public static void DespawnExterior(string stationId)
         {

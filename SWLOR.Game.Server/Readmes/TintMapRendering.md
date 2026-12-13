@@ -1105,7 +1105,8 @@ unguarded derivatives.
 - `SWLOR_Haks/tools/CheckMobileShaders.py` compiles every shipped shader with
   glslang in all 24 quality, lighting, keyhole, and gamma configurations. It runs
   in `BuildHaks.cmd`, so a HAK build stops on a shader mobile cannot compile.
-  Run it with `--shader <name>` while editing one shader.
+  Run it with `--shader <name>` while editing one shader; for an include, that
+  compiles every shipped shader that includes it.
 - It needs Khronos glslang, and `BuildHaks.cmd` stops without it. On Windows,
   unzip the official `windows-x86_64-release` zip from the KhronosGroup/glslang
   releases (check its published SHA-256), then put its `bin` folder on `PATH` or

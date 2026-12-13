@@ -14,9 +14,10 @@ namespace SWLOR.Game.Server.Service
 {
     /// <summary>
     /// Keeps new hostile creatures and harvest, scavenge or asteroid nodes off a player city's buildings and, in space,
-    /// off the player station exteriors standing there. Both keep the buffer around city buildings, houses and station
-    /// exteriors; hostiles also stay out of the Settled zone around City Hall. Every other spawn (friendly NPCs,
-    /// terminals, fishing points) is left exactly as it is, and so is everything in an area without either.
+    /// off the player station exteriors and their docking points. Both keep the buffer around city buildings, houses,
+    /// station exteriors and docking points; hostiles also stay out of the Settled zone around City Hall. Every other
+    /// spawn (friendly NPCs, terminals, fishing points) is left exactly as it is, and so is everything in an area
+    /// without either.
     /// Fixed spawns inside a zone are skipped unless a quest depends on them. A city's zone is cached and rebuilt on
     /// first use after its structures or level change. The rules live in <see cref="SpawnExclusionRules"/>.
     /// </summary>
@@ -184,7 +185,7 @@ namespace SWLOR.Game.Server.Service
             var cityId = Property.GetPropertyId(area);
             if (string.IsNullOrWhiteSpace(cityId))
             {
-                // In space, the station exteriors standing in the area are the buildings to keep clear of.
+                // In space, the station exteriors and docking points in the area are the buildings to keep clear of.
                 var exteriors = Station.GetExteriorPositions(area);
                 return exteriors.Count == 0
                     ? SpawnExclusionZone.None

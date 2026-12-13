@@ -1106,8 +1106,26 @@ unguarded derivatives.
   glslang in all 24 quality, lighting, keyhole, and gamma configurations. It runs
   in `BuildHaks.cmd` and on every SWLOR_Haks pull request
   (`.github/workflows/mobile-shaders.yml`), and it must pass. Run it with
-  `--shader <name>` while editing one shader. It needs glslang
-  (`glslangValidator` on `PATH`, or `--glslang <path>`).
+  `--shader <name>` while editing one shader.
+- It needs Khronos glslang, and `BuildHaks.cmd` stops without it. On Windows,
+  unzip the official `windows-x86_64-release` zip from the KhronosGroup/glslang
+  releases (check its published SHA-256), then put its `bin` folder on `PATH` or
+  set `GLSLANG` to `bin\glslang.exe`. Linux CI installs `glslang-tools`.
+- Each run compiles with `#version 100`, `precision mediump float;`, `#define
+  MOBILE`, and the client macros, and compiles shaders that use derivatives a
+  second time as a driver without `GL_OES_standard_derivatives` would. It prints
+  where this prelude may differ from the real mobile one, which a desktop
+  install does not contain: precision qualifiers are erased because the desktop
+  engine includes misplace them, the engine includes are desktop copies, and the
+  fixed macros take desktop values.
+- glslang enforces the GLSL ES 1.00 Appendix A limits the stock mobile shaders
+  meet (no `while` or `do`-`while`, constant-index sampler, varying, attribute,
+  and constant matrix indexing). The stock code breaks the other three: the
+  lighting include loops to `numLights` and indexes the light uniform arrays,
+  the stock `fs_pltgen` indexes `PLTscheme[int(...)]` as the tint shaders do,
+  and the stock post-process pass indexes a local array with a variable. Mobile
+  drivers that run NWN therefore accept them, and the check leaves them
+  unenforced. A unit test fails once the engine includes meet them.
 - Put mobile-only code in `#ifdef MOBILE ... #else <desktop code> #endif` so the
   desktop text stays exactly as it was and dyes are unchanged.
 - ES 1.00 has no uniform initializers. A shader that gives a uniform a nonzero

@@ -13,6 +13,7 @@ Rules (plan sections 5, 7, 8, 9, 11):
 """
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -164,8 +165,10 @@ def named_value(rank45, rank40):
     return rewards.named_value(rank45, rank40)
 
 
-def weapon(name, rank, hull_size, pilot, label=None, named=False):
-    """A weapon step; named is the family's named rank-50 module (rewards.named_value on DMG, Attack and Accuracy)."""
+def weapon(name, rank, hull_size, pilot, label=None, named=False, crew_mult=1.0):
+    """A weapon step; named is the family's named rank-50 module (rewards.named_value on DMG, Attack and Accuracy).
+    crew_mult: the crew bonus multiplier, applied with the size multiplier before the one rounding, half away from zero,
+    as ShipShotBuilder.Build does."""
     w = WEAPONS[name]
     if w.get("capital"):
         mult, size = T["capital_weapon_mult"], "Capital"
@@ -177,11 +180,11 @@ def weapon(name, rank, hull_size, pilot, label=None, named=False):
     cm = T["capital_weapon_mult"] if w.get("capital") else 1.0
     if named:
         base = named_value(max(1, round(GROUND_DMG[45] * w["dmg"] * cm)), max(1, round(GROUND_DMG[40] * w["dmg"] * cm)))
-        dmg = max(1, round(base * (1.0 if w.get("capital") else mult)))
+        dmg = max(1, round_half_away(base * (1.0 if w.get("capital") else mult) * crew_mult))
         gear = named_value(2 * 45, 2 * 40)
         rank = 50
     else:
-        dmg = max(1, round(GROUND_DMG[rank] * w["dmg"] * mult))
+        dmg = max(1, round_half_away(GROUND_DMG[rank] * w["dmg"] * mult * crew_mult))
         gear = 2 * rank
     return {"name": label or f"{name} r{rank}", "family": w["family"], "damageType": w["type"],
             "dmg": dmg, "rank": rank, "cycleSeconds": w["cycle"],
@@ -357,6 +360,25 @@ def module_row(mod):
 # The most a crew seat works at after Crew Morale and Leadership (ShipCrewSeats.MaximumSeatEffectiveness).
 CREW_CAP = 1.05
 
+# Crew bonus (ShipCrewSeats.FullCrewBonusPercent, approved 2026-12-12): each crew station a player holds adds its share
+# of +40% to weapon damage, max hull and max shield, and a droid at a station adds that share times its base
+# effectiveness (ShipCrewSeats.GetDroidCrewShare); the Helm adds nothing. Crew stations per hull size
+# (ShipCrewSeats.GetStationSeats): Large has a Gunner and the Engineer, Capital two Gunners, the Engineer and Sensors.
+FULL_CREW_BONUS = 40
+CREW_SEATS = {"Large": 2, "Capital": 4}
+
+
+def crew_seats(role):
+    """The crew stations of a role's hull (0 for Small and Medium): every one held by a player is a full player crew."""
+    return CREW_SEATS.get(ROLES[role]["size"], 0)
+
+
+def crew_bonus_percent(size, share):
+    """ShipCrewSeats.GetCrewBonusPercent: the crew bonus of a hull size whose stations are worked by a crew share of
+    `share` (1 a player, a droid its base effectiveness), rounded down."""
+    seats = CREW_SEATS.get(size, 0)
+    return int(math.floor(FULL_CREW_BONUS * min(share, seats) / seats + 1e-9)) if seats and share > 0 else 0
+
 # Engineer power routing (PowerRoutingRules): percent changes to weapon capacitor use, weapon damage, shield regen
 # and speed. Speed is not modelled in fights.
 POWER_ROUTING = {
@@ -446,13 +468,16 @@ def built_in_evasion(pilot_rank):
 
 
 def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=None, pilot=None, crew=1.0, named=False, build="A",
-                pilot_rank=None):
+                pilot_rank=None, players=0, droids=0.0):
     """fit: dict of module family -> count. Weapons go in High, the rest as listed. Every module at `rank`; with named,
     every module is its family's named rank-50 module (rank 45 plus a share of the rank 40 -> 45 step, rewards.py).
     crew: effectiveness of the station seats (1 = players at matching rank, 0.75 = the best droid, 0 = solo pilot).
     Weapons fill Helm High slots first; the rest sit in Gunner slots. build: the legal reference build (BUILDS) flying it,
     unless pilot gives the attributes. pilot_rank: the pilot's Piloting rank, which sets the built-in hull, shield,
-    Defense and Evasion (default: the module rank)."""
+    Defense and Evasion (default: the module rank). players: the crew stations players hold (crew_seats(role) for a full
+    player crew), which set the crew bonus on max hull, max shield and every shot (crew_bonus_percent). droids: the
+    droid crew's share, each station droid's base effectiveness summed (0.5 x crew_seats(role) for a droid crew at 50%);
+    a solo pilot leaves both 0."""
     h = hull_stats(role, maker, advanced, extra)
     p = pilot or legal_pilot(build, rank)
     size = h["size"]
@@ -460,6 +485,9 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
     r = min(45, (rank // 5) * 5) if named else (rank // 5) * 5
     nv = named_value if named else (lambda v45, v40: v45)
     r40 = r - 5
+    # Player crew bonus (ShipStatCalculator.Calculate, ShipShotBuilder.Build): every weapon's own DMG, max hull and max shield.
+    crew_pct = crew_bonus_percent(size, players + droids)
+    crew_mult = 1 + crew_pct / 100
     hull, shield, cap, capr, df, ev, acc = h["hull"], h["shield"], h["cap"] + T["cap_per_wil"] * p["wil"], \
         h["capr"] + T["cap_regen_per_wil"] * p["wil"], h["df"] + p["vit"], h["ev"], h["acc"]  # the simulator adds AGI x 3
     weapons, repairers, res = [], [], h["res"]
@@ -479,7 +507,7 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
             if e <= 0:
                 continue
             if mod in WEAPONS:
-                w = weapon(mod, r, size, p, f"{mod} {len(weapons) + 1}", named=named)
+                w = weapon(mod, r, size, p, f"{mod} {len(weapons) + 1}", named=named, crew_mult=crew_mult)
                 w["dmg"] = max(1, round(w["dmg"] * e))
                 weapons.append(w)
             elif mod == "Hull Plating":
@@ -513,8 +541,9 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
     df, ev, acc = df + best["df"] + built_in_defense(pr), ev + best["ev"] + built_in_evasion(pr), acc + best["acc"]
     built_hull, built_shield = built_in_hp(role, pr, ms)
     hull, shield = hull + built_hull, shield + built_shield
-    hull = round(hull * (1 + h["pct"]["hull"] / 100))
-    shield = round(shield * (1 + h["pct"]["shield"] / 100))
+    # ShipStatCalculator.Calculate: the crew bonus multiplies max hull and shield after the hull's percent bonuses.
+    hull = round(hull * (1 + h["pct"]["hull"] / 100) * crew_mult)
+    shield = round(shield * (1 + h["pct"]["shield"] / 100) * crew_mult)
     pilot_cap, pilot_capr = pilot_capacitor(p["mgt"])
     cap = round(cap * (1 + h["pct"]["cap"] / 100)) + pilot_cap
     capr += pilot_capr

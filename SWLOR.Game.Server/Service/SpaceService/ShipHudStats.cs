@@ -39,6 +39,18 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// <summary>Where the Engineer routes power.</summary>
         public ShipPowerRouting PowerRouting { get; set; }
 
+        /// <summary>The hull size, which sets its crew stations.</summary>
+        public ShipSize Size { get; set; } = ShipSize.Small;
+
+        /// <summary>The crew stations players hold now, for the crew bonus row.</summary>
+        public int PlayerCrewSeats { get; set; }
+
+        /// <summary>The crew stations droids work now, for the crew bonus row.</summary>
+        public int DroidCrewSeats { get; set; }
+
+        /// <summary>The crew share behind the crew bonus (<see cref="SpaceCrew.GetCrewBonusShare"/>).</summary>
+        public double CrewBonusShare { get; set; }
+
         /// <summary>The hull's traits for the Hull Traits row (W11k): their names, or "None".</summary>
         public string HullTraits { get; set; } = "None";
 
@@ -75,6 +87,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
         {
             var stats = new ShipHudStats
             {
+                Size = status.Size,
                 Hull = status.Hull,
                 MaxHull = status.MaxHull,
                 Shield = status.Shield,

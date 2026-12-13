@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature.ShipDefinition;
 using SWLOR.Game.Server.Feature.ShipModuleDefinition;
 using SWLOR.Game.Server.Service.CraftService;
 using ShipComponents = SWLOR.Game.Server.Service.ShipComponents;
+using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.SpaceService;
 
@@ -702,8 +703,50 @@ public class ShipComponentTests
 
         var traits = new List<ShipComponentTraitType> { ShipComponentTraitType.HuttCargoCoupling };
         var tooltip = ShipTraitRules.ModuleTooltip("Laser Cannon Mk III", traits);
-        tooltip.Should().StartWith("Laser Cannon Mk III [Hutt Cargo Coupling]\n");
-        tooltip.Should().EndWith(ShipTraitRules.DescribeLines(traits).Single());
+        // A NUI tooltip shows a line break as '?', so the tooltip stays on one line.
+        tooltip.Should().Be("Laser Cannon Mk III [Hutt Cargo Coupling] - " + ShipTraitRules.DescribeLines(traits).Single());
+        tooltip.Should().NotContain("\n");
+    }
+
+    [Test]
+    public void HullTraits_CountCopiesOfOneTraitInsteadOfRepeatingThem()
+    {
+        var traits = new List<ShipComponentTraitType> { ShipComponentTraitType.Reinforced };
+        traits.AddRange(Enumerable.Repeat(ShipComponentTraitType.Lightweight, 6));
+        var lightweight = ShipTraitRules.Get(ShipComponentTraitType.Lightweight);
+        var sixCopies = Enumerable.Repeat(ShipComponentTraitType.Lightweight, 6).ToList();
+
+        ShipTraitRules.HullTraitsText(traits).Should().Be("Hull traits: Reinforced, Lightweight x6");
+        ShipTraitRules.HullTraitNames(traits).Should().Be("Reinforced, Lightweight x6");
+        ShipTraitRules.DecoratedName("Ship Deed: Czerka Armored Transport", traits)
+            .Should().Be("Ship Deed: Czerka Armored Transport [Reinforced, Lightweight x6]");
+
+        var lines = ShipTraitRules.DescribeHullLines(traits);
+        lines.Should().HaveCount(2);
+        lines[0].Should().Be("Reinforced: " + ShipTraitRules.DescribeHullEffects(ShipTraitRules.Get(ShipComponentTraitType.Reinforced)));
+        lines[1].Should().Be("Lightweight x6: " + ShipTraitRules.DescribeHullEffects(lightweight, 6));
+
+        // The six copies' line gives what the hull applies for them: each stat summed before rounding.
+        foreach (var effect in lightweight.Effects.Where(x => ShipTraitRules.HullSum(sixCopies, x.Stat) != 0))
+        {
+            var value = ShipTraitRules.HullSum(sixCopies, effect.Stat);
+            lines[1].Should().Contain($"{(value > 0 ? "+" : string.Empty)}{value}");
+        }
+
+        ShipComponents.BuildHullDescription("A deed.", traits).Split('\n')
+            .Should().EndWith(lines).And.ContainSingle(x => x.StartsWith("Lightweight"));
+    }
+
+    [Test]
+    public void ShipManagement_ShipLocation_DropsTheDmChooserPrefixFromPlayerAreaNames()
+    {
+        PropertyAreaName.ForPlayers(PropertyAreaName.DmChooserPrefix + "Starport - Style 1").Should().Be("Starport - Style 1");
+        PropertyAreaName.ForPlayers("Veles Starport").Should().Be("Veles Starport");
+        PropertyAreaName.ForPlayers(null).Should().BeEmpty();
+
+        var root = FindRepositoryRoot().FullName;
+        File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"))
+            .Should().Contain(": PropertyAreaName.ForPlayers(GetName(currentLocation));");
     }
 
     [Test]
@@ -715,7 +758,7 @@ public class ShipComponentTests
 
         var traits = new List<ShipComponentTraitType> { ShipComponentTraitType.HuttCargoCoupling, ShipComponentTraitType.CorellianDriveKit };
         ShipTraitRules.HullTraitsText(traits).Should().Be("Hull traits: Hutt Cargo Coupling, Corellian Drive Kit");
-        ShipTraitRules.HullTraitsTooltip(traits).Split('\n').Should().Equal(ShipTraitRules.DescribeHullLines(traits));
+        ShipTraitRules.HullTraitsTooltip(traits).Should().StartWith("Together: ").And.NotContain("\n");
 
         var root = FindRepositoryRoot().FullName;
         var model = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"));

@@ -25,7 +25,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             var window = _builder.CreateWindow(GuiWindowType.ShipManagement)
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
-                .SetInitialGeometry(0, 0, 760f, 650f)
+                .SetInitialGeometry(0, 0, 760f, 674f)
                 .SetTitle("Ship Management")
                 .DefinePartialView(ShipManagementViewModel.DetailsPartial, AddDetails);
 
@@ -200,12 +200,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                     details.AddRow(row =>
                     {
-                        row.AddLabel()
-                            .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                            .SetVerticalAlign(NuiVerticalAlign.Top)
+                        // A two-line text, not a label, so a long trait list wraps instead of being cut off.
+                        // No scrollbars: an Auto text this short draws its scroll arrows even when the list fits.
+                        row.AddText()
                             .BindText(model => model.HullTraitsText)
                             .BindTooltip(model => model.HullTraitsTooltip)
-                            .SetHeight(20f);
+                            .SetShowBorder(false)
+                            .SetScrollbars(NuiScrollbars.None)
+                            .SetHeight(44f);
                     });
 
                     details.AddRow(row =>

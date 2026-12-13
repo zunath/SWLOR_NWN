@@ -86,6 +86,11 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                 header += socketOnly
                     ? "\nOnly an astromech fits the socket. It routes the ship's power and works its repair and capacitor modules beside the pilot, on Engineering."
                     : "\nYour rank in the station's skill decides which of its modules you can switch on. A player who takes a droid's station sends the droid back to its owner.";
+
+                var crewBonus = Space.GetCrewBonusText(pilot);
+                if (!socketOnly && crewBonus != null)
+                    header += $"\n{crewBonus}. Each station a player takes adds {ShipCrewSeats.GetCrewBonusPercent(status.Size, 1)}%; " +
+                              "a droid adds that times its effectiveness there.";
             }
 
             page.Header = header;

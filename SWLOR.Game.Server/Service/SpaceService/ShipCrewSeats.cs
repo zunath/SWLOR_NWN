@@ -205,12 +205,107 @@ namespace SWLOR.Game.Server.Service.SpaceService
             GetUnmetRequirement(requiredSkills, seatSkill, crewRank) == null;
 
         /// <summary>
-        /// The most any seat works at, after Crew Morale and Leadership. A ship crewed by N players must not beat N
-        /// separate ships (plan section 10): a crewed Cruiser at 105% is level with five Fighters against a T5 Boss
-        /// capital (90 s against 91 s). The cap binds on player crews, who start at 100%; Crew Morale and Leadership
-        /// pay off most for droid crew, who start below it.
+        /// The most any seat works at, after Crew Morale and Leadership. The cap binds on player crews, who start at
+        /// 100%; Crew Morale and Leadership pay off most for droid crew, who start below it. A player crew's edge over
+        /// separate ships is the crew bonus (<see cref="FullCrewBonusPercent"/>), which this cap does not touch.
         /// </summary>
         public const double MaximumSeatEffectiveness = 1.05;
+
+        /// <summary>
+        /// The percent a full player crew adds to its ship's weapon damage (every weapon's own Dmg, the Helm's included), max hull and max shield (plan section 10,
+        /// approved 2026-12-12). A crew shares one ship and one death, so a fully crewed Large or Capital ship kills a
+        /// Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships (checks.py G and I).
+        /// A droid at a station adds that station's part times its base effectiveness (owner, 2026-12-12).
+        /// </summary>
+        public const int FullCrewBonusPercent = 40;
+
+        /// <summary>
+        /// The crew bonus percent of a hull size whose crew stations (<see cref="GetStationSeats(ShipSize)"/>, never the
+        /// Helm) are worked by a crew share of <paramref name="crewShare"/>: each player counts 1 and each droid its base
+        /// effectiveness at its station (<see cref="GetDroidCrewShare"/>). Each whole share is one station's part of
+        /// <see cref="FullCrewBonusPercent"/>, so 2 players of a Capital hull's 4 stations add 20% and a droid at 40%
+        /// on a Large hull adds 8%. Rounded down; a hull without crew stations (Small and Medium) never has a bonus.
+        /// </summary>
+        public static int GetCrewBonusPercent(ShipSize size, double crewShare)
+        {
+            var seats = GetStationSeats(size).Count;
+            if (seats == 0 || crewShare <= 0)
+                return 0;
+
+            // The small epsilon keeps a share like 0.4 x 20 from rounding down to 7 through floating point.
+            return (int)Math.Floor(FullCrewBonusPercent * Math.Min(crewShare, seats) / seats + 1e-9);
+        }
+
+        /// <summary>
+        /// The share of a crew station a droid adds to the crew bonus: its base effectiveness there from its Industry
+        /// alone (<paramref name="baseEffectiveness"/>, before Crew Morale, Leadership and hull signatures, which never
+        /// raise the crew bonus), held between 0 and a player's 1.
+        /// </summary>
+        public static double GetDroidCrewShare(double baseEffectiveness) => Math.Clamp(baseEffectiveness, 0.0, 1.0);
+
+        /// <summary>The multiplier a crew bonus percent puts on the ship's weapons' own Dmg, its max hull and its max shield.</summary>
+        public static double CrewBonusMultiplier(int crewBonusPercent) => 1.0 + Math.Max(0, crewBonusPercent) / 100.0;
+
+        /// <summary>
+        /// The seats part of the crew bonus text, "1 of 2 seats" or "2 of 2 seats, 1 droid", or null for a hull without
+        /// crew stations.
+        /// </summary>
+        private static string GetCrewSeatsText(ShipSize size, int playerSeats, int droidSeats)
+        {
+            var seats = GetStationSeats(size).Count;
+            if (seats == 0)
+                return null;
+
+            var droids = Math.Clamp(droidSeats, 0, seats);
+            var filled = Math.Clamp(Math.Max(0, playerSeats) + droids, 0, seats);
+            return droids == 0
+                ? $"{filled} of {seats} seats"
+                : $"{filled} of {seats} seats, {droids} {(droids == 1 ? "droid" : "droids")}";
+        }
+
+        /// <summary>
+        /// The crew bonus as players read it, "Crew bonus +28% damage, hull and shield (2 of 2 seats, 1 droid)", or null
+        /// for a hull without crew stations.
+        /// </summary>
+        public static string GetCrewBonusText(ShipSize size, int playerSeats, int droidSeats, double crewShare)
+        {
+            var seatsText = GetCrewSeatsText(size, playerSeats, droidSeats);
+            return seatsText == null
+                ? null
+                : $"Crew bonus +{GetCrewBonusPercent(size, crewShare)}% damage, hull and shield ({seatsText})";
+        }
+
+        /// <summary>
+        /// Current hull or shield when the crew bonus changes its maximum: the same share of the new maximum, rounded
+        /// down, never above it, and at least 1 while there was any. A full ship stays full when crew take their seats
+        /// after launch, and leaving and retaking a seat never adds hull or shield (rounding down only loses a point).
+        /// </summary>
+        public static int KeepShare(int current, int oldMaximum, int newMaximum) =>
+            KeepShare(current, oldMaximum, newMaximum, null).Value;
+
+        /// <summary>
+        /// <see cref="KeepShare(int, int, int)"/> from the unrounded value the last change kept (<paramref name="carry"/>),
+        /// while the current value is still the one that change set: the share is worked out exactly and only the value
+        /// shown is rounded, so a seat left and retaken any number of times never adds hull or shield (a hull kept at 1
+        /// by the floor goes back to its true share, not 1 times the larger maximum). Returns the new value and the carry
+        /// to keep for the next change.
+        /// </summary>
+        public static ShipShareCarry KeepShare(int current, int oldMaximum, int newMaximum, ShipShareCarry carry)
+        {
+            if (newMaximum <= 0)
+                return new ShipShareCarry();
+            if (oldMaximum <= 0 || current <= 0)
+            {
+                var clamped = Math.Clamp(current, 0, newMaximum);
+                return new ShipShareCarry { Value = clamped, Exact = clamped };
+            }
+
+            var basis = carry != null && carry.Value == current && carry.Exact >= 0 ? carry.Exact : current;
+            var kept = Math.Min(basis, oldMaximum) * newMaximum / oldMaximum;
+            // The small offset keeps a share that comes back to a whole number (5.0 after 1.0 x 5) from flooring to one less.
+            var value = Math.Clamp(Math.Max(1, (int)Math.Floor(kept + 1e-9)), 0, newMaximum);
+            return new ShipShareCarry { Value = value, Exact = Math.Min(kept, newMaximum) };
+        }
 
         /// <summary>An effectiveness held between 0 and <see cref="MaximumSeatEffectiveness"/>.</summary>
         public static double CapEffectiveness(double effectiveness) =>

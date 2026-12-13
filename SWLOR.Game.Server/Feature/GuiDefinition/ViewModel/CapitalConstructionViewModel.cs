@@ -194,7 +194,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     : "Droid: none assigned to this Shipyard.";
             PaceText = job.Status == CapitalConstructionStatus.Complete
                 ? $"Finished {job.CompletedUtc:yyyy-MM-dd} (UTC)."
-                : $"Paid days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}. A day starts each UTC midnight.";
+                : job.Status == CapitalConstructionStatus.Building
+                    ? $"Days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}, counting today's paid day. A day starts each UTC midnight."
+                    : $"Days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}, each paid from the escrow. A day starts each UTC midnight.";
 
             var here = job.ShipyardBuildingId == _buildingId;
             CanDeposit = here && job.DeliverySequence == 0 && job.Status != CapitalConstructionStatus.Complete &&
@@ -234,7 +236,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var payload = new PriceSelectionPayload(GuiWindowType.CapitalConstruction, jobId, 0, string.Empty, "Deposit:");
+            var payload = new PriceSelectionPayload(GuiWindowType.CapitalConstruction, jobId, 0, string.Empty, "Deposit:", "Deposit Credits");
             Gui.TogglePlayerWindow(Player, GuiWindowType.PriceSelection, payload, TetherObject);
         };
 

@@ -483,13 +483,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action Deposit() => () =>
         {
-            var payload = new PriceSelectionPayload(GuiWindowType.ManageCity, "DEPOSIT", 0, string.Empty, "Deposit:");
+            var payload = new PriceSelectionPayload(GuiWindowType.ManageCity, "DEPOSIT", 0, string.Empty, "Deposit:", "Deposit Credits");
             Gui.TogglePlayerWindow(Player, GuiWindowType.PriceSelection, payload, TetherObject);
         };
 
         public Action Withdraw() => () =>
         {
-            var payload = new PriceSelectionPayload(GuiWindowType.ManageCity, "WITHDRAW", 0, string.Empty, "Withdraw:");
+            var payload = new PriceSelectionPayload(GuiWindowType.ManageCity, "WITHDRAW", 0, string.Empty, "Withdraw:", "Withdraw Credits");
             Gui.TogglePlayerWindow(Player, GuiWindowType.PriceSelection, payload, TetherObject);
         };
 

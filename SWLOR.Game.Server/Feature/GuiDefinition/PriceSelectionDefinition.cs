@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 .SetIsResizable(true)
                 .SetIsCollapsible(false)
                 .SetInitialGeometry(0, 0, 400f, 240f)
-                .SetTitle("Change Price")
+                .BindTitle(model => model.WindowTitle)
 
                 .AddColumn(col =>
                 {

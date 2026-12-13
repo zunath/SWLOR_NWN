@@ -19,7 +19,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float OfficialWidth = 150f;
         private const float EntryRowHeight = 72f;
         private const float EntryTextHeight = 64f;
-        private const float ReaderHeight = 120f;
 
         public GuiConstructedWindow BuildWindow()
         {
@@ -131,10 +130,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             content.AddRow(line =>
                             {
                                 line.BindIsVisible(model => model.HasSelectedEntry);
+                                // No height of its own: the box and the list share the window's height, so neither shrinks
+                                // to nothing in a small window and both grow in a large one.
                                 line.AddText()
                                     .BindText(model => model.SelectedEntryText)
-                                    .SetScrollbars(NuiScrollbars.Y)
-                                    .SetHeight(ReaderHeight);
+                                    .SetScrollbars(NuiScrollbars.Y);
                             });
                         });
                     });

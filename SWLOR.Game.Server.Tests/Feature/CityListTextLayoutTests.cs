@@ -48,7 +48,8 @@ public class CityListTextLayoutTests
             .Should().Be(nameof(CityGazetteViewModel.SelectEntry));
         Walk(list).Should().NotContain(reader, "a text in a list row cannot scroll");
         ReadProperty<NuiScrollbars>(reader, "Scrollbars").Should().Be(NuiScrollbars.Y);
-        reader.DeclaredHeight.Should().BeGreaterThan(0f);
+        reader.DeclaredHeight.Should().Be(0f, "a fixed-height box leaves the list no height in a small window");
+        list.DeclaredHeight.Should().Be(0f);
     }
 
     [Test]

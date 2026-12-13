@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.NPCService;
 using Player = SWLOR.Game.Server.Entity.Player;
 
@@ -99,6 +100,7 @@ namespace SWLOR.Game.Server.Service.QuestService
             }
 
             SendMessageToPC(player, statusMessage);
+            Gui.PublishRefreshEvent(player, new QuestObjectiveProgressedRefreshEvent(questId));
         }
 
         public bool IsComplete(uint player, string questId)

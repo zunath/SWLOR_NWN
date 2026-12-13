@@ -13,9 +13,10 @@ using Vector3 = System.Numerics.Vector3;
 namespace SWLOR.Game.Server.Service
 {
     /// <summary>
-    /// Keeps new hostile creatures and harvest or scavenge nodes off a player city's buildings. Both keep the buffer
-    /// around city buildings and houses; hostiles also stay out of the Settled zone around City Hall. Every other
-    /// spawn (friendly NPCs, terminals, fishing points) is left exactly as it is without a city.
+    /// Keeps new hostile creatures and harvest, scavenge or asteroid nodes off a player city's buildings and, in space,
+    /// off the player station exteriors standing there. Both keep the buffer around city buildings, houses and station
+    /// exteriors; hostiles also stay out of the Settled zone around City Hall. Every other spawn (friendly NPCs,
+    /// terminals, fishing points) is left exactly as it is, and so is everything in an area without either.
     /// Fixed spawns inside a zone are skipped unless a quest depends on them. A city's zone is cached and rebuilt on
     /// first use after its structures or level change. The rules live in <see cref="SpawnExclusionRules"/>.
     /// </summary>
@@ -30,6 +31,11 @@ namespace SWLOR.Game.Server.Service
         /// Local string on a scavenge site's blueprint naming its scavenging loot table.
         /// </summary>
         public const string ScavengeLootTableVariable = "SCAVENGE_POINT_LOOT_TABLE_NAME";
+
+        /// <summary>
+        /// Local string on an asteroid's blueprint naming its mining loot table.
+        /// </summary>
+        public const string AsteroidLootTableVariable = "ASTEROID_LOOT_TABLE_ID";
 
         private static readonly Dictionary<string, SpawnExclusionZone> _zonesByCityId = new();
         private static readonly Dictionary<(ObjectType Type, string Resref), SpawnExclusionClass> _classesByResref = new();
@@ -48,8 +54,8 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Returns true when the area is a player city, so its spawns follow the exclusion rules. In any other area
-        /// nothing is excluded.
+        /// Returns true when the area is a player city or a space area with a player station exterior, so its spawns
+        /// follow the exclusion rules. In any other area nothing is excluded.
         /// </summary>
         /// <param name="area">The area being spawned into.</param>
         public static bool HasZone(uint area)
@@ -59,7 +65,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Classifies a spawned or hand-placed object: a creature in the Hostile faction is Hostile, a placeable that
-        /// carries a harvesting or scavenging loot table is a ResourceNode, and everything else is Other.
+        /// carries a harvesting, scavenging or asteroid loot table is a ResourceNode, and everything else is Other.
         /// </summary>
         /// <param name="spawn">The object to classify. It must exist.</param>
         public static SpawnExclusionClass Classify(uint spawn)
@@ -73,7 +79,8 @@ namespace SWLOR.Game.Server.Service
             {
                 return SpawnExclusionRules.GetPlaceableClass(
                     !string.IsNullOrWhiteSpace(GetLocalString(spawn, HarvestingLootTableVariable)),
-                    !string.IsNullOrWhiteSpace(GetLocalString(spawn, ScavengeLootTableVariable)));
+                    !string.IsNullOrWhiteSpace(GetLocalString(spawn, ScavengeLootTableVariable)),
+                    !string.IsNullOrWhiteSpace(GetLocalString(spawn, AsteroidLootTableVariable)));
             }
 
             return SpawnExclusionClass.Other;
@@ -106,7 +113,7 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Returns true when a spawn of this class may stand at the position. Always true outside a player city.
+        /// Returns true when a spawn of this class may stand at the position. Always true in an area without a zone.
         /// </summary>
         /// <param name="area">The area being spawned into.</param>
         /// <param name="spawnClass">The spawn's class.</param>
@@ -117,7 +124,7 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Draws a random position for a new spawn that is legal for its class. In an area that is not a player city,
+        /// Draws a random position for a new spawn that is legal for its class. In an area without a zone,
         /// and for Other spawns, every position is legal. For placeables, pass the positions of the placeable spawns
         /// already in the area so the existing spacing applies among the legal candidates.
         /// </summary>
@@ -176,7 +183,13 @@ namespace SWLOR.Game.Server.Service
         {
             var cityId = Property.GetPropertyId(area);
             if (string.IsNullOrWhiteSpace(cityId))
-                return SpawnExclusionZone.None;
+            {
+                // In space, the station exteriors standing in the area are the buildings to keep clear of.
+                var exteriors = Station.GetExteriorPositions(area);
+                return exteriors.Count == 0
+                    ? SpawnExclusionZone.None
+                    : new SpawnExclusionZone(exteriors, null, 0f);
+            }
 
             if (!_zonesByCityId.TryGetValue(cityId, out var zone))
             {

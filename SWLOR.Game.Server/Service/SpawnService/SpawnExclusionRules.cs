@@ -133,15 +133,19 @@ namespace SWLOR.Game.Server.Service.SpawnService
         }
 
         /// <summary>
-        /// The class of a placeable spawn: ResourceNode when it carries a harvesting or scavenging loot table (the
-        /// <c>HARVESTING_LOOT_TABLE</c> and <c>SCAVENGE_POINT_LOOT_TABLE_NAME</c> locals), otherwise Other.
-        /// Fishing points, terminals and the like are not resource nodes.
+        /// The class of a placeable spawn: ResourceNode when it carries a harvesting, scavenging or asteroid loot table
+        /// (the <c>HARVESTING_LOOT_TABLE</c>, <c>SCAVENGE_POINT_LOOT_TABLE_NAME</c> and <c>ASTEROID_LOOT_TABLE_ID</c>
+        /// locals), otherwise Other. Fishing points, terminals and the like are not resource nodes.
         /// </summary>
         /// <param name="carriesHarvestingLootTable">True when the placeable has a harvesting loot table.</param>
         /// <param name="carriesScavengeLootTable">True when the placeable has a scavenging loot table.</param>
-        public static SpawnExclusionClass GetPlaceableClass(bool carriesHarvestingLootTable, bool carriesScavengeLootTable)
+        /// <param name="carriesAsteroidLootTable">True when the placeable is an asteroid with a mining loot table.</param>
+        public static SpawnExclusionClass GetPlaceableClass(
+            bool carriesHarvestingLootTable,
+            bool carriesScavengeLootTable,
+            bool carriesAsteroidLootTable)
         {
-            return carriesHarvestingLootTable || carriesScavengeLootTable
+            return carriesHarvestingLootTable || carriesScavengeLootTable || carriesAsteroidLootTable
                 ? SpawnExclusionClass.ResourceNode
                 : SpawnExclusionClass.Other;
         }

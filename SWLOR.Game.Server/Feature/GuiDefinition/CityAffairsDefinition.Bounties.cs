@@ -13,7 +13,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     {
         private const float BountyRowHeight = 28f;
         private const float BountyListHeight = 112f;
-        private const float BountyNoteHeight = 64f;
+        // Four lines: the treasury, the bounty's length, and who can never collect it.
+        private const float BountyNoteHeight = 86f;
         private const float BountyHeaderWidth = 130f;
         private const float RewardWidth = 200f;
 

@@ -55,7 +55,7 @@ namespace SWLOR.Game.Server.Service.CityBountyService
 
         /// <summary>Who can never collect a bounty, for the bounty window.</summary>
         public const string WhoCannotCollect =
-            "Its poster, anyone on the poster's CD key, and the target's party or CD key cannot collect it, and a duel never pays.";
+            "Its poster, anyone on the poster's or the target's CD key, and the target's party cannot collect it, and a duel never pays.";
 
         /// <summary>
         /// The private line telling the player credited with a fall why it did not pay the bounty on the identity they

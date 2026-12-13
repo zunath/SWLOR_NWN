@@ -97,7 +97,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             BountyStatusText = $"Treasury available for bounties: {BountyRules.FormatCredits(CityTreasuryRules.GetSpendable(city, restrictedFirst: false))} credits " +
                                "(restricted funds cannot pay one). A bounty runs " +
-                               $"{BountyRules.LengthDays} days, and the reward returns to the treasury if nobody collects it. " +
+                               $"{BountyRules.LengthDays} days; an unclaimed reward returns to the treasury. " +
                                BountyText.WhoCannotCollect;
             BountyNames = names;
             BountyToggles = toggles;

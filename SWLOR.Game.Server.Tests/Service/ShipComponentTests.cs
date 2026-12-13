@@ -366,7 +366,7 @@ public class ShipComponentTests
                 expected[ShipComponentFamily.ThrusterAssembly] = hull.Role is ShipRole.Interceptor or ShipRole.BlockadeRunner ? 2 : 1;
             }
             foreach (var family in roleComponents[hull.Role])
-                expected[family] = 1;
+                expected[family] = hull.Size == ShipSize.Capital ? CapitalBillScale : 1;
 
             parts.Should().BeEquivalentTo(expected, hull.Tag);
             var tier = Math.Min(5, hull.PilotingRank / 10 + 1);
@@ -376,6 +376,10 @@ public class ShipComponentTests
     }
 
     // W11o: the top band of hull recipes (plan section 14 and Appendix D), held to the W11e cost band
+
+    // Capital construction (2026-12-12): every line of a Capital hull's bill is 10x (components.CAPITAL_BILL_SCALE); the
+    // rare component stays at one.
+    private const int CapitalBillScale = 10;
 
     private const string Aurek = "sd_aurekstrikefi";
     private const string CapitalHammerhead = "sd_rephammerhead";
@@ -407,11 +411,11 @@ public class ShipComponentTests
     }
 
     [Test]
-    public void CapitalAdvancedHull_TakesItsThorilideCoreForItsReactorAndElectronics()
+    public void CapitalAdvancedHull_TakesItsThorilideCoreForOneReactorPart()
     {
         var standard = Hull("sd_czerkaarmored").Components;
-        var expected = standard.Where(x => x.Resref is not ("capc_react" or "elec_high")).Append(("sc_thorcore", 1));
-        Hull(CapitalHammerhead).Components.Should().BeEquivalentTo(expected, "the Command Ship bill with the Thorilide Core for the reactor and electronics");
+        var expected = standard.Select(x => x.Resref == "capc_react" ? (x.Resref, x.Quantity - 1) : x).Append(("sc_thorcore", 1));
+        Hull(CapitalHammerhead).Components.Should().BeEquivalentTo(expected, "the Command Ship bill with the Thorilide Core for one reactor part");
     }
 
     [Test]
@@ -427,12 +431,13 @@ public class ShipComponentTests
     {
         // W11e: no hull costs more than 1.27x its pre-revamp material value (8 / 12 / 18 / 30 refined ore of the hull's
         // tier plus half that in electronics). The rare-trait slot or stand-in is valued at the dearest qualifying item.
+        // Capital hulls are exempt since Capital construction made their bill 10x (CapitalHulls_CostTenTimesTheirFormerMaterialValue).
         var legacy = new Dictionary<ShipSize, (string Ore, string Electronics, int Quantity)>
         {
             [ShipSize.Small] = ("ref_currian", "elec_flawed", 8), [ShipSize.Medium] = ("ref_idailia", "elec_good", 12),
             [ShipSize.Large] = ("ref_barinium", "elec_imperfect", 18), [ShipSize.Capital] = ("ref_gostian", "elec_high", 30),
         };
-        foreach (var hull in RevampShipCatalog.Hulls.Where(x => x.Advanced))
+        foreach (var hull in RevampShipCatalog.Hulls.Where(x => x.Advanced && x.Size != ShipSize.Capital))
         {
             var (ore, electronics, quantity) = legacy[hull.Size];
             var pre = Cost(ore) * quantity + Cost(electronics) * (quantity / 2);
@@ -456,7 +461,7 @@ public class ShipComponentTests
         foreach (var hull in capitals.Where(x => !x.Advanced))
         {
             hull.Components.Where(x => ShipRareComponentRules.IsCapitalPart(x.Resref))
-                .Should().Equal(new[] { ("capc_struc", 2), ("capc_react", 1), ("capc_thrust", 1) }, hull.Tag);
+                .Should().Equal(new[] { ("capc_struc", 2 * CapitalBillScale), ("capc_react", CapitalBillScale), ("capc_thrust", CapitalBillScale) }, hull.Tag);
         }
 
         capitals.Should().OnlyContain(x => !x.Components.Any(c => c.Resref == "ref_gostian"), "the parts' Ardanium replaces the refined ore");
@@ -494,17 +499,22 @@ public class ShipComponentTests
     }
 
     [Test]
-    public void StandardCapitalHulls_KeepTheirMaterialValue()
+    public void CapitalHulls_CostTenTimesTheirFormerMaterialValue()
     {
         // The W11e balance pass held every Capital hull at 4,825-5,025 credits of material (at most 1.27x its
         // pre-component 3,945); the capital parts' Ardanium (500) replaces five Refined Gostian (100) per part. Review fix
         // 2026-10-30 (production.py): with the parts' own crafts a Cruiser cost 1.28x on full cost, so a Standard
-        // Capital hull takes one High Quality Electronics (63) fewer: 4,762-4,962 (1.21-1.26x).
+        // Capital hull takes one High Quality Electronics (63) fewer: 4,762-4,962 (1.21-1.26x). Capital construction
+        // (2026-12-12) multiplies every line by 10: 47,620-49,620, the rest of the ~5,000,000 paid in work-days.
         foreach (var part in RevampComponentCatalog.CapitalPartRecipes)
             Cost(part.Resref).Should().Be(Value(part.Components), part.Resref);
 
         foreach (var hull in RevampShipCatalog.Hulls.Where(x => x.Size == ShipSize.Capital && !x.Advanced))
-            Value(hull.Components).Should().BeInRange(4762, 4962, hull.Tag);
+            Value(hull.Components).Should().BeInRange(4762 * CapitalBillScale, 4962 * CapitalBillScale, hull.Tag);
+
+        // The Advanced Capital hull: the Standard Command Ship's bill with its Thorilide Core for one reactor part.
+        var advanced = Hull(CapitalHammerhead).Components;
+        Value(advanced).Should().Be(Value(Hull("sd_czerkaarmored").Components) - Cost("capc_react") + Cost("sc_thorcore"));
     }
 
     // The rare-trait slot and stand-in (Appendix D): a salvaged component with a rare trait.
@@ -627,9 +637,10 @@ public class ShipComponentTests
                     : new[] { x })
                 .ToArray();
             // Review fix 2026-10-30 (production.py): a Standard Capital hull takes one electronics fewer, so its full
-            // production cost stays inside the hull cost band.
+            // production cost stays inside the hull cost band. Capital construction (2026-12-12): then every line x10.
             var saved = hull.Size == ShipSize.Capital ? 1 : 0;
-            Units(bill).Should().Be(before[hull.Size] - saved, $"{hull.Tag}: the W3 bill was 8 / 12 / 18 / 30 ore plus half that in electronics");
+            var scale = hull.Size == ShipSize.Capital ? CapitalBillScale : 1;
+            Units(bill).Should().Be((before[hull.Size] - saved) * scale, $"{hull.Tag}: the W3 bill was 8 / 12 / 18 / 30 ore plus half that in electronics");
             hull.Components.Should().OnlyContain(x => x.Quantity > 0, hull.Tag);
         }
     }
@@ -641,7 +652,9 @@ public class ShipComponentTests
     [TestCase("Service/CraftService/Minigame/NwnCraftSessionWorld.cs", "foreach (var standIn in ShipComponents.ReserveRareSlot(recipe, stacks, remaining))")]
     [TestCase("Service/ShipComponents.cs", "foreach (var standIn in ReserveStandIns(recipe, stacks))")]
     [TestCase("Service/Craft.cs", "foreach (var line in ShipRareComponentRules.StandInLines(detail.Resref, rare == null ? null : Cache.GetItemNameByResref(rare)))")]
-    [TestCase("Service/ShipComponents.cs", "if (CarriesTraits(GetResRef(component)))")]
+    [TestCase("Service/ShipComponents.cs", "if (CarriesTraits(resref))")]
+    [TestCase("Service/ShipComponents.cs", "inherited.AddRange(ShipTraitRules.ThinScaledBillTraits(scaled, RevampComponentCatalog.CapitalBillScale));")]
+    [TestCase("Service/ShipComponents.cs", "scaled.AddRange(Enumerable.Repeat(trait, units));")]
     [TestCase("Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs", "Traits = ShipComponents.GetTraitsOrNull(item),")]
     [TestCase("Service/SpaceRevamp.cs", "Step = detail.Step, Traits = module.Traits")]
     [TestCase("Service/SpaceToggles.cs", "using (ShipModuleTraitContext.Begin(shipModule.Traits, slotNumber, moduleBonus))")]

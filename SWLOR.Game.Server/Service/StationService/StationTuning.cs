@@ -120,6 +120,12 @@ namespace SWLOR.Game.Server.Service.StationService
         public const float ShipyardRange = 10.0f;
         public const int ShipyardFeeMax = 50000;
 
+        // Capital construction: work-days of progress a hull needs, and the credits each work-day is charged
+        public const int CapitalStandardWorkDays = 7;
+        public const int CapitalStandardDailyCharge = 705000;
+        public const int CapitalAdvancedWorkDays = 10;
+        public const int CapitalAdvancedDailyCharge = 994000;
+
         // The Asteroid Drill
         public const int DrillUnitsPerDay = 150;
         public const int DrillStorageDays = 3;

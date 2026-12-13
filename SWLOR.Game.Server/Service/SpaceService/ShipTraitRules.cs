@@ -152,6 +152,28 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
         // Hull traits
 
+        /// <summary>
+        /// The traits a Capital hull keeps from its scaled material bill (<see cref="RevampComponentCatalog.CapitalBillScale"/>):
+        /// one copy of each trait per <paramref name="scale"/> copies its components carried (one per unit, as
+        /// <c>ShipComponents.ApplyCraftedTraits</c> counts them), rounded half away from zero, so a bill <paramref name="scale"/>
+        /// times larger weighs what the smaller one did. Traits keep their first-seen order.
+        /// </summary>
+        public static List<ShipComponentTraitType> ThinScaledBillTraits(IEnumerable<ShipComponentTraitType> traits, int scale)
+        {
+            var list = (traits ?? Enumerable.Empty<ShipComponentTraitType>()).ToList();
+            if (scale <= 1)
+                return list;
+
+            var kept = new List<ShipComponentTraitType>();
+            foreach (var group in list.GroupBy(x => x))
+            {
+                var copies = (int)Math.Round(group.Count() / (double)scale, MidpointRounding.AwayFromZero);
+                kept.AddRange(Enumerable.Repeat(group.Key, copies));
+            }
+
+            return kept;
+        }
+
         /// <summary>Whether a hull applies the stat: the module numbers (capacitor use, repair, Yield, rare find) it does not.</summary>
         public static bool IsHullStat(ShipTraitStat stat) => RevampComponentCatalog.HullTraitStats.Contains(stat);
 

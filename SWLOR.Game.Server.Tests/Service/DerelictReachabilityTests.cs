@@ -203,19 +203,21 @@ public class DerelictReachabilityTests
         var dressing = source.IndexOf("foreach (var resref in plan.Dressing)", StringComparison.Ordinal);
         var enemies = source.IndexOf("foreach (var resref in plan.Enemies)", StringComparison.Ordinal);
         var terminals = source.IndexOf("foreach (var resref in plan.Terminals)", StringComparison.Ordinal);
-        var strongbox = source.IndexOf("var strongboxSpot", StringComparison.Ordinal);
-        // The terminals go before the enemies, so a terminal's crate strands no enemy.
+        var strongbox = source.IndexOf("var strongboxCandidates", StringComparison.Ordinal);
+        // The terminals and the strongbox go before the enemies, so no crate strands an enemy.
         dressing.Should().BeLessThan(terminals);
-        terminals.Should().BeLessThan(enemies);
-        enemies.Should().BeLessThan(strongbox);
+        terminals.Should().BeLessThan(strongbox);
+        strongbox.Should().BeLessThan(enemies);
         source.IndexOf("if (!FloodAroundPlaced())", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, terminals);
-        source.IndexOf("if (FloodAroundPlaced() && (reachable.Count == 0 ||", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, enemies);
+        source.IndexOf("if (FloodAroundPlaced() && (reachable.Count == 0 ||", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, strongbox);
+        source.IndexOf("if (FloodAroundPlaced() && (reachable.Count == 0 || CanWalkUpToGoals(candidate)))", strongbox, StringComparison.Ordinal)
+            .Should().BeInRange(strongbox, enemies);
         // A flood a placed blocker empties fails closed: the blocker is taken away, never the old flood trusted past it.
         source.Should().Contain("if (around.Count == 0)").And.NotContain("checked against the last flood");
         source.Substring(dressing, terminals - dressing).Should().Contain("DestroyObject(piece);");
-        // A terminal that cuts the boarders off from an earlier one is taken away again.
-        source.Substring(terminals, enemies - terminals).Should()
-            .Contain("terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))")
+        // A terminal boarders can no longer walk up to, or that cuts them off from an earlier one, is taken away again.
+        source.Substring(terminals, strongbox - terminals).Should()
+            .Contain("terminalSpots.Append(spot).All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))")
             .And.Contain("DestroyObject(terminal);");
     }
 }

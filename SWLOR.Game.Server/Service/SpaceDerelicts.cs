@@ -446,7 +446,8 @@ namespace SWLOR.Game.Server.Service
             }
 
             // The terminals go before the enemies, so no terminal's crate strands an enemy, and a terminal that boxes the
-            // arrival in or cuts the boarders off from an earlier one is taken away and placed elsewhere.
+            // arrival in or that boarders can no longer walk up to, or to an earlier one, is taken away and placed
+            // elsewhere.
             var terminalSpots = new List<Vector3>();
             foreach (var resref in plan.Terminals)
             {
@@ -458,7 +459,7 @@ namespace SWLOR.Game.Server.Service
                     var before = reachable;
                     var terminal = CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
                     if (FloodAroundPlaced() && (reachable.Count == 0 ||
-                        terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))))
+                        terminalSpots.Append(spot).All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))))
                     {
                         terminalSpots.Add(spot);
                         break;
@@ -470,32 +471,49 @@ namespace SWLOR.Game.Server.Service
                 }
             }
 
-            foreach (var resref in plan.Enemies)
-            {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
-                    SpawnDerelictEnemy(boarding, interior, resref, spot);
-            }
-
-            // The strongbox is the boarding's goal, so it always stands: the farthest clear spot, else any walkable spot
-            // clear of the others, else the entrance.
-            var strongboxSpot = Enumerable.Range(0, DerelictPlacementTries)
+            // The strongbox goes before the enemies, so its crate strands none of them. It is the boarding's goal, so it
+            // always stands: the farthest clear spot where boarders can still walk up to it and to every terminal, else
+            // any walkable spot clear of the others, else the entrance.
+            bool CanWalkUpToGoals(Vector3 strongboxSpot) =>
+                DerelictReachability.CanWalkUpTo(reachable, strongboxSpot, DerelictReachability.StrongboxStandMeters, CanWalkStraight) &&
+                terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight));
+            var strongboxCandidates = Enumerable.Range(0, DerelictPlacementTries)
                 .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable, false))
                 .Where(x => x.HasValue)
                 .Select(x => x.Value)
                 .OrderByDescending(x => System.Numerics.Vector3.Distance(x, entrance))
-                .Cast<Vector3?>()
-                .FirstOrDefault()
-                ?? PickDerelictSpot(interior, template, entrance, anchors, 0f, used, IsReachable, false)
-                ?? entrance;
-            used.Add(strongboxSpot);
-            var strongbox = CreateObject(ObjectType.Placeable, plan.StrongboxResref, Location(interior, strongboxSpot, Random.Next(360)),
-                false, DerelictStrongboxTag);
-            if (GetIsObjectValid(strongbox))
+                .Take(DerelictTerminalTries);
+            var strongbox = OBJECT_INVALID;
+            foreach (var candidate in strongboxCandidates)
             {
-                SetName(strongbox, "Derelict Strongbox");
-                SetLocalString(strongbox, DerelictInteriorVariable, boarding.SignatureId);
-                SetEventScript(strongbox, EventScript.Placeable_OnUsed, ScriptName.OnDerelictStrongboxUsed);
-                boarding.Strongbox = strongbox;
+                var before = reachable;
+                var placed = CreateDerelictStrongbox(boarding, interior, plan.StrongboxResref, candidate);
+                if (FloodAroundPlaced() && (reachable.Count == 0 || CanWalkUpToGoals(candidate)))
+                {
+                    strongbox = placed;
+                    used.Add(candidate);
+                    break;
+                }
+
+                DestroyObject(placed);
+                reachable = before;
+            }
+
+            if (!GetIsObjectValid(strongbox))
+            {
+                var spot = PickDerelictSpot(interior, template, entrance, anchors, 0f, used, IsReachable, false) ?? entrance;
+                used.Add(spot);
+                strongbox = CreateDerelictStrongbox(boarding, interior, plan.StrongboxResref, spot);
+                if (!FloodAroundPlaced())
+                    Log.Write(LogGroup.Error, $"Derelict '{template}' has no strongbox spot that keeps its airlock open; it stands at {spot}.");
+            }
+
+            boarding.Strongbox = strongbox;
+
+            foreach (var resref in plan.Enemies)
+            {
+                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
+                    SpawnDerelictEnemy(boarding, interior, resref, spot);
             }
 
             return interior;
@@ -537,6 +555,20 @@ namespace SWLOR.Game.Server.Service
             }
 
             return null;
+        }
+
+        /// <summary>The boarding's strongbox, standing at <paramref name="position"/>, opened by its own script.</summary>
+        private static uint CreateDerelictStrongbox(DerelictBoarding boarding, uint interior, string resref, Vector3 position)
+        {
+            var strongbox = CreateObject(ObjectType.Placeable, resref, Location(interior, position, Random.Next(360)),
+                false, DerelictStrongboxTag);
+            if (!GetIsObjectValid(strongbox))
+                return OBJECT_INVALID;
+
+            SetName(strongbox, "Derelict Strongbox");
+            SetLocalString(strongbox, DerelictInteriorVariable, boarding.SignatureId);
+            SetEventScript(strongbox, EventScript.Placeable_OnUsed, ScriptName.OnDerelictStrongboxUsed);
+            return strongbox;
         }
 
         /// <summary>

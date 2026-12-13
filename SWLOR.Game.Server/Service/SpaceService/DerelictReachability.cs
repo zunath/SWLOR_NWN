@@ -75,6 +75,12 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public const float TerminalStandMeters = 1f;
 
         /// <summary>
+        /// How far, in meters, from the strongbox's centre boarders stand to open it: just outside its crate's walkmesh,
+        /// 1.53 m square.
+        /// </summary>
+        public const float StrongboxStandMeters = 1.5f;
+
+        /// <summary>
         /// Returns true when boarders can walk up to a placeable standing at <paramref name="position"/>: from a reached
         /// walk point within <see cref="UseMeters"/> of it, a straight walk reaches the spot
         /// <paramref name="standMeters"/> short of it. The placeable covers the ground it stands on, so the walk stops

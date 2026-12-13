@@ -7,10 +7,11 @@ using Vector3 = System.Numerics.Vector3;
 namespace SWLOR.Game.Server.Service.SpawnService
 {
     /// <summary>
-    /// Where new spawns may and may not appear inside a player city. Hostile creatures keep 15 m from buildings, houses
-    /// and other working structures and stay out of the Settled zone around City Hall. Harvest and scavenge nodes keep
-    /// the 15 m but may stand in the Settled zone. Every other spawn is never excluded. Pure rules with no NWN calls;
-    /// <see cref="SpawnExclusion"/> feeds them the city's data.
+    /// Where new spawns may and may not appear inside a player city, and in a space area holding a player station.
+    /// Hostile creatures keep 15 m from buildings, houses and other working structures and stay out of the Settled zone
+    /// around City Hall. Harvest and scavenge nodes keep the 15 m but may stand in the Settled zone. In space, hostiles
+    /// and asteroids keep the same 15 m from each station exterior and its docking point. Every other spawn is never
+    /// excluded. Pure rules with no NWN calls; <see cref="SpawnExclusion"/> feeds them the city's or the area's data.
     /// </summary>
     public static class SpawnExclusionRules
     {
@@ -148,6 +149,31 @@ namespace SWLOR.Game.Server.Service.SpawnService
             return carriesHarvestingLootTable || carriesScavengeLootTable || carriesAsteroidLootTable
                 ? SpawnExclusionClass.ResourceNode
                 : SpawnExclusionClass.Other;
+        }
+
+        /// <summary>
+        /// Chooses the zone an area's spawns follow. A player property area (a city, or a station's own deck) keeps
+        /// its city zone and never looks at station exteriors. Any other area gets the building buffer around the
+        /// station exteriors and docking points standing in it, or no zone when there are none. The exteriors are read
+        /// on every call and never cached, so a station placed, moved, removed or levelled counts from the next spawn
+        /// on. The buffer does not grow with the station level: 15 m already clears the level 5 hull and an asteroid.
+        /// </summary>
+        /// <param name="isPropertyArea">True when the area belongs to a player property.</param>
+        /// <param name="cityZone">Supplies the property's zone. Only called for a property area.</param>
+        /// <param name="stationExteriors">Supplies the horizontal positions of the station exteriors and docking points
+        /// in the area. Only called for any other area.</param>
+        public static SpawnExclusionZone ChooseZone(
+            bool isPropertyArea,
+            Func<SpawnExclusionZone> cityZone,
+            Func<IReadOnlyList<Vector2>> stationExteriors)
+        {
+            if (isPropertyArea)
+                return cityZone();
+
+            var exteriors = stationExteriors();
+            return exteriors.Count == 0
+                ? SpawnExclusionZone.None
+                : new SpawnExclusionZone(exteriors, null, 0f);
         }
 
         /// <summary>

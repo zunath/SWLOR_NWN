@@ -19,7 +19,8 @@ namespace SWLOR.Game.Server.Service
     /// spawn (friendly NPCs, terminals, fishing points) is left exactly as it is, and so is everything in an area
     /// without either.
     /// Fixed spawns inside a zone are skipped unless a quest depends on them. A city's zone is cached and rebuilt on
-    /// first use after its structures or level change. The rules live in <see cref="SpawnExclusionRules"/>.
+    /// first use after its structures or level change; a space area's is read from its station exteriors on every
+    /// spawn and never cached. The rules live in <see cref="SpawnExclusionRules"/>.
     /// </summary>
     public static class SpawnExclusion
     {
@@ -182,16 +183,16 @@ namespace SWLOR.Game.Server.Service
 
         private static SpawnExclusionZone GetZone(uint area)
         {
+            // In space, the station exteriors and docking points in the area are the buildings to keep clear of.
             var cityId = Property.GetPropertyId(area);
-            if (string.IsNullOrWhiteSpace(cityId))
-            {
-                // In space, the station exteriors and docking points in the area are the buildings to keep clear of.
-                var exteriors = Station.GetExteriorPositions(area);
-                return exteriors.Count == 0
-                    ? SpawnExclusionZone.None
-                    : new SpawnExclusionZone(exteriors, null, 0f);
-            }
+            return SpawnExclusionRules.ChooseZone(
+                !string.IsNullOrWhiteSpace(cityId),
+                () => GetCityZone(cityId, area),
+                () => Station.GetExteriorPositions(area));
+        }
 
+        private static SpawnExclusionZone GetCityZone(string cityId, uint area)
+        {
             if (!_zonesByCityId.TryGetValue(cityId, out var zone))
             {
                 zone = BuildZone(cityId, area);

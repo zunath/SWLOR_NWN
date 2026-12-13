@@ -168,7 +168,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Bring them to me here in Highcrest. I'll make sure the people coming in through the service entrance can use the treatment table too.",
+          "Text": "Bring the supplies to me here in Highcrest. I will see that the treatment table opens through the service entrance as well.",
           "Style": 0,
           "Color": null
         }
@@ -306,7 +306,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "I'll let you get back to it.",
+        "Text": "I will leave you to your day.",
         "Style": 4,
         "Color": null
       },
@@ -324,7 +324,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "One more question.",
+        "Text": "There was something else I wanted to ask.",
         "Style": 4,
         "Color": null
       },

@@ -2989,20 +2989,6 @@
     "Call": "FloatingTextStringOnCreature($\"Not enough XP to make that purchase!\", Player, false)"
   },
   {
-    "File": "SWLOR.Game.Server/Feature/HighcrestLibraryPupils.cs",
-    "Line": 293,
-    "Member": "TutorRemark",
-    "Delivery": "Retained",
-    "Call": "SpeakString(line)"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/HighcrestLibraryPupils.cs",
-    "Line": 438,
-    "Member": "Talk",
-    "Delivery": "Retained",
-    "Call": "SpeakString(line)"
-  },
-  {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/BeastEggItemDefinition.cs",
     "Line": 129,
     "Member": "BeastEgg",
@@ -3165,49 +3151,49 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 52,
+    "Line": 28,
     "Member": "UseTeleportDevice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You are in combat.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 71,
+    "Line": 48,
     "Member": "UseTeleportDevice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, missingKeyItemMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 96,
+    "Line": 67,
     "Member": "UseTeleportDevice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Cannot locate waypoint. Inform an admin this teleporter is broken.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 125,
+    "Line": 96,
     "Member": "UseTeleportDevice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(partyMember, $\"You ventured forth with {userName}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 228,
+    "Line": 199,
     "Member": "PurchaseRebuild",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Only players may use this terminal.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 234,
+    "Line": 205,
     "Member": "PurchaseRebuild",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"You do not have any rebuild tokens.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
-    "Line": 245,
+    "Line": 216,
     "Member": "PurchaseRebuild",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Remaining rebuild tokens: {Currency.GetCurrency(player, CurrencyType.RebuildToken)}\")"

@@ -85,7 +85,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "An open gate isn't a household invitation. If you don't know whose door it is, ask at the arch.",
+          "Text": "Do not mistake an open gate for an invitation. Ask whose threshold you are crossing. The answer changes faster than the paving stones.",
           "Style": 0,
           "Color": null
         }
@@ -107,7 +107,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "I'll let you get back to it.",
+        "Text": "I will leave you to your day.",
         "Style": 4,
         "Color": null
       },
@@ -125,7 +125,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "One more question.",
+        "Text": "There was something else I wanted to ask.",
         "Style": 4,
         "Color": null
       },

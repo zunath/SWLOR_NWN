@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Sound carries over the river. If you hear us coming, so does everything on the far bank.",
+          "Text": "The river carries every careless sound. Out there, a loud traveler announces where to find them.",
           "Style": 0,
           "Color": null
         }
@@ -122,7 +122,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thanks, that helps.",
+        "Text": "Thank you. Safe travels.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +163,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thanks, that helps.",
+        "Text": "Thank you. Safe travels.",
         "Style": 4,
         "Color": null
       },

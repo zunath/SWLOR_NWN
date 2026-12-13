@@ -6,39 +6,39 @@
   },
   "ArmorPart_Belt": {
     "type": "byte",
-    "value": 154
+    "value": 156
   },
   "ArmorPart_LBicep": {
     "type": "byte",
-    "value": 182
+    "value": 112
   },
   "ArmorPart_LFArm": {
     "type": "byte",
-    "value": 154
+    "value": 126
   },
   "ArmorPart_LFoot": {
     "type": "byte",
-    "value": 160
+    "value": 248
   },
   "ArmorPart_LHand": {
     "type": "byte",
-    "value": 3
+    "value": 113
   },
   "ArmorPart_LShin": {
     "type": "byte",
-    "value": 154
+    "value": 244
   },
   "ArmorPart_LShoul": {
     "type": "byte",
-    "value": 22
+    "value": 185
   },
   "ArmorPart_LThigh": {
     "type": "byte",
-    "value": 17
+    "value": 253
   },
   "ArmorPart_Neck": {
     "type": "byte",
-    "value": 4
+    "value": 161
   },
   "ArmorPart_Pelvis": {
     "type": "byte",
@@ -46,35 +46,35 @@
   },
   "ArmorPart_RBicep": {
     "type": "byte",
-    "value": 182
+    "value": 112
   },
   "ArmorPart_RFArm": {
     "type": "byte",
-    "value": 154
+    "value": 126
   },
   "ArmorPart_RFoot": {
     "type": "byte",
-    "value": 160
+    "value": 248
   },
   "ArmorPart_RHand": {
     "type": "byte",
-    "value": 3
+    "value": 113
   },
   "ArmorPart_Robe": {
     "type": "byte",
-    "value": 0
+    "value": 9
   },
   "ArmorPart_RShin": {
     "type": "byte",
-    "value": 154
+    "value": 244
   },
   "ArmorPart_RShoul": {
     "type": "byte",
-    "value": 0
+    "value": 186
   },
   "ArmorPart_RThigh": {
     "type": "byte",
-    "value": 17
+    "value": 253
   },
   "ArmorPart_Torso": {
     "type": "byte",
@@ -90,11 +90,11 @@
   },
   "Cloth1Color": {
     "type": "byte",
-    "value": 169
+    "value": 106
   },
   "Cloth2Color": {
     "type": "byte",
-    "value": 69
+    "value": 131
   },
   "Comment": {
     "type": "cexostring",
@@ -126,11 +126,11 @@
   },
   "Leather1Color": {
     "type": "byte",
-    "value": 119
+    "value": 107
   },
   "Leather2Color": {
     "type": "byte",
-    "value": 15
+    "value": 119
   },
   "LocalizedName": {
     "type": "cexolocstring",
@@ -140,11 +140,11 @@
   },
   "Metal1Color": {
     "type": "byte",
-    "value": 79
+    "value": 41
   },
   "Metal2Color": {
     "type": "byte",
-    "value": 13
+    "value": 14
   },
   "PaletteID": {
     "type": "byte",
@@ -196,39 +196,39 @@
   },
   "xArmorPart_Belt": {
     "type": "word",
-    "value": 154
+    "value": 156
   },
   "xArmorPart_LBice": {
     "type": "word",
-    "value": 182
+    "value": 112
   },
   "xArmorPart_LFArm": {
     "type": "word",
-    "value": 154
+    "value": 126
   },
   "xArmorPart_LFoot": {
     "type": "word",
-    "value": 160
+    "value": 248
   },
   "xArmorPart_LHand": {
     "type": "word",
-    "value": 3
+    "value": 113
   },
   "xArmorPart_LShin": {
     "type": "word",
-    "value": 154
+    "value": 244
   },
   "xArmorPart_LShou": {
     "type": "word",
-    "value": 22
+    "value": 185
   },
   "xArmorPart_LThig": {
     "type": "word",
-    "value": 17
+    "value": 253
   },
   "xArmorPart_Neck": {
     "type": "word",
-    "value": 4
+    "value": 161
   },
   "xArmorPart_Pelvi": {
     "type": "word",
@@ -236,35 +236,35 @@
   },
   "xArmorPart_RBice": {
     "type": "word",
-    "value": 182
+    "value": 112
   },
   "xArmorPart_RFArm": {
     "type": "word",
-    "value": 154
+    "value": 126
   },
   "xArmorPart_RFoot": {
     "type": "word",
-    "value": 160
+    "value": 248
   },
   "xArmorPart_RHand": {
     "type": "word",
-    "value": 3
+    "value": 113
   },
   "xArmorPart_Robe": {
     "type": "word",
-    "value": 0
+    "value": 9
   },
   "xArmorPart_RShin": {
     "type": "word",
-    "value": 154
+    "value": 244
   },
   "xArmorPart_RShou": {
     "type": "word",
-    "value": 0
+    "value": 186
   },
   "xArmorPart_RThig": {
     "type": "word",
-    "value": 17
+    "value": 253
   },
   "xArmorPart_Torso": {
     "type": "word",

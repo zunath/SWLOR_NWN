@@ -1,5 +1,4 @@
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Feature.DialogDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.CurrencyService;
 using SWLOR.Game.Server.Service.GuiService;
@@ -13,9 +12,6 @@ namespace SWLOR.Game.Server.Feature
 {
     public static class PlaceableScripts
     {
-        internal const string TeleportWarningVariable = "TELEPORT_WARNING";
-
-        private const float TeleportWarningRange = 5.0f;
         private const float TeleportPartyMemberRange = 8.0f;
 
         /// <summary>
@@ -25,34 +21,15 @@ namespace SWLOR.Game.Server.Feature
         [NWNEventHandler(ScriptName.OnPlaceableTeleport)]
         public static void UseTeleportDevice()
         {
-            UseTeleportDevice(GetLastUsedBy(), OBJECT_SELF, false);
-        }
+            var user = GetLastUsedBy();
 
-        internal static void ConfirmTeleportWarning(uint user, uint device)
-        {
-            if (!Conversation.IsValidParticipant(user) ||
-                GetIsDead(user) ||
-                !GetIsObjectValid(device) ||
-                GetObjectType(device) != ObjectType.Placeable ||
-                GetEventScript(device, EventScript.Placeable_OnUsed) != ScriptName.OnPlaceableTeleport ||
-                string.IsNullOrWhiteSpace(GetLocalString(device, TeleportWarningVariable)) ||
-                GetArea(user) != GetArea(device) ||
-                GetDistanceBetween(user, device) > TeleportWarningRange)
-            {
-                return;
-            }
-
-            UseTeleportDevice(user, device, true);
-        }
-
-        private static void UseTeleportDevice(uint user, uint device, bool warningConfirmed)
-        {
             if (IsInCombatOrHasEnmity(user))
             {
                 SendMessageToPC(user, "You are in combat.");
                 return;
             }
 
+            var device = OBJECT_SELF;
             var destination = GetLocalString(device, "DESTINATION");
             var vfxId = GetLocalInt(device, "VISUAL_EFFECT");
             var vfx = vfxId > 0 ? (VisualEffect) vfxId : VisualEffect.None;
@@ -72,12 +49,6 @@ namespace SWLOR.Game.Server.Feature
 
                     return;
                 }
-            }
-
-            if (!warningConfirmed && !string.IsNullOrWhiteSpace(GetLocalString(device, TeleportWarningVariable)))
-            {
-                ConversationMenu.Start(user, device, nameof(TeleportWarningDialog));
-                return;
             }
 
             if (vfx != VisualEffect.None)
@@ -101,7 +72,7 @@ namespace SWLOR.Game.Server.Feature
             var location = GetLocation(waypoint);
             TeleportCreature(user, location, waypoint);
 
-            if (warningConfirmed || !teleportPartyMembers)
+            if (!teleportPartyMembers)
             {
                 return;
             }

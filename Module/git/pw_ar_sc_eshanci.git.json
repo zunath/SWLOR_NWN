@@ -265,25 +265,45 @@
           "value": [
             {
               "__struct_id": 2,
+              "XOrientation": {
+                "type": "float",
+                "value": 0.0
+              },
+              "XPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "YOrientation": {
+                "type": "float",
+                "value": 1.0
+              },
+              "YPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "ZPosition": {
+                "type": "float",
+                "value": -1.0
+              },
               "AddCost": {
                 "type": "dword",
                 "value": 0
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 24
+                "value": 25
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 127
+                "value": 4
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 4
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 160
+                "value": 52
               },
               "ArmorPart_LHand": {
                 "type": "byte",
@@ -291,7 +311,7 @@
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 155
+                "value": 85
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -299,7 +319,7 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 236
+                "value": 87
               },
               "ArmorPart_Neck": {
                 "type": "byte",
@@ -307,27 +327,31 @@
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 6
+                "value": 50
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 127
+                "value": 4
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 4
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 160
+                "value": 52
               },
               "ArmorPart_RHand": {
                 "type": "byte",
                 "value": 3
               },
+              "ArmorPart_Robe": {
+                "type": "byte",
+                "value": 0
+              },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 155
+                "value": 85
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -335,15 +359,11 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 236
-              },
-              "ArmorPart_Robe": {
-                "type": "byte",
-                "value": 0
+                "value": 87
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 255
+                "value": 27
               },
               "BaseItem": {
                 "type": "int",
@@ -355,15 +375,11 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 165
+                "value": 146
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 164
-              },
-              "Comment": {
-                "type": "cexostring",
-                "value": ""
+                "value": 128
               },
               "Cost": {
                 "type": "dword",
@@ -385,21 +401,17 @@
                   "0": "Clothing worn by Quartermaster Ysa Morn."
                 }
               },
-              "Dropable": {
-                "type": "byte",
-                "value": 0
-              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 135
+                "value": 147
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 23
+                "value": 0
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -409,15 +421,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 164
+                "value": 28
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 12
-              },
-              "PaletteID": {
-                "type": "byte",
-                "value": 5
+                "value": 8
               },
               "Plot": {
                 "type": "byte",
@@ -463,41 +471,21 @@
                   }
                 ]
               },
-              "XOrientation": {
-                "type": "float",
-                "value": 0.0
-              },
-              "XPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "YOrientation": {
-                "type": "float",
-                "value": 1.0
-              },
-              "YPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "ZPosition": {
-                "type": "float",
-                "value": -1.0
-              },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 24
+                "value": 25
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 127
+                "value": 4
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 154
+                "value": 4
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 160
+                "value": 52
               },
               "xArmorPart_LHand": {
                 "type": "word",
@@ -505,7 +493,7 @@
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 155
+                "value": 85
               },
               "xArmorPart_LShou": {
                 "type": "word",
@@ -513,7 +501,7 @@
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 236
+                "value": 87
               },
               "xArmorPart_Neck": {
                 "type": "word",
@@ -521,27 +509,31 @@
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 6
+                "value": 50
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 127
+                "value": 4
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 154
+                "value": 4
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 160
+                "value": 52
               },
               "xArmorPart_RHand": {
                 "type": "word",
                 "value": 3
               },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 0
+              },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 155
+                "value": 85
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -549,15 +541,11 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 236
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
+                "value": 87
               },
               "xArmorPart_Torso": {
                 "type": "word",
-                "value": 265
+                "value": 27
               }
             }
           ]
@@ -1307,45 +1295,65 @@
           "value": [
             {
               "__struct_id": 2,
+              "XOrientation": {
+                "type": "float",
+                "value": 0.0
+              },
+              "XPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "YOrientation": {
+                "type": "float",
+                "value": 1.0
+              },
+              "YPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "ZPosition": {
+                "type": "float",
+                "value": -1.0
+              },
               "AddCost": {
                 "type": "dword",
                 "value": 50
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 154
+                "value": 156
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 182
+                "value": 112
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 126
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 160
+                "value": 248
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 3
+                "value": 113
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 154
+                "value": 244
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 22
+                "value": 185
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 253
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 4
+                "value": 161
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
@@ -1353,35 +1361,35 @@
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 182
+                "value": 112
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 126
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 160
+                "value": 248
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 3
-              },
-              "ArmorPart_RShin": {
-                "type": "byte",
-                "value": 154
-              },
-              "ArmorPart_RShoul": {
-                "type": "byte",
-                "value": 0
-              },
-              "ArmorPart_RThigh": {
-                "type": "byte",
-                "value": 17
+                "value": 113
               },
               "ArmorPart_Robe": {
                 "type": "byte",
-                "value": 0
+                "value": 9
+              },
+              "ArmorPart_RShin": {
+                "type": "byte",
+                "value": 244
+              },
+              "ArmorPart_RShoul": {
+                "type": "byte",
+                "value": 186
+              },
+              "ArmorPart_RThigh": {
+                "type": "byte",
+                "value": 253
               },
               "ArmorPart_Torso": {
                 "type": "byte",
@@ -1397,15 +1405,11 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 169
+                "value": 106
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 69
-              },
-              "Comment": {
-                "type": "cexostring",
-                "value": ""
+                "value": 131
               },
               "Cost": {
                 "type": "dword",
@@ -1427,21 +1431,17 @@
                   "0": "Clothing worn by Huntmaster Daven Ryl."
                 }
               },
-              "Dropable": {
-                "type": "byte",
-                "value": 0
-              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 119
+                "value": 107
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 15
+                "value": 119
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -1451,15 +1451,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 79
+                "value": 41
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 13
-              },
-              "PaletteID": {
-                "type": "byte",
-                "value": 58
+                "value": 14
               },
               "Plot": {
                 "type": "byte",
@@ -1505,61 +1501,41 @@
                   }
                 ]
               },
-              "XOrientation": {
-                "type": "float",
-                "value": 0.0
-              },
-              "XPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "YOrientation": {
-                "type": "float",
-                "value": 1.0
-              },
-              "YPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "ZPosition": {
-                "type": "float",
-                "value": -1.0
-              },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 154
+                "value": 156
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 182
+                "value": 112
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 154
+                "value": 126
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 160
+                "value": 248
               },
               "xArmorPart_LHand": {
                 "type": "word",
-                "value": 3
+                "value": 113
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 154
+                "value": 244
               },
               "xArmorPart_LShou": {
                 "type": "word",
-                "value": 22
+                "value": 185
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 17
+                "value": 253
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 4
+                "value": 161
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
@@ -1567,35 +1543,35 @@
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 182
+                "value": 112
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 154
+                "value": 126
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 160
+                "value": 248
               },
               "xArmorPart_RHand": {
                 "type": "word",
-                "value": 3
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 154
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 17
+                "value": 113
               },
               "xArmorPart_Robe": {
                 "type": "word",
-                "value": 0
+                "value": 9
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 244
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 186
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 253
               },
               "xArmorPart_Torso": {
                 "type": "word",
@@ -2349,81 +2325,101 @@
           "value": [
             {
               "__struct_id": 2,
+              "XOrientation": {
+                "type": "float",
+                "value": 0.0
+              },
+              "XPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "YOrientation": {
+                "type": "float",
+                "value": 1.0
+              },
+              "YPosition": {
+                "type": "float",
+                "value": -1.0
+              },
+              "ZPosition": {
+                "type": "float",
+                "value": -1.0
+              },
               "AddCost": {
                 "type": "dword",
                 "value": 0
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 221
+                "value": 101
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 126
+                "value": 7
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 30
+                "value": 105
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 30
+                "value": 186
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 198
+                "value": 246
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 109
+                "value": 30
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 20
+                "value": 0
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 236
+                "value": 158
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 4
+                "value": 1
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 105
+                "value": 186
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 126
+                "value": 7
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 30
+                "value": 105
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 30
+                "value": 186
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 198
-              },
-              "ArmorPart_RShin": {
-                "type": "byte",
-                "value": 109
-              },
-              "ArmorPart_RShoul": {
-                "type": "byte",
-                "value": 20
-              },
-              "ArmorPart_RThigh": {
-                "type": "byte",
-                "value": 236
+                "value": 246
               },
               "ArmorPart_Robe": {
                 "type": "byte",
                 "value": 0
+              },
+              "ArmorPart_RShin": {
+                "type": "byte",
+                "value": 30
+              },
+              "ArmorPart_RShoul": {
+                "type": "byte",
+                "value": 0
+              },
+              "ArmorPart_RThigh": {
+                "type": "byte",
+                "value": 158
               },
               "ArmorPart_Torso": {
                 "type": "byte",
@@ -2439,15 +2435,11 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 134
+                "value": 138
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 78
-              },
-              "Comment": {
-                "type": "cexostring",
-                "value": ""
+                "value": 164
               },
               "Cost": {
                 "type": "dword",
@@ -2469,21 +2461,17 @@
                   "0": "Clothing worn by Captain Teral Voss."
                 }
               },
-              "Dropable": {
-                "type": "byte",
-                "value": 0
-              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 91
+                "value": 137
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 20
+                "value": 56
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -2493,15 +2481,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 164
+                "value": 0
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 12
-              },
-              "PaletteID": {
-                "type": "byte",
-                "value": 5
+                "value": 33
               },
               "Plot": {
                 "type": "byte",
@@ -2547,97 +2531,77 @@
                   }
                 ]
               },
-              "XOrientation": {
-                "type": "float",
-                "value": 0.0
-              },
-              "XPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "YOrientation": {
-                "type": "float",
-                "value": 1.0
-              },
-              "YPosition": {
-                "type": "float",
-                "value": -1.0
-              },
-              "ZPosition": {
-                "type": "float",
-                "value": -1.0
-              },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 221
+                "value": 101
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 126
+                "value": 7
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 30
+                "value": 105
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 30
+                "value": 186
               },
               "xArmorPart_LHand": {
                 "type": "word",
-                "value": 198
+                "value": 246
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 109
+                "value": 30
               },
               "xArmorPart_LShou": {
                 "type": "word",
-                "value": 20
+                "value": 0
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 236
+                "value": 158
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 4
+                "value": 1
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 105
+                "value": 186
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 126
+                "value": 7
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 30
+                "value": 105
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 30
+                "value": 186
               },
               "xArmorPart_RHand": {
                 "type": "word",
-                "value": 198
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 109
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 20
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 236
+                "value": 246
               },
               "xArmorPart_Robe": {
                 "type": "word",
                 "value": 0
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 30
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 158
               },
               "xArmorPart_Torso": {
                 "type": "word",
@@ -3397,79 +3361,79 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 3
+                "value": 0
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 127
+                "value": 4
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 30
+                "value": 16
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 11
+                "value": 123
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 198
+                "value": 1
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 54
+                "value": 161
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 20
+                "value": 15
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 236
+                "value": 4
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 4
+                "value": 1
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 6
+                "value": 123
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 127
+                "value": 4
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 30
+                "value": 16
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 11
+                "value": 123
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 198
-              },
-              "ArmorPart_RShin": {
-                "type": "byte",
-                "value": 54
-              },
-              "ArmorPart_RShoul": {
-                "type": "byte",
-                "value": 0
-              },
-              "ArmorPart_RThigh": {
-                "type": "byte",
-                "value": 236
+                "value": 1
               },
               "ArmorPart_Robe": {
                 "type": "byte",
-                "value": 0
+                "value": 187
+              },
+              "ArmorPart_RShin": {
+                "type": "byte",
+                "value": 161
+              },
+              "ArmorPart_RShoul": {
+                "type": "byte",
+                "value": 15
+              },
+              "ArmorPart_RThigh": {
+                "type": "byte",
+                "value": 4
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 156
+                "value": 201
               },
               "BaseItem": {
                 "type": "int",
@@ -3481,39 +3445,31 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 165
+                "value": 174
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 134
-              },
-              "Comment": {
-                "type": "cexostring",
-                "value": ""
+                "value": 3
               },
               "Cost": {
                 "type": "dword",
-                "value": 0
+                "value": 1
               },
               "Cursed": {
                 "type": "byte",
-                "value": 0
+                "value": 1
               },
               "DescIdentified": {
                 "type": "cexolocstring",
                 "value": {
-                  "0": "A slate sash marks the silver armor worn by Eshan City security officers."
+                  "0": "Soil has a way of finding the seams of this practical farmer's outfit. The pockets are broad, the fastenings uncomplicated, and the sleeves prepared for a day that will outlast any sensible estimate of the work."
                 }
               },
               "Description": {
                 "type": "cexolocstring",
                 "value": {
-                  "0": "A slate sash marks the silver armor worn by Eshan City security officers."
+                  "0": "Soil has a way of finding the seams of this practical farmer's outfit. The pockets are broad, the fastenings uncomplicated, and the sleeves prepared for a day that will outlast any sensible estimate of the work."
                 }
-              },
-              "Dropable": {
-                "type": "byte",
-                "value": 0
               },
               "Identified": {
                 "type": "byte",
@@ -3521,33 +3477,30 @@
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 135
+                "value": 3
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 20
+                "value": 174
               },
               "LocalizedName": {
+                "id": 12835,
                 "type": "cexolocstring",
                 "value": {
-                  "0": "[NPC] Eshan Security Uniform"
+                  "0": "Farmer Outfit"
                 }
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 164
+                "value": 0
               },
               "Metal2Color": {
-                "type": "byte",
-                "value": 12
-              },
-              "PaletteID": {
                 "type": "byte",
                 "value": 8
               },
               "Plot": {
                 "type": "byte",
-                "value": 1
+                "value": 0
               },
               "PropertiesList": {
                 "type": "list",
@@ -3563,31 +3516,87 @@
               },
               "Tag": {
                 "type": "cexostring",
-                "value": "esh_security"
+                "value": "farmer_outfit"
               },
               "TemplateResRef": {
                 "type": "resref",
-                "value": "esh_security"
+                "value": "farmer_outfit"
               },
-              "VarTable": {
-                "type": "list",
-                "value": [
-                  {
-                    "__struct_id": 0,
-                    "Name": {
-                      "type": "cexostring",
-                      "value": "NO_ECONOMY"
-                    },
-                    "Type": {
-                      "type": "dword",
-                      "value": 1
-                    },
-                    "Value": {
-                      "type": "int",
-                      "value": 1
-                    }
-                  }
-                ]
+              "xArmorPart_Belt": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LBice": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_LFArm": {
+                "type": "word",
+                "value": 16
+              },
+              "xArmorPart_LFoot": {
+                "type": "word",
+                "value": 123
+              },
+              "xArmorPart_LHand": {
+                "type": "word",
+                "value": 1
+              },
+              "xArmorPart_LShin": {
+                "type": "word",
+                "value": 161
+              },
+              "xArmorPart_LShou": {
+                "type": "word",
+                "value": 15
+              },
+              "xArmorPart_LThig": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_Neck": {
+                "type": "word",
+                "value": 1
+              },
+              "xArmorPart_Pelvi": {
+                "type": "word",
+                "value": 123
+              },
+              "xArmorPart_RBice": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_RFArm": {
+                "type": "word",
+                "value": 16
+              },
+              "xArmorPart_RFoot": {
+                "type": "word",
+                "value": 123
+              },
+              "xArmorPart_RHand": {
+                "type": "word",
+                "value": 1
+              },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 187
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 161
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 15
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_Torso": {
+                "type": "word",
+                "value": 201
               },
               "XOrientation": {
                 "type": "float",
@@ -3608,82 +3617,6 @@
               "ZPosition": {
                 "type": "float",
                 "value": -1.0
-              },
-              "xArmorPart_Belt": {
-                "type": "word",
-                "value": 3
-              },
-              "xArmorPart_LBice": {
-                "type": "word",
-                "value": 127
-              },
-              "xArmorPart_LFArm": {
-                "type": "word",
-                "value": 30
-              },
-              "xArmorPart_LFoot": {
-                "type": "word",
-                "value": 11
-              },
-              "xArmorPart_LHand": {
-                "type": "word",
-                "value": 198
-              },
-              "xArmorPart_LShin": {
-                "type": "word",
-                "value": 54
-              },
-              "xArmorPart_LShou": {
-                "type": "word",
-                "value": 20
-              },
-              "xArmorPart_LThig": {
-                "type": "word",
-                "value": 236
-              },
-              "xArmorPart_Neck": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_Pelvi": {
-                "type": "word",
-                "value": 6
-              },
-              "xArmorPart_RBice": {
-                "type": "word",
-                "value": 127
-              },
-              "xArmorPart_RFArm": {
-                "type": "word",
-                "value": 30
-              },
-              "xArmorPart_RFoot": {
-                "type": "word",
-                "value": 11
-              },
-              "xArmorPart_RHand": {
-                "type": "word",
-                "value": 198
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 54
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 236
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_Torso": {
-                "type": "word",
-                "value": 156
               }
             }
           ]
@@ -5989,7 +5922,6 @@
         }
       },
       {
-        "__struct_id": 4,
         "Appearance_Head": {
           "type": "byte",
           "value": 5
@@ -6090,7 +6022,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "Class": {
                 "type": "int",
                 "value": 4
@@ -6098,7 +6029,8 @@
               "ClassLevel": {
                 "type": "short",
                 "value": 1
-              }
+              },
+              "__struct_id": 2
             }
           ]
         },
@@ -6156,14 +6088,13 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "AddCost": {
                 "type": "dword",
                 "value": 0
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 5
+                "value": 0
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
@@ -6171,19 +6102,19 @@
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 109
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 63
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 0
+                "value": 2
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 128
+                "value": 202
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -6191,15 +6122,15 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 202
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 0
+                "value": 2
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 34
+                "value": 10
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
@@ -6207,19 +6138,19 @@
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 154
+                "value": 109
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 63
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 0
+                "value": 2
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 128
+                "value": 202
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -6227,7 +6158,7 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 202
               },
               "ArmorPart_Robe": {
                 "type": "byte",
@@ -6339,7 +6270,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -6351,13 +6281,15 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 2,
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 5
+                "value": 0
               },
               "xArmorPart_LBice": {
                 "type": "word",
@@ -6365,19 +6297,19 @@
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 154
+                "value": 109
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 248
+                "value": 63
               },
               "xArmorPart_LHand": {
                 "type": "word",
-                "value": 0
+                "value": 2
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 128
+                "value": 202
               },
               "xArmorPart_LShou": {
                 "type": "word",
@@ -6385,15 +6317,15 @@
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 17
+                "value": 202
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 0
+                "value": 2
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 34
+                "value": 10
               },
               "xArmorPart_RBice": {
                 "type": "word",
@@ -6401,19 +6333,19 @@
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 154
+                "value": 109
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 248
+                "value": 63
               },
               "xArmorPart_RHand": {
                 "type": "word",
-                "value": 0
+                "value": 2
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 128
+                "value": 202
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -6421,7 +6353,7 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 17
+                "value": 202
               },
               "xArmorPart_Robe": {
                 "type": "word",
@@ -6433,7 +6365,6 @@
               }
             },
             {
-              "__struct_id": 1,
               "AddCost": {
                 "type": "dword",
                 "value": 0
@@ -6543,7 +6474,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -6555,10 +6485,12 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 1,
               "xModelPart1": {
                 "type": "word",
                 "value": 55
@@ -6574,81 +6506,81 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 2
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 3
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 4
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 10
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 1089
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 28
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 258
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 32
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 106
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 45
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 46
-              }
+              },
+              "__struct_id": 1
             }
           ]
         },
@@ -6792,200 +6724,200 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -7029,7 +6961,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "AI_FLAGS"
@@ -7041,10 +6972,10 @@
               "Value": {
                 "type": "int",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_MONK"
@@ -7056,10 +6987,10 @@
               "Value": {
                 "type": "int",
                 "value": 1
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "VISIBILITY_OBJECT_ID"
@@ -7071,7 +7002,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "ES_MONK_MASTER"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -7107,6 +7039,7 @@
           "type": "float",
           "value": 0.0
         },
+        "__struct_id": 4,
         "fortbonus": {
           "type": "short",
           "value": 0
@@ -7197,7 +7130,6 @@
         }
       },
       {
-        "__struct_id": 4,
         "Appearance_Head": {
           "type": "byte",
           "value": 5
@@ -7298,7 +7230,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "Class": {
                 "type": "int",
                 "value": 4
@@ -7306,7 +7237,8 @@
               "ClassLevel": {
                 "type": "short",
                 "value": 1
-              }
+              },
+              "__struct_id": 2
             }
           ]
         },
@@ -7364,14 +7296,13 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "AddCost": {
                 "type": "dword",
                 "value": 0
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 4
+                "value": 16
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
@@ -7383,15 +7314,15 @@
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 10
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 3
+                "value": 1
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 128
+                "value": 86
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -7399,15 +7330,15 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 106
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 0
+                "value": 50
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 11
+                "value": 28
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
@@ -7419,15 +7350,15 @@
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 10
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 3
+                "value": 1
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 128
+                "value": 86
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -7435,7 +7366,7 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 106
               },
               "ArmorPart_Robe": {
                 "type": "byte",
@@ -7547,7 +7478,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -7559,13 +7489,15 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 2,
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 4
+                "value": 16
               },
               "xArmorPart_LBice": {
                 "type": "word",
@@ -7577,15 +7509,15 @@
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 248
+                "value": 10
               },
               "xArmorPart_LHand": {
                 "type": "word",
-                "value": 3
+                "value": 1
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 128
+                "value": 86
               },
               "xArmorPart_LShou": {
                 "type": "word",
@@ -7593,15 +7525,15 @@
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 17
+                "value": 106
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 0
+                "value": 50
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 11
+                "value": 28
               },
               "xArmorPart_RBice": {
                 "type": "word",
@@ -7613,15 +7545,15 @@
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 248
+                "value": 10
               },
               "xArmorPart_RHand": {
                 "type": "word",
-                "value": 3
+                "value": 1
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 128
+                "value": 86
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -7629,7 +7561,7 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 17
+                "value": 106
               },
               "xArmorPart_Robe": {
                 "type": "word",
@@ -7641,7 +7573,6 @@
               }
             },
             {
-              "__struct_id": 1,
               "AddCost": {
                 "type": "dword",
                 "value": 0
@@ -7751,7 +7682,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -7763,10 +7693,12 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 1,
               "xModelPart1": {
                 "type": "word",
                 "value": 39
@@ -7782,81 +7714,81 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 2
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 3
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 4
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 10
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 1089
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 28
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 258
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 32
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 106
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 45
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 46
-              }
+              },
+              "__struct_id": 1
             }
           ]
         },
@@ -8000,200 +7932,200 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -8237,7 +8169,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "AI_FLAGS"
@@ -8249,10 +8180,10 @@
               "Value": {
                 "type": "int",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_MONK"
@@ -8264,10 +8195,10 @@
               "Value": {
                 "type": "int",
                 "value": 1
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "VISIBILITY_OBJECT_ID"
@@ -8279,7 +8210,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "ES_MONK_REN"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -8315,6 +8247,7 @@
           "type": "float",
           "value": 0.0
         },
+        "__struct_id": 4,
         "fortbonus": {
           "type": "short",
           "value": 0
@@ -8405,7 +8338,6 @@
         }
       },
       {
-        "__struct_id": 4,
         "Appearance_Head": {
           "type": "byte",
           "value": 5
@@ -8506,7 +8438,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "Class": {
                 "type": "int",
                 "value": 4
@@ -8514,7 +8445,8 @@
               "ClassLevel": {
                 "type": "short",
                 "value": 1
-              }
+              },
+              "__struct_id": 2
             }
           ]
         },
@@ -8572,14 +8504,13 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 2,
               "AddCost": {
                 "type": "dword",
                 "value": 0
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 9
+                "value": 70
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
@@ -8587,19 +8518,19 @@
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 103
+                "value": 2
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 52
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 0
+                "value": 1
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 128
+                "value": 86
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -8607,15 +8538,15 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 106
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 0
+                "value": 50
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 7
+                "value": 28
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
@@ -8623,19 +8554,19 @@
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 103
+                "value": 2
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 248
+                "value": 52
               },
               "ArmorPart_RHand": {
                 "type": "byte",
-                "value": 0
+                "value": 1
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 128
+                "value": 86
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -8643,7 +8574,7 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 17
+                "value": 106
               },
               "ArmorPart_Robe": {
                 "type": "byte",
@@ -8755,7 +8686,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -8767,13 +8697,15 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 2,
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 9
+                "value": 70
               },
               "xArmorPart_LBice": {
                 "type": "word",
@@ -8781,19 +8713,19 @@
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 103
+                "value": 2
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 248
+                "value": 52
               },
               "xArmorPart_LHand": {
                 "type": "word",
-                "value": 0
+                "value": 1
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 128
+                "value": 86
               },
               "xArmorPart_LShou": {
                 "type": "word",
@@ -8801,15 +8733,15 @@
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 17
+                "value": 106
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 0
+                "value": 50
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 7
+                "value": 28
               },
               "xArmorPart_RBice": {
                 "type": "word",
@@ -8817,19 +8749,19 @@
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 103
+                "value": 2
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 248
+                "value": 52
               },
               "xArmorPart_RHand": {
                 "type": "word",
-                "value": 0
+                "value": 1
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 128
+                "value": 86
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -8837,7 +8769,7 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 17
+                "value": 106
               },
               "xArmorPart_Robe": {
                 "type": "word",
@@ -8849,7 +8781,6 @@
               }
             },
             {
-              "__struct_id": 1,
               "AddCost": {
                 "type": "dword",
                 "value": 0
@@ -8959,7 +8890,6 @@
                 "type": "list",
                 "value": [
                   {
-                    "__struct_id": 0,
                     "Name": {
                       "type": "cexostring",
                       "value": "NO_ECONOMY"
@@ -8971,10 +8901,12 @@
                     "Value": {
                       "type": "int",
                       "value": 1
-                    }
+                    },
+                    "__struct_id": 0
                   }
                 ]
               },
+              "__struct_id": 1,
               "xModelPart1": {
                 "type": "word",
                 "value": 44
@@ -8990,81 +8922,81 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 2
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 3
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 4
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 10
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 1089
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 28
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 258
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 32
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 106
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 45
-              }
+              },
+              "__struct_id": 1
             },
             {
-              "__struct_id": 1,
               "Feat": {
                 "type": "word",
                 "value": 46
-              }
+              },
+              "__struct_id": 1
             }
           ]
         },
@@ -9208,200 +9140,200 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Rank": {
                 "type": "byte",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -9445,7 +9377,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "AI_FLAGS"
@@ -9457,10 +9388,10 @@
               "Value": {
                 "type": "int",
                 "value": 0
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_MONK"
@@ -9472,10 +9403,10 @@
               "Value": {
                 "type": "int",
                 "value": 1
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "VISIBILITY_OBJECT_ID"
@@ -9487,7 +9418,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "ES_MONK_SAI"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -9523,6 +9455,7 @@
           "type": "float",
           "value": 0.0
         },
+        "__struct_id": 4,
         "fortbonus": {
           "type": "short",
           "value": 0
@@ -87803,7 +87736,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Enter Silver Gate Medbay"
+            "0": "[SWTOR] Door - Covered Entrance"
           }
         },
         "OnClick": {
@@ -87860,7 +87793,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "teleport"
+          "value": ""
         },
         "OnUserDefined": {
           "type": "resref",
@@ -87872,7 +87805,7 @@
         },
         "Plot": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "PortraitId": {
           "type": "word",
@@ -87884,15 +87817,15 @@
         },
         "Static": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "Tag": {
           "type": "cexostring",
-          "value": "sgm_medbay_entry"
+          "value": ""
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "tele_obj"
+          "value": "_mdrn_pl_carpt04"
         },
         "TrapDetectable": {
           "type": "byte",
@@ -87924,7 +87857,7 @@
         },
         "Useable": {
           "type": "byte",
-          "value": 1
+          "value": 0
         },
         "Will": {
           "type": "byte",
@@ -87941,41 +87874,6 @@
         "Z": {
           "type": "float",
           "value": -1.0
-        },
-        "VarTable": {
-          "type": "list",
-          "value": [
-            {
-              "__struct_id": 0,
-              "Name": {
-                "type": "cexostring",
-                "value": "DESTINATION"
-              },
-              "Type": {
-                "type": "dword",
-                "value": 3
-              },
-              "Value": {
-                "type": "cexostring",
-                "value": "sgm_medbay_in"
-              }
-            },
-            {
-              "__struct_id": 0,
-              "Name": {
-                "type": "cexostring",
-                "value": "TELEPORT_PARTY_MEMBERS"
-              },
-              "Type": {
-                "type": "dword",
-                "value": 1
-              },
-              "Value": {
-                "type": "int",
-                "value": 0
-              }
-            }
-          ]
         }
       },
       {
@@ -261879,7 +261777,6 @@
         }
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -261922,7 +261819,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -261934,10 +261830,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": "temple"
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -261949,10 +261845,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -261964,7 +261860,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_001"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -261987,10 +261884,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262033,7 +261930,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262045,10 +261941,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262060,10 +261956,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262075,7 +261971,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_002"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262098,10 +261995,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262144,7 +262041,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262156,10 +262052,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262171,10 +262067,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262186,7 +262082,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_out_01"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262209,10 +262106,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262255,7 +262152,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262267,10 +262163,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262282,10 +262178,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262297,7 +262193,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_004"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262320,10 +262217,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262366,7 +262263,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262378,10 +262274,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262393,10 +262289,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_TRANSFER"
@@ -262408,10 +262304,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": "WP_eshan_oldquarter"
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262423,7 +262319,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_005"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262446,10 +262343,10 @@
         "ZPosition": {
           "type": "float",
           "value": -5.222045729169622e-06
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262492,7 +262389,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262504,10 +262400,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262519,10 +262415,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262534,7 +262430,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_ret_01"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262557,10 +262454,10 @@
         "ZPosition": {
           "type": "float",
           "value": -5.222045729169622e-06
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262603,7 +262500,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262615,10 +262511,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262630,10 +262526,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_TRANSFER"
@@ -262645,10 +262541,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": "WP_eshan_mcityside2"
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262660,7 +262556,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_032"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262683,10 +262580,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.009999999776482582
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262729,7 +262626,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262741,10 +262637,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262756,10 +262652,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262771,7 +262667,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_049"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262794,10 +262691,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.009999999776482582
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262840,7 +262737,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262852,10 +262748,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262867,10 +262763,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_TRANSFER"
@@ -262882,10 +262778,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": "WP_eshan_tfields"
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -262897,7 +262793,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_050"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -262920,10 +262817,10 @@
         "ZPosition": {
           "type": "float",
           "value": -5.222045729169622e-06
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -262966,7 +262863,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -262978,10 +262874,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -262993,10 +262889,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263008,7 +262904,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_083"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263031,10 +262928,10 @@
         "ZPosition": {
           "type": "float",
           "value": -5.222045729169622e-06
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263077,7 +262974,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263089,10 +262985,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263104,10 +263000,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263119,7 +263015,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_000"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263142,10 +263039,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263209,10 +263106,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263276,10 +263173,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263343,10 +263240,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263410,10 +263307,10 @@
         "ZPosition": {
           "type": "float",
           "value": 10.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263456,7 +263353,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263468,10 +263364,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263483,10 +263379,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263498,7 +263394,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_out_02"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263521,10 +263418,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263567,7 +263464,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263579,10 +263475,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263594,10 +263490,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263609,7 +263505,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_003"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263632,10 +263529,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263678,7 +263575,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263690,10 +263586,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263705,10 +263601,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263720,7 +263616,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_ret_02"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263743,10 +263640,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263789,7 +263686,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263801,10 +263697,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263816,10 +263712,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263831,7 +263727,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_ret_03"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263854,10 +263751,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -263900,7 +263797,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -263912,10 +263808,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -263927,10 +263823,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -263942,7 +263838,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_silver_ret_04"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -263965,10 +263862,10 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
+        },
+        "__struct_id": 5
       },
       {
-        "__struct_id": 5,
         "Appearance": {
           "type": "byte",
           "value": 1
@@ -264011,7 +263908,6 @@
           "type": "list",
           "value": [
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_SCENE"
@@ -264023,10 +263919,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_HOST"
@@ -264038,10 +263934,10 @@
               "Value": {
                 "type": "cexostring",
                 "value": ""
-              }
+              },
+              "__struct_id": 0
             },
             {
-              "__struct_id": 0,
               "Name": {
                 "type": "cexostring",
                 "value": "ECHANI_NEXT"
@@ -264053,7 +263949,8 @@
               "Value": {
                 "type": "cexostring",
                 "value": "es_monk_path_031"
-              }
+              },
+              "__struct_id": 0
             }
           ]
         },
@@ -264076,361 +263973,8 @@
         "ZPosition": {
           "type": "float",
           "value": 0.0
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Appearance": {
-          "type": "byte",
-          "value": 1
         },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "hc_pupil_sg_portal"
-          }
-        },
-        "MapNote": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "MapNoteEnabled": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "hc_pupil_sg_portal"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": 1.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 118.2
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 55.2
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 0.0
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Appearance": {
-          "type": "byte",
-          "value": 1
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "hc_pupil_home_1"
-          }
-        },
-        "MapNote": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "MapNoteEnabled": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "hc_pupil_home_1"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": -1.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 118.8974914550781
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 43.36941909790039
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 0.0
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Appearance": {
-          "type": "byte",
-          "value": 1
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "hc_pupil_home_2"
-          }
-        },
-        "MapNote": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "MapNoteEnabled": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "hc_pupil_home_2"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": -1.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 119.1492691040039
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 44.77242660522461
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 9.5367431640625e-007
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Appearance": {
-          "type": "byte",
-          "value": 1
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "hc_pupil_sg_01"
-          }
-        },
-        "MapNote": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "MapNoteEnabled": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "hc_pupil_sg_01"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 112.0204925537109
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 1.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 43.86549758911133
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 1.9073486328125e-006
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Appearance": {
-          "type": "byte",
-          "value": 1
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "hc_pupil_sg_02"
-          }
-        },
-        "MapNote": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "MapNoteEnabled": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "hc_pupil_sg_02"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": 1.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 111.0770034790039
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 55.18864440917969
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 0.0
-        }
-      },
-      {
-        "__struct_id": 5,
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "HasMapNote": {
-          "type": "byte",
-          "value": 0
-        },
-        "LinkedTo": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "LocalizedName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "Outside Silver Gate Medbay"
-          }
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "sgm_medbay_out"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "nw_waypoint001"
-        },
-        "XOrientation": {
-          "type": "float",
-          "value": 0.0
-        },
-        "XPosition": {
-          "type": "float",
-          "value": 75.99
-        },
-        "YOrientation": {
-          "type": "float",
-          "value": 1.0
-        },
-        "YPosition": {
-          "type": "float",
-          "value": 52.65
-        },
-        "ZPosition": {
-          "type": "float",
-          "value": 0.0
-        }
+        "__struct_id": 5
       }
     ]
   }

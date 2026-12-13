@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I'm looking for a new basket. My old one made it through two winters, then gave out under a handful of leaves.",
+          "Text": "I am looking for a replacement basket. The last one made it through two winters and gave up carrying a perfectly modest bunch of leaves.",
           "Style": 0,
           "Color": null
         }
@@ -141,7 +141,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "I'll let you get back to it.",
+        "Text": "I will leave you to your day.",
         "Style": 4,
         "Color": null
       },
@@ -159,7 +159,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "One more question.",
+        "Text": "There was something else I wanted to ask.",
         "Style": 4,
         "Color": null
       },

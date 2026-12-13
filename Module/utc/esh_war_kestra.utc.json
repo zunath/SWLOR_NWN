@@ -173,7 +173,14 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "esh_city_mail"
+          "value": "adventurer_g_mal"
+        }
+      },
+      {
+        "__struct_id": 1,
+        "EquippedRes": {
+          "type": "resref",
+          "value": "ashlashood00"
         }
       }
     ]

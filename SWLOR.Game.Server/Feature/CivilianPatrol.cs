@@ -14,11 +14,6 @@ namespace SWLOR.Game.Server.Feature
         private const string PauseVariable = "ESHAN_PATROL_PAUSE_SECONDS";
         private const float ArrivalDistance = 0.75f;
 
-        internal static bool HasRoute(uint creature) =>
-            ParseRoute(GetLocalString(creature, RouteVariable)).Length > 0;
-
-        internal static bool OwnsMovement(uint creature) => GetLocalInt(creature, MovingVariable) == 1;
-
         /// <summary>
         /// Walks only opted-in civilians around consecutive authored waypoints. Route tags must
         /// be globally unique and all points must remain in the civilian's current area.
@@ -30,7 +25,7 @@ namespace SWLOR.Game.Server.Feature
             var route = ParseRoute(GetLocalString(creature, RouteVariable));
             if (route.Length == 0)
             {
-                if (OwnsMovement(creature))
+                if (GetLocalInt(creature, MovingVariable) == 1)
                     StopOwnMovement(creature, GetCurrentAction(creature));
                 return;
             }
@@ -95,7 +90,7 @@ namespace SWLOR.Game.Server.Feature
         {
             var creature = OBJECT_SELF;
             if (GetObjectType(creature) == ObjectType.Creature &&
-                HasRoute(creature) &&
+                ParseRoute(GetLocalString(creature, RouteVariable)).Length > 0 &&
                 !GetIsDMPossessed(creature) && !GetIsInCombat(creature) &&
                 !GetIsObjectValid(Enmity.GetHighestEnmityTarget(creature)))
                 StopOwnMovement(creature, GetCurrentAction(creature));
@@ -132,7 +127,7 @@ namespace SWLOR.Game.Server.Feature
 
         private static void StopOwnMovement(uint creature, ActionType currentAction)
         {
-            if (OwnsMovement(creature) && currentAction == ActionType.MoveToPoint)
+            if (GetLocalInt(creature, MovingVariable) == 1 && currentAction == ActionType.MoveToPoint)
                 ClearAllActions(false, creature);
 
             DeleteLocalInt(creature, MovingVariable);

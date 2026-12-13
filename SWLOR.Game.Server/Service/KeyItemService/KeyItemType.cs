@@ -856,48 +856,48 @@ namespace SWLOR.Game.Server.Service.KeyItemService
         [KeyItem(KeyItemCategoryType.FieldNotes, "Eshan Dire Wolf Alpha", true, "")]
         IncubationFieldNoteEshanDireWolfAlpha = 3647,
 
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan Orbit Map", true, "An orbital chart for the space around Eshan.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan Orbit Map", true, "Map of the space surrounding Eshan.")]
         EshanOrbitMap = 2139,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Keshan Heights Map", true, "A survey sheet for the Keshan Heights.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Keshan Heights Map", true, "Map of Keshan Heights on Eshan.")]
         EshanKeshanHeightsMap = 2140,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Silverwood Expanse Map", true, "A field map of the Silverwood Expanse.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Silverwood Expanse Map", true, "Map of the Silverwood Expanse on Eshan.")]
         EshanSilverwoodExpanseMap = 2141,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Silver Gate District Map", true, "A street map for finding your way around the Silver Gate District.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Silver Gate District Map", true, "Map of Eshan City's Silver Gate District.")]
         EshanSilverGateDistrictMap = 2142,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Keshan Peaks Map", true, "A mountain survey of the Keshan Peaks.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Keshan Peaks Map", true, "Map of the Keshan Peaks on Eshan.")]
         EshanKeshanPeaksMap = 2143,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Highcrest Quarter Map", true, "A street map of Highcrest Quarter in Eshan City.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Highcrest Quarter Map", true, "Map of Eshan City's Highcrest Quarter.")]
         EshanHighcrestQuarterMap = 2144,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Shimmerdeep Map", true, "A survey map of the Shimmerdeep.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Shimmerdeep Map", true, "Map of the Shimmerdeep on Eshan.")]
         EshanShimmerdeepMap = 2145,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Farmlands Map", true, "A local map of Eshan's farming country.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Farmlands Map", true, "Map of the farmlands on Eshan.")]
         EshanFarmlandsMap = 2146,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Battlegrounds Map", true, "A field survey of the Battlegrounds on Eshan.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Battlegrounds Map", true, "Map of the battlegrounds on Eshan.")]
         EshanBattlegroundsMap = 2147,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Hearth Ward Map", true, "A street map of Hearth Ward in Eshan City.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Hearth Ward Map", true, "Map of Eshan City's Hearth Ward.")]
         EshanHearthWardMap = 2148,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Starport Map", true, "A site map for travelers passing through Eshan's starport.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Starport Map", true, "Map of the starport on Eshan.")]
         EshanStarportMap = 2149,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Verdant Crown Map", true, "A local map of the Verdant Crown district of Eshan City.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Verdant Crown Map", true, "Map of Eshan City's Verdant Crown.")]
         EshanVerdantCrownMap = 2150,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Riverway Map", true, "A local survey of the Riverway in Eshan City.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Riverway Map", true, "Map of Eshan City's Riverway.")]
         EshanRiverwayMap = 2151,
 
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Winter Marches Map", true, "A field map of the Winter Marches.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Winter Marches Map", true, "Map of the Winter Marches on Eshan.")]
         EshanWinterMarchesMap = 2152,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Old Quarter Map", true, "A street map of Eshan City's Old Quarter.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - The Old Quarter Map", true, "Map of Eshan City's Old Quarter.")]
         EshanOldQuarterMap = 2153,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Veylan Groves Map", true, "A field map of the Veylan Groves.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Veylan Groves Map", true, "Map of the Veylan Groves on Eshan.")]
         EshanVeylanGrovesMap = 2154,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Grand Proving Grounds Map", true, "A site map of the Grand Proving Grounds.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Grand Proving Grounds Map", true, "Map of the Grand Proving Grounds on Eshan.")]
         EshanGrandProvingGroundsMap = 2155,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Scraplands Map", true, "A surface survey of the Scraplands.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Scraplands Map", true, "Map of the Scraplands on Eshan.")]
         EshanScraplandsMap = 2156,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Tunnels Map", true, "A survey of the tunnels beneath Eshan City. This is not a map of the whole underground.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Tunnels Map", true, "Map of the tunnels beneath Eshan City.")]
         EshanCityTunnelsMap = 2157,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Shattervein Map", true, "A survey of the Shattervein.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Shattervein Map", true, "Map of the Shattervein on Eshan.")]
         EshanShatterveinMap = 2158,
-        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Scraplands - Caves Map", true, "A separate survey of the caves beneath the Scraplands.")]
+        [KeyItem(KeyItemCategoryType.Maps, "Eshan - Scraplands - Caves Map", true, "Map of the caves beneath Eshan's Scraplands.")]
         EshanScraplandsCavesMap = 2159,
         [KeyItem(KeyItemCategoryType.Music, "Rural Day 1", true, "A recording of \"Rural Day 1\" in your music collection.")]
         SongRuralDay1 = 3001,

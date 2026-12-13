@@ -92,8 +92,8 @@ def support_tags(hull, level):
 
 def entries(root, tags, aces=None):
     """
-    Every preset. <aces> maps an ace's creature tag to its role and level (rewards.ACES): an ace is an Elite of that role,
-    sized by model.DIFFICULTY_SIZE like every Elite, with no support modules.
+    Every preset. <aces> maps an ace's creature tag to its (role, level, name) (rewards.ACES): an ace is an Elite of that
+    role, sized by model.DIFFICULTY_SIZE like every Elite, with no support modules, and named as the ace.
     """
     aces = aces or {}
     levels = {t: aces[t][1] if t in aces else creature_level(root, t) for t in tags}

@@ -295,6 +295,7 @@ namespace SWLOR.Game.Server.Service
                 if (refusal != BountyClaimRefusal.None)
                 {
                     Log.Write(LogGroup.Property, $"Bounty '{bounty.Id}' was not paid for the fall of '{dbTarget.Id}': {refusal}.");
+                    TellRefusedClaimant(claimant, refusal, bounty.TargetLabel);
                     return;
                 }
 
@@ -304,6 +305,13 @@ namespace SWLOR.Game.Server.Service
             {
                 Log.Write(LogGroup.Error, $"Failed to judge bounties for a fallen player: {ex}");
             }
+        }
+
+        private static void TellRefusedClaimant(uint claimant, BountyClaimRefusal refusal, string targetLabel)
+        {
+            var notice = BountyText.BuildClaimRefusalNotice(refusal, targetLabel);
+            if (!string.IsNullOrEmpty(notice))
+                SendMessageToPC(claimant, ColorToken.Red(notice));
         }
 
         private static bool SharesParty(uint target, uint claimant)

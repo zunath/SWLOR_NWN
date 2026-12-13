@@ -21,6 +21,13 @@ public class BountyTextTests
         yield return BountyText.BuildTargetNotice("Ashford", 25_000, Expires);
         yield return BountyText.BuildClaimerNotice("a hooded Zabrak", 25_000);
         yield return BountyText.BuildPostedText(string.Empty, 1_000, Expires);
+        yield return BountyText.WhoCannotCollect;
+        foreach (var refusal in Enum.GetValues<BountyClaimRefusal>())
+        {
+            var notice = BountyText.BuildClaimRefusalNotice(refusal, "a hooded Zabrak");
+            if (notice.Length > 0)
+                yield return notice;
+        }
     }
 
     [Test]
@@ -79,5 +86,54 @@ public class BountyTextTests
         notice.Should().Contain("once a week");
         notice.Should().Contain("Gazette");
         notice.Should().Contain("Until you accept, no city can post a bounty");
+    }
+
+    [TestCase(BountyClaimRefusal.NotActive, "The bounty on a hooded Zabrak has already been collected.")]
+    [TestCase(BountyClaimRefusal.Expired, "The bounty on a hooded Zabrak had already run out, so it was not paid.")]
+    [TestCase(BountyClaimRefusal.Duel, "The bounty on a hooded Zabrak was not paid: a duel never pays a bounty.")]
+    [TestCase(BountyClaimRefusal.FlagOff, "The bounty on a hooded Zabrak was not paid: their PvP flag was off and they were not in PvP combat.")]
+    [TestCase(BountyClaimRefusal.SameParty, "The bounty on a hooded Zabrak was not paid: you cannot collect a bounty on a member of your party.")]
+    [TestCase(BountyClaimRefusal.Poster, "The bounty on a hooded Zabrak was not paid: you cannot collect a bounty that you, or anyone on your CD key, posted.")]
+    [TestCase(BountyClaimRefusal.ClaimedThisWeek, "The bounty on a hooded Zabrak was not paid: a bounty on them was already collected in the last 7 days.")]
+    public void ARefusedClaimant_IsToldWhyTheBountyDidNotPay(BountyClaimRefusal refusal, string expected)
+    {
+        BountyText.BuildClaimRefusalNotice(refusal, "a hooded Zabrak").Should().Be(expected);
+    }
+
+    // Nobody is credited, the claimant fell to themselves, or naming the reason would tie the identity they defeated to
+    // their own account or to another identity.
+    [TestCase(BountyClaimRefusal.None)]
+    [TestCase(BountyClaimRefusal.NoClaimant)]
+    [TestCase(BountyClaimRefusal.OwnFall)]
+    [TestCase(BountyClaimRefusal.OtherIdentity)]
+    [TestCase(BountyClaimRefusal.SharedCdKey)]
+    public void ARefusalTheClaimantCouldNotExpectToBePaidFor_StaysSilent(BountyClaimRefusal refusal)
+    {
+        BountyText.BuildClaimRefusalNotice(refusal, "a hooded Zabrak").Should().BeEmpty();
+    }
+
+    [Test]
+    public void EveryRefusal_IsEitherToldOrDeliberatelySilent()
+    {
+        var silent = new[]
+        {
+            BountyClaimRefusal.None, BountyClaimRefusal.NoClaimant, BountyClaimRefusal.OwnFall,
+            BountyClaimRefusal.OtherIdentity, BountyClaimRefusal.SharedCdKey
+        };
+
+        foreach (var refusal in Enum.GetValues<BountyClaimRefusal>().Except(silent))
+            BountyText.BuildClaimRefusalNotice(refusal, "a hooded Zabrak").Should().NotBeEmpty(refusal.ToString());
+    }
+
+    [Test]
+    public void ARefusalNotice_NamesOnlyTheLabelStrangersSee()
+    {
+        BountyText.BuildClaimRefusalNotice(BountyClaimRefusal.Poster, " ").Should().StartWith("The bounty on someone was not paid");
+    }
+
+    [Test]
+    public void TheBountyWindow_SaysWhoCannotCollect()
+    {
+        BountyText.WhoCannotCollect.Should().Contain("poster").And.Contain("party").And.Contain("CD key").And.Contain("duel");
     }
 }

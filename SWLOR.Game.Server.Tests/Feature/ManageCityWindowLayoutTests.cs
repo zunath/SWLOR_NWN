@@ -50,19 +50,14 @@ public class ManageCityWindowLayoutTests
     }
 
     [TestCaseSource(nameof(Tabs))]
-    public void OnlyTextsInListRowsScroll(Type definitionType, string partial)
+    public void NoBorderlessTextHasScrollArrows(Type definitionType, string partial)
     {
-        // A text's scroll arrows show even when its text fits. Outside a list a text is tall enough for its lines at the
-        // default width, which the window keeps as a minimum; a list row has one fixed height, so a long entry scrolls.
-        var tab = Authored(definitionType)[partial];
-        var inLists = Walk(tab).Where(IsList).SelectMany(Walk).Where(IsText).ToHashSet();
-        var texts = Walk(tab).Where(IsText).ToArray();
-
-        texts.Where(text => inLists.Contains(text))
-            .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.Auto);
+        // A text's scroll arrows show even when its text fits, and in a list row they do nothing. A text is tall enough for
+        // its lines at the default width, which the window keeps as a minimum.
         // The one exception is a situation's own text, a box meant to scroll down through a long story.
-        texts.Where(text => !inLists.Contains(text) && ReadProperty<bool>(text, "ShowBorder") == false
-                            && ReadProperty<string>(text, "TextBindName") != "SelectedText")
+        Walk(Authored(definitionType)[partial])
+            .Where(widget => IsText(widget) && !ReadProperty<bool>(widget, "ShowBorder")
+                             && ReadProperty<string>(widget, "TextBindName") != "SelectedText")
             .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.None);
     }
 

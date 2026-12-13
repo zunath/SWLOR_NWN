@@ -6,13 +6,13 @@ using SWLOR.Game.Server.Service.GuiService.Component;
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
     /// <summary>
-    /// A city's public log, newest entry first. Anyone can read it, visitors included.
+    /// A city's public log, newest entry first. Anyone can read it, visitors included. Every row has the same height, so an
+    /// entry longer than its row scrolls inside it; the panel fills the window, so a wider window wraps entries onto fewer lines.
     /// </summary>
     public class CityGazetteDefinition : IGuiWindowDefinition
     {
         private readonly GuiWindowBuilder<CityGazetteViewModel> _builder = new();
 
-        private const float ContentPanelWidth = 700f;
         private const float LabelHeight = 20f;
         private const float DateWidth = 84f;
         private const float OfficialWidth = 150f;
@@ -99,7 +99,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                         cell.AddText()
                                             .BindText(model => model.RowOfficials)
                                             .SetShowBorder(false)
-                                            .SetScrollbars(NuiScrollbars.None)
+                                            .SetScrollbars(NuiScrollbars.Auto)
                                             .SetHeight(EntryTextHeight);
                                     });
                                     template.AddCell(cell =>
@@ -108,7 +108,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                             .BindText(model => model.RowTexts)
                                             .BindTooltip(model => model.RowTexts)
                                             .SetShowBorder(false)
-                                            .SetScrollbars(NuiScrollbars.None)
+                                            .SetScrollbars(NuiScrollbars.Auto)
                                             .SetHeight(EntryTextHeight);
                                     });
                                 })
@@ -116,8 +116,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .SetRowHeight(EntryRowHeight);
                             });
                         });
-                    })
-                        .SetWidth(ContentPanelWidth);
+                    });
                 });
             });
         }

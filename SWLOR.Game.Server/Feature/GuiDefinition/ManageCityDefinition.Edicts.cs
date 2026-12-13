@@ -81,7 +81,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .BindText(model => model.HeldEdictTexts)
                                     .BindTooltip(model => model.HeldEdictTooltips)
                                     .SetShowBorder(false)
-                                    .SetScrollbars(NuiScrollbars.None)
+                                    .SetScrollbars(NuiScrollbars.Auto)
                                     .SetHeight(HeldEdictRowHeight - 4f);
                             });
                             template.AddCell(cell =>

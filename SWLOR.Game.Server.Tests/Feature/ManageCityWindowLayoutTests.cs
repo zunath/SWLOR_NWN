@@ -50,14 +50,13 @@ public class ManageCityWindowLayoutTests
     }
 
     [TestCaseSource(nameof(Tabs))]
-    public void AFixedHeightTextOutsideAListScrolls_SoANarrowWindowDoesNotCutItOff(Type definitionType, string partial)
+    public void EveryTextScrolls_SoANarrowWindowDoesNotCutItOff(Type definitionType, string partial)
     {
-        var texts = WalkOutsideLists(Authored(definitionType)[partial])
-            .Where(widget => IsText(widget) && widget.DeclaredHeight > 0f)
-            .ToArray();
-
-        // The panel is as narrow as the window, so a fixed-height text wraps onto more lines when the window shrinks.
-        texts.Where(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.None).Should().BeEmpty();
+        // The panel is as narrow as the window, so a fixed-height text, or a text in a list row, wraps onto more lines than
+        // it has room for when the window shrinks.
+        Walk(Authored(definitionType)[partial])
+            .Where(widget => IsText(widget) && ReadProperty<NuiScrollbars>(widget, "Scrollbars") == NuiScrollbars.None)
+            .Should().BeEmpty();
     }
 
     [Test]
@@ -120,10 +119,6 @@ public class ManageCityWindowLayoutTests
 
     private static bool IsLabel(IGuiWidget widget) =>
         widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiLabel<>);
-
-    // A text in a list cell takes the list's row height, so only the texts outside lists are checked here.
-    private static IEnumerable<IGuiWidget> WalkOutsideLists(IGuiWidget widget) =>
-        IsList(widget) ? Array.Empty<IGuiWidget>() : new[] { widget }.Concat(widget.Elements.SelectMany(WalkOutsideLists));
 
     private static IEnumerable<IGuiWidget> Walk(IGuiWidget widget) =>
         new[] { widget }.Concat(widget.Elements.SelectMany(Walk));

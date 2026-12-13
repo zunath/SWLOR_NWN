@@ -54,14 +54,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .SetHorizontalAlign(NuiHorizontalAlign.Right)
                                     .SetVerticalAlign(NuiVerticalAlign.Middle);
                             });
-                            // A long line (a bounty naming two people) wraps onto a second line rather than being cut off.
+                            // A long line (a bounty naming two people) wraps onto a second line, and scrolls past that rather than being cut off.
                             template.AddCell(cell =>
                             {
                                 cell.AddText()
                                     .BindText(model => model.TreasuryHistoryTexts)
                                     .BindTooltip(model => model.TreasuryHistoryTooltips)
                                     .SetShowBorder(false)
-                                    .SetScrollbars(NuiScrollbars.None)
+                                    .SetScrollbars(NuiScrollbars.Auto)
                                     .SetHeight(TreasuryRowHeight - 4f);
                             });
                         })

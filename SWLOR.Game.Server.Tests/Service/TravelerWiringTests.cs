@@ -214,6 +214,25 @@ public class TravelerWiringTests
         new TravelerDialog().Build().DefaultPageId.Should().Be("MAIN_PAGE");
     }
 
+    [Test]
+    public void TheHub_HasASpotForEveryTraveler_InTheLandingWaypointsArea()
+    {
+        // The spots are read in order until one is missing, so they must be numbered without gaps, and all stand in the
+        // area of the landing waypoint that names the hub.
+        var git = File.ReadAllText(Path.Combine(Root, "Module", "git", "velesinterior.git.json"));
+        git.Should().Contain($"\"{TravelerRules.HubWaypointTag}\"");
+
+        var tags = Regex.Matches(git, $"\"value\": \"{TravelerRules.HubSpotTagPrefix}(\\d+)\"")
+            .Select(match => int.Parse(match.Groups[1].Value))
+            .OrderBy(number => number)
+            .ToList();
+
+        tags.Should().Equal(Enumerable.Range(1, tags.Count));
+        tags.Count.Should().BeGreaterThanOrEqualTo(TravelerCatalog.All.Count);
+        tags.Select(number => TravelerRules.GetHubSpotTag(number - 1))
+            .Should().OnlyContain(tag => git.Contains($"\"{tag}\""));
+    }
+
     #endregion
 
     #region The pools

@@ -20,8 +20,8 @@ namespace SWLOR.Game.Server.Service
     /// The traveling NPCs (Player City Revamp, "Travelers"). Each week, at the first server start after the weekly boundary
     /// (<see cref="CityWeek"/>), every traveler moves to a city with a Traveler's Lodge. A traveler is made at the Lodge
     /// when a player is in its host city's area and removed after the area has been empty for 20 minutes, the way street
-    /// life is (<see cref="Townsfolk"/>). A traveler no city qualifies for, or whose host lost its Lodge, waits at a fixed
-    /// public hub. Sales go through the host city's store path (<see cref="CityStores"/>), so the host collects its sales
+    /// life is (<see cref="Townsfolk"/>). A traveler no city qualifies for, or whose host lost its Lodge, waits at a public
+    /// hub, each at its own spot there. Sales go through the host city's store path (<see cref="CityStores"/>), so the host collects its sales
     /// tax. The rules live in <see cref="TravelerRules"/> and the roster in <see cref="TravelerCatalog"/>.
     /// </summary>
     public static class Travelers
@@ -32,6 +32,12 @@ namespace SWLOR.Game.Server.Service
         private const string TypeVariable = "TRAVELER_TYPE";
         private const string StoreVariable = "TRAVELER_STORE";
         private const string ConversationVariable = "CONVERSATION";
+
+        /// <summary>How close to a hub spot a seat must be for the traveler waiting there to sit on it.</summary>
+        private const float SeatReachMeters = 0.5f;
+
+        /// <summary>How far around a hub spot to look for its seat.</summary>
+        private const float SeatSearchMeters = 2f;
 
         /// <summary>How long to wait before trying again when a traveler could not be made where players are.</summary>
         private const int RetrySeconds = 30;
@@ -57,6 +63,7 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<TravelerType, Presence> _present = new();
         private static readonly Dictionary<TravelerType, DateTime> _retryAfterUtc = new();
         private static uint _hubWaypoint = OBJECT_INVALID;
+        private static readonly List<uint> _hubSpots = new();
 
         /// <summary>A traveler standing in the world, with the store it carries.</summary>
         private sealed class Presence
@@ -66,6 +73,10 @@ namespace SWLOR.Game.Server.Service
             public uint Area { get; init; }
             public uint Creature { get; init; }
             public uint Store { get; init; }
+            /// <summary>The hub spot it stands at, or -1 when it is not at the hub's spots.</summary>
+            public int HubSpot { get; init; } = -1;
+            /// <summary>The seat at its hub spot, or OBJECT_INVALID when it stands.</summary>
+            public uint Seat { get; init; } = OBJECT_INVALID;
             public DateTime? EmptySinceUtc { get; set; }
         }
 
@@ -425,6 +436,7 @@ namespace SWLOR.Game.Server.Service
             if (AreaPlugin.GetNumberOfPlayersInArea(presence.Area) > 0)
             {
                 presence.EmptySinceUtc = null;
+                KeepSeated(presence);
                 return;
             }
 
@@ -475,17 +487,17 @@ namespace SWLOR.Game.Server.Service
             if (area != areaWithPlayer && AreaPlugin.GetNumberOfPlayersInArea(area) <= 0)
                 return;
 
-            if (!TryGetLocation(city, out var location))
+            if (!TryGetLocation(type, city, out var location, out var hubSpot, out var seat))
             {
                 // The Lodge is not in the world yet. Try again shortly instead of every beat.
                 _retryAfterUtc[type] = now.AddSeconds(RetrySeconds);
                 return;
             }
 
-            Appear(detail, city, area, location);
+            Appear(detail, city, area, location, hubSpot, seat);
         }
 
-        private static void Appear(TravelerDetail detail, WorldProperty city, uint area, Location location)
+        private static void Appear(TravelerDetail detail, WorldProperty city, uint area, Location location, int hubSpot, uint seat)
         {
             var creature = CreateObject(ObjectType.Creature, detail.LookResref, location);
             if (!GetIsObjectValid(creature))
@@ -516,23 +528,102 @@ namespace SWLOR.Game.Server.Service
                 Area = area,
                 Creature = creature,
                 Store = store,
+                HubSpot = hubSpot,
+                Seat = seat,
             };
+
+            KeepSeated(_present[detail.Type]);
         }
 
         /// <summary>
-        /// Where the traveler stands: in front of the host city's Lodge, or at the hub waypoint. False when the Lodge is not
-        /// in the world.
+        /// The seat a hub spot is set on: a usable placeable within reach of the spot, such as a lounge bench's sitting
+        /// point. OBJECT_INVALID for a spot to stand at.
         /// </summary>
-        private static bool TryGetLocation(WorldProperty city, out Location location)
+        private static uint GetSeat(Location spot)
+        {
+            var area = GetAreaFromLocation(spot);
+            var position = GetPositionFromLocation(spot);
+            for (var nth = 1; ; nth++)
+            {
+                var placeable = GetNearestObjectToLocation(spot, ObjectType.Placeable, nth);
+                if (!GetIsObjectValid(placeable) || GetArea(placeable) != area)
+                    return OBJECT_INVALID;
+
+                // Nearest is measured with height, and a seat's sitting point stands above the floor, so the bench under
+                // it can come first. Look past what is out of reach until nothing is close.
+                var offset = GetPosition(placeable) - position;
+                var flat = offset.X * offset.X + offset.Y * offset.Y;
+                if (flat + offset.Z * offset.Z > SeatSearchMeters * SeatSearchMeters)
+                    return OBJECT_INVALID;
+
+                if (flat <= SeatReachMeters * SeatReachMeters && GetUseableFlag(placeable))
+                    return placeable;
+            }
+        }
+
+        /// <summary>
+        /// Sits a hub traveler on its spot's seat, again after a conversation stood it up. A seat a player sits on is
+        /// theirs; the traveler waits beside it until it is free.
+        /// </summary>
+        private static void KeepSeated(Presence presence)
+        {
+            var creature = presence.Creature;
+            var seat = presence.Seat;
+            if (!GetIsObjectValid(seat) || !GetIsObjectValid(creature))
+                return;
+
+            var sitting = GetSittingCreature(seat);
+            if (sitting == creature || GetIsObjectValid(sitting))
+                return;
+
+            if (IsInConversation(creature) || GetCurrentAction(creature) != ActionType.Invalid)
+                return;
+
+            AssignCommand(creature, () => ActionSit(seat));
+        }
+
+        /// <summary>
+        /// Where the traveler stands: in front of the host city's Lodge, or at its own spot in the hub (the hub waypoint when
+        /// the hub has no spots), with the seat it sits on there. False when the Lodge is not in the world.
+        /// </summary>
+        private static bool TryGetLocation(TravelerType type, WorldProperty city, out Location location, out int hubSpot, out uint seat)
         {
             location = default;
+            hubSpot = -1;
+            seat = OBJECT_INVALID;
             if (city == null)
             {
                 var hub = GetHubWaypoint();
                 if (!GetIsObjectValid(hub))
                     return false;
 
-                location = GetLocation(hub);
+                var spots = GetHubSpots(GetArea(hub));
+                // A spot is taken by another traveler standing there, or by a player sitting on its seat.
+                var taken = _present.Values
+                    .Where(x => x.Type != type && x.HubSpot >= 0)
+                    .Select(x => x.HubSpot)
+                    .ToList();
+                for (var spot = 0; spot < spots.Count; spot++)
+                {
+                    var spotSeat = GetSeat(GetLocation(spots[spot]));
+                    if (GetIsObjectValid(spotSeat) && GetIsObjectValid(GetSittingCreature(spotSeat)))
+                        taken.Add(spot);
+                }
+
+                hubSpot = TravelerRules.GetHubSpot(type, TravelerCatalog.All.Keys, spots.Count, taken);
+                location = GetLocation(hubSpot >= 0 ? spots[hubSpot] : hub);
+
+                // Every spot is taken and a player sits on this one's seat: wait a step in front of it instead, and keep
+                // the seat to sit on once the player gets up.
+                seat = hubSpot >= 0 ? GetSeat(location) : OBJECT_INVALID;
+                if (GetIsObjectValid(seat) && GetIsObjectValid(GetSittingCreature(seat)))
+                {
+                    var spotPosition = GetPositionFromLocation(location);
+                    var facing = GetFacingFromLocation(location);
+                    var step = TravelerRules.GetBesideSeat(spotPosition.X, spotPosition.Y, facing);
+                    location = Location(GetAreaFromLocation(location), Vector3(step.X, step.Y, spotPosition.Z), facing);
+                }
+
                 return true;
             }
 
@@ -571,6 +662,25 @@ namespace SWLOR.Game.Server.Service
                 _hubWaypoint = GetWaypointByTag(TravelerRules.HubWaypointTag);
 
             return _hubWaypoint;
+        }
+
+        /// <summary>The hub's spots in order, <c>TRAVELER_HUB_SPOT_1</c> first, that stand in the hub's area.</summary>
+        private static List<uint> GetHubSpots(uint hubArea)
+        {
+            if (_hubSpots.Count > 0 && _hubSpots.All(x => GetIsObjectValid(x) && GetArea(x) == hubArea))
+                return _hubSpots;
+
+            _hubSpots.Clear();
+            for (var spot = 0; ; spot++)
+            {
+                var waypoint = GetWaypointByTag(TravelerRules.GetHubSpotTag(spot));
+                if (!GetIsObjectValid(waypoint) || GetArea(waypoint) != hubArea)
+                    break;
+
+                _hubSpots.Add(waypoint);
+            }
+
+            return _hubSpots;
         }
 
         #endregion

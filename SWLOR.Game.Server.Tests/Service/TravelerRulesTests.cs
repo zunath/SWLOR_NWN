@@ -727,4 +727,102 @@ public class TravelerRulesTests
     }
 
     #endregion
+
+    #region Hub spots
+
+    private static readonly TravelerType[] Roster = TravelerCatalog.All.Keys.ToArray();
+
+    [Test]
+    public void HubSpotTags_CountFromOne()
+    {
+        TravelerRules.GetHubSpotTag(0).Should().Be("TRAVELER_HUB_SPOT_1");
+        TravelerRules.GetHubSpotTag(5).Should().Be("TRAVELER_HUB_SPOT_6");
+    }
+
+    [Test]
+    public void EveryTraveler_WaitsAtItsOwnHubSpot()
+    {
+        var taken = new List<int>();
+        foreach (var type in Roster.OrderBy(type => (int)type))
+            taken.Add(TravelerRules.GetHubSpot(type, Roster, 6, taken));
+
+        taken.Should().OnlyHaveUniqueItems().And.OnlyContain(spot => spot >= 0 && spot < 6);
+    }
+
+    [Test]
+    public void ATravelersHubSpot_DoesNotDependOnWhoArrivedFirst()
+    {
+        // Arriving in reverse order, after a restart or a rotation, each still takes the same spot.
+        var forward = new Dictionary<TravelerType, int>();
+        var forwardTaken = new List<int>();
+        foreach (var type in Roster.OrderBy(type => (int)type))
+            forwardTaken.Add(forward[type] = TravelerRules.GetHubSpot(type, Roster, 6, forwardTaken));
+
+        var reverseTaken = new List<int>();
+        foreach (var type in Roster.OrderByDescending(type => (int)type))
+        {
+            var spot = TravelerRules.GetHubSpot(type, Roster, 6, reverseTaken);
+            reverseTaken.Add(spot);
+            spot.Should().Be(forward[type]);
+        }
+    }
+
+    [Test]
+    public void WithNothingTaken_EachTravelerTakesTheSpotOfItsPlaceInTheRoster()
+    {
+        var spots = Roster.OrderBy(type => (int)type)
+            .Select(type => TravelerRules.GetHubSpot(type, Roster, 6, Array.Empty<int>()))
+            .ToList();
+
+        spots.Should().Equal(Enumerable.Range(0, Roster.Length));
+    }
+
+    [Test]
+    public void ATakenSpot_SendsTheTravelerToTheNextFreeOne()
+    {
+        var first = Roster.OrderBy(type => (int)type).First();
+
+        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0 }).Should().Be(1);
+        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0, 1, 2 }).Should().Be(3);
+        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0, 1, 2, 3, 4 }).Should().Be(5);
+    }
+
+    [Test]
+    public void TheNextFreeSpot_WrapsAroundToTheStart()
+    {
+        var last = Roster.OrderBy(type => (int)type).Last();
+        var home = Roster.Length - 1;
+
+        TravelerRules.GetHubSpot(last, Roster, Roster.Length, new[] { home }).Should().Be(0);
+    }
+
+    [Test]
+    public void MoreTravelersThanSpots_FillEverySpot_ThenShareTheirOwn()
+    {
+        var taken = new List<int>();
+        foreach (var type in Roster.OrderBy(type => (int)type))
+            taken.Add(TravelerRules.GetHubSpot(type, Roster, 2, taken));
+
+        taken.Should().Equal(0, 1, 0, 1);
+    }
+
+    [Test]
+    public void ATravelerWhoseSeatIsTaken_WaitsAStepInFrontOfIt()
+    {
+        var north = TravelerRules.GetBesideSeat(90f, 38.9f, 90f);
+        north.X.Should().BeApproximately(90f, 0.001f);
+        north.Y.Should().BeApproximately(39.9f, 0.001f);
+
+        var south = TravelerRules.GetBesideSeat(91.7f, 41.7f, 270f);
+        south.X.Should().BeApproximately(91.7f, 0.001f);
+        south.Y.Should().BeApproximately(40.7f, 0.001f);
+    }
+
+    [Test]
+    public void AHubWithoutSpots_LeavesTheTravelerAtTheLandingWaypoint()
+    {
+        TravelerRules.GetHubSpot(TravelerType.Prospector, Roster, 0, Array.Empty<int>()).Should().Be(-1);
+    }
+
+    #endregion
 }

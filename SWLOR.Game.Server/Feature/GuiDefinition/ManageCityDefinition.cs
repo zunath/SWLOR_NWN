@@ -11,7 +11,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
-        private const float ContentPanelWidth = 560f;
 
         public GuiConstructedWindow BuildWindow()
         {
@@ -46,15 +45,22 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             return _builder.Build();
         }
 
-        /// <summary>One tab's content in a fixed-width borderless panel that scrolls itself.</summary>
-        private static void AddPanel(GuiGroup<ManageCityViewModel> host, System.Action<GuiColumn<ManageCityViewModel>> content)
+        /// <summary>
+        /// One tab's content in a borderless panel that scrolls itself. The panel has no width of its own, so it fills the
+        /// window and grows and shrinks with it; a fixed width left the tab in a small block of an enlarged window.
+        /// A panel that does not scroll hands its list the height left below the rows above it.
+        /// </summary>
+        private static void AddPanel(
+            GuiGroup<ManageCityViewModel> host,
+            System.Action<GuiColumn<ManageCityViewModel>> content,
+            NuiScrollbars scrollbars = NuiScrollbars.Auto)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
                 panel.SetShowBorder(false);
-                panel.SetScrollbars(NuiScrollbars.Auto);
+                panel.SetScrollbars(scrollbars);
                 panel.AddColumn(content);
-            }).SetWidth(ContentPanelWidth)));
+            })));
         }
 
         private static void AddCityTab(GuiGroup<ManageCityViewModel> host)
@@ -377,8 +383,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.UpkeepText)
                                 .BindOnClicked(model => model.PayUpkeep())
                                 .BindIsEnabled(model => model.CanManageUpkeep)
-                                .SetHeight(35f)
-                                .SetWidth(350f);
+                                .SetHeight(35f);
                         });
 
                         col.AddRow(row =>
@@ -396,8 +401,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetText("Open City Affairs")
                                 .SetTooltip("Decide the city's open situations and appoint officers.")
                                 .BindOnClicked(model => model.OpenCityAffairs())
-                                .SetHeight(35f)
-                                .SetWidth(350f);
+                                .SetHeight(35f);
                         });
 
                         AddStreetLifeSection(col);

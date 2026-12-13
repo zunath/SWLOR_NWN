@@ -22,7 +22,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
-        private const float ContentPanelWidth = 560f;
         private const float LabelHeight = 20f;
         private const float ButtonHeight = 32f;
         private const float SituationRowHeight = 30f;
@@ -75,7 +74,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         // The panel scrolls itself: a group advises no height, so the layout's scrolling host never sees a tall tab
-        // overflow and would clip its lower rows without a scrollbar.
+        // overflow and would clip its lower rows without a scrollbar. It has no width of its own, so it fills the window and
+        // grows and shrinks with it.
         private static void AddPanel(GuiGroup<CityAffairsViewModel> host, System.Action<GuiColumn<CityAffairsViewModel>> content)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
@@ -83,7 +83,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 panel.SetShowBorder(false);
                 panel.SetScrollbars(NuiScrollbars.Auto);
                 panel.AddColumn(content);
-            }).SetWidth(ContentPanelWidth)));
+            })));
         }
 
         private static void AddInstructions(GuiColumn<CityAffairsViewModel> content)

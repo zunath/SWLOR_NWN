@@ -1,0 +1,118 @@
+using System.Reflection;
+using FluentAssertions;
+using NUnit.Framework;
+using SWLOR.Game.Server.Core.Beamdog;
+using SWLOR.Game.Server.Feature.GuiDefinition;
+using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
+using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.Game.Server.Service.GuiService.Component;
+
+namespace SWLOR.Game.Server.Tests.Feature;
+
+/// <summary>
+/// Guards that the Manage City and City Affairs tabs fill their window and grow and shrink with it. A fixed-width tab panel
+/// left the content in a small block of an enlarged window, with the City tab's right column behind a sideways scrollbar.
+/// The tests read the widget tree the builder validated; they do not run the client's layout solver.
+/// </summary>
+public class ManageCityWindowLayoutTests
+{
+    private static IEnumerable<TestCaseData> Tabs()
+    {
+        TestCaseData Tab<TDefinition>(string partial) where TDefinition : IGuiWindowDefinition, new() =>
+            new TestCaseData(typeof(TDefinition), partial).SetName($"{typeof(TDefinition).Name}_{partial}");
+
+        yield return Tab<ManageCityDefinition>(ManageCityViewModel.CityTabPartial);
+        yield return Tab<ManageCityDefinition>(ManageCityViewModel.EdictsTabPartial);
+        yield return Tab<ManageCityDefinition>(ManageCityViewModel.SuccessionTabPartial);
+        yield return Tab<ManageCityDefinition>(ManageCityViewModel.TreasuryTabPartial);
+        yield return Tab<CityAffairsDefinition>(CityAffairsViewModel.SituationsTabPartial);
+        yield return Tab<CityAffairsDefinition>(CityAffairsViewModel.OfficersTabPartial);
+        yield return Tab<CityAffairsDefinition>(CityAffairsViewModel.StoryTabPartial);
+        yield return Tab<CityAffairsDefinition>(CityAffairsViewModel.BountiesTabPartial);
+    }
+
+    [TestCaseSource(nameof(Tabs))]
+    public void TheTabPanelHasNoFixedWidth_SoItFillsTheWindow(Type definitionType, string partial)
+    {
+        var panel = Panel(Authored(definitionType)[partial]);
+
+        ReadProperty<bool>(panel, "ShowBorder").Should().BeFalse();
+        ReadProperty<float>(panel, "Width").Should().Be(0f, $"{partial}: a fixed-width panel stays a small block however wide the window is made");
+    }
+
+    [Test]
+    public void TheCityTabsTwoColumnsShareTheWindowsWidth()
+    {
+        var city = Authored(typeof(ManageCityDefinition))[ManageCityViewModel.CityTabPartial];
+
+        // A fixed width in either column pushes the other one behind a sideways scrollbar in the default window.
+        Walk(city).Where(widget => DeclaredWidth(widget) > 0f).Should().BeEmpty();
+    }
+
+    [Test]
+    public void TheTreasuryListTakesTheHeightBelowItsHeader()
+    {
+        var treasury = Authored(typeof(ManageCityDefinition))[ManageCityViewModel.TreasuryTabPartial];
+        var panel = Panel(treasury);
+        var list = Walk(treasury).Single(IsList);
+
+        // The list scrolls itself, so the panel does not; a list with no height then fills what is left of the window.
+        ReadProperty<NuiScrollbars>(panel, "Scrollbars").Should().Be(NuiScrollbars.None);
+        list.DeclaredHeight.Should().Be(0f, "a fixed height leaves the history short in an enlarged window");
+    }
+
+    // The partial's own root group is borderless and unscrolled; the panel is the first group inside it.
+    private static IGuiWidget Panel(IGuiWidget partial) => partial.Elements.SelectMany(Walk).First(IsGroup);
+
+    private static IReadOnlyDictionary<string, IGuiWidget> Authored(Type definitionType)
+    {
+        using var validation = GuiLayoutValidator.BeginValidationOnlyBuild();
+        var definition = Activator.CreateInstance(definitionType)!;
+        var window = ((IGuiWindowDefinition)definition).BuildWindow();
+        window.LayoutFindings.Should().BeEmpty();
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var builder = definitionType.GetField("_builder", flags)!.GetValue(definition)!;
+        var authoredWindow = builder.GetType().GetField("_activeWindow", flags)!.GetValue(builder)!;
+        return (IReadOnlyDictionary<string, IGuiWidget>)authoredWindow.GetType().GetProperty("PartialViews")!.GetValue(authoredWindow)!;
+    }
+
+    private static bool IsGroup(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiGroup<>);
+
+    private static bool IsList(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiList<>);
+
+    private static IEnumerable<IGuiWidget> Walk(IGuiWidget widget) =>
+        new[] { widget }.Concat(widget.Elements.SelectMany(Walk));
+
+    // List templates and cells carry no width of their own.
+    private static float DeclaredWidth(IGuiWidget widget) =>
+        FindProperty(widget, "Width") is { } property ? (float)property.GetValue(widget)! : 0f;
+
+    private static PropertyInfo? FindProperty(object target, string name)
+    {
+        for (var type = target.GetType(); type != null; type = type.BaseType)
+        {
+            var property = type.GetProperty(name,
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (property != null)
+                return property;
+        }
+
+        return null;
+    }
+
+    private static T ReadProperty<T>(object target, string name)
+    {
+        for (var type = target.GetType(); type != null; type = type.BaseType)
+        {
+            var property = type.GetProperty(name,
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (property != null)
+                return (T)property.GetValue(target)!;
+        }
+
+        throw new InvalidOperationException($"Missing widget metadata {target.GetType().Name}.{name}");
+    }
+}

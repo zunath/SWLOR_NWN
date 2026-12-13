@@ -25,8 +25,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     .BindTooltip(model => model.TownsfolkSwitchTooltip)
                     .BindOnClicked(model => model.ToggleTownsfolk())
                     .BindIsEnabled(model => model.CanSwitchStreetLife)
-                    .SetHeight(35f)
-                    .SetWidth(350f);
+                    .SetHeight(35f);
             });
 
             col.AddRow(row =>
@@ -36,8 +35,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     .BindTooltip(model => model.CrittersSwitchTooltip)
                     .BindOnClicked(model => model.ToggleCritters())
                     .BindIsEnabled(model => model.CanSwitchStreetLife)
-                    .SetHeight(35f)
-                    .SetWidth(350f);
+                    .SetHeight(35f);
 
                 row.BindIsVisible(model => model.ShowCrittersSwitch);
             });

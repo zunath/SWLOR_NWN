@@ -158,9 +158,23 @@ public class DerelictReachabilityTests
     {
         var reachable = new Dictionary<(int X, int Y), Vector3> { [(5, 5)] = new(10f, 10f, 0f) };
 
-        DerelictReachability.CanWalkUpTo(reachable, new Vector3(12f, 12f, 0f)).Should().BeTrue();
-        DerelictReachability.CanWalkUpTo(reachable, new Vector3(14f, 10f, 0f)).Should().BeFalse();
-        DerelictReachability.CanWalkUpTo(new Dictionary<(int X, int Y), Vector3>(), new Vector3(10f, 10f, 0f)).Should().BeFalse();
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(12f, 12f, 0f), DerelictReachability.TerminalStandMeters, CanStep).Should().BeTrue();
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(14f, 10f, 0f), DerelictReachability.TerminalStandMeters, CanStep).Should().BeFalse();
+        DerelictReachability.CanWalkUpTo(new Dictionary<(int X, int Y), Vector3>(), new Vector3(10f, 10f, 0f),
+            DerelictReachability.TerminalStandMeters, CanStep).Should().BeFalse();
+    }
+
+    [Test]
+    public void APlaceable_IsNotWalkedUpToAcrossAnObstruction()
+    {
+        // The reached point is 2 m from the placeable, but a crate spanning x = 10.6 to 11.4 m stands between them.
+        var reachable = new Dictionary<(int X, int Y), Vector3> { [(5, 5)] = new(10f, 10f, 0f) };
+        static bool PastTheCrate(Vector3 from, Vector3 to) => MathF.Max(from.X, to.X) < 10.6f;
+
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(12f, 10f, 0f), DerelictReachability.TerminalStandMeters, PastTheCrate)
+            .Should().BeFalse();
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(12f, 10f, 0f), DerelictReachability.TerminalStandMeters, CanStep)
+            .Should().BeTrue();
     }
 
     [Test]
@@ -198,6 +212,7 @@ public class DerelictReachabilityTests
         source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, enemies);
         // A terminal that cuts the boarders off from an earlier one is taken away again.
         source.Substring(terminals, enemies - terminals).Should()
-            .Contain("terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x))").And.Contain("DestroyObject(terminal);");
+            .Contain("terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight))")
+            .And.Contain("DestroyObject(terminal);");
     }
 }

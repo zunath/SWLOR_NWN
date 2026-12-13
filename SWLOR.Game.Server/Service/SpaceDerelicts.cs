@@ -448,7 +448,7 @@ namespace SWLOR.Game.Server.Service
                     var before = reachable;
                     var terminal = CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
                     FloodAroundPlaced();
-                    if (reachable.Count == 0 || terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x)))
+                    if (reachable.Count == 0 || terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x, DerelictReachability.TerminalStandMeters, CanWalkStraight)))
                     {
                         terminalSpots.Add(spot);
                         break;

@@ -64,24 +64,42 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>
-        /// How near, in meters, a reached walk point must be to a placeable for boarders to walk up to it and use it.
+        /// How near, in meters, a reached walk point must be to a placeable for boarders to walk up to it from there.
         /// </summary>
         public const float UseMeters = 3f;
 
         /// <summary>
-        /// Returns true when boarders can walk up to a placeable standing at <paramref name="position"/>: a reached walk
-        /// point lies within <see cref="UseMeters"/> of it across the ground. The placeable covers the walk point it
-        /// stands on, so that one is no longer reached.
+        /// How far, in meters, from a slicing terminal's centre boarders stand to use it: just outside its crate's
+        /// walkmesh, 0.75 m square.
+        /// </summary>
+        public const float TerminalStandMeters = 1f;
+
+        /// <summary>
+        /// Returns true when boarders can walk up to a placeable standing at <paramref name="position"/>: from a reached
+        /// walk point within <see cref="UseMeters"/> of it, a straight walk reaches the spot
+        /// <paramref name="standMeters"/> short of it. The placeable covers the ground it stands on, so the walk stops
+        /// beside it rather than at its centre.
         /// </summary>
         /// <param name="reachable">The reached walk points.</param>
         /// <param name="position">Where the placeable stands.</param>
-        public static bool CanWalkUpTo(IReadOnlyDictionary<(int X, int Y), Vector3> reachable, Vector3 position)
+        /// <param name="standMeters">How far from the placeable's centre boarders stand to use it.</param>
+        /// <param name="canWalkStraight">Whether a creature can walk the straight line between two points.</param>
+        public static bool CanWalkUpTo(IReadOnlyDictionary<(int X, int Y), Vector3> reachable, Vector3 position,
+            float standMeters, Func<Vector3, Vector3, bool> canWalkStraight)
         {
             foreach (var point in reachable.Values)
             {
-                var dx = point.X - position.X;
-                var dy = point.Y - position.Y;
-                if (dx * dx + dy * dy <= UseMeters * UseMeters)
+                var dx = position.X - point.X;
+                var dy = position.Y - point.Y;
+                var distance = MathF.Sqrt(dx * dx + dy * dy);
+                if (distance > UseMeters)
+                    continue;
+
+                if (distance <= standMeters)
+                    return true;
+
+                var stand = new Vector3(position.X - dx / distance * standMeters, position.Y - dy / distance * standMeters, position.Z);
+                if (canWalkStraight(point, stand))
                     return true;
             }
 

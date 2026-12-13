@@ -261,6 +261,56 @@ public class SpaceCrewBonusTests
         status.Shield.Should().BeLessThanOrEqualTo(shield);
     }
 
+    // An Engineer whose station slot holds a large Hull Plating: leaving drops the maximum by more than half, so the
+    // at-least-1 floor kicks in, and retaking must not multiply that 1 back up into a heal.
+    private static ShipStatResult CalculateWithStationPlating(bool engineerAboard) =>
+        ShipStatCalculator.Calculate(Hull(ShipSize.Large), new[]
+            {
+                new ShipFittedModule
+                {
+                    Row = ShipModulePowerType.Low,
+                    Slot = 5,
+                    Step = new ShipModuleStep { Tag = "sm_test", Row = ShipModulePowerType.Low, Hull = 1000 },
+                },
+            }, 10, 0, 0,
+            stationEffectiveness: _ => engineerAboard ? 1.0 : 0.0,
+            crewShare: engineerAboard ? 1 : 0);
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(7)]
+    [TestCase(1000)]
+    public void LeavingAndRetakingAStationWithPassives_NeverHeals(int hull)
+    {
+        var status = new ShipStatus();
+        ShipStatCalculator.Apply(CalculateWithStationPlating(true), status, fill: true);
+        status.MaxHull.Should().BeGreaterThan(2000, "the station's plating and the crew bonus more than double the hull's 1000");
+        status.Hull = hull;
+
+        for (var round = 0; round < 5; round++)
+        {
+            ShipStatCalculator.Apply(CalculateWithStationPlating(false), status, fill: false);
+            status.MaxHull.Should().Be(1000, "the plating works only while the Engineer is aboard");
+            status.Hull.Should().BeGreaterThanOrEqualTo(1);
+            ShipStatCalculator.Apply(CalculateWithStationPlating(true), status, fill: false);
+        }
+
+        status.Hull.Should().BeInRange(1, hull);
+        status.Hull.Should().BeGreaterThanOrEqualTo(hull - 1, "rounding loses at most a point over every change");
+    }
+
+    [Test]
+    public void TheCarry_CountsOnlyWhileTheHullIsStillTheValueItSet()
+    {
+        var carry = ShipCrewSeats.KeepShare(1, 2400, 1000, null);
+        carry.Value.Should().Be(1);
+        carry.Exact.Should().BeApproximately(1000.0 / 2400, 1e-9);
+
+        ShipCrewSeats.KeepShare(1, 1000, 2400, carry).Value.Should().Be(1, "the true share of 1 in 2400 is still 1");
+        ShipCrewSeats.KeepShare(10, 1000, 2400, carry).Value.Should().Be(24, "the hull was repaired since: the carry no longer counts");
+    }
+
     [Test]
     public void ARecalculationWithTheSameCrew_StillOnlyClampsCurrent()
     {

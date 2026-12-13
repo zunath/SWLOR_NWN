@@ -309,8 +309,10 @@ namespace SWLOR.Game.Server.Service
                     ? "Nobody is plugged into the astromech socket, so the ship's power returns to Balanced."
                     : "Nobody works the Engineer station, so the ship's power returns to Balanced.");
 
+            // After the seat messages of the change; the Scheduler, because crew changes also run in scheduler tasks
+            // (ProcessCrewStations), where DelayCommand never runs.
             if (status.CrewBonusPercent != crewBonusBefore)
-                DelayCommand(0.1f, () => AnnounceCrewBonus(pilot));
+                Scheduler.Schedule(() => AnnounceCrewBonus(pilot), TimeSpan.FromMilliseconds(100));
 
             // The crew bonus and station passives move max and current hull and shield: redraw the pilot's portrait bars.
             ExecuteScript("pc_shld_adjusted", pilot);
@@ -463,12 +465,17 @@ namespace SWLOR.Game.Server.Service
             var pilot = GetShipPilot(dbShip.Id);
             var isViewer = seat == ShipCrewSeat.Invalid;
 
-            // A seat holds a player or a droid, and players come first (DroidCrewRules.PlayerBumpsDroid).
-            if (!isViewer && SpaceCrew.GetSeatDroid(pilot, seat) != null)
+            // A seat holds a player or a droid, and players come first (DroidCrewRules.PlayerBumpsDroid). The droid
+            // leaves and the player sits as one change: the ship is recalculated once, below, so hull and shield keep
+            // their share of the droid-crewed maximum instead of passing through an empty station.
+            var bumpedDroid = !isViewer && SpaceCrew.GetSeatDroid(pilot, seat) != null;
+            if (bumpedDroid)
                 BumpDroidCrew(player, dbShip.Id, seat);
 
             if (!isViewer && !SpaceCrew.AssignSeat(pilot, seat, player))
             {
+                if (bumpedDroid)
+                    RecalculateCrewedShip(pilot);
                 SendMessageToPC(player, ColorToken.Red(ColorlessTaken(seat)));
                 return false;
             }

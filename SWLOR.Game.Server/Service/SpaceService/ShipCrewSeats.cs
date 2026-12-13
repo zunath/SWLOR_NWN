@@ -280,15 +280,31 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// down, never above it, and at least 1 while there was any. A full ship stays full when crew take their seats
         /// after launch, and leaving and retaking a seat never adds hull or shield (rounding down only loses a point).
         /// </summary>
-        public static int KeepShare(int current, int oldMaximum, int newMaximum)
+        public static int KeepShare(int current, int oldMaximum, int newMaximum) =>
+            KeepShare(current, oldMaximum, newMaximum, null).Value;
+
+        /// <summary>
+        /// <see cref="KeepShare(int, int, int)"/> from the unrounded value the last change kept (<paramref name="carry"/>),
+        /// while the current value is still the one that change set: the share is worked out exactly and only the value
+        /// shown is rounded, so a seat left and retaken any number of times never adds hull or shield (a hull kept at 1
+        /// by the floor goes back to its true share, not 1 times the larger maximum). Returns the new value and the carry
+        /// to keep for the next change.
+        /// </summary>
+        public static ShipShareCarry KeepShare(int current, int oldMaximum, int newMaximum, ShipShareCarry carry)
         {
             if (newMaximum <= 0)
-                return 0;
+                return new ShipShareCarry();
             if (oldMaximum <= 0 || current <= 0)
-                return Math.Clamp(current, 0, newMaximum);
+            {
+                var clamped = Math.Clamp(current, 0, newMaximum);
+                return new ShipShareCarry { Value = clamped, Exact = clamped };
+            }
 
-            var kept = (int)((long)Math.Min(current, oldMaximum) * newMaximum / oldMaximum);
-            return Math.Clamp(Math.Max(1, kept), 0, newMaximum);
+            var basis = carry != null && carry.Value == current && carry.Exact >= 0 ? carry.Exact : current;
+            var kept = Math.Min(basis, oldMaximum) * newMaximum / oldMaximum;
+            // The small offset keeps a share that comes back to a whole number (5.0 after 1.0 x 5) from flooring to one less.
+            var value = Math.Clamp(Math.Max(1, (int)Math.Floor(kept + 1e-9)), 0, newMaximum);
+            return new ShipShareCarry { Value = value, Exact = Math.Min(kept, newMaximum) };
         }
 
         /// <summary>An effectiveness held between 0 and <see cref="MaximumSeatEffectiveness"/>.</summary>

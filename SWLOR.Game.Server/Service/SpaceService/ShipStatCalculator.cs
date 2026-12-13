@@ -235,7 +235,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// Copies a result onto a ship status. Current hull, shield and capacitor are limited to the new
         /// maximums; with <paramref name="fill"/> (first registration) they start full. When the crew bonus changes (a
         /// player takes or leaves a crew station), current hull and shield first keep their share of the maximum
-        /// (<see cref="ShipCrewSeats.KeepShare"/>), so crew boarding a full ship leave it full and a seat cannot be left
+        /// (<see cref="ShipCrewSeats.KeepShare(int, int, int, ShipShareCarry)"/>), so crew boarding a full ship leave it full and a seat cannot be left
         /// and retaken to heal.
         /// </summary>
         public static void Apply(ShipStatResult result, ShipStatus status, bool fill)
@@ -273,8 +273,11 @@ namespace SWLOR.Game.Server.Service.SpaceService
             {
                 if (crewBonusChanged)
                 {
-                    status.Hull = ShipCrewSeats.KeepShare(status.Hull, oldMaxHull, status.MaxHull);
-                    status.Shield = ShipCrewSeats.KeepShare(status.Shield, oldMaxShield, status.GetEffectiveMaxShield(now));
+                    status.HullShareCarry = ShipCrewSeats.KeepShare(status.Hull, oldMaxHull, status.MaxHull, status.HullShareCarry);
+                    status.Hull = status.HullShareCarry.Value;
+                    status.ShieldShareCarry = ShipCrewSeats.KeepShare(status.Shield, oldMaxShield,
+                        status.GetEffectiveMaxShield(now), status.ShieldShareCarry);
+                    status.Shield = status.ShieldShareCarry.Value;
                 }
 
                 status.Hull = Math.Min(status.Hull, status.MaxHull);

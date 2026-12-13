@@ -165,8 +165,10 @@ def named_value(rank45, rank40):
     return rewards.named_value(rank45, rank40)
 
 
-def weapon(name, rank, hull_size, pilot, label=None, named=False):
-    """A weapon step; named is the family's named rank-50 module (rewards.named_value on DMG, Attack and Accuracy)."""
+def weapon(name, rank, hull_size, pilot, label=None, named=False, crew_mult=1.0):
+    """A weapon step; named is the family's named rank-50 module (rewards.named_value on DMG, Attack and Accuracy).
+    crew_mult: the crew bonus multiplier, applied with the size multiplier before the one rounding, half away from zero,
+    as ShipShotBuilder.Build does."""
     w = WEAPONS[name]
     if w.get("capital"):
         mult, size = T["capital_weapon_mult"], "Capital"
@@ -178,11 +180,11 @@ def weapon(name, rank, hull_size, pilot, label=None, named=False):
     cm = T["capital_weapon_mult"] if w.get("capital") else 1.0
     if named:
         base = named_value(max(1, round(GROUND_DMG[45] * w["dmg"] * cm)), max(1, round(GROUND_DMG[40] * w["dmg"] * cm)))
-        dmg = max(1, round(base * (1.0 if w.get("capital") else mult)))
+        dmg = max(1, round_half_away(base * (1.0 if w.get("capital") else mult) * crew_mult))
         gear = named_value(2 * 45, 2 * 40)
         rank = 50
     else:
-        dmg = max(1, round(GROUND_DMG[rank] * w["dmg"] * mult))
+        dmg = max(1, round_half_away(GROUND_DMG[rank] * w["dmg"] * mult * crew_mult))
         gear = 2 * rank
     return {"name": label or f"{name} r{rank}", "family": w["family"], "damageType": w["type"],
             "dmg": dmg, "rank": rank, "cycleSeconds": w["cycle"],
@@ -505,8 +507,7 @@ def player_ship(role, rank, fit, maker=None, advanced=False, extra=None, name=No
             if e <= 0:
                 continue
             if mod in WEAPONS:
-                w = weapon(mod, r, size, p, f"{mod} {len(weapons) + 1}", named=named)
-                w["dmg"] = max(1, round(w["dmg"] * crew_mult))
+                w = weapon(mod, r, size, p, f"{mod} {len(weapons) + 1}", named=named, crew_mult=crew_mult)
                 w["dmg"] = max(1, round(w["dmg"] * e))
                 weapons.append(w)
             elif mod == "Hull Plating":

@@ -83,6 +83,10 @@ namespace SWLOR.Game.Server.Service.StationService
         public const float DeckEntranceX = 140.0f;
         public const float DeckEntranceY = 85.0f;
         public const float DeckEntranceFacing = 180.0f;
+        /// <summary>Where the Bank's entrance stands on the deck: from the Bank, for the Bank at facing 0.</summary>
+        public const float BankDoorOffsetX = -2.0f;
+        public const float BankDoorOffsetY = 9.3f;
+        public const float BankDoorFacing = 90.0f;
 
         /// <summary>The civic buildings' slots and the station-only slots kept clear for later buildings.</summary>
         public static readonly IReadOnlyDictionary<StationDeckSlotType, StationDeckSlot> DeckSlots = new Dictionary<StationDeckSlotType, StationDeckSlot>

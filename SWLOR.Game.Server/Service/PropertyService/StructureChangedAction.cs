@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Service.StationService;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -107,6 +109,22 @@ namespace SWLOR.Game.Server.Service.PropertyService
             position.Y -= mod;
             var doorLocation = Location(area, position, orientation);
             return doorLocation;
+        }
+
+        /// <summary>
+        /// A door standing at an offset from its building: the offset and facing are given for the building at facing 0 and turn
+        /// with it.
+        /// </summary>
+        private static Location GetDoorLocationAtOffset(uint building, float offsetX, float offsetY, float facingAdjustment)
+        {
+            var position = GetPosition(building);
+            var facing = GetFacing(building);
+            var radians = facing * MathF.PI / 180f;
+            var (cos, sin) = (MathF.Cos(radians), MathF.Sin(radians));
+            position.X += offsetX * cos - offsetY * sin;
+            position.Y += offsetX * sin + offsetY * cos;
+
+            return Location(GetArea(building), position, (facing + facingAdjustment) % 360f);
         }
 
         private static void SpawnDoor(uint building, Location location, string name)
@@ -250,7 +268,11 @@ namespace SWLOR.Game.Server.Service.PropertyService
         {
             return (property, building) =>
             {
-                var location = GetDoorLocation(building, 205f, 55f);
+                // On a station deck the Bank's porch opens into a pocket the district's buildings close off, so the entrance
+                // stands on open floor beside the porch instead.
+                var location = Station.IsStation(DB.Get<WorldProperty>(property.ParentPropertyId))
+                    ? GetDoorLocationAtOffset(building, StationTuning.BankDoorOffsetX, StationTuning.BankDoorOffsetY, StationTuning.BankDoorFacing)
+                    : GetDoorLocation(building, 205f, 55f);
                 SpawnDoor(building, location, property.CustomName);
                 AdjustBuildingName(property);
             };

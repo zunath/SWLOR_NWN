@@ -175,6 +175,10 @@ DECK_SLOTS = [
 ]
 DECK_SLOT_CLEARANCE = 10.0
 DECK_ENTRANCE = (140.0, 85.0, 180.0)      # x, y, facing: where players arrive, by the docking bay doors
+# The Bank's entrance on the deck: x, y and facing from the Bank's slot, for the Bank at its deck facing (0). The Bank's west porch
+# opens into a pocket the district's buildings close off, so the entrance stands on open floor outside the Bank's north wall,
+# beside the porch, where it is reached from the north, east and west.
+BANK_DOOR = (-2.0, 9.3, 90.0)
 DECK_AREA = "station_deck"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -427,6 +431,7 @@ def tuning_cs():
     scales = ", ".join(f"{s:.1f}f" for s in EXTERIOR_SCALE_BY_LEVEL)
     citizens = ", ".join(str(c) for c in CITIZENS_REQUIRED)
     ex, ey, efacing = DECK_ENTRANCE
+    bx, by, bfacing = BANK_DOOR
     return (HEADER + "using System.Collections.Generic;\nusing SWLOR.Game.Server.Enumeration;\n"
             "using SWLOR.Game.Server.Service.CraftService;\nusing SWLOR.Game.Server.Service.PropertyService;\n"
             "using SWLOR.Game.Server.Service.SpaceService;\nusing SWLOR.Game.Server.Service.TradeService;\n\n"
@@ -470,7 +475,11 @@ def tuning_cs():
             f"        public const float DeckSlotClearance = {f(DECK_SLOT_CLEARANCE)};\n"
             f"        public const float DeckEntranceX = {f(ex)};\n"
             f"        public const float DeckEntranceY = {f(ey)};\n"
-            f"        public const float DeckEntranceFacing = {f(efacing)};\n\n"
+            f"        public const float DeckEntranceFacing = {f(efacing)};\n"
+            "        /// <summary>Where the Bank's entrance stands on the deck: from the Bank, for the Bank at facing 0.</summary>\n"
+            f"        public const float BankDoorOffsetX = {f(bx)};\n"
+            f"        public const float BankDoorOffsetY = {f(by)};\n"
+            f"        public const float BankDoorFacing = {f(bfacing)};\n\n"
             "        /// <summary>The civic buildings' slots and the station-only slots kept clear for later buildings.</summary>\n"
             "        public static readonly IReadOnlyDictionary<StationDeckSlotType, StationDeckSlot> DeckSlots = "
             "new Dictionary<StationDeckSlotType, StationDeckSlot>\n        {\n"

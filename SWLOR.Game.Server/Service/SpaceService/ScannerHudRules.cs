@@ -14,6 +14,11 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 : "No signals. Fit a Probe Launcher to scan for signatures.";
         }
 
+        /// <summary>
+        /// A signature's two-line cell: the name and scan strength, then the location and threat, so neither is cut short.
+        /// </summary>
+        public static string RowText(ScannerRow row) => $"{row.Name} - {row.Percent}%\n{row.Detail}";
+
         /// <summary>The Sensor Sweep button's text.</summary>
         public static string SweepText(bool hasProbeLauncher, int secondsLeft)
         {

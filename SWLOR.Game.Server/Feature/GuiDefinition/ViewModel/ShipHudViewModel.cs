@@ -68,8 +68,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> StatValues { get => Get<GuiBindingList<string>>(); set => Set(value); }
 
         public string ScannerSummary { get => Get<string>(); set => Set(value); }
-        public GuiBindingList<string> SignatureNames { get => Get<GuiBindingList<string>>(); set => Set(value); }
-        public GuiBindingList<string> SignatureDetails { get => Get<GuiBindingList<string>>(); set => Set(value); }
+        public GuiBindingList<string> SignatureTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<string> SignatureTooltips { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<float> SignatureProgress { get => Get<GuiBindingList<float>>(); set => Set(value); }
         public GuiBindingList<bool> SignatureCanJump { get => Get<GuiBindingList<bool>>(); set => Set(value); }
@@ -100,8 +99,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             StatValues = new GuiBindingList<string>();
             _scannerRows = new List<ScannerRow>();
             ScannerSummary = string.Empty;
-            SignatureNames = new GuiBindingList<string>();
-            SignatureDetails = new GuiBindingList<string>();
+            SignatureTexts = new GuiBindingList<string>();
             SignatureTooltips = new GuiBindingList<string>();
             SignatureProgress = new GuiBindingList<float>();
             SignatureCanJump = new GuiBindingList<bool>();
@@ -253,8 +251,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _scannerRows = Space.GetScannerRows(Player);
             var hasLauncher = Space.GetBestProbeLauncher(status) != null;
             Assign(ScannerHudRules.Summary(_scannerRows.Count, hasLauncher), () => ScannerSummary, v => ScannerSummary = v);
-            AssignList(_scannerRows.Select(x => x.Name).ToList(), () => SignatureNames, v => SignatureNames = v);
-            AssignList(_scannerRows.Select(x => $"{x.Percent}% {x.Detail}").ToList(), () => SignatureDetails, v => SignatureDetails = v);
+            AssignList(_scannerRows.Select(ScannerHudRules.RowText).ToList(), () => SignatureTexts, v => SignatureTexts = v);
             AssignList(_scannerRows.Select(x => x.Tooltip).ToList(), () => SignatureTooltips, v => SignatureTooltips = v);
             AssignList(_scannerRows.Select(x => x.Percent / 100f).ToList(), () => SignatureProgress, v => SignatureProgress = v);
             AssignList(_scannerRows.Select(x => x.CanJump).ToList(), () => SignatureCanJump, v => SignatureCanJump = v);

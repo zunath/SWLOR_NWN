@@ -10,30 +10,45 @@ using SWLOR.Game.Server.Service.GuiService.Component;
 namespace SWLOR.Game.Server.Tests.Feature;
 
 /// <summary>
-/// Guards that the city windows' lists never cut a long entry off. A list gives every row the same height, so a text cell
-/// that does not scroll hid the end of a long Gazette entry. The tests read the widget tree the builder validated; they do not
-/// run the client's layout solver.
+/// Guards that the city windows' lists never hide part of an entry. A list gives every row the same height, and in the client
+/// a text inside a list row cannot scroll (its arrows and the mouse wheel do nothing), so a long Gazette entry is read in full
+/// in a scrolling box below the list. The tests read the widget tree the builder validated; they do not run the client's
+/// layout solver.
 /// </summary>
 public class CityListTextLayoutTests
 {
-    private static IEnumerable<TestCaseData> ListsWithFreeText()
+    private static IEnumerable<TestCaseData> CityPartials()
     {
-        TestCaseData List<TDefinition>(string partial, string bindName) where TDefinition : IGuiWindowDefinition, new() =>
-            new TestCaseData(typeof(TDefinition), partial, bindName).SetName($"{typeof(TDefinition).Name}_{bindName}");
+        TestCaseData Partial<TDefinition>(string partial) where TDefinition : IGuiWindowDefinition, new() =>
+            new TestCaseData(typeof(TDefinition), partial).SetName($"{typeof(TDefinition).Name}_{partial}");
 
-        yield return List<CityGazetteDefinition>(CityGazetteViewModel.MainContentPartial, nameof(CityGazetteViewModel.RowTexts));
-        yield return List<ManageCityDefinition>(ManageCityViewModel.EdictsTabPartial, nameof(ManageCityViewModel.HeldEdictTexts));
-        yield return List<ManageCityDefinition>(ManageCityViewModel.TreasuryTabPartial, nameof(ManageCityViewModel.TreasuryHistoryTexts));
-        yield return List<CityAffairsDefinition>(CityAffairsViewModel.SituationsTabPartial, nameof(CityAffairsViewModel.ChoiceInfos));
+        yield return Partial<CityGazetteDefinition>(CityGazetteViewModel.MainContentPartial);
+        yield return Partial<ManageCityDefinition>(ManageCityViewModel.EdictsTabPartial);
+        yield return Partial<ManageCityDefinition>(ManageCityViewModel.TreasuryTabPartial);
+        yield return Partial<CityAffairsDefinition>(CityAffairsViewModel.SituationsTabPartial);
     }
 
-    [TestCaseSource(nameof(ListsWithFreeText))]
-    public void ALongEntryScrollsInsideItsRow_InsteadOfBeingCutOff(Type definitionType, string partial, string bindName)
+    [TestCaseSource(nameof(CityPartials))]
+    public void NoTextInAListRowHasScrollArrows(Type definitionType, string partial)
     {
-        var text = Walk(Authored(definitionType)[partial]).Single(widget => TextBindName(widget) == bindName);
+        // The arrows show even when the text fits, and do nothing in a list row.
+        Walk(Authored(definitionType)[partial]).Where(IsList).SelectMany(Walk).Where(IsText)
+            .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.None);
+    }
 
-        text.GetType().GetGenericTypeDefinition().Should().Be(typeof(GuiText<>), "a label cuts a long entry off at one line");
-        ReadProperty<NuiScrollbars>(text, "Scrollbars").Should().NotBe(NuiScrollbars.None, $"{bindName} can be longer than its row");
+    [Test]
+    public void PickingAGazetteEntryShowsItInFullInABoxThatScrolls()
+    {
+        var main = Walk(Authored(typeof(CityGazetteDefinition))[CityGazetteViewModel.MainContentPartial]).ToArray();
+        var list = main.Single(IsList);
+        var picker = Walk(list).Single(widget => IsToggleButton(widget) && ReadProperty<string>(widget, "TextBindName") == nameof(CityGazetteViewModel.RowDates));
+        var reader = main.Single(widget => TextBindName(widget) == nameof(CityGazetteViewModel.SelectedEntryText));
+
+        ((GuiWidget<CityGazetteViewModel, GuiToggleButton<CityGazetteViewModel>>)picker).Events["click"].Method.Name
+            .Should().Be(nameof(CityGazetteViewModel.SelectEntry));
+        Walk(list).Should().NotContain(reader, "a text in a list row cannot scroll");
+        ReadProperty<NuiScrollbars>(reader, "Scrollbars").Should().Be(NuiScrollbars.Y);
+        reader.DeclaredHeight.Should().BeGreaterThan(0f);
     }
 
     [Test]
@@ -57,6 +72,15 @@ public class CityListTextLayoutTests
         var authoredWindow = builder.GetType().GetField("_activeWindow", flags)!.GetValue(builder)!;
         return (IReadOnlyDictionary<string, IGuiWidget>)authoredWindow.GetType().GetProperty("PartialViews")!.GetValue(authoredWindow)!;
     }
+
+    private static bool IsList(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiList<>);
+
+    private static bool IsText(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiText<>);
+
+    private static bool IsToggleButton(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiToggleButton<>);
 
     private static bool IsGroup(IGuiWidget widget) =>
         widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiGroup<>);

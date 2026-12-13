@@ -6,18 +6,20 @@ using SWLOR.Game.Server.Service.GuiService.Component;
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
     /// <summary>
-    /// A city's public log, newest entry first. Anyone can read it, visitors included. Every row has the same height, so an
-    /// entry longer than its row scrolls inside it; the panel fills the window, so a wider window wraps entries onto fewer lines.
+    /// A city's public log, newest entry first. Anyone can read it, visitors included. The panel fills the window, so a wider
+    /// window wraps entries onto fewer lines. Every row has the same height and a list row's text cannot scroll, so picking
+    /// an entry's date shows the whole entry in a box below the list, which scrolls.
     /// </summary>
     public class CityGazetteDefinition : IGuiWindowDefinition
     {
         private readonly GuiWindowBuilder<CityGazetteViewModel> _builder = new();
 
         private const float LabelHeight = 20f;
-        private const float DateWidth = 84f;
+        private const float DateWidth = 100f;
         private const float OfficialWidth = 150f;
         private const float EntryRowHeight = 72f;
         private const float EntryTextHeight = 64f;
+        private const float ReaderHeight = 120f;
 
         public GuiConstructedWindow BuildWindow()
         {
@@ -87,16 +89,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     {
                                         cell.SetIsVariable(false);
                                         cell.SetWidth(DateWidth);
-                                        cell.AddLabel()
+                                        cell.AddToggleButton()
                                             .BindText(model => model.RowDates)
-                                            .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                            .SetVerticalAlign(NuiVerticalAlign.Top);
+                                            .BindIsToggled(model => model.RowToggles)
+                                            .BindOnClicked(model => model.SelectEntry())
+                                            .SetTooltip("Read this entry in full below.");
                                     });
                                     template.AddCell(cell =>
                                     {
                                         cell.SetIsVariable(false);
                                         cell.SetWidth(OfficialWidth);
-                                        // A name and a title fit the row; a text's scroll arrows would show even so.
                                         cell.AddText()
                                             .BindText(model => model.RowOfficials)
                                             .SetShowBorder(false)
@@ -107,14 +109,32 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     {
                                         cell.AddText()
                                             .BindText(model => model.RowTexts)
-                                            .BindTooltip(model => model.RowTexts)
                                             .SetShowBorder(false)
-                                            .SetScrollbars(NuiScrollbars.Auto)
+                                            .SetScrollbars(NuiScrollbars.None)
                                             .SetHeight(EntryTextHeight);
                                     });
                                 })
                                     .BindRowCount(model => model.RowTexts)
                                     .SetRowHeight(EntryRowHeight);
+                            });
+
+                            content.AddRow(line =>
+                            {
+                                line.BindIsVisible(model => model.HasSelectedEntry);
+                                line.AddLabel()
+                                    .BindText(model => model.SelectedEntryHeading)
+                                    .SetColor(GuiColor.Cyan)
+                                    .SetHeight(LabelHeight)
+                                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                            });
+
+                            content.AddRow(line =>
+                            {
+                                line.BindIsVisible(model => model.HasSelectedEntry);
+                                line.AddText()
+                                    .BindText(model => model.SelectedEntryText)
+                                    .SetScrollbars(NuiScrollbars.Y)
+                                    .SetHeight(ReaderHeight);
                             });
                         });
                     });

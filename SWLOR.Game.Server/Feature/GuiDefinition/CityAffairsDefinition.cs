@@ -197,7 +197,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .BindText(model => model.ChoiceInfos)
                                     .BindTooltip(model => model.ChoiceInfos)
                                     .SetShowBorder(false)
-                                    .SetScrollbars(NuiScrollbars.Auto)
+                                    .SetScrollbars(NuiScrollbars.None)
                                     .SetHeight(ChoiceInfoHeight);
                             });
                         })

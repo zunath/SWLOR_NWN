@@ -19,6 +19,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> RowDates { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<string> RowOfficials { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<string> RowTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
+        public GuiBindingList<bool> RowToggles { get => Get<GuiBindingList<bool>>(); set => Set(value); }
+        public string SelectedEntryHeading { get => Get<string>(); set => Set(value); }
+        public string SelectedEntryText { get => Get<string>(); set => Set(value); }
+        public bool HasSelectedEntry { get => Get<bool>(); set => Set(value); }
 
         protected override void Initialize(CityGazettePayload initialPayload)
         {
@@ -48,8 +52,39 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             RowDates = dates;
             RowOfficials = officials;
             RowTexts = texts;
+            ShowEntry(0);
 
             ChangePartialView(MainContentElement, MainContentPartial);
+        }
+
+        /// <summary>
+        /// Shows the picked entry in full below the list. A list row has one fixed height and its text cannot scroll, so a
+        /// long entry is read here.
+        /// </summary>
+        public Action SelectEntry() => () => ShowEntry(NuiGetEventArrayIndex());
+
+        private void ShowEntry(int index)
+        {
+            var count = RowTexts?.Count ?? 0;
+            var toggles = new GuiBindingList<bool>();
+            for (var row = 0; row < count; row++)
+                toggles.Add(row == index);
+            RowToggles = toggles;
+
+            if (index < 0 || index >= count)
+            {
+                SelectedEntryHeading = string.Empty;
+                SelectedEntryText = string.Empty;
+                HasSelectedEntry = false;
+                return;
+            }
+
+            var official = RowOfficials[index].Replace("\n", ", ");
+            SelectedEntryHeading = string.IsNullOrWhiteSpace(official)
+                ? RowDates[index]
+                : $"{RowDates[index]} - {official}";
+            SelectedEntryText = RowTexts[index];
+            HasSelectedEntry = true;
         }
 
         /// <summary>Opens the city's City Projects, where anyone, visitors included, can donate materials.</summary>

@@ -298,7 +298,10 @@ namespace SWLOR.Game.Server.Service
             return true;
         }
 
-        /// <summary>A player takes the seat a droid holds: the droid goes back to its owner.</summary>
+        /// <summary>
+        /// A player takes the seat a droid holds: the droid goes back to its owner. The ship is not recalculated here:
+        /// the caller seats the player and recalculates once.
+        /// </summary>
         private static void BumpDroidCrew(uint player, string shipId, ShipCrewSeat seat)
         {
             var pilot = GetShipPilot(shipId);
@@ -308,7 +311,8 @@ namespace SWLOR.Game.Server.Service
 
             var taker = player;
             EndDroidPosting(shipId, droid.DroidItemId,
-                owner => $"{PlayerName.GetDisplayName(owner, taker)} took the {ShipCrewSeats.GetSeatName(seat)} station");
+                owner => $"{PlayerName.GetDisplayName(owner, taker)} took the {ShipCrewSeats.GetSeatName(seat)} station",
+                recalculate: false);
             SendMessageToPC(player, $"{droid.Name} steps aside and goes back to its owner.");
         }
 
@@ -316,7 +320,7 @@ namespace SWLOR.Game.Server.Service
         /// Ends a droid's posting: removes it from the ship's record, takes it off its seat while the ship flies, and
         /// gives the controller back to its owner when they are online (otherwise at their next login).
         /// </summary>
-        private static void EndDroidPosting(string shipId, string droidItemId, Func<uint, string> reasonForOwner)
+        private static void EndDroidPosting(string shipId, string droidItemId, Func<uint, string> reasonForOwner, bool recalculate = true)
         {
             var dbShip = DB.Get<PlayerShip>(shipId);
             var posting = GetPostedDroids(dbShip).FirstOrDefault(x => x.DroidItemId == droidItemId);
@@ -329,7 +333,7 @@ namespace SWLOR.Game.Server.Service
             var pilot = GetShipPilot(shipId);
             if (GetIsObjectValid(pilot) && SpaceCrew.GetSeatDroid(pilot, posting.Seat)?.DroidItemId == posting.DroidItemId)
             {
-                UnseatDroid(pilot, posting.Seat);
+                UnseatDroid(pilot, posting.Seat, recalculate);
                 SendMessageToPC(pilot, $"{posting.Name} leaves {ShipCrewSeats.GetPostName(posting.Seat)}.");
             }
 
@@ -434,8 +438,11 @@ namespace SWLOR.Game.Server.Service
             SpaceCrew.ClearDroidCrew(pilot);
         }
 
-        /// <summary>Takes a droid off its seat while the ship flies: its modules switch off and the ship loses its passives.</summary>
-        private static void UnseatDroid(uint pilot, ShipCrewSeat seat)
+        /// <summary>
+        /// Takes a droid off its seat while the ship flies: its modules switch off and the ship loses its passives.
+        /// Without <paramref name="recalculate"/> the caller recalculates the ship (a player taking the seat).
+        /// </summary>
+        private static void UnseatDroid(uint pilot, ShipCrewSeat seat, bool recalculate = true)
         {
             if (!SpaceCrew.ReleaseDroidSeat(pilot, seat))
                 return;
@@ -450,7 +457,8 @@ namespace SWLOR.Game.Server.Service
                 }
             }
 
-            RecalculateCrewedShip(pilot);
+            if (recalculate)
+                RecalculateCrewedShip(pilot);
         }
 
         // The loop

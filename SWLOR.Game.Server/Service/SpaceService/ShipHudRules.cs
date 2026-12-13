@@ -255,6 +255,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 HullTraitsRow(stats.HullTraits),
             };
 
+            rows.AddRange(CrewBonusRows(stats.Size, stats.PlayerCrewSeats, stats.DroidCrewSeats, stats.CrewBonusShare));
+
             if (stats.CloakText != null)
                 rows.Add(new("Cloak", stats.CloakText));
             if (stats.IncursionText != null)
@@ -289,6 +291,29 @@ namespace SWLOR.Game.Server.Service.SpaceService
             return traits.Length <= HullTraitsValueLength
                 ? new ShipHudStatRow("Hull Traits", traits)
                 : new ShipHudStatRow($"Hull Traits: {traits}", string.Empty);
+        }
+
+        /// <summary>
+        /// The Stats tab's crew bonus rows on a hull with crew stations: "Crew bonus: damage, hull, shield" with "+28%",
+        /// then "Crew stations" with "2 of 2, 1 droid" (at most <see cref="HullTraitsValueLength"/> characters, so it fits
+        /// the value column); none for a hull without crew stations.
+        /// </summary>
+        public static IReadOnlyList<ShipHudStatRow> CrewBonusRows(ShipSize size, int playerCrewSeats, int droidCrewSeats, double crewShare)
+        {
+            var seats = ShipCrewSeats.GetStationSeats(size).Count;
+            if (seats == 0)
+                return Array.Empty<ShipHudStatRow>();
+
+            var droids = Math.Clamp(droidCrewSeats, 0, seats);
+            var filled = Math.Clamp(Math.Max(0, playerCrewSeats) + droids, 0, seats);
+            var stations = droids == 0
+                ? $"{filled} of {seats}"
+                : $"{filled} of {seats}, {droids} {(droids == 1 ? "droid" : "droids")}";
+            return new[]
+            {
+                new ShipHudStatRow("Crew bonus: damage, hull, shield", $"+{ShipCrewSeats.GetCrewBonusPercent(size, crewShare)}%"),
+                new ShipHudStatRow("Crew stations", stations),
+            };
         }
 
         private static string FormatPercent(int percent)

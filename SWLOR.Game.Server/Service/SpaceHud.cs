@@ -162,6 +162,9 @@ namespace SWLOR.Game.Server.Service
             stats.CloakText = Space.GetCloakStatusText(player, status);
             stats.IncursionText = Space.GetIncursionStatusText(player);
             stats.RiftRunText = Space.GetRiftRunStatusText(player);
+            stats.PlayerCrewSeats = SpaceCrew.GetPlayerSeatCount(player);
+            stats.DroidCrewSeats = SpaceCrew.GetDroidStationCount(player, status.Size);
+            stats.CrewBonusShare = SpaceCrew.GetCrewBonusShare(player, status.Size);
 
             var ship = Space.FindShipDetail(status.ItemTag);
             if (ship != null)

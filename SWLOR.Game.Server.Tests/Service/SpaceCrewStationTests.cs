@@ -205,7 +205,7 @@ public class SpaceCrewStationTests
         SpaceCrew.EffectivenessMultiplier(0, SpaceCommand.LeadershipCrewBonusPercent(20)).Should().BeApproximately(1.02, 1e-9);
         SpaceCommand.LeadershipCrewBonusPercent(0).Should().Be(0);
         SpaceCommand.LeadershipCrewBonusPercent(25).Should().Be(3);
-        SpaceCommand.LeadershipCrewBonusPercent(50).Should().Be(5, "a crewed Cruiser at 105% is level with five separate Fighters");
+        SpaceCommand.LeadershipCrewBonusPercent(50).Should().Be(5, "Leadership 50 brings a player crew to the 105% seat cap");
         SpaceCommand.LeadershipCrewBonusPercent(70).Should().Be(5);
     }
 

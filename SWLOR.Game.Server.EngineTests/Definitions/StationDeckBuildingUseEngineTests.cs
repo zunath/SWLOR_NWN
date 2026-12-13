@@ -17,8 +17,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions;
 /// <summary>
 /// Every station-only building's console, and the Bank's entrance, can be used from the deck on at least three sides. Using a
 /// placeable walks the user to its model's use point first, so a console whose use point lands inside its own scenery model (the
-/// Shipyard's crane once stood over it) never runs its script: the player walks up and stops, and clicking it does nothing. The
-/// Bank's entrance once stood deep in its building's porch, walled on two sides, and worked only from the front. Each building is
+/// Shipyard's crane once stood over it) never runs its script: the player walks up and stops, and clicking it does nothing. An
+/// entrance deep in its building's porch, walled on two sides, works only from the front. Each building is
 /// spawned at its slot the way <see cref="Property"/> spawns a structure, and a creature walks up to the console or entrance from
 /// open floor on each side that has it and must register the use.
 /// </summary>

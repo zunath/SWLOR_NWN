@@ -175,10 +175,9 @@ DECK_SLOTS = [
 ]
 DECK_SLOT_CLEARANCE = 10.0
 DECK_ENTRANCE = (140.0, 85.0, 180.0)      # x, y, facing: where players arrive, by the docking bay doors
-# The Bank's entrance on the deck (checked in an engine test and a client 2026-12-13): x, y and facing from the Bank's slot, for the
-# Bank at its deck facing (0). Its ground-city spot stands 5.4 m deep in the Bank's west porch, walled north and south. On the deck
-# that porch opens into a pocket closed off by the district's buildings, so no walk from the deck reached the entrance. Here it
-# stands on open floor outside the Bank's north wall, beside the porch, and is used from the north, east and west.
+# The Bank's entrance on the deck: x, y and facing from the Bank's slot, for the Bank at its deck facing (0). The Bank's west porch
+# opens into a pocket the district's buildings close off, so the entrance stands on open floor outside the Bank's north wall,
+# beside the porch, where it is reached from the north, east and west.
 BANK_DOOR = (-2.0, 9.3, 90.0)
 DECK_AREA = "station_deck"
 

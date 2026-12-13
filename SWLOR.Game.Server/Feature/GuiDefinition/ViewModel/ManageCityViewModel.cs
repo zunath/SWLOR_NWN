@@ -279,8 +279,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void OnClientPropertyUpdated(string propertyName)
         {
-            if (propertyName == nameof(Geometry))
-                KeepMinimumWidth();
+            if (propertyName != nameof(Geometry))
+                return;
+
+            KeepMinimumWidth();
+            FitPanelToWindowWhenSettled();
         }
 
         /// <summary>

@@ -18,6 +18,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         // about 148 pixels wide whatever width the row asks for, so a narrower window clips the last tab and scrolls the bar.
         // Also the narrowest the window may be: the tabs' labels and fixed-height texts fit it.
         public const float WindowWidth = 720f;
+        // The view model sets this tab panel as wide as the window (see WindowWidthPanel).
+        public const string PanelId = "cityaffairs_panel";
         private const float WindowHeight = 680f;
         private const float TabBarWidth = 600f;
 
@@ -80,13 +82,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         // The panel scrolls itself: a group advises no height, so the layout's scrolling host never sees a tall tab
-        // overflow and would clip its lower rows without a scrollbar. It has no width of its own, so it fills the window and
-        // grows and shrinks with it. It scrolls only down: a panel that also scrolls sideways lays out content taller than
-        // the window at its narrowest width.
+        // overflow and would clip its lower rows without a scrollbar. A scrolling panel gives its content no width to fill,
+        // so the view model sends the tab with the panel as wide as the window (WindowWidthPanel).
         private static void AddPanel(GuiGroup<CityAffairsViewModel> host, System.Action<GuiColumn<CityAffairsViewModel>> content)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
+                panel.SetId(PanelId);
                 panel.SetShowBorder(false);
                 panel.SetScrollbars(NuiScrollbars.Y);
                 panel.AddColumn(content);

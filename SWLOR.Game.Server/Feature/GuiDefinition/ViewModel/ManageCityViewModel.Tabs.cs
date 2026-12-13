@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 
@@ -56,11 +57,44 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             SelectedTabId = tabId;
             TabToggles.SyncTo(tabId, value => TabToggleValue = value);
-            Tabs.Select(this, TabContentElement, tabId, RestoreCityInputs);
+            Tabs.Select(this, TabContentElement, tabId, () => FitPanelToWindow(true));
         }
 
         // Closing a modal rebuilds the window, so the selected tab is selected again to refresh what the modal changed.
-        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, RestoreCityInputs);
+        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, () => FitPanelToWindow(true));
+
+        private float _panelWidth;
+        private int _panelFitRequest;
+
+        /// <summary>
+        /// Sends the open tab again with its panel as wide as the window. A scrolling panel gives its content no width to fill,
+        /// so without this a tall tab keeps its narrowest width however wide the window is.
+        /// </summary>
+        private void FitPanelToWindow(bool force)
+        {
+            if (Geometry == null)
+                return;
+
+            var width = WindowWidthPanel.For(Geometry.Width);
+            if (!force && Math.Abs(width - _panelWidth) < 1f)
+                return;
+
+            _panelWidth = width;
+            var layout = Gui.GetWindowTemplate(WindowType).PartialViewLayouts[Tabs.GetPartialName(SelectedTabId)];
+            SetGroupLayout(TabContentElement, JsonParse(WindowWidthPanel.WithWidth(layout, ManageCityDefinition.PanelId, width)));
+            RestoreCityInputs();
+        }
+
+        // A drag reports many widths; the tab is sent again once the width has settled.
+        private void FitPanelToWindowWhenSettled()
+        {
+            var request = ++_panelFitRequest;
+            DelayCommand(0.3f, () =>
+            {
+                if (request == _panelFitRequest && Gui.IsWindowOpen(Player, WindowType))
+                    FitPanelToWindow(false);
+            });
+        }
 
         /// <summary>
         /// Pushes the City tab's text fields again once its layout exists, since the client does not keep what was typed

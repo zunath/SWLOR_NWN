@@ -166,18 +166,54 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void OnClientPropertyUpdated(string propertyName)
         {
-            if (propertyName == nameof(Geometry))
-                KeepMinimumWidth();
+            if (propertyName != nameof(Geometry))
+                return;
+
+            KeepMinimumWidth();
+            FitPanelToWindowWhenSettled();
         }
 
         private void SelectTab(int tabId)
         {
             SelectedTabId = tabId;
             TabToggles.SyncTo(tabId, value => TabToggleValue = value);
-            Tabs.Select(this, TabContentElement, tabId, RestoreStoryInput);
+            Tabs.Select(this, TabContentElement, tabId, () => FitPanelToWindow(true));
         }
 
-        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, RestoreStoryInput);
+        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, () => FitPanelToWindow(true));
+
+        private float _panelWidth;
+        private int _panelFitRequest;
+
+        /// <summary>
+        /// Sends the open tab again with its panel as wide as the window. A scrolling panel gives its content no width to fill,
+        /// so without this a tall tab keeps its narrowest width however wide the window is.
+        /// </summary>
+        private void FitPanelToWindow(bool force)
+        {
+            if (Geometry == null)
+                return;
+
+            var width = WindowWidthPanel.For(Geometry.Width);
+            if (!force && Math.Abs(width - _panelWidth) < 1f)
+                return;
+
+            _panelWidth = width;
+            var layout = Gui.GetWindowTemplate(WindowType).PartialViewLayouts[Tabs.GetPartialName(SelectedTabId)];
+            SetGroupLayout(TabContentElement, JsonParse(WindowWidthPanel.WithWidth(layout, CityAffairsDefinition.PanelId, width)));
+            RestoreStoryInput();
+        }
+
+        // A drag reports many widths; the tab is sent again once the width has settled.
+        private void FitPanelToWindowWhenSettled()
+        {
+            var request = ++_panelFitRequest;
+            DelayCommand(0.3f, () =>
+            {
+                if (request == _panelFitRequest && Gui.IsWindowOpen(Player, WindowType))
+                    FitPanelToWindow(false);
+            });
+        }
 
         /// <summary>
         /// Pushes the story request and bounty reward fields again once their tab exists, since the client does not keep

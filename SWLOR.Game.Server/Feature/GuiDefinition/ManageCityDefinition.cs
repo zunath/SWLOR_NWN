@@ -11,6 +11,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         /// <summary>The default width, and the narrowest the window may be: the tabs' labels and fixed-height texts fit it.</summary>
         public const float WindowWidth = 720f;
+        // The view model sets this tab panel as wide as the window (see WindowWidthPanel).
+        public const string PanelId = "managecity_panel";
 
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
@@ -55,9 +57,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         /// <summary>
-        /// One tab's content in a borderless panel. The panel has no width of its own, so it fills the window and grows
-        /// and shrinks with it; a fixed width left the tab in a small block of an enlarged window. It scrolls only
-        /// down: a panel that also scrolls sideways lays out content taller than the window at its narrowest width.
+        /// One tab's content in a borderless panel that scrolls down. A scrolling panel gives its content no width to fill,
+        /// so the view model sends the tab with the panel as wide as the window (WindowWidthPanel); a fixed width left the
+        /// tab in a small block of an enlarged window.
         /// A panel that does not scroll hands its list the height left below the rows above it.
         /// </summary>
         private static void AddPanel(
@@ -67,6 +69,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
+                panel.SetId(PanelId);
                 panel.SetShowBorder(false);
                 panel.SetScrollbars(scrollbars);
                 panel.AddColumn(content);

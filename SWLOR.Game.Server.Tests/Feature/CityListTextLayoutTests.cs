@@ -22,7 +22,6 @@ public class CityListTextLayoutTests
             new TestCaseData(typeof(TDefinition), partial, bindName).SetName($"{typeof(TDefinition).Name}_{bindName}");
 
         yield return List<CityGazetteDefinition>(CityGazetteViewModel.MainContentPartial, nameof(CityGazetteViewModel.RowTexts));
-        yield return List<CityGazetteDefinition>(CityGazetteViewModel.MainContentPartial, nameof(CityGazetteViewModel.RowOfficials));
         yield return List<ManageCityDefinition>(ManageCityViewModel.EdictsTabPartial, nameof(ManageCityViewModel.HeldEdictTexts));
         yield return List<ManageCityDefinition>(ManageCityViewModel.TreasuryTabPartial, nameof(ManageCityViewModel.TreasuryHistoryTexts));
         yield return List<CityAffairsDefinition>(CityAffairsViewModel.SituationsTabPartial, nameof(CityAffairsViewModel.ChoiceInfos));

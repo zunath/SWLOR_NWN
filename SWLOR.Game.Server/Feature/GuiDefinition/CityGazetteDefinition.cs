@@ -96,10 +96,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     {
                                         cell.SetIsVariable(false);
                                         cell.SetWidth(OfficialWidth);
+                                        // A name and a title fit the row; a text's scroll arrows would show even so.
                                         cell.AddText()
                                             .BindText(model => model.RowOfficials)
                                             .SetShowBorder(false)
-                                            .SetScrollbars(NuiScrollbars.Auto)
+                                            .SetScrollbars(NuiScrollbars.None)
                                             .SetHeight(EntryTextHeight);
                                     });
                                     template.AddCell(cell =>

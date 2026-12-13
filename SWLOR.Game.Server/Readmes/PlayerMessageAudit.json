@@ -903,6 +903,48 @@
     "Call": "SendMessageToPC(user, $\"Your incubation mutations now check {day}. This resets when the server restarts.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 69,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red(\"Only the pilot can spawn NPCs while the ship is in space.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 81,
+    "Member": "SpawnShips",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red(creatures.Count > 0\n                    ? $\"'{query}' is not an NPC ship. Land to spawn creatures.\"\n                    : $\"No NPC ship matches '{query}'. Try part of its name, such as /spawnnpc destroyer.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 104,
+    "Member": "SpawnCreatures",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red(ships.Count > 0\n                    ? $\"'{query}' is an NPC ship. Fly a ship in space to spawn it.\"\n                    : $\"No NPC matches '{query}'. Try part of its name, such as /spawnnpc hound.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 136,
+    "Member": "ListMatches",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, $\"{matches.Count} {noun} match '{query}'. Spawn one by its tag, such as /spawnnpc {matches[0].Key}:\\n\" +\n                                  string.Join(\"\\n\", lines))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 144,
+    "Member": "Report",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red($\"{name} could not be created.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcSpawnTestChatCommand.cs",
+    "Line": 149,
+    "Member": "Report",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, $\"Spawned {spawned}x {description}, {distance:0} m ahead.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/RenameChatCommand.cs",
     "Line": 29,
     "Member": "BuildChatCommands",

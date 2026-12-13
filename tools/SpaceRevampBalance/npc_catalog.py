@@ -67,6 +67,13 @@ def creature_level(root, tag):
     return next(p["CostValue"]["value"] for p in uti["PropertiesList"]["value"] if p["PropertyName"]["value"] == 99)
 
 
+def creature_name(root, tag):
+    """The creature's name as the game shows it: its blueprint's first and last name."""
+    utc = json.loads((root / "Module" / "utc" / f"{tag}.utc.json").read_text(encoding="utf-8"))
+    parts = [utc.get(k, {}).get("value", {}).get("0", "") for k in ("FirstName", "LastName")]
+    return " ".join(x.strip() for x in parts if x.strip())
+
+
 def hull_type(tag):
     if tag.startswith(("sithcap", "mandocap")):
         return "capital"
@@ -85,11 +92,12 @@ def support_tags(hull, level):
 
 def entries(root, tags, aces=None):
     """
-    Every preset. <aces> maps an ace's creature tag to its role and level (rewards.ACES): an ace is an Elite of that role,
-    sized by model.DIFFICULTY_SIZE like every Elite, with no support modules.
+    Every preset. <aces> maps an ace's creature tag to its (role, level, name) (rewards.ACES): an ace is an Elite of that
+    role, sized by model.DIFFICULTY_SIZE like every Elite, with no support modules, and named as the ace.
     """
     aces = aces or {}
     levels = {t: aces[t][1] if t in aces else creature_level(root, t) for t in tags}
+    names = {t: aces[t][2] if t in aces else creature_name(root, t) for t in tags}
     extend_presets(max(levels.values()))
     out = []
     for tag in tags:
@@ -124,7 +132,7 @@ def entries(root, tags, aces=None):
             bomber = m.npc_ship("Bomber", level, diff, size="Small", vs_size="Large", hp_scale=scale)
             mine = next(round(w["dmg"] * dmg_scale) for w in bomber["weapons"] if w["name"] == "NPC Torpedo")
         out.append(dict(
-            CreatureTag=tag, Level=level, Difficulty=diff, Role=role, Size=n["size"],
+            CreatureTag=tag, Name=names[tag], Level=level, Difficulty=diff, Role=role, Size=n["size"],
             Hull=n["maxHull"], Shield=n["maxShield"], ShieldRegenPerSecond=n["shieldRegenPerSecond"],
             # The game adds the pilot's VIT to Defense and AGI x 3 to Evasion when a shot resolves; the model's Defense
             # already holds VIT, so it comes out here.

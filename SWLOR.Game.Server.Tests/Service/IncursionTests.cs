@@ -133,7 +133,7 @@ public class IncursionTests
                 {
                     presets.Should().ContainKey(tag, $"{invader} tier {tier} {hull}");
                     var source = hull == "capital" && tier >= 6 ? tag : $"t{tier}{hull}";
-                    presets[tag].Should().BeEquivalentTo(presets[source], o => o.Excluding(x => x.CreatureTag),
+                    presets[tag].Should().BeEquivalentTo(presets[source], o => o.Excluding(x => x.CreatureTag).Excluding(x => x.Name),
                         "an armada ship fights exactly as the tier's role ship it copies");
                 }
 
@@ -146,7 +146,7 @@ public class IncursionTests
         IncursionRules.BlockadeShips(1, IncursionInvader.Pirate).Select(x => x.Tag).Should().Equal("t1pirarmgun", "t1pirarmgun", "t1pirarmplt");
         IncursionRules.CommandTag(6, IncursionInvader.Sith).Should().Be("sithcap3");
         IncursionRules.CommandTag(6, IncursionInvader.Pirate).Should().Be("t6pirarmcmd");
-        presets["t6pirarmcmd"].Should().BeEquivalentTo(presets["mandocap1"], o => o.Excluding(x => x.CreatureTag),
+        presets["t6pirarmcmd"].Should().BeEquivalentTo(presets["mandocap1"], o => o.Excluding(x => x.CreatureTag).Excluding(x => x.Name),
             "the pirates' tier 6 command ship fights exactly as the capital it copies");
         IncursionRules.CommandTag(2, IncursionInvader.Pirate).Should().Be("t2pirarmcmd");
         IncursionRules.ShipName(IncursionInvader.Sith, "fighter").Should().Be("Sith Armada Fighter");

@@ -434,7 +434,7 @@ def enemies():
     import npc_catalog
     source = (m.REPO / "SWLOR.Game.Server/Feature/SpaceObjectDefinition/NPCSpaceObjectDefinition.cs").read_text(encoding="utf-8")
     import rewards as rw
-    aces = {a["tag"]: (a["role"], rw.ace_level(a)) for a in rw.ACES}
+    aces = {a["tag"]: (a["role"], rw.ace_level(a), a["name"]) for a in rw.ACES}
     rows = []
     for e in npc_catalog.entries(m.REPO, _re.findall(r'_builder\.Create\("([^"]+)"\)', source) + list(aces), aces):
         weapons = ", ".join(f"{t} DMG {d}" for t, d, _a, _acc, _r in e["Weapons"])
@@ -985,7 +985,7 @@ def rewards_tab():
            f"{rw.ACE_LOOT_WEIGHTS['rift_key']} (W15b; tier 6 aces the tier 5.5 key). Its wreck carries a data core (the "
            f"SPACE_ACE creature local) and yields its maker's component in salvage.")
     by_tag = {e["CreatureTag"]: e for e in __import__("npc_catalog").entries(
-        m.REPO, [a["tag"] for a in aces], {a["tag"]: (a["role"], a["Level"]) for a in aces})}
+        m.REPO, [a["tag"] for a in aces], {a["tag"]: (a["role"], a["Level"], a["name"]) for a in aces})}
     s.table(["Ace", "Area", "Tier / level", "Role", "Hull / shield", "Hull Design", "Maker", "Loot"],
             [[f"{a['name']} ({a['tag']})", f"{a['area_text']} ({a['table']})", f"T{a['tier']} / L{a['Level']}", a["role"],
               f"{by_tag[a['tag']]['Hull']} / {by_tag[a['tag']]['Shield']}",

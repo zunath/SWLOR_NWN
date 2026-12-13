@@ -7,6 +7,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
     public class ShipNpcEntry
     {
         public string CreatureTag { get; set; }
+
+        /// <summary>The name the creature blueprint gives the ship, as players see it.</summary>
+        public string Name { get; set; }
+
         public int Level { get; set; }
         public string Difficulty { get; set; }
         public string Role { get; set; }

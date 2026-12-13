@@ -903,6 +903,41 @@
     "Call": "SendMessageToPC(user, $\"Your incubation mutations now check {day}. This resets when the server restarts.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcShipTestChatCommand.cs",
+    "Line": 57,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red(\"Fly a ship in space to spawn NPC ships.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcShipTestChatCommand.cs",
+    "Line": 64,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red($\"No NPC ship matches '{query}'. Try part of its name, such as /spawnnpc destroyer.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcShipTestChatCommand.cs",
+    "Line": 73,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, $\"{matches.Count} NPC ships match '{query}'. Spawn one by its tag, such as /spawnnpc {matches[0].CreatureTag}:\\n\" +\n                                              string.Join(\"\\n\", lines))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcShipTestChatCommand.cs",
+    "Line": 82,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, ColorToken.Red($\"{ship.Name} ({ship.CreatureTag}) could not be created.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/NpcShipTestChatCommand.cs",
+    "Line": 87,
+    "Member": "SpawnNpc",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(user, $\"Spawned {spawned}x {NpcShipSpawnRules.Describe(ship)}, {SpawnDistance:0} m ahead.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/RenameChatCommand.cs",
     "Line": 29,
     "Member": "BuildChatCommands",

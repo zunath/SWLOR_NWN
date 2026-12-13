@@ -1451,7 +1451,7 @@ def writes():
     npc_tags += [a["tag"] for a in aces]
     npc_tags += events.armada_tags()
     files["SWLOR.Game.Server/Feature/SpaceObjectDefinition/RevampNpcShipCatalog.cs"] = npc_catalog.catalog_cs(
-        HEADER, npc_catalog.entries(ROOT, npc_tags, {a["tag"]: (a["role"], a["Level"]) for a in aces}))
+        HEADER, npc_catalog.entries(ROOT, npc_tags, {a["tag"]: (a["role"], a["Level"], a["name"]) for a in aces}))
     files["SWLOR.Game.Server/Feature/ShipRewardDefinition/RevampAceCatalog.cs"] = ace_catalog_cs(aces)
     files["SWLOR.Game.Server/Feature/LootTableDefinition/SpaceAceLootTableDefinition.cs"] = ace_loot_cs(aces)
     files["SWLOR.Game.Server/Service/PropertyService/StructureType.cs"] = decor_structure_enum(structure_enum(aces))

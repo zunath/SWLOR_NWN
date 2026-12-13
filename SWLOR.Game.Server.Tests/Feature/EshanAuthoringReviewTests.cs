@@ -173,11 +173,41 @@ public sealed class EshanAuthoringReviewTests
                 Value(item, "Dropable").Should().Be("0");
                 foreach (var field in source.Properties().Where(field => field.Name != "__data_type"))
                     JToken.DeepEquals(item[field.Name], field.Value).Should().BeTrue($"{resref}'s {itemRef} must match its current source");
-                if (itemRef == "hc_guard_helm") guardGenders.Add(npc["Gender"]!["value"]!.Value<int>());
+                if (itemRef is "hc_guard_helm" or "hc_guard_grey") guardGenders.Add(npc["Gender"]!["value"]!.Value<int>());
             }
         }
         guardGenders.Should().BeEquivalentTo(new[] { 0, 1 });
         wanderers.Should().BeEquivalentTo(new[] { "hc_pell", "hc_mira" });
+    }
+
+    [TestCase("hc_daren", 71, 249)]
+    [TestCase("hc_tovan", 71, 249)]
+    [TestCase("hc_ilyra", 71, 249)]
+    [TestCase("hc_seris", 96, 248)]
+    public void HighcrestGuardArmor_MatchesRank(string guard, int style, int helmet)
+    {
+        var equipment = Read($"Module/utc/{guard}.utc.json")["Equip_ItemList"]!["value"]!;
+        JObject EquippedItem(int slot)
+        {
+            var entry = equipment.Single(item => item["__struct_id"]!.Value<int>() == slot);
+            var resref = Value(entry, "EquippedRes");
+            return Read($"Module/uti/{resref}.uti.json");
+        }
+
+        var helm = EquippedItem(1);
+        foreach (var field in new[] { "ModelPart1", "xModelPart1" })
+            helm[field]!["value"]!.Value<int>().Should().Be(helmet, $"{guard} must wear the matching helmet");
+
+        var armor = EquippedItem(2);
+        foreach (var part in new[] { "Torso", "Neck", "Pelvis", "Belt", "LShoul", "RShoul", "LBicep", "RBicep",
+                     "LFArm", "RFArm", "LThigh", "RThigh", "LShin", "RShin", "LFoot", "RFoot" })
+        {
+            var expected = part == "RShoul" && guard != "hc_seris" ? 0 : style;
+            var key = "ArmorPart_" + part;
+            var extended = "x" + key;
+            foreach (var field in new[] { key, extended[..Math.Min(16, extended.Length)] })
+                armor[field]!["value"]!.Value<int>().Should().Be(expected, $"{guard} must have the correct {part}");
+        }
     }
 
     [TestCase("hc_nema_shop", 4, "distilled_water,butter_1,sugar,bread")]

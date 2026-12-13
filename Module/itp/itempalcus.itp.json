@@ -6791,6 +6791,17 @@
                       "type": "resref",
                       "value": "hc_guard_helm"
                     }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Grey Guard Helm"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_guard_grey"
+                    }
                   }
                 ]
               },

@@ -1555,19 +1555,19 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LHand": {
                 "type": "byte",
@@ -1575,35 +1575,35 @@
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RHand": {
                 "type": "byte",
@@ -1615,7 +1615,7 @@
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -1623,11 +1623,11 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "BaseItem": {
                 "type": "int",
@@ -1749,19 +1749,19 @@
               },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LHand": {
                 "type": "word",
@@ -1769,35 +1769,35 @@
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LShou": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RHand": {
                 "type": "word",
@@ -1809,7 +1809,7 @@
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -1817,11 +1817,11 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Torso": {
                 "type": "word",
-                "value": 96
+                "value": 71
               }
             },
             {
@@ -1889,7 +1889,7 @@
               "LocalizedName": {
                 "type": "cexolocstring",
                 "value": {
-                  "0": "[NPC] Highcrest Guard Helm"
+                  "0": "[NPC] Highcrest Grey Guard Helm"
                 }
               },
               "Metal1Color": {
@@ -1902,7 +1902,7 @@
               },
               "ModelPart1": {
                 "type": "byte",
-                "value": 248
+                "value": 249
               },
               "PaletteID": {
                 "type": "byte",
@@ -1926,11 +1926,11 @@
               },
               "Tag": {
                 "type": "cexostring",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "TemplateResRef": {
                 "type": "resref",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "VarTable": {
                 "type": "list",
@@ -1954,7 +1954,7 @@
               },
               "xModelPart1": {
                 "type": "word",
-                "value": 248
+                "value": 249
               }
             },
             {
@@ -2889,19 +2889,19 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LHand": {
                 "type": "byte",
@@ -2909,35 +2909,35 @@
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RHand": {
                 "type": "byte",
@@ -2949,7 +2949,7 @@
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -2957,11 +2957,11 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "BaseItem": {
                 "type": "int",
@@ -3083,19 +3083,19 @@
               },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LHand": {
                 "type": "word",
@@ -3103,35 +3103,35 @@
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LShou": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RHand": {
                 "type": "word",
@@ -3143,7 +3143,7 @@
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -3151,11 +3151,11 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Torso": {
                 "type": "word",
-                "value": 96
+                "value": 71
               }
             },
             {
@@ -3223,7 +3223,7 @@
               "LocalizedName": {
                 "type": "cexolocstring",
                 "value": {
-                  "0": "[NPC] Highcrest Guard Helm"
+                  "0": "[NPC] Highcrest Grey Guard Helm"
                 }
               },
               "Metal1Color": {
@@ -3236,7 +3236,7 @@
               },
               "ModelPart1": {
                 "type": "byte",
-                "value": 248
+                "value": 249
               },
               "PaletteID": {
                 "type": "byte",
@@ -3260,11 +3260,11 @@
               },
               "Tag": {
                 "type": "cexostring",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "TemplateResRef": {
                 "type": "resref",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "VarTable": {
                 "type": "list",
@@ -3288,7 +3288,7 @@
               },
               "xModelPart1": {
                 "type": "word",
-                "value": 248
+                "value": 249
               }
             },
             {
@@ -4223,19 +4223,19 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LHand": {
                 "type": "byte",
@@ -4243,35 +4243,35 @@
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RHand": {
                 "type": "byte",
@@ -4283,7 +4283,7 @@
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -4291,11 +4291,11 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 96
+                "value": 71
               },
               "BaseItem": {
                 "type": "int",
@@ -4417,19 +4417,19 @@
               },
               "xArmorPart_Belt": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LHand": {
                 "type": "word",
@@ -4437,35 +4437,35 @@
               },
               "xArmorPart_LShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LShou": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_LThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Neck": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Pelvi": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RBice": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFArm": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RFoot": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RHand": {
                 "type": "word",
@@ -4477,7 +4477,7 @@
               },
               "xArmorPart_RShin": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_RShou": {
                 "type": "word",
@@ -4485,11 +4485,11 @@
               },
               "xArmorPart_RThig": {
                 "type": "word",
-                "value": 96
+                "value": 71
               },
               "xArmorPart_Torso": {
                 "type": "word",
-                "value": 96
+                "value": 71
               }
             },
             {
@@ -4557,7 +4557,7 @@
               "LocalizedName": {
                 "type": "cexolocstring",
                 "value": {
-                  "0": "[NPC] Highcrest Guard Helm"
+                  "0": "[NPC] Highcrest Grey Guard Helm"
                 }
               },
               "Metal1Color": {
@@ -4570,7 +4570,7 @@
               },
               "ModelPart1": {
                 "type": "byte",
-                "value": 248
+                "value": 249
               },
               "PaletteID": {
                 "type": "byte",
@@ -4594,11 +4594,11 @@
               },
               "Tag": {
                 "type": "cexostring",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "TemplateResRef": {
                 "type": "resref",
-                "value": "hc_guard_helm"
+                "value": "hc_guard_grey"
               },
               "VarTable": {
                 "type": "list",
@@ -4622,7 +4622,7 @@
               },
               "xModelPart1": {
                 "type": "word",
-                "value": 248
+                "value": 249
               }
             },
             {

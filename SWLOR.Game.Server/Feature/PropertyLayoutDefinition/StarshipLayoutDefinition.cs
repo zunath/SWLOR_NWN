@@ -25,7 +25,13 @@ namespace SWLOR.Game.Server.Feature.PropertyLayoutDefinition
             Corvette();
             Basilisk();
 
-            return _builder.Build();
+            var layouts = _builder.Build();
+            foreach (var layout in layouts.Values)
+            {
+                layout.OnSpawnAction = StarshipInteriorDoors.OpenUnlocked;
+            }
+
+            return layouts;
         }
 
         private void LightFreighter()

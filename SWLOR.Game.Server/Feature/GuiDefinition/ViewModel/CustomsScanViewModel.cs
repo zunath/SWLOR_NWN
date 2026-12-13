@@ -12,6 +12,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string MainContentPartial = "CUSTOMSSCAN_MAIN";
 
         private string _scanId = string.Empty;
+        private int _countdownVersion;
 
         public string PatrolText { get => Get<string>(); set => Set(value); }
         public string FoundText { get => Get<string>(); set => Set(value); }
@@ -20,10 +21,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public bool CanPay { get => Get<bool>(); set => Set(value); }
         public bool IsPending { get => Get<bool>(); set => Set(value); }
         public bool CanSlice { get => Get<bool>(); set => Set(value); }
+        public string PayDisabledTooltip { get => Get<string>(); set => Set(value); }
+        public string SliceDisabledTooltip { get => Get<string>(); set => Set(value); }
 
         protected override void Initialize(CustomsScanPayload initialPayload)
         {
             _scanId = initialPayload?.ScanId ?? string.Empty;
+            _countdownVersion++;
             var scan = GetScan();
             if (scan == null)
             {
@@ -34,22 +38,45 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 CanPay = false;
                 IsPending = false;
                 CanSlice = false;
+                PayDisabledTooltip = string.Empty;
+                SliceDisabledTooltip = string.Empty;
             }
             else
             {
                 var authority = CustomsRules.GetAuthorityName(scan.Authority);
-                var seconds = Math.Max(0, (int)Math.Ceiling((scan.AnswerBy - DateTime.UtcNow).TotalSeconds));
+                var gold = GetGold(Player);
                 PatrolText = $"{authority} customs patrol";
                 FoundText = $"The patrol's scan found goods the {authority} bans: {CustomsRules.Describe(scan.Goods)}. " +
                             "Pay the fine and surrender them, or run.";
-                FineText = $"Fine: {scan.Fine} credits. You carry {GetGold(Player)}.";
-                DeadlineText = $"Answer within {seconds} seconds. No answer counts as running.";
-                CanPay = GetGold(Player) >= scan.Fine && !scan.IsBeingSliced;
+                FineText = $"Fine: {scan.Fine} credits. You carry {gold}.";
+                DeadlineText = CustomsRules.DeadlineText(scan.AnswerBy, DateTime.UtcNow);
+                PayDisabledTooltip = CustomsRules.PayRefusal(gold, scan.Fine, scan.IsBeingSliced);
+                CanPay = string.IsNullOrEmpty(PayDisabledTooltip);
                 IsPending = !scan.IsBeingSliced;
-                CanSlice = Trade.CanSliceCustomsScan(Player);
+                SliceDisabledTooltip = CustomsRules.TooltipText(Trade.GetCustomsSliceError(Player, out _, out _, out _));
+                CanSlice = string.IsNullOrEmpty(SliceDisabledTooltip);
+                TickDeadline(_countdownVersion);
             }
 
             ChangePartialView(MainContentElement, MainContentPartial);
+        }
+
+        /// <summary>Counts the answer deadline down each second while the hail is open.</summary>
+        private void TickDeadline(int version)
+        {
+            DelayCommand(1f, () =>
+            {
+                if (version != _countdownVersion || !GetIsObjectValid(Player) ||
+                    !Gui.IsWindowOpen(Player, GuiWindowType.CustomsScan))
+                    return;
+
+                var scan = GetScan();
+                if (scan == null)
+                    return;
+
+                DeadlineText = CustomsRules.DeadlineText(scan.AnswerBy, DateTime.UtcNow);
+                TickDeadline(version);
+            });
         }
 
         private CustomsScan GetScan()

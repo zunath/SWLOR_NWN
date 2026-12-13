@@ -570,4 +570,33 @@ public class ScanningTests
         ScannerHudRules.SweepText(true, 12).Should().Be("Sensor Sweep (12 s)");
         ScannerHudRules.SweepText(false, 0).Should().Contain("no Probe Launcher");
     }
+
+    [Test]
+    public void ScannerRow_NameAndDetailShareTwoLines()
+    {
+        var row = new ScannerRow { Name = "Combat Site (Tier 3)", Percent = 80, Detail = "North-west sector, Hostile squad" };
+
+        ScannerHudRules.RowText(row).Should().Be("Combat Site (Tier 3) - 80%\nNorth-west sector, Hostile squad");
+    }
+
+    [TestCase(10)]
+    [TestCase(30)]
+    [TestCase(50)]
+    [TestCase(80)]
+    [TestCase(100)]
+    public void ScannerRowTooltip_EndsEachSentenceOnce(int percent)
+    {
+        var tooltip = ScanningRules.RowTooltip(Signature(SignatureType.CombatSite, 3), percent, 320f, 320f);
+
+        tooltip.Should().EndWith(".").And.NotContain("..");
+    }
+
+    [Test]
+    public void ScannerRowTooltip_BeforeThreat_SaysWhatTheNextScanShows()
+    {
+        ScanningRules.RowTooltip(Signature(SignatureType.CombatSite, 3), 50, 320f, 320f)
+            .Should().Be("North-west sector. Scan to 75% for its threat and loot. Scan to 100% to jump to it.");
+        ScanningRules.RowTooltip(Signature(SignatureType.CombatSite, 3), 80, 320f, 320f)
+            .Should().Be("North-west sector. Threat: Hostile squad. Loot: Credits and salvage. Scan to 100% to jump to it.");
+    }
 }

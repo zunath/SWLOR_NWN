@@ -377,7 +377,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var name = Craft.GetRecipeName(recipe);
             ReturnToSetup(
-                $"Crafted {name} at {success.Outcome.QualityPercent}% quality. +{success.Outcome.Xp} XP.",
+                success.ConstructionStarted
+                    ? $"Finished {name} at {success.Outcome.QualityPercent}% quality. +{success.Outcome.Xp} XP. Its construction has begun: fund it at the Shipyard console."
+                    : $"Crafted {name} at {success.Outcome.QualityPercent}% quality. +{success.Outcome.Xp} XP.",
                 GuiColor.Green);
         }
 

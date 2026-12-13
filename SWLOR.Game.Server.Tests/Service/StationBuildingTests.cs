@@ -285,6 +285,25 @@ public class StationBuildingTests
         ReadServer("Service", "Property.cs").Should().Contain("StationBuildings.OnDeleted(property)");
     }
 
+    [Test]
+    public void TheShipyardConsoleOpensCapitalConstruction_AndALostShipyardSettlesItsHulls()
+    {
+        var dialog = ReadServer("Feature", "DialogDefinition", "StationBuildingDialog.cs");
+        dialog.Should().Contain("page.AddResponse(\"Capital construction\"")
+            .And.Contain("Gui.TogglePlayerWindow(player, GuiWindowType.CapitalConstruction, new CapitalConstructionPayload(shipyardId), Owner);");
+
+        var service = ReadServer("Service", "StationBuildings.cs").Replace("\r\n", "\n");
+        InOrder(Section(service, "public static void OnDeleted(", "private static void ReturnDroidToOverflow("),
+            "CapitalConstruction.OnShipyardDeleted(building);", "ReturnDroidToOverflow(state);");
+
+        var construction = ReadServer("Service", "CapitalConstruction.cs");
+        construction.Should().Contain("CapitalConstructionRules.Unassign(job);")
+            .And.Contain("DB.Set(new OverflowItem", "a finished deed goes to its builder's /overflow");
+        construction.Should().NotContain("Treasury", "the construction charges are destroyed, never paid to a treasury");
+        ReadServer("Feature", "GuiDefinition", "ViewModel", "CapitalConstructionViewModel.cs")
+            .Should().Contain("IGuiAcceptsPriceChange").And.Contain("GuiWindowType.PriceSelection");
+    }
+
     // The Jump Beacon
 
     [TestCase(1, ShipSize.Medium)]
@@ -544,9 +563,10 @@ public class StationBuildingTests
     }
 
     [Test]
-    public void ADroidChange_SettlesTheDrillAtItsOldRateFirst()
+    public void ADroidChange_SettlesTheDrillAndTheShipyardAtTheOldRateFirst()
     {
-        // A day at no droid, then a day at +50%: settling at the change keeps each day at its own rate.
+        // A day at no droid, then a day at +50%: settling at the change keeps each day at its own rate. A Shipyard's
+        // Capital construction reads the droid at each day's start, so its jobs are brought up to now first too.
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var (before, mid) = StationBuildingRules.AccrueDrill(0, start, start.AddHours(24), 0);
         var (after, _) = StationBuildingRules.AccrueDrill(before, mid, start.AddHours(48), 50);
@@ -555,11 +575,12 @@ public class StationBuildingTests
 
         var service = ReadServer("Service", "StationBuildings.cs").Replace("\r\n", "\n");
         InOrder(Section(service, "public static bool AssignDroid(", "public static void RecallDroid("),
-            "Space.GetPostableDroids(player).Contains(controller)", "SettleDrillBeforeDroidChange(building, state);", "state.SerializedDroid = serialized;");
+            "Space.GetPostableDroids(player).Contains(controller)", "SettleBeforeDroidChange(building, state);", "state.SerializedDroid = serialized;");
         InOrder(Section(service, "public static void RecallDroid(", "private static string OverflowDroidId("),
-            "SettleDrillBeforeDroidChange(building, state);", "ReturnDroidToOverflow(state);", "ObjectPlugin.Deserialize(state.SerializedDroid)");
-        Section(service, "private static void SettleDrillBeforeDroidChange(", "public static bool AssignDroid(")
-            .Should().Contain("building.StructureType != StructureType.AsteroidDrill").And.Contain("AccrueDrill(station, state);");
+            "SettleBeforeDroidChange(building, state);", "ReturnDroidToOverflow(state);", "ObjectPlugin.Deserialize(state.SerializedDroid)");
+        Section(service, "private static void SettleBeforeDroidChange(", "public static bool AssignDroid(")
+            .Should().Contain("building.StructureType != StructureType.AsteroidDrill").And.Contain("AccrueDrill(station, state);")
+            .And.Contain("CapitalConstruction.SettleShipyard(building.Id);");
     }
 
     private static string Section(string source, string start, string end)

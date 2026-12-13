@@ -934,7 +934,10 @@ def rewards_tab():
            "regen, Accuracy, Defense and resistances as a percent of the ship's total; DMG as percent points of weapon "
            "damage; Evasion as points; speed as percent points. Capacitor use, repair amount, Module Bonus and rare-find "
            "chance are module numbers and do nothing on a hull. A Small hull built from four rare-traited components gains "
-           "about 3% on a handful of stats, about a tenth of a rank step (1.3x kill speed).")
+           "about 3% on a handful of stats, about a tenth of a rank step (1.3x kill speed). "
+           f"A Capital hull's bill is {comp.CAPITAL_BILL_SCALE}x (capital construction), so its deed keeps one copy of each "
+           f"trait per {comp.CAPITAL_BILL_SCALE} units of its scaled components that carried it, rounded half away from zero; its rare "
+           "component's traits pass on whole.")
     s.table(["Trait", "Kind", "On a component or module", "On a hull", "", "", "", "Id"],
             [[name, kind, comp.effect_text(eff), hull_effect_text(eff), "", "", "", tid]
              for (tid, _e, name, kind, fams, eff) in comp.TRAITS if kind in ("Rare", "Manufacturer")])

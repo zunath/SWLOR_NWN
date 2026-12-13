@@ -239,6 +239,15 @@ SHIPYARD_FEE_MAX = 50000
 # A droid shortens builds (StationDroidRules.ShipyardBuildSpeedPercent): Capital deed crafting progress per synthesis
 # step rises by its percent. Crafting is the progress mini-game, so "faster" is fewer synthesis steps.
 
+# Capital construction (owner decision 2026-12-12): the Capital deed's minigame starts a multi-day build at the Shipyard
+# instead of handing over the deed. A Standard Capital costs about 5,000,000 credits in all and an Advanced about
+# 10,000,000: the materials (10x the W11o bill, components.CAPITAL_BILL_SCALE, about 48,000) and a charge for each
+# work-day of progress, paid from the job's escrow at the console (the credits are destroyed, never reach a treasury).
+# A paid UTC day adds 100 hundredths of a work-day plus the Shipyard droid's build speed percent and is charged in
+# proportion, so a droid shortens the calendar time but never changes the total. The mayor's one-time Shipyard fee is
+# on top. Class: work-days, credits per work-day, the total aimed at.
+CAPITAL_CONSTRUCTION = {"Standard": (7, 705000, 5000000), "Advanced": (10, 994000, 10000000)}
+
 # Asteroid Drill: units of ore a day, rolled from the anchor area's asteroid tables in the shares they spawn
 # (SpaceResourceSpawnDefinition, through each asteroid's ASTEROID_LOOT_TABLE_ID), so the drill mines the site's own ore
 # at its system's tier. A droid adds StationDroidRules.DrillOutputPercent. Storage holds this many days of output; a
@@ -497,6 +506,11 @@ def buildings_cs():
             "        // The Shipyard\n"
             f"        public const float ShipyardRange = {f(SHIPYARD_RANGE)};\n"
             f"        public const int ShipyardFeeMax = {SHIPYARD_FEE_MAX};\n\n"
+            "        // Capital construction: work-days of progress a hull needs, and the credits each work-day is charged\n"
+            f"        public const int CapitalStandardWorkDays = {CAPITAL_CONSTRUCTION['Standard'][0]};\n"
+            f"        public const int CapitalStandardDailyCharge = {CAPITAL_CONSTRUCTION['Standard'][1]};\n"
+            f"        public const int CapitalAdvancedWorkDays = {CAPITAL_CONSTRUCTION['Advanced'][0]};\n"
+            f"        public const int CapitalAdvancedDailyCharge = {CAPITAL_CONSTRUCTION['Advanced'][1]};\n\n"
             "        // The Asteroid Drill\n"
             f"        public const int DrillUnitsPerDay = {DRILL_UNITS_PER_DAY};\n"
             f"        public const int DrillStorageDays = {DRILL_STORAGE_DAYS};\n\n"
@@ -576,7 +590,13 @@ def stations_tab(Sheet):
         ["Shipyard access", "Citizens / Anyone", "", "", "", "", "", "the mayor's choice (Edit Taxes permission), citizens by default"],
         ["Shipyard fee", f"0-{SHIPYARD_FEE_MAX}", "", "", "", "", "", "credits per Capital hull, paid into the treasury (PropertyTaxType.Shipyard 4, Manage City)"],
         ["Shipyard droid", f"+{droids.SHIPYARD_BUILD_SPEED_PERCENT_PER_INDUSTRY:g}% / Industry", f"+{droids.SHIPYARD_BUILD_SPEED_PERCENT_PER_INDUSTRY * MAX_INDUSTRY:.0f}% at {MAX_INDUSTRY}", "", "", "", "",
-         "crafting progress per synthesis step on Capital deeds (StationDroidRules)"],
+         "crafting progress per synthesis step on Capital deeds, and construction progress per paid day (StationDroidRules)"],
+        *[[f"{cls} Capital build", f"{days} work-days", f"{charge:,} a work-day", f"{days * charge:,} in all",
+           f"{days * charge + capital_materials(cls):,} with materials", "", "",
+           f"aimed at {total:,}; materials {capital_materials(cls):,} (10x bill); each UTC day paid from the job's escrow adds "
+           "1 work-day plus the droid's percent and is charged in proportion (the credits are destroyed); an unpaid day pauses "
+           "the job; plus the mayor's one-time Shipyard fee"]
+          for cls, (days, charge, total) in CAPITAL_CONSTRUCTION.items()],
         ["Drill output", f"{DRILL_UNITS_PER_DAY} ore a day", f"{DRILL_STORAGE_DAYS} days stored", "", "", "", "",
          "rolled from the anchor area's asteroid tables in their spawn shares; stops while full"],
         ["Drill droid", f"+{droids.DRILL_OUTPUT_PERCENT_PER_INDUSTRY:g}% / Industry", f"+{drill_droid_percent(MAX_INDUSTRY)}% at {MAX_INDUSTRY}",
@@ -598,6 +618,23 @@ def stations_tab(Sheet):
     return s
 
 
+def capital_materials(cls):
+    """The highest material value of a Capital hull of the class (catalog.py's bill, 10x the W11o bill)."""
+    import catalog
+    hulls = [h for h in catalog.catalog()[1] if h["Size"] == "Capital" and h["Advanced"] == (cls == "Advanced")]
+    return max(catalog.bill_value(catalog.expand_bill(h["Components"])) for h in hulls)
+
+
+def check_capital_construction():
+    """Each class's build charge and materials land within 1% of the total aimed at."""
+    problems = []
+    for cls, (days, charge, total) in CAPITAL_CONSTRUCTION.items():
+        full = days * charge + capital_materials(cls)
+        if abs(full - total) > total * 0.01:
+            problems.append(f"{cls} Capital costs {full:,} in all, more than 1% off {total:,}")
+    return problems
+
+
 def check_anchors():
     """Every anchor is in a known area, inside the map, and clear of the area's placeables and waypoints."""
     problems = []
@@ -615,7 +652,7 @@ def check_anchors():
 
 
 def main():
-    problems = check_anchors()
+    problems = check_anchors() + check_capital_construction()
     if problems:
         print("\n".join(problems))
         sys.exit(1)

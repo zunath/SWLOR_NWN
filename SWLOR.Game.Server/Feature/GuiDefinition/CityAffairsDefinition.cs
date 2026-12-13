@@ -250,7 +250,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.BindIsVisible(model => model.HasCurrentStory);
                     row.AddText()
                         .BindText(model => model.CurrentStoryText)
-                        .SetScrollbars(NuiScrollbars.None)
+                        .SetScrollbars(NuiScrollbars.Auto)
                         .SetHeight(StoryCurrentHeight);
                 });
 

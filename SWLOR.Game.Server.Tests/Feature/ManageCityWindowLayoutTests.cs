@@ -67,6 +67,15 @@ public class ManageCityWindowLayoutTests
     }
 
     [TestCaseSource(nameof(Tabs))]
+    public void EveryBoxOfPlayerTextScrolls(Type definitionType, string partial)
+    {
+        // A bordered text holds what a player wrote, which can run to many lines; it keeps its scrollbars.
+        Walk(Authored(definitionType)[partial])
+            .Where(widget => IsText(widget) && ReadProperty<bool>(widget, "ShowBorder"))
+            .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") != NuiScrollbars.None);
+    }
+
+    [TestCaseSource(nameof(Tabs))]
     public void TheTabPanelScrollsOnlyDown_SoTallContentStillFillsTheWidth(Type definitionType, string partial)
     {
         // A panel that may also scroll sideways lays out content taller than the window at its narrowest width.

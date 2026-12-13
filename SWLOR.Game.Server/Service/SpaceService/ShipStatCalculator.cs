@@ -101,8 +101,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses,
         /// and its built-in Defense and Evasion (<see cref="ShipBuiltInHpRules.Defense"/>, <see cref="ShipBuiltInHpRules.Evasion"/>),
         /// added beside the best Hull Plating's and Thrusters' (Defense before the hull's Defense trait percent).
-        /// <paramref name="playerCrewSeats"/>, the crew stations players hold, sets the crew bonus
-        /// (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>): it multiplies max hull and max shield after every other
+        /// <paramref name="crewShare"/>, the crew working its stations (1 a player, a droid its base effectiveness;
+        /// <see cref="SpaceCrew.GetCrewBonusShare"/>), sets the crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>): it multiplies max hull and max shield after every other
         /// bonus, and every weapon's own Dmg takes it when the ship fires (<see cref="ShipShotBuilder.Build"/>).
         /// </summary>
         public static ShipStatResult Calculate(
@@ -114,7 +114,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
             Func<int, double> stationEffectiveness = null,
             IReadOnlyCollection<ShipComponentTraitType> hullTraits = null,
             ShipBonuses deedBonuses = null,
-            int playerCrewSeats = 0)
+            double crewShare = 0)
         {
             var deed = deedBonuses ?? new ShipBonuses();
             var tags = BuildSlotTags(hull);
@@ -194,7 +194,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
             damageExplosive += hullDamage;
             speedPercent += H(ShipTraitStat.Speed);
             capacitorRegen *= 1 + H(ShipTraitStat.CapacitorRegen) / 100.0;
-            var crewBonusPercent = ShipCrewSeats.GetCrewBonusPercent(size, playerCrewSeats);
+            var crewBonusPercent = ShipCrewSeats.GetCrewBonusPercent(size, crewShare);
             var crewMultiplier = ShipCrewSeats.CrewBonusMultiplier(crewBonusPercent);
 
             return new ShipStatResult

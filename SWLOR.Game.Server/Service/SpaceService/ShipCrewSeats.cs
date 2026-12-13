@@ -215,39 +215,64 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// The percent a full player crew adds to its ship's weapon damage (every weapon's own Dmg, the Helm's included), max hull and max shield (plan section 10,
         /// approved 2026-12-12). A crew shares one ship and one death, so a fully crewed Large or Capital ship kills a
         /// Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships (checks.py G and I).
+        /// A droid at a station adds that station's part times its base effectiveness (owner, 2026-12-12).
         /// </summary>
         public const int FullCrewBonusPercent = 40;
 
         /// <summary>
-        /// The crew bonus percent of a hull size with <paramref name="playerSeats"/> of its crew stations
-        /// (<see cref="GetStationSeats(ShipSize)"/>, never the Helm) held by players: each seat's share of
-        /// <see cref="FullCrewBonusPercent"/>, so 2 of a Capital hull's 4 seats add 20%. Droid crew add nothing, and a
-        /// hull without crew stations (Small and Medium) never has a bonus.
+        /// The crew bonus percent of a hull size whose crew stations (<see cref="GetStationSeats(ShipSize)"/>, never the
+        /// Helm) are worked by a crew share of <paramref name="crewShare"/>: each player counts 1 and each droid its base
+        /// effectiveness at its station (<see cref="GetDroidCrewShare"/>). Each whole share is one station's part of
+        /// <see cref="FullCrewBonusPercent"/>, so 2 players of a Capital hull's 4 stations add 20% and a droid at 40%
+        /// on a Large hull adds 8%. Rounded down; a hull without crew stations (Small and Medium) never has a bonus.
         /// </summary>
-        public static int GetCrewBonusPercent(ShipSize size, int playerSeats)
+        public static int GetCrewBonusPercent(ShipSize size, double crewShare)
         {
             var seats = GetStationSeats(size).Count;
-            if (seats == 0 || playerSeats <= 0)
+            if (seats == 0 || crewShare <= 0)
                 return 0;
 
-            return FullCrewBonusPercent * Math.Min(playerSeats, seats) / seats;
+            // The small epsilon keeps a share like 0.4 x 20 from rounding down to 7 through floating point.
+            return (int)Math.Floor(FullCrewBonusPercent * Math.Min(crewShare, seats) / seats + 1e-9);
         }
+
+        /// <summary>
+        /// The share of a crew station a droid adds to the crew bonus: its base effectiveness there from its Industry
+        /// alone (<paramref name="baseEffectiveness"/>, before Crew Morale, Leadership and hull signatures, which never
+        /// raise the crew bonus), held between 0 and a player's 1.
+        /// </summary>
+        public static double GetDroidCrewShare(double baseEffectiveness) => Math.Clamp(baseEffectiveness, 0.0, 1.0);
 
         /// <summary>The multiplier a crew bonus percent puts on the ship's weapons' own Dmg, its max hull and its max shield.</summary>
         public static double CrewBonusMultiplier(int crewBonusPercent) => 1.0 + Math.Max(0, crewBonusPercent) / 100.0;
 
         /// <summary>
-        /// The crew bonus as players read it, "Crew bonus +20% damage, hull and shield (2 of 4 seats)", or null for a
-        /// hull without crew stations.
+        /// The seats part of the crew bonus text, "1 of 2 seats" or "2 of 2 seats, 1 droid", or null for a hull without
+        /// crew stations.
         /// </summary>
-        public static string GetCrewBonusText(ShipSize size, int playerSeats)
+        private static string GetCrewSeatsText(ShipSize size, int playerSeats, int droidSeats)
         {
             var seats = GetStationSeats(size).Count;
             if (seats == 0)
                 return null;
 
-            var filled = Math.Clamp(playerSeats, 0, seats);
-            return $"Crew bonus +{GetCrewBonusPercent(size, filled)}% damage, hull and shield ({filled} of {seats} seats)";
+            var droids = Math.Clamp(droidSeats, 0, seats);
+            var filled = Math.Clamp(Math.Max(0, playerSeats) + droids, 0, seats);
+            return droids == 0
+                ? $"{filled} of {seats} seats"
+                : $"{filled} of {seats} seats, {droids} {(droids == 1 ? "droid" : "droids")}";
+        }
+
+        /// <summary>
+        /// The crew bonus as players read it, "Crew bonus +28% damage, hull and shield (2 of 2 seats, 1 droid)", or null
+        /// for a hull without crew stations.
+        /// </summary>
+        public static string GetCrewBonusText(ShipSize size, int playerSeats, int droidSeats, double crewShare)
+        {
+            var seatsText = GetCrewSeatsText(size, playerSeats, droidSeats);
+            return seatsText == null
+                ? null
+                : $"Crew bonus +{GetCrewBonusPercent(size, crewShare)}% damage, hull and shield ({seatsText})";
         }
 
         /// <summary>

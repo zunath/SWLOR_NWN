@@ -298,7 +298,7 @@ namespace SWLOR.Game.Server.Service
 
             var crewBonusBefore = status.CrewBonusPercent;
             var recalculated = RecalculateShipStats(status, pilot, false,
-                slot => GetStationSlotEffectiveness(pilot, status, slot), SpaceCrew.GetPlayerSeatCount(pilot));
+                slot => GetStationSlotEffectiveness(pilot, status, slot), SpaceCrew.GetCrewBonusShare(pilot, status.Size));
             if (!recalculated && !routingReset && !routingBonusChanged)
                 return;
 
@@ -346,7 +346,10 @@ namespace SWLOR.Game.Server.Service
         public static string GetCrewBonusText(uint pilot)
         {
             var status = GetShipStatus(pilot);
-            return status == null ? null : ShipCrewSeats.GetCrewBonusText(status.Size, SpaceCrew.GetPlayerSeatCount(pilot));
+            return status == null
+                ? null
+                : ShipCrewSeats.GetCrewBonusText(status.Size, SpaceCrew.GetPlayerSeatCount(pilot),
+                    SpaceCrew.GetDroidStationCount(pilot, status.Size), SpaceCrew.GetCrewBonusShare(pilot, status.Size));
         }
 
         /// <summary>

@@ -89,7 +89,8 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
 
                 var crewBonus = Space.GetCrewBonusText(pilot);
                 if (!socketOnly && crewBonus != null)
-                    header += $"\n{crewBonus}. Each station a player takes adds {ShipCrewSeats.GetCrewBonusPercent(status.Size, 1)}%; droid crew add none.";
+                    header += $"\n{crewBonus}. Each station a player takes adds {ShipCrewSeats.GetCrewBonusPercent(status.Size, 1)}%; " +
+                              "a droid adds that times its effectiveness there.";
             }
 
             page.Header = header;

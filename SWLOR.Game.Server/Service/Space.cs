@@ -1001,7 +1001,7 @@ namespace SWLOR.Game.Server.Service
             var droidCrew = SeatDroidCrew(player, dbPlayerShip);
             var launchStatus = dbPlayerShip.Status;
             RecalculateShipStats(launchStatus, player, false,
-                slot => GetStationSlotEffectiveness(player, launchStatus, slot), SpaceCrew.GetPlayerSeatCount(player));
+                slot => GetStationSlotEffectiveness(player, launchStatus, slot), SpaceCrew.GetCrewBonusShare(player, launchStatus.Size));
             SetLocalFloat(player, Stat.ShipMovementSpeedVariable, (float)dbPlayerShip.Status.SpeedMultiplier);
 
             // Snapshot the character's appearance at the moment it gets overwritten so exiting
@@ -1085,6 +1085,9 @@ namespace SWLOR.Game.Server.Service
 
             RegisterShipPilot(shipId, player);
             AnnounceDroidCrew(player, dbPlayerShip, droidCrew);
+            // A droid crew's share of the crew bonus counts from launch (the ship is registered to the pilot by now).
+            if (launchStatus.CrewBonusPercent > 0)
+                SendMessageToPC(player, $"{GetCrewBonusText(player)}.");
             AnnounceUncrewedStations(player, launchStatus);
             LoadDockedShipInteriors(shipId);
             RestoreShipModuleRecasts(player);

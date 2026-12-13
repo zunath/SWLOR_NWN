@@ -255,9 +255,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 HullTraitsRow(stats.HullTraits),
             };
 
-            var crewBonus = CrewBonusRow(stats.Size, stats.PlayerCrewSeats);
-            if (crewBonus != null)
-                rows.Add(crewBonus);
+            rows.AddRange(CrewBonusRows(stats.Size, stats.PlayerCrewSeats, stats.DroidCrewSeats, stats.CrewBonusShare));
 
             if (stats.CloakText != null)
                 rows.Add(new("Cloak", stats.CloakText));
@@ -296,18 +294,26 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>
-        /// The Stats tab's crew bonus row on a hull with crew stations: "Crew bonus: damage, hull, shield (2 of 4 seats)"
-        /// with "+20%" in the value column; null for a hull without crew stations.
+        /// The Stats tab's crew bonus rows on a hull with crew stations: "Crew bonus: damage, hull, shield" with "+28%",
+        /// then "Crew stations" with "2 of 2, 1 droid" (at most <see cref="HullTraitsValueLength"/> characters, so it fits
+        /// the value column); none for a hull without crew stations.
         /// </summary>
-        public static ShipHudStatRow CrewBonusRow(ShipSize size, int playerCrewSeats)
+        public static IReadOnlyList<ShipHudStatRow> CrewBonusRows(ShipSize size, int playerCrewSeats, int droidCrewSeats, double crewShare)
         {
             var seats = ShipCrewSeats.GetStationSeats(size).Count;
             if (seats == 0)
-                return null;
+                return Array.Empty<ShipHudStatRow>();
 
-            var filled = Math.Clamp(playerCrewSeats, 0, seats);
-            return new ShipHudStatRow($"Crew bonus: damage, hull, shield ({filled} of {seats} seats)",
-                $"+{ShipCrewSeats.GetCrewBonusPercent(size, filled)}%");
+            var droids = Math.Clamp(droidCrewSeats, 0, seats);
+            var filled = Math.Clamp(Math.Max(0, playerCrewSeats) + droids, 0, seats);
+            var stations = droids == 0
+                ? $"{filled} of {seats}"
+                : $"{filled} of {seats}, {droids} {(droids == 1 ? "droid" : "droids")}";
+            return new[]
+            {
+                new ShipHudStatRow("Crew bonus: damage, hull, shield", $"+{ShipCrewSeats.GetCrewBonusPercent(size, crewShare)}%"),
+                new ShipHudStatRow("Crew stations", stations),
+            };
         }
 
         private static string FormatPercent(int percent)

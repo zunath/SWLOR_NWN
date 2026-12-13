@@ -152,12 +152,13 @@ def starships():
          "the module's rank 100%; droid crew by tier (best droid 50% at a Gunner seat, 75% at Engineer and Sensors; tier-1 "
          "combat droid 25%). A solo pilot runs only Helm slots. Crew Morale (+10%) and the captain's Leadership (+1% per 10 "
          "ranks, up to +5%) raise crew effectiveness, capped at 105%."],
-        ["Crew bonus", f"Each crew station a player holds: +{m.FULL_CREW_BONUS}% / the hull's crew stations to weapon damage, max hull and max shield", *[""] * 19,
+        ["Crew bonus", f"Each crew station a player holds: +{m.FULL_CREW_BONUS}% / the hull's crew stations to weapon damage, max hull and max shield; a droid: that times its effectiveness", *[""] * 19,
          f"A full player crew adds +{m.FULL_CREW_BONUS}%: {m.FULL_CREW_BONUS // m.CREW_SEATS['Capital']}% a seat on a Capital hull (2 Gunners, Engineer, Sensors), "
-         f"{m.FULL_CREW_BONUS // m.CREW_SEATS['Large']}% on a Large hull (Gunner, Engineer). The Helm, droid crew and the astromech socket add nothing, so a solo pilot, "
-         "a droid crew and every Small and Medium hull have none. It raises every weapon's own DMG (the Helm's included; not what an ability, "
+         f"{m.FULL_CREW_BONUS // m.CREW_SEATS['Large']}% on a Large hull (Gunner, Engineer). A droid at a station adds that station's share times its base effectiveness "
+         "from Industry (a 40% droid adds 8% on a Large hull; Crew Morale, Leadership and hull signatures never raise it). The Helm and the astromech "
+         "socket add nothing, so a solo pilot and every Small and Medium hull have none. It raises every weapon's own DMG (the Helm's included; not what an ability, "
          "a rider or Sustained Fire adds) and multiplies max hull and max shield after every other bonus. It is separate from crew "
-         "effectiveness and the 105% seat cap. It follows the seats live: when a player takes or leaves a station, current hull and shield "
+         "effectiveness and the 105% seat cap. It follows the seats live: when a player or droid takes or leaves a station, current hull and shield "
          "keep their share of the new maximum, so a full ship stays full and a seat cannot be left and retaken to heal. A crew shares one ship "
          "and one death, so a full player crew kills a Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships "
          "(Space Balance sections G and I; approved 2026-12-12)."],

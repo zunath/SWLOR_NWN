@@ -6,9 +6,10 @@ using SWLOR.Game.Server.Service.SpaceService;
 namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
-/// The player crew bonus (plan section 10, approved 2026-12-12): each crew station a player holds adds its share of
-/// +40% to weapon damage, max hull and max shield; droids, the Helm and the astromech socket add nothing. Current hull
-/// and shield keep their share of the maximum as seats fill and empty.
+/// The crew bonus (plan section 10, approved 2026-12-12): each crew station a player holds adds its share of +40% to
+/// weapon damage, max hull and max shield, and a droid at a station adds that share times its base effectiveness; the
+/// Helm and the astromech socket add nothing. Current hull and shield keep their share of the maximum as seats fill
+/// and empty.
 /// </summary>
 public class SpaceCrewBonusTests
 {
@@ -35,8 +36,8 @@ public class SpaceCrewBonusTests
         Defense = 8,
     };
 
-    private static ShipStatResult Calculate(ShipSize size, int playerSeats) =>
-        ShipStatCalculator.Calculate(Hull(size), Enumerable.Empty<ShipFittedModule>(), 10, 0, 0, playerCrewSeats: playerSeats);
+    private static ShipStatResult Calculate(ShipSize size, double crewShare) =>
+        ShipStatCalculator.Calculate(Hull(size), Enumerable.Empty<ShipFittedModule>(), 10, 0, 0, crewShare: crewShare);
 
     [TearDown]
     public void ClearSeats()
@@ -73,20 +74,56 @@ public class SpaceCrewBonusTests
         }
     }
 
-    // Players only
+    // Players and droids
 
     [Test]
-    public void PlayerSeats_CountPlayers_NotDroids()
+    public void TheCrewShare_CountsPlayersWhole_AndDroidsAtTheirEffectiveness()
     {
         SpaceCrew.AssignDroidSeat(Ship, new ShipDroidCrew { Seat = ShipCrewSeat.Gunner, Industry = 100 }).Should().BeTrue();
         SpaceCrew.AssignDroidSeat(Ship, new ShipDroidCrew { Seat = ShipCrewSeat.SecondGunner, Industry = 100 }).Should().BeTrue();
-        SpaceCrew.GetPlayerSeatCount(Ship).Should().Be(0, "droid crew add nothing");
+        SpaceCrew.GetPlayerSeatCount(Ship).Should().Be(0, "droids hold their seats apart from players");
+        SpaceCrew.GetCrewBonusShare(Ship, ShipSize.Capital).Should().BeApproximately(1.0, 1e-9, "two best Gunner droids at 50% each");
 
         SpaceCrew.AssignSeat(Ship, ShipCrewSeat.Engineer, FirstCrew).Should().BeTrue();
         SpaceCrew.AssignSeat(Ship, ShipCrewSeat.Sensors, SecondCrew).Should().BeTrue();
 
         SpaceCrew.GetPlayerSeatCount(Ship).Should().Be(2);
-        ShipCrewSeats.GetCrewBonusPercent(ShipSize.Capital, SpaceCrew.GetPlayerSeatCount(Ship)).Should().Be(20);
+        SpaceCrew.GetDroidStationCount(Ship, ShipSize.Capital).Should().Be(2);
+        ShipCrewSeats.GetCrewBonusPercent(ShipSize.Capital, SpaceCrew.GetCrewBonusShare(Ship, ShipSize.Capital))
+            .Should().Be(30, "2 players and two 50% droids: 3 of 4 stations' worth");
+    }
+
+    [TestCase(ShipSize.Large, ShipCrewSeat.Gunner, 0, 5)]
+    [TestCase(ShipSize.Large, ShipCrewSeat.Gunner, 60, 8)]
+    [TestCase(ShipSize.Large, ShipCrewSeat.Gunner, 100, 10)]
+    [TestCase(ShipSize.Large, ShipCrewSeat.Engineer, 60, 11)]
+    [TestCase(ShipSize.Large, ShipCrewSeat.Engineer, 100, 15)]
+    [TestCase(ShipSize.Capital, ShipCrewSeat.Gunner, 60, 4)]
+    [TestCase(ShipSize.Capital, ShipCrewSeat.Sensors, 100, 7)]
+    public void ADroid_AddsAPlayersShare_TimesItsBaseEffectiveness(ShipSize size, ShipCrewSeat seat, int industry, int expected)
+    {
+        SpaceCrew.AssignDroidSeat(Ship, new ShipDroidCrew { Seat = seat, Industry = industry }).Should().BeTrue();
+
+        ShipCrewSeats.GetCrewBonusPercent(size, SpaceCrew.GetCrewBonusShare(Ship, size)).Should().Be(expected);
+    }
+
+    [Test]
+    public void ADroidsShare_IsItsBaseEffectiveness_NeverRaisedByMoraleOrLeadership()
+    {
+        SpaceCrew.AssignDroidSeat(Ship, new ShipDroidCrew { Seat = ShipCrewSeat.Gunner, Industry = 60 });
+
+        DroidCrewRules.SeatEffectiveness(ShipCrewSeat.Gunner, 60, 1.2).Should().BeGreaterThan(0.4, "morale raises the seat");
+        SpaceCrew.GetCrewBonusShare(Ship, ShipSize.Large).Should().BeApproximately(0.4, 1e-9, "the crew bonus takes the base");
+        ShipCrewSeats.GetDroidCrewShare(1.4).Should().Be(1.0, "a droid never counts for more than a player");
+    }
+
+    [Test]
+    public void ADroidAtAStationTheHullLacks_AddsNothing()
+    {
+        SpaceCrew.AssignDroidSeat(Ship, new ShipDroidCrew { Seat = ShipCrewSeat.Sensors, Industry = 100 }).Should().BeTrue();
+
+        SpaceCrew.GetDroidStationCount(Ship, ShipSize.Large).Should().Be(0, "a Large hull has only the Gunner and Engineer stations");
+        SpaceCrew.GetCrewBonusShare(Ship, ShipSize.Large).Should().Be(0);
     }
 
     [Test]
@@ -117,14 +154,16 @@ public class SpaceCrewBonusTests
     [TestCase(ShipSize.Capital, 4, 1400, 1120)]
     [TestCase(ShipSize.Large, 1, 1200, 960)]
     [TestCase(ShipSize.Large, 2, 1400, 1120)]
+    [TestCase(ShipSize.Large, 0.4, 1080, 864)]
+    [TestCase(ShipSize.Large, 1.4, 1280, 1024)]
     [TestCase(ShipSize.Small, 1, 1000, 800)]
-    public void TheBonus_MultipliesMaxHullAndShield(ShipSize size, int playerSeats, int maxHull, int maxShield)
+    public void TheBonus_MultipliesMaxHullAndShield(ShipSize size, double crewShare, int maxHull, int maxShield)
     {
-        var result = Calculate(size, playerSeats);
+        var result = Calculate(size, crewShare);
 
         result.MaxHull.Should().Be(maxHull);
         result.MaxShield.Should().Be(maxShield);
-        result.CrewBonusPercent.Should().Be(ShipCrewSeats.GetCrewBonusPercent(size, playerSeats));
+        result.CrewBonusPercent.Should().Be(ShipCrewSeats.GetCrewBonusPercent(size, crewShare));
     }
 
     [Test]
@@ -133,7 +172,7 @@ public class SpaceCrewBonusTests
         var hull = Hull(ShipSize.Large);
         hull.HullPercent = 10;
 
-        var result = ShipStatCalculator.Calculate(hull, Enumerable.Empty<ShipFittedModule>(), 10, 0, 0, playerCrewSeats: 2);
+        var result = ShipStatCalculator.Calculate(hull, Enumerable.Empty<ShipFittedModule>(), 10, 0, 0, crewShare: 2);
 
         result.MaxHull.Should().Be(1540, "1000 x 1.10 x 1.40");
     }
@@ -153,10 +192,10 @@ public class SpaceCrewBonusTests
 
     // Current hull and shield
 
-    private static ShipStatus Flying(ShipSize size, int playerSeats)
+    private static ShipStatus Flying(ShipSize size, double crewShare)
     {
         var status = new ShipStatus();
-        ShipStatCalculator.Apply(Calculate(size, playerSeats), status, fill: true);
+        ShipStatCalculator.Apply(Calculate(size, crewShare), status, fill: true);
         return status;
     }
 
@@ -249,22 +288,38 @@ public class SpaceCrewBonusTests
     [Test]
     public void TheText_NamesTheBonusAndTheSeats()
     {
-        ShipCrewSeats.GetCrewBonusText(ShipSize.Capital, 2).Should().Be("Crew bonus +20% damage, hull and shield (2 of 4 seats)");
-        ShipCrewSeats.GetCrewBonusText(ShipSize.Large, 0).Should().Be("Crew bonus +0% damage, hull and shield (0 of 2 seats)");
-        ShipCrewSeats.GetCrewBonusText(ShipSize.Medium, 0).Should().BeNull();
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Capital, 2, 0, 2).Should().Be("Crew bonus +20% damage, hull and shield (2 of 4 seats)");
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Large, 0, 0, 0).Should().Be("Crew bonus +0% damage, hull and shield (0 of 2 seats)");
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Large, 0, 1, 0.4).Should().Be("Crew bonus +8% damage, hull and shield (1 of 2 seats, 1 droid)");
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Large, 1, 1, 1.4).Should().Be("Crew bonus +28% damage, hull and shield (2 of 2 seats, 1 droid)");
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Capital, 1, 2, 2.0).Should().Be("Crew bonus +20% damage, hull and shield (3 of 4 seats, 2 droids)");
+        ShipCrewSeats.GetCrewBonusText(ShipSize.Medium, 0, 0, 0).Should().BeNull();
     }
 
     [Test]
     public void TheShipHud_ShowsACrewBonusRow_OnlyOnHullsWithCrewStations()
     {
-        var capital = ShipHudRules.BuildStatRows(new ShipHudStats { Size = ShipSize.Capital, PlayerCrewSeats = 3 });
+        var capital = ShipHudRules.BuildStatRows(new ShipHudStats { Size = ShipSize.Capital, PlayerCrewSeats = 3, CrewBonusShare = 3 });
         var fighter = ShipHudRules.BuildStatRows(new ShipHudStats { Size = ShipSize.Small });
 
         var row = capital.Single(x => x.Label.StartsWith("Crew bonus"));
-        row.Label.Should().Be("Crew bonus: damage, hull, shield (3 of 4 seats)");
+        row.Label.Should().Be("Crew bonus: damage, hull, shield");
         row.Value.Should().Be("+30%");
         capital.IndexOf(row).Should().Be(capital.FindIndex(x => x.Label.StartsWith("Hull Traits")) + 1);
-        fighter.Should().NotContain(x => x.Label.StartsWith("Crew bonus"));
+        capital[capital.IndexOf(row) + 1].Should().BeEquivalentTo(new ShipHudStatRow("Crew stations", "3 of 4"));
+        fighter.Should().NotContain(x => x.Label.StartsWith("Crew"));
+
+        var droidRows = ShipHudRules.CrewBonusRows(ShipSize.Large, 0, 1, 0.4);
+        droidRows[0].Value.Should().Be("+8%");
+        droidRows[1].Value.Should().Be("1 of 2, 1 droid");
+    }
+
+    [Test]
+    public void TheCrewStationsValue_FitsTheValueColumn_OnTheLargestCrew()
+    {
+        ShipHudRules.CrewBonusRows(ShipSize.Capital, 1, 3, 2.5)[1].Value
+            .Should().Be("4 of 4, 3 droids")
+            .And.HaveLength(ShipHudRules.HullTraitsValueLength);
     }
 
     [Test]
@@ -272,9 +327,10 @@ public class SpaceCrewBonusTests
     {
         var texts = new[]
         {
-            ShipCrewSeats.GetCrewBonusText(ShipSize.Capital, 4),
-            ShipHudRules.CrewBonusRow(ShipSize.Large, 1).Label,
-            ShipHudRules.CrewBonusRow(ShipSize.Large, 1).Value,
+            ShipCrewSeats.GetCrewBonusText(ShipSize.Capital, 2, 2, 3.0),
+            ShipHudRules.CrewBonusRows(ShipSize.Large, 1, 1, 1.4)[0].Label,
+            ShipHudRules.CrewBonusRows(ShipSize.Large, 1, 1, 1.4)[0].Value,
+            ShipHudRules.CrewBonusRows(ShipSize.Large, 1, 1, 1.4)[1].Value,
         };
 
         foreach (var text in texts)

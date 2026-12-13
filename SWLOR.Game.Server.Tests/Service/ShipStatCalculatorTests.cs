@@ -512,7 +512,7 @@ public class ShipStatCalculatorTests
             root = root.Parent!;
         string Source(params string[] parts) => File.ReadAllText(Path.Combine(new[] { root.FullName, "SWLOR.Game.Server" }.Concat(parts).ToArray()));
 
-        Source("Service", "SpaceRevamp.cs").Should().Contain("status.HullTraits, status.DeedBonuses, playerCrewSeats);", "every rebuild counts the deed's enhancements");
+        Source("Service", "SpaceRevamp.cs").Should().Contain("status.HullTraits, status.DeedBonuses, crewShare);", "every rebuild counts the deed's enhancements");
         Source("Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs").Should().Contain("DeedBonuses = bonuses,",
             "registration keeps the deed's enhancements on the ship");
     }
@@ -547,7 +547,7 @@ public class ShipStatCalculatorTests
         File.ReadAllText(Path.Combine(server, "Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs"))
             .Should().Contain("HullTraits = ShipComponents.GetTraitsOrNull(item),");
         File.ReadAllText(Path.Combine(server, "Service", "SpaceRevamp.cs"))
-            .Should().Contain("Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses, playerCrewSeats)");
+            .Should().Contain("Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses, crewShare)");
 
         var status = Newtonsoft.Json.JsonConvert.DeserializeObject<ShipStatus>(
             Newtonsoft.Json.JsonConvert.SerializeObject(new ShipStatus { HullTraits = new() { ShipComponentTraitType.Reinforced } }));

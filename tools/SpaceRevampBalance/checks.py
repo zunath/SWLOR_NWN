@@ -103,7 +103,9 @@ for L in TIERS:
         for crew in ((0.0, 0.5) if m.ROLES[role].get("stH") else (1.0,)):
             for build in m.BUILDS:
                 style = STYLE[build]
-                p = styles.apply(style, m.player_ship(role, L, build_fit(build, m.FIT[role]), crew=crew, build=build), L)
+                # A droid crew adds its crew bonus share: each station's part times the droids' effectiveness.
+                p = styles.apply(style, m.player_ship(role, L, build_fit(build, m.FIT[role]), crew=crew, build=build,
+                                                      droids=crew * m.crew_seats(role) if 0 < crew < 1 else 0.0), L)
                 a = fight([p], [styles.debuff(style, m.npc_ship("Fighter", L), L)])
                 g = fight([p], [styles.debuff(style, m.npc_ship("Gunship", L), L)])
                 e = fight([p], [styles.debuff(style, m.npc_ship("Fighter", L, "Elite"), L)])
@@ -261,7 +263,7 @@ g_text = f"{g_ratio:.3f} ({r1['mean']:.1f} s against {r5['mean']:.1f} s)"
 g_cap_text = f"{g_cap:.3f} ({r_cap['mean']:.1f} s against {r5['mean']:.1f} s)"
 out.append(f"Each crew station a player holds adds its share of +{m.FULL_CREW_BONUS}% to every weapon's own DMG, max hull and max "
            f"shield ({m.FULL_CREW_BONUS // CR_PLAYERS}% a seat on a Capital hull, {m.FULL_CREW_BONUS // m.CREW_SEATS['Large']}% on a Large one; "
-           "droid crew and the Helm add nothing). A crew shares one ship and one death, so a full player crew must kill a Boss or "
+           "a droid at a station adds that share times its base effectiveness; the Helm adds nothing). A crew shares one ship and one death, so a full player crew must kill a Boss or "
            f"Capital target in {CREW_BAND[0]:.2f}-{CREW_BAND[1]:.2f} of the time the same players take in separate ships (build A on every "
            f"ship, {G_RUNS} runs): at 100% the Cruiser's kill time is {g_ratio:.3f} of the 5 Fighters' "
            f"({band('G', 'full player crew Cruiser kills a Boss capital in 0.80-0.90 of 5 Fighters time (100% crew, build A, 300 runs)', g_text, in_crew_band(g_ratio))}), "

@@ -16,7 +16,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// size with its Dmg times that size's weapon multiplier. A preset NPC ship passes its fitted weapon's
         /// <paramref name="npcShot"/>, whose Dmg, Attack, Accuracy and Rank replace the step's with no size scaling;
         /// the family, damage type, flags and riders stay the step's. <paramref name="crewBonusPercent"/>, the firing
-        /// ship's player crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>), raises the weapon's own Dmg; what
+        /// ship's crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>), raises the weapon's own Dmg; what
         /// an ability, a rider or Sustained Fire adds on top is not raised.
         /// </summary>
         public static SpaceWeaponShot Build(

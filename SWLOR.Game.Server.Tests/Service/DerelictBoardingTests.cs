@@ -39,7 +39,7 @@ public class DerelictBoardingTests
         pick.Should().Contain("Walkmesh.GetRandomLocation(interior, template)", "the instance's generated resref was never baked")
             .And.NotContain("Walkmesh.GetRandomLocation(interior)");
         pick.Should().Contain("return null;").And.NotContain("fallback", "a spot that fails the clearance checks is never returned");
-        derelicts.Should().Contain("if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used) is { } spot)\n                    SpawnDerelictEnemy(",
+        derelicts.Should().Contain("if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)\n                    SpawnDerelictEnemy(",
             "an enemy with no clear spot is left out rather than placed on the arriving crew");
     }
 

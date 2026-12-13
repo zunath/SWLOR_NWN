@@ -31,6 +31,11 @@ namespace SWLOR.Game.Server.Service
         private const int AreaBakeStep = 2;
 
         /// <summary>
+        /// Distance, in meters, between neighbouring cells of the walk point lattice (see <see cref="TryGetWalkPoint"/>).
+        /// </summary>
+        public const int LatticeStep = AreaBakeStep;
+
+        /// <summary>
         /// Raised whenever the bake rules or the stored form change, so a cache written by an older build is baked
         /// again at startup even when the module itself did not change. Version 3 stores each area's points in its own
         /// record instead of one record holding every area.

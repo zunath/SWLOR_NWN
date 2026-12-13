@@ -15,14 +15,19 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// A weapon with a fixed size fires as that size with its Dmg as is. Any other weapon fires as the firing hull's
         /// size with its Dmg times that size's weapon multiplier. A preset NPC ship passes its fitted weapon's
         /// <paramref name="npcShot"/>, whose Dmg, Attack, Accuracy and Rank replace the step's with no size scaling;
-        /// the family, damage type, flags and riders stay the step's.
+        /// the family, damage type, flags and riders stay the step's. <paramref name="crewBonusPercent"/>, the firing
+        /// ship's crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>), raises the weapon's own Dmg; what
+        /// an ability, a rider or Sustained Fire adds on top is not raised.
         /// </summary>
         public static SpaceWeaponShot Build(
-            ShipModuleStep step, ShipSize firingSize, ShipSize targetSize, int targetShield, ShipNpcWeapon npcShot = null)
+            ShipModuleStep step, ShipSize firingSize, ShipSize targetSize, int targetShield, ShipNpcWeapon npcShot = null,
+            int crewBonusPercent = 0)
         {
             var damage = (double)(npcShot?.Dmg ?? step.Dmg);
             if (npcShot == null && !step.FixedSize.HasValue)
                 damage *= ShipStatCalculator.WeaponSizeMultiplier(firingSize);
+
+            damage *= ShipCrewSeats.CrewBonusMultiplier(crewBonusPercent);
 
             if (step.Family == ShipModuleFamily.MissileLauncher && targetShield <= 0)
                 damage *= MissileUnshieldedBonus;
@@ -51,14 +56,15 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>
-        /// Builds the shot a ship fires with a weapon step at a target ship: the hull sizes, the target's shield and a
-        /// preset NPC ship's own numbers are read from the two statuses.
+        /// Builds the shot a ship fires with a weapon step at a target ship: the hull sizes, the target's shield, the
+        /// firing ship's crew bonus and a preset NPC ship's own numbers are read from the two statuses.
         /// </summary>
         public static SpaceWeaponShot BuildFor(ShipModuleStep step, ShipStatus status, ShipStatus targetStatus)
         {
             var firingSize = status.Size == ShipSize.Invalid ? ShipSize.Small : status.Size;
             var targetSize = targetStatus?.Size ?? ShipSize.Small;
-            var shot = Build(step, firingSize, targetSize, targetStatus?.Shield ?? 0, status.FindNpcShot(step.Tag));
+            var shot = Build(step, firingSize, targetSize, targetStatus?.Shield ?? 0, status.FindNpcShot(step.Tag),
+                status.CrewBonusPercent);
             if (step.Family == ShipModuleFamily.PointDefenseTurret && status.PlayerHull is { PointDefenseSize: > ShipSize.Invalid } hull)
                 shot.Size = hull.PointDefenseSize;
             return shot;

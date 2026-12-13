@@ -144,6 +144,22 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public int PowerRoutingBonusPercent { get; set; }
 
         /// <summary>
+        /// The crew bonus (players and station droids) the ship's maximums were worked out with (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>):
+        /// a percent on weapon damage, max hull and max shield. Saved data without it reads as 0, as does a ship with no
+        /// player at a crew station.
+        /// </summary>
+        public int CrewBonusPercent { get; set; }
+
+        /// <summary>
+        /// The unrounded hull and shield the last crew bonus change kept (<see cref="ShipCrewSeats.KeepShare(int, int, int, ShipShareCarry)"/>).
+        /// Null until a change; saved data without them reads as null.
+        /// </summary>
+        public ShipShareCarry HullShareCarry { get; set; }
+
+        /// <inheritdoc cref="HullShareCarry"/>
+        public ShipShareCarry ShieldShareCarry { get; set; }
+
+        /// <summary>
         /// The ship's running Shield Hardeners: each resistance bonus to every type and when it lapses. The strongest
         /// active one counts (<see cref="ShipTimedStrengthRules"/>).
         /// </summary>

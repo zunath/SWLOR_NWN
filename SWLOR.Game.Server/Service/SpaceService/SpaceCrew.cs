@@ -170,6 +170,38 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 ? new Dictionary<ShipCrewSeat, uint>(seats)
                 : new Dictionary<ShipCrewSeat, uint>();
 
+        /// <summary>
+        /// How many crew stations players hold aboard a ship, for the crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>).
+        /// Droids hold their seats apart from players (<see cref="GetDroidStationCount"/>); the astromech socket is no
+        /// crew station, so it never counts.
+        /// </summary>
+        public static int GetPlayerSeatCount(uint ship) =>
+            _seatsByShip.TryGetValue(ship, out var seats)
+                ? seats.Keys.Count(seat => seat != ShipCrewSeat.AstromechSocket)
+                : 0;
+
+        /// <summary>The droids working one of the ship's crew stations (never the Helm), for the crew bonus.</summary>
+        private static List<ShipDroidCrew> GetStationDroids(uint ship, ShipSize size)
+        {
+            var stations = ShipCrewSeats.GetStationSeats(size);
+            return _droidsByShip.TryGetValue(ship, out var seats)
+                ? seats.Values.Where(droid => stations.Contains(droid.Seat)).ToList()
+                : new List<ShipDroidCrew>();
+        }
+
+        /// <summary>How many of a ship's crew stations droids work, for the crew bonus text.</summary>
+        public static int GetDroidStationCount(uint ship, ShipSize size) => GetStationDroids(ship, size).Count;
+
+        /// <summary>
+        /// The crew share behind a ship's crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>): 1 for each
+        /// station a player holds, plus each station droid's base effectiveness from its Industry
+        /// (<see cref="ShipCrewSeats.GetDroidCrewShare"/>; Crew Morale, Leadership and hull signatures never raise it).
+        /// </summary>
+        public static double GetCrewBonusShare(uint ship, ShipSize size) =>
+            GetPlayerSeatCount(ship) +
+            GetStationDroids(ship, size).Sum(droid =>
+                ShipCrewSeats.GetDroidCrewShare(DroidCrewRules.BaseEffectiveness(droid.Seat, droid.Industry)));
+
         /// <summary>The crew members seated aboard a ship.</summary>
         public static List<uint> GetCrew(uint ship) =>
             _seatsByShip.TryGetValue(ship, out var seats) ? seats.Values.ToList() : new List<uint>();

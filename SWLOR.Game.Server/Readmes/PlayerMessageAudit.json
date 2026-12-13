@@ -4824,7 +4824,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/CityBounties.cs",
-    "Line": 463,
+    "Line": 314,
+    "Member": "TellRefusedClaimant",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(claimant, ColorToken.Red(notice))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Service/CityBounties.cs",
+    "Line": 471,
     "Member": "TellTarget",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, ColorToken.Red(BountyText.BuildTargetNotice(city.CustomName, bounty.Reward, bounty.ExpiresUtc)))"

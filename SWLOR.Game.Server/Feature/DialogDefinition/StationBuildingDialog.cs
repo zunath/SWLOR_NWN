@@ -105,7 +105,8 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             var player = Player;
             var fee = StationBuildings.GetShipyardFee(station);
             page.Header = $"{station.CustomName} Shipyard\n\n" +
-                          "Capital hulls can only be built at a station Shipyard. Ships already built are not affected.\n\n" +
+                          "Capital hulls can only be built at a station Shipyard, over several days paid at this console. " +
+                          "Ships already built are not affected.\n\n" +
                           $"Open to: {(state.ShipyardAccess == ShipyardAccessType.Anyone ? "anyone" : "citizens only")}\n" +
                           $"Fee per Capital hull: {fee} credits\n" +
                           DescribeDroid(state, $"build speed +{StationBuildings.GetDroidPercent(state)}%");
@@ -122,6 +123,13 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                 Close();
                 var payload = new RecipesPayload(RecipesUIMode.Crafting, SkillType.Engineering);
                 Gui.TogglePlayerWindow(player, GuiWindowType.Recipes, payload, Owner);
+            });
+
+            var shipyardId = Data<Model>().BuildingId;
+            page.AddResponse("Capital construction", () =>
+            {
+                Close();
+                Gui.TogglePlayerWindow(player, GuiWindowType.CapitalConstruction, new CapitalConstructionPayload(shipyardId), Owner);
             });
 
             if (CanSetPolicy(station))

@@ -1,5 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Feature.ShipComponentDefinition;
+using SWLOR.Game.Server.Feature.ShipDefinition;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.SpaceService;
 
@@ -515,6 +517,31 @@ public class ShipStatCalculatorTests
         Source("Service", "SpaceRevamp.cs").Should().Contain("status.HullTraits, status.DeedBonuses, crewShare);", "every rebuild counts the deed's enhancements");
         Source("Feature", "GuiDefinition", "ViewModel", "ShipManagementViewModel.cs").Should().Contain("DeedBonuses = bonuses,",
             "registration keeps the deed's enhancements on the ship");
+    }
+
+    [Test]
+    public void ACapitalBill_KeepsItsTraitsAtTheSmallerBillsWeight()
+    {
+        RevampComponentCatalog.CapitalBillScale.Should().Be(10);
+        var scale = RevampComponentCatalog.CapitalBillScale;
+
+        // Forty Lightweight units of the scaled bill (stacks count every unit) keep four, as the smaller bill's four units did.
+        var scaled = Enumerable.Repeat(ShipComponentTraitType.Lightweight, 40).ToList();
+        var kept = ShipTraitRules.ThinScaledBillTraits(scaled, scale);
+        kept.Should().Equal(Enumerable.Repeat(ShipComponentTraitType.Lightweight, 4));
+        ShipTraitRules.HullSum(kept, ShipTraitStat.Hull).Should().Be(ShipTraitRules.HullSum(scaled.Take(4), ShipTraitStat.Hull));
+
+        ShipTraitRules.ThinScaledBillTraits(
+                new[] { ShipComponentTraitType.Reinforced, ShipComponentTraitType.Lightweight }.Concat(Enumerable.Repeat(ShipComponentTraitType.Reinforced, 14))
+                    .Concat(Enumerable.Repeat(ShipComponentTraitType.Lightweight, 3)), scale)
+            .Should().Equal(new[] { ShipComponentTraitType.Reinforced, ShipComponentTraitType.Reinforced },
+                "15 copies keep 2 (half away from zero) and 4 keep none, in first-seen order");
+        ShipTraitRules.ThinScaledBillTraits(new[] { ShipComponentTraitType.Lightweight }, 1).Should().Equal(ShipComponentTraitType.Lightweight);
+        ShipTraitRules.ThinScaledBillTraits(null, scale).Should().BeEmpty();
+
+        var thranta = RevampShipCatalog.Hulls.Single(x => x.Tag == "sd_neutralthrant");
+        (thranta.HullPercent + ShipTraitRules.HullSum(kept, ShipTraitStat.Hull)).Should().BeGreaterThan(-100,
+            "a Capital hull from a full Lightweight bill keeps a positive maximum hull");
     }
 
     [Test]

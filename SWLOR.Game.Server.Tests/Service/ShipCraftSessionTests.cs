@@ -121,14 +121,96 @@ public class ShipCraftSessionTests
         _player.PendingStationFees.Should().BeEmpty();
     }
 
+    // ---- Capital construction: a Capital hull deed's success starts its construction at the Shipyard ---------------------
+
+    [Test]
+    public void Start_RefusesACapitalHullAndTakesNothing_WhileTheCrafterHasOneUnderConstruction()
+    {
+        _world.ShipyardRecipes.Add(ShipRecipe);
+        _world.ConstructionProblem = "You already have a Capital hull under construction.";
+        _world.StationFee = ShipyardFee;
+        _world.Gold = 2000;
+
+        var result = Lifecycle().Start(FakeCraftSessionWorld.PlayerHandle, _player, new CraftSessionStartRequest(ShipRecipe, NoItem, new List<uint>()));
+
+        result.Succeeded.Should().BeFalse();
+        result.Message.Should().Be(_world.ConstructionProblem);
+        _world.Inventory["sc_hframe_1"].Should().Be(1);
+        _world.Inventory["ref_tilarium"].Should().Be(3);
+        _world.StationFeesPaid.Should().BeEmpty();
+        _world.Gold.Should().Be(2000);
+        _player.ActiveCraftSession.Should().BeNull();
+    }
+
+    [Test]
+    public void Start_IgnoresAConstructionForAnyOtherRecipe()
+    {
+        _world.ConstructionProblem = "You already have a Capital hull under construction.";
+
+        Start(Lifecycle());
+
+        _player.ActiveCraftSession.ShipyardBuildingId.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Succeed_ACapitalHullDeed_BeginsItsConstructionInsteadOfDeliveringTheDeed()
+    {
+        _world.ShipyardRecipes.Add(ShipRecipe);
+        var lifecycle = Lifecycle();
+        var session = StartWithFee(lifecycle, FakeCraftSessionWorld.Blueprint);
+        var debit = _player.ActiveCraftSession.DebitSequence;
+        _player.ActiveCraftSession.ShipyardBuildingId.Should().Be(_world.ShipyardBuildingId);
+
+        var success = lifecycle.Succeed(FakeCraftSessionWorld.PlayerHandle, _player, session, new MinigameMeter(60, 100), CraftSessionTestPace.Actions);
+
+        success.ConstructionStarted.Should().BeTrue();
+        _world.Constructions.Should().ContainKey(session.SessionId);
+        var construction = _world.Constructions[session.SessionId];
+        construction.Deed.Should().Be(_world.DiscardedUnits.Single(), "the job keeps the finished deed and the unit never reaches the inventory");
+        construction.DebitSequence.Should().Be(debit);
+        construction.BuildingId.Should().Be(_world.ShipyardBuildingId);
+        _world.StampOrder.Should().Equal("component-traits", "blueprint-bonuses");
+        _world.Events.Should().NotContain("deliver");
+        _world.Events.IndexOf("construction").Should().BeLessThan(_world.Events.LastIndexOf("save"), "the job is saved before the save that ends the session");
+        _player.ActiveCraftSession.Should().BeNull();
+        _world.XpGiven.Should().ContainSingle();
+        _world.Treasury.Should().Be(ShipyardFee, "the Shipyard fee settles as any craft's");
+        _world.Gold.Should().Be(1500);
+    }
+
+    [TestCase(CraftSessionEndReason.Broken)]
+    [TestCase(CraftSessionEndReason.Interrupted)]
+    public void AStopAfterTheJobIsSaved_EndsTheSessionWithNoRefund(CraftSessionEndReason reason)
+    {
+        _world.ShipyardRecipes.Add(ShipRecipe);
+        var lifecycle = Lifecycle(100, 100);
+        var session = StartWithFee(lifecycle);
+
+        // The success saved the job and stopped before the save that ends the session.
+        _world.Constructions[session.SessionId] = ("deed", _player.ActiveCraftSession.DebitSequence, _world.ShipyardBuildingId);
+        _world.ConstructionXps[session.SessionId] = 640;
+        var settlement = lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, reason, CraftSessionTestPace.Actions);
+
+        settlement.Should().Be(CraftSettlement.None);
+        _world.Returned.Should().BeEmpty("the materials are in the job's deed");
+        _player.ActiveCraftSession.Should().BeNull();
+        _world.Treasury.Should().Be(ShipyardFee);
+        _world.CreditRequests.Should().Be(1);
+        _world.XpGiven.Should().Equal(new[] { (_recipe.Skill, 640) }, "the success XP saved with the job is given once");
+        _world.SavedRecords.Last().PendingXp.Should().BeNullOrEmpty("the award cleared the entitlement it saved");
+
+        lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, reason, CraftSessionTestPace.Actions);
+        _world.XpGiven.Should().HaveCount(1, "the ended session never grants it again");
+    }
+
     // ---- Shipyard fee: the treasury is credited once, when the craft ends ------------------------------------------------
 
-    private CraftSession StartWithFee(CraftSessionLifecycle lifecycle)
+    private CraftSession StartWithFee(CraftSessionLifecycle lifecycle, uint blueprint = NoItem)
     {
         _world.StationFee = ShipyardFee;
         _world.Gold = 2000;
         _world.ExportNow();
-        return Start(lifecycle);
+        return Start(lifecycle, blueprint);
     }
 
     private static Player Copy(Player player) => JsonConvert.DeserializeObject<Player>(JsonConvert.SerializeObject(player))!;

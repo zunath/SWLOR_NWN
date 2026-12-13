@@ -169,6 +169,32 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     public void CreditStationFee(uint player, PendingStationFee fee) =>
         StationBuildings.CreditShipyardFee(fee.PropertyId, fee.Id, fee.Fee, PlayerName.GetAuditName(player));
 
+    public bool IsShipyardRecipe(RecipeDetail recipe) => Craft.IsShipyardRecipe(recipe);
+
+    public string GetConstructionProblem(uint player, RecipeDetail recipe) =>
+        Craft.IsShipyardRecipe(recipe) ? CapitalConstruction.GetStartProblem(player) : string.Empty;
+
+    public string GetShipyardBuildingId(uint player, RecipeDetail recipe) =>
+        Craft.IsShipyardRecipe(recipe) ? StationBuildings.GetNearbyShipyardBuildingId(player) : string.Empty;
+
+    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed, int successXp) =>
+        CapitalConstruction.Begin(player, dbPlayer, record, recipe, serializedDeed, successXp);
+
+    public bool HasConstruction(string sessionId) =>
+        !string.IsNullOrEmpty(sessionId) && DB.Exists<CapitalConstructionJob>(sessionId);
+
+    public int ConstructionSuccessXp(string sessionId) =>
+        string.IsNullOrEmpty(sessionId) ? 0 : DB.Get<CapitalConstructionJob>(sessionId)?.SuccessXp ?? 0;
+
+    public void DiscardUnits(IReadOnlyList<CraftedUnit> units)
+    {
+        foreach (var unit in units)
+        {
+            if (GetIsObjectValid(unit.Item))
+                DestroyObject(unit.Item);
+        }
+    }
+
     public void ApplyComponentTraits(uint item, RecipeType recipeType, RecipeDetail recipe, IReadOnlyList<string> components) =>
         ShipComponents.ApplyCraftedTraits(recipeType, recipe, item, components);
 

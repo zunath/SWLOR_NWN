@@ -340,6 +340,12 @@ namespace SWLOR.Game.Server.Feature.ShipComponentDefinition
         /// <summary>The percent of each trait stat's summed value a hull applies to its ship.</summary>
         public const int HullTraitSharePercent = 50;
 
+        /// <summary>
+        /// The scale of a Capital hull's material bill (capital construction). The hull keeps one copy of each trait per this
+        /// many copies its scaled bill carried, so the larger bill weighs what the smaller one did.
+        /// </summary>
+        public const int CapitalBillScale = 10;
+
         /// <summary>The trait stats a hull applies; the others are module numbers.</summary>
         public static readonly IReadOnlyList<ShipTraitStat> HullTraitStats = new[] { ShipTraitStat.Damage, ShipTraitStat.Accuracy, ShipTraitStat.Hull, ShipTraitStat.Shield, ShipTraitStat.Capacitor, ShipTraitStat.CapacitorRegen, ShipTraitStat.Defense, ShipTraitStat.Resistance, ShipTraitStat.Evasion, ShipTraitStat.Speed };
 

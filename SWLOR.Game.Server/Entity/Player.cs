@@ -384,6 +384,9 @@ namespace SWLOR.Game.Server.Entity
         public List<PendingCraftReturn> PendingCraftReturns { get; set; }
         // Station fees (a Shipyard's, space revamp) the player paid whose station treasury is not credited yet. See CraftSessionLifecycle.
         public List<PendingStationFee> PendingStationFees { get; set; }
+        // Credits deposited toward a Capital hull's construction escrow whose job has not taken them yet, each with the file sequence of
+        // its payment. See CapitalConstruction for how they are credited once a character file holds them.
+        public List<PendingConstructionDeposit> PendingConstructionDeposits { get; set; }
         // Skill XP a settled craft earned while its player was dead, by skill. It is given once the player is alive again, at a
         // respawn, a login or the next crafting window.
         public Dictionary<SkillType, int> PendingCraftXp { get; set; }

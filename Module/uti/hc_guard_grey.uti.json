@@ -14,11 +14,11 @@
   },
   "Cloth1Color": {
     "type": "byte",
-    "value": 134
+    "value": 165
   },
   "Cloth2Color": {
     "type": "byte",
-    "value": 37
+    "value": 135
   },
   "Comment": {
     "type": "cexostring",
@@ -50,11 +50,11 @@
   },
   "Leather1Color": {
     "type": "byte",
-    "value": 71
+    "value": 37
   },
   "Leather2Color": {
     "type": "byte",
-    "value": 37
+    "value": 26
   },
   "LocalizedName": {
     "type": "cexolocstring",
@@ -64,11 +64,11 @@
   },
   "Metal1Color": {
     "type": "byte",
-    "value": 164
+    "value": 60
   },
   "Metal2Color": {
     "type": "byte",
-    "value": 0
+    "value": 93
   },
   "ModelPart1": {
     "type": "byte",

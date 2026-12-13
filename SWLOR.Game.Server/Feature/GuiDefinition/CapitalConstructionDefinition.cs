@@ -89,13 +89,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     {
                         row.AddLabel()
                             .SetText("Hull")
-                            .SetWidth(70f)
+                            .SetWidth(50f)
                             .SetHorizontalAlign(NuiHorizontalAlign.Left);
                         row.AddComboBox()
                             .BindOptions(model => model.JobOptions)
                             .BindSelectedIndex(model => model.SelectedJobIndex)
                             .BindIsEnabled(model => model.HasJob)
-                            .SetWidth(440f)
+                            .SetWidth(390f)
+                            .SetHeight(ButtonHeight);
+                        row.AddButton()
+                            .SetText("Refresh")
+                            .SetTooltip("Brings the hulls up to now: days pass while this window is open.")
+                            .BindOnClicked(model => model.OnClickRefresh())
+                            .SetWidth(90f)
                             .SetHeight(ButtonHeight);
                         row.AddSpacer();
                     });

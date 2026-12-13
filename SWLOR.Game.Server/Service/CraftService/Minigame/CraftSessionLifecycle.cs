@@ -245,7 +245,7 @@ public sealed class CraftSessionLifecycle
         var deed = units.Count > 0 ? units[0].Serialized : string.Empty;
         _world.DiscardUnits(units);
         if (!string.IsNullOrEmpty(deed))
-            _world.BeginConstruction(player, dbPlayer, record, recipe, deed);
+            _world.BeginConstruction(player, dbPlayer, record, recipe, deed, outcome.Xp);
 
         dbPlayer.ActiveCraftSession = null;
         QueueStationFee(dbPlayer, record);
@@ -264,18 +264,22 @@ public sealed class CraftSessionLifecycle
 
     /// <summary>
     /// Ends a session whose construction job is already saved (<see cref="SucceedIntoConstruction"/> stopped before the save that ends it):
-    /// nothing is returned, since the materials are in the job's deed, and the Shipyard fee settles as any craft's. The XP of that success
-    /// was not saved and is not given.
+    /// nothing is returned, since the materials are in the job's deed, and the Shipyard fee settles as any craft's. The XP that success
+    /// earned, saved with the job, is entitled in the save that ends the session and given once.
     /// </summary>
     private void EndBuiltSession(uint player, Player dbPlayer, CraftSessionRecord record)
     {
         // The file holds the debit (and the fee paid with it) before the fee reaches the treasury.
         FlushDebit(player, record);
+        var xp = _world.ConstructionSuccessXp(record.SessionId);
         dbPlayer.ActiveCraftSession = null;
         QueueStationFee(dbPlayer, record);
+        if (xp > 0)
+            AddPendingXp(dbPlayer, _world.GetRecipe(record.Recipe).Skill, xp);
         _world.SaveRecord(dbPlayer);
         CreditStationFees(player, dbPlayer);
         _world.EndStationWork(player);
+        GrantPendingXp(player, dbPlayer);
         _world.LogCraft(player, $"had the craft of '{record.Recipe}' ended without a refund: its construction job {record.SessionId} was already saved.");
     }
 

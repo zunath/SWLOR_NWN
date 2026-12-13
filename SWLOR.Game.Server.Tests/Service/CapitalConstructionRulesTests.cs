@@ -179,6 +179,10 @@ public class CapitalConstructionRulesTests
         CapitalConstructionRules.GetDepositProblem(job, 1000, 4935000, 10_000_000).Should().Contain("already holds", "an earlier deposit is still on its way");
         CapitalConstructionRules.GetDepositProblem(job, 1000, 0, 999).Should().Contain("do not have");
         CapitalConstructionRules.GetDepositProblem(null, 1000, 0, 10_000).Should().Contain("no longer exists");
+        var claiming = NewJob();
+        claiming.DeliverySequence = 7;
+        CapitalConstructionRules.GetDepositProblem(claiming, 1000, 0, 10_000).Should().Contain("no longer exists",
+            "a job whose claim or cancel is waiting on its character file takes no deposit");
 
         CapitalConstructionRules.CreditDeposit(job, "a", 4000000, Monday, 0, out var firstExcess).Should().BeTrue();
         firstExcess.Should().Be(0);

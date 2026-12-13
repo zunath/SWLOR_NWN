@@ -154,6 +154,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var jobId = SelectedJobId;
             var job = string.IsNullOrEmpty(jobId) ? null : DB.Get<CapitalConstructionJob>(jobId);
+            // Days pass while the window is open: the hull is brought up to now each time it is shown.
+            if (job != null)
+                CapitalConstruction.Settle(job);
             if (job == null)
             {
                 BuilderText = string.Empty;
@@ -194,7 +197,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : $"Paid days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}. A day starts each UTC midnight.";
 
             var here = job.ShipyardBuildingId == _buildingId;
-            CanDeposit = here && job.Status != CapitalConstructionStatus.Complete && CapitalConstructionRules.StillNeeded(job) > 0;
+            CanDeposit = here && job.DeliverySequence == 0 && job.Status != CapitalConstructionStatus.Complete &&
+                         CapitalConstructionRules.StillNeeded(job) > 0;
             CanClaim = here && isBuilder && job.Status == CapitalConstructionStatus.Complete;
             CanCancel = isBuilder && job.Status != CapitalConstructionStatus.Complete;
             CanResume = isBuilder && job.Status == CapitalConstructionStatus.Unassigned;
@@ -212,6 +216,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             Instructions = success;
             InstructionsColor = GuiColor.Green;
         }
+
+        /// <summary>Reloads the hulls, bringing each up to now, and keeps the selected one.</summary>
+        public Action OnClickRefresh() => () =>
+        {
+            Instructions = string.Empty;
+            Refresh(null);
+        };
 
         public Action OnClickDeposit() => () =>
         {

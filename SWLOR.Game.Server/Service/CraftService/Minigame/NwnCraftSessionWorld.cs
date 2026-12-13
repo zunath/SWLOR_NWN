@@ -177,11 +177,14 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     public string GetShipyardBuildingId(uint player, RecipeDetail recipe) =>
         Craft.IsShipyardRecipe(recipe) ? StationBuildings.GetNearbyShipyardBuildingId(player) : string.Empty;
 
-    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed) =>
-        CapitalConstruction.Begin(player, dbPlayer, record, recipe, serializedDeed);
+    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed, int successXp) =>
+        CapitalConstruction.Begin(player, dbPlayer, record, recipe, serializedDeed, successXp);
 
     public bool HasConstruction(string sessionId) =>
         !string.IsNullOrEmpty(sessionId) && DB.Exists<CapitalConstructionJob>(sessionId);
+
+    public int ConstructionSuccessXp(string sessionId) =>
+        string.IsNullOrEmpty(sessionId) ? 0 : DB.Get<CapitalConstructionJob>(sessionId)?.SuccessXp ?? 0;
 
     public void DiscardUnits(IReadOnlyList<CraftedUnit> units)
     {

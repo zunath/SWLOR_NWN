@@ -188,6 +188,7 @@ public class ShipCraftSessionTests
 
         // The success saved the job and stopped before the save that ends the session.
         _world.Constructions[session.SessionId] = ("deed", _player.ActiveCraftSession.DebitSequence, _world.ShipyardBuildingId);
+        _world.ConstructionXps[session.SessionId] = 640;
         var settlement = lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, reason, CraftSessionTestPace.Actions);
 
         settlement.Should().Be(CraftSettlement.None);
@@ -195,6 +196,11 @@ public class ShipCraftSessionTests
         _player.ActiveCraftSession.Should().BeNull();
         _world.Treasury.Should().Be(ShipyardFee);
         _world.CreditRequests.Should().Be(1);
+        _world.XpGiven.Should().Equal(new[] { (_recipe.Skill, 640) }, "the success XP saved with the job is given once");
+        _world.SavedRecords.Last().PendingXp.Should().BeNullOrEmpty("the award cleared the entitlement it saved");
+
+        lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, reason, CraftSessionTestPace.Actions);
+        _world.XpGiven.Should().HaveCount(1, "the ended session never grants it again");
     }
 
     // ---- Shipyard fee: the treasury is credited once, when the craft ends ------------------------------------------------

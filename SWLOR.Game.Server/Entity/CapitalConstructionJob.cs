@@ -76,6 +76,12 @@ namespace SWLOR.Game.Server.Entity
         /// </summary>
         public int StartSequence { get; set; }
 
+        /// <summary>
+        /// The XP the deed's craft earned, saved with the job so a stop before the save that ends the craft still grants it, once
+        /// (<c>CraftSessionLifecycle</c> ends such a session from the job).
+        /// </summary>
+        public int SuccessXp { get; set; }
+
         /// <summary>The craft file sequence of the claim or cancel that hands the deed or the escrow to the builder; 0 until one is made.</summary>
         public int DeliverySequence { get; set; }
 

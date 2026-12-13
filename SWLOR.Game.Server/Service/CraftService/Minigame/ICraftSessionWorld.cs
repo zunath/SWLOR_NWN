@@ -66,12 +66,16 @@ public interface ICraftSessionWorld
 
     /// <summary>
     /// Saves a construction job holding the finished deed of a Shipyard recipe's craft, at the Shipyard the craft recorded. The job's id is
-    /// the craft session's (<see cref="HasConstruction"/>), and it carries the craft's debit sequence.
+    /// the craft session's (<see cref="HasConstruction"/>), and it carries the craft's debit sequence and the XP the success earned
+    /// (<paramref name="successXp"/>), which a stop before the save that ends the session still grants (<see cref="ConstructionSuccessXp"/>).
     /// </summary>
-    void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed);
+    void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed, int successXp);
 
     /// <summary>True when a construction job holds the session's deed: the craft succeeded, even if the save that ended it did not land.</summary>
     bool HasConstruction(string sessionId);
+
+    /// <summary>The XP the success saved with the session's construction job (<see cref="BeginConstruction"/>); 0 when there is none.</summary>
+    int ConstructionSuccessXp(string sessionId);
 
     /// <summary>Destroys finished units that never reach the inventory (a Shipyard recipe's deed, kept in its construction job instead).</summary>
     void DiscardUnits(IReadOnlyList<CraftedUnit> units);

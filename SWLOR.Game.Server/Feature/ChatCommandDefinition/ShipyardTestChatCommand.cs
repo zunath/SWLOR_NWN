@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.ChatCommandService;
-using SWLOR.Game.Server.Service.GuiService;
 
 namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
 {
@@ -64,10 +63,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .Action((user, target, location, args) =>
                 {
                     TryParseDays(args, out var days);
+                    // An open Capital construction window catches up on its Refresh button.
                     SendMessageToPC(user, CapitalConstruction.ShiftForTest(user, days));
-
-                    // The open window would keep showing the old progress.
-                    Gui.CloseWindow(user, GuiWindowType.CapitalConstruction, user);
                 });
         }
     }

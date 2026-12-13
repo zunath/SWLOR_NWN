@@ -119,7 +119,7 @@ namespace SWLOR.Game.Server.Service
         /// craft session's, so the craft's settlement can tell that the session was built. A Shipyard lost during the craft leaves the job
         /// unassigned, to be resumed at another.
         /// </summary>
-        public static void Begin(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed)
+        public static void Begin(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed, int successXp)
         {
             var building = string.IsNullOrEmpty(record.ShipyardBuildingId) ? null : DB.Get<WorldProperty>(record.ShipyardBuildingId);
             var station = StationBuildings.GetStation(building);
@@ -135,6 +135,7 @@ namespace SWLOR.Game.Server.Service
                 HullName = CapitalConstructionRules.HullName(Craft.GetRecipeName(recipe)),
                 SerializedDeed = serializedDeed,
                 StartSequence = record.DebitSequence,
+                SuccessXp = Math.Max(0, successXp),
             };
             CapitalConstructionRules.Initialize(job, IsAdvanced(record.Recipe), DateTime.UtcNow);
             DB.Set(job);
@@ -231,11 +232,13 @@ namespace SWLOR.Game.Server.Service
                 {
                     long refund;
                     var job = DB.Get<CapitalConstructionJob>(deposit.JobId);
-                    if (job == null)
+                    if (job == null || job.DeliverySequence > 0)
                     {
-                        // A job that ended after crediting the deposit keeps its receipt: only what its escrow did not take comes back.
-                        var receipt = DB.Get<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(deposit.JobId));
-                        if (receipt?.CreditedDeposits != null && receipt.CreditedDeposits.TryGetValue(deposit.Id, out var excess))
+                        // An ended job (or one whose claim or cancel already handed its escrow over) takes nothing more. One that
+                        // credited the deposit first keeps it (on its receipt once gone): only what its escrow did not take comes back.
+                        var credited = job?.CreditedDeposits ??
+                                       DB.Get<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(deposit.JobId))?.CreditedDeposits;
+                        if (credited != null && credited.TryGetValue(deposit.Id, out var excess))
                         {
                             refund = excess;
                             Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - deposit {deposit.Id} of {deposit.Amount} credits by {PlayerName.GetAuditName(player)} settled against ended job {deposit.JobId}: it took {deposit.Amount - excess}, {excess} returned.");
@@ -468,6 +471,19 @@ namespace SWLOR.Game.Server.Service
             foreach (var job in GetJobsAt(building.Id))
             {
                 Settle(job);
+                if (job.DeliverySequence > 0)
+                {
+                    // A claim or cancel still waits on its builder's character file: the next login finishes it, or undoes it and,
+                    // the Shipyard being gone, sends a finished deed to /overflow then (RecoverAtLogin). The deed never goes twice.
+                    if (job.Status == CapitalConstructionStatus.Complete)
+                        job.ShipyardBuildingId = string.Empty;
+                    else
+                        CapitalConstructionRules.Unassign(job);
+                    DB.Set(job);
+                    Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - job {job.Id} ({job.HullName}, builder {job.PlayerId}) lost Shipyard {building.Id} with its claim or cancel waiting on the builder's character file (sequence {job.DeliverySequence}).");
+                    continue;
+                }
+
                 if (job.Status == CapitalConstructionStatus.Complete)
                 {
                     SendDeedToOverflow(job);
@@ -479,6 +495,9 @@ namespace SWLOR.Game.Server.Service
                 Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - job {job.Id} ({job.HullName}, builder {job.PlayerId}) lost Shipyard {building.Id}: unassigned at progress {job.Progress}/{job.RequiredProgress}, escrow {job.Escrow}.");
             }
         }
+
+        private static bool ShipyardExists(string buildingId) =>
+            !string.IsNullOrEmpty(buildingId) && DB.Get<WorldProperty>(buildingId) is { StructureType: StructureType.Shipyard, IsQueuedForDeletion: false };
 
         /// <summary>
         /// Moves a finished job's deed to its builder's overflow store and ends the job. The overflow record's id comes from the job, so a
@@ -549,6 +568,12 @@ namespace SWLOR.Game.Server.Service
                         job.DeliverySequence = 0;
                         DB.Set(job);
                         Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - {PlayerName.GetAuditName(player)} had job {job.Id} ({job.HullName}) restored: the character file (sequence {loaded}) predates its claim or cancel.");
+                        // A finished hull whose Shipyard was lost meanwhile cannot be claimed again: its deed goes to /overflow.
+                        if (job.Status == CapitalConstructionStatus.Complete && !ShipyardExists(job.ShipyardBuildingId))
+                        {
+                            SendDeedToOverflow(job);
+                            SendMessageToPC(player, ColorToken.Green($"The {job.HullName}'s Shipyard is gone: its deed is in your /overflow."));
+                        }
                         break;
                 }
             }

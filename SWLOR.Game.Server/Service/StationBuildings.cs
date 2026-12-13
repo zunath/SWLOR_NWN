@@ -521,18 +521,23 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static void SettleBeforeDroidChange(WorldProperty building, StationBuildingState state)
         {
-            if (building.StructureType == StructureType.Shipyard)
-            {
-                CapitalConstruction.SettleShipyard(building.Id);
-                return;
-            }
-
+            SettleShipyardJobs(building);
             if (building.StructureType != StructureType.AsteroidDrill)
                 return;
 
             var station = GetStation(building);
             if (station != null)
                 AccrueDrill(station, state);
+        }
+
+        /// <summary>
+        /// Brings a Shipyard's Capital hulls under construction up to now. Called before its droid changes (each day keeps the droid
+        /// speed it started with) and again after, so a paused hull the new rate now lets the escrow pay starts its day at once.
+        /// </summary>
+        private static void SettleShipyardJobs(WorldProperty building)
+        {
+            if (building.StructureType == StructureType.Shipyard)
+                CapitalConstruction.SettleShipyard(building.Id);
         }
 
         /// <summary>Assigns one of the player's droids to the building: its controller is kept with the building.</summary>
@@ -586,6 +591,7 @@ namespace SWLOR.Game.Server.Service
             // assignment), and outlives any later recall or deletion until the owner's login settles the controller.
             SaveDroidReceipt(state);
             DestroyObject(controller);
+            SettleShipyardJobs(building);
 
             SendMessageToPC(player, ColorToken.Green($"{state.DroidName} now works the {detail.Name}."));
             Log.Write(LogGroup.Property, $"{PlayerName.GetAuditName(player)} assigned droid '{state.DroidName}' to building {building.Id} on station {building.ParentPropertyId}.");
@@ -608,6 +614,7 @@ namespace SWLOR.Game.Server.Service
             {
                 ReturnDroidToOverflow(state);
                 DB.Set(state);
+                SettleShipyardJobs(building);
                 SendMessageToPC(player, $"{state.DroidName} was sent back to its owner.");
                 return;
             }
@@ -640,6 +647,7 @@ namespace SWLOR.Game.Server.Service
             ClearDroid(state);
             DB.Set(state);
             DeleteLocalString(item, RecalledVariable);
+            SettleShipyardJobs(building);
         }
 
         /// <summary>

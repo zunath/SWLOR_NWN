@@ -444,13 +444,19 @@ internal sealed class FakeCraftSessionWorld : ICraftSessionWorld
     public string GetShipyardBuildingId(uint player, RecipeDetail recipe) =>
         IsShipyardRecipe(recipe) ? ShipyardBuildingId : string.Empty;
 
-    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed)
+    public void BeginConstruction(uint player, Player dbPlayer, CraftSessionRecord record, RecipeDetail recipe, string serializedDeed, int successXp)
     {
         Events.Add("construction");
         Constructions[record.SessionId] = (serializedDeed, record.DebitSequence, record.ShipyardBuildingId);
+        ConstructionXps[record.SessionId] = successXp;
     }
 
     public bool HasConstruction(string sessionId) => Constructions.ContainsKey(sessionId);
+
+    /// <summary>The XP each construction job saved for its craft's success.</summary>
+    public Dictionary<string, int> ConstructionXps { get; } = new();
+
+    public int ConstructionSuccessXp(string sessionId) => ConstructionXps.GetValueOrDefault(sessionId);
 
     public void DiscardUnits(IReadOnlyList<CraftedUnit> units)
     {

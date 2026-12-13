@@ -153,7 +153,7 @@ namespace SWLOR.Game.Server.Service.StationService
         /// </summary>
         public static string GetDepositProblem(CapitalConstructionJob job, long amount, long inFlight, long gold)
         {
-            if (job == null)
+            if (job == null || job.DeliverySequence > 0)
                 return "That construction no longer exists.";
             if (job.Status == CapitalConstructionStatus.Complete)
                 return "That hull is finished and needs no more credits.";

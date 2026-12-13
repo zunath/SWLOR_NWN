@@ -803,7 +803,7 @@ Every number in one place, as built. Edict effects and costs are listed once, in
 
 ## Release
 
-The Player City Revamp is built and launches together with the space revamp in one release, so Shadowport, Industrial Charter, the Planetary Depot, and stations work from day one. The one open item is players agreeing on the bounty rules; without that agreement, the release ships the Dueling Ring and tournaments without city bounties.
+The Player City Revamp is built and launches together with the space revamp in one release, so Shadowport, Industrial Charter, the Planetary Depot, and stations work from day one. City bounties are built and ship in the same release, alongside the Dueling Ring and tournaments. Players opt in through the one-time bounty notice: no identity can be targeted until its player accepts it.
 
 What existing cities get at launch:
 

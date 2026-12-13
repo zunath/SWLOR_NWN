@@ -32,7 +32,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.Instructions)
                         .BindColor(model => model.InstructionsColor)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.EdictSlotsText)
                         .SetColor(GuiColor.Cyan)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.EdictFundsText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(EdictNoteHeight);
                 });
 
@@ -133,7 +133,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.SelectedEdictText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(EdictDescriptionHeight);
                 });
 

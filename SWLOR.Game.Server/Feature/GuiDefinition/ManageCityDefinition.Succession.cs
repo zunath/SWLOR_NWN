@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.Instructions)
                         .BindColor(model => model.InstructionsColor)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -37,7 +37,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.SuccessionStatusText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(SuccessionStatusHeight);
                 });
 
@@ -58,7 +58,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.StepDownReplyText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(SuccessionReplyHeight);
                 });
 
@@ -96,7 +96,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                  "change taxes, pay upkeep, start projects, enact Edicts into empty slots, and post requests. They cannot withdraw from the treasury, " +
                                  "repeal Edicts, appoint, or grant permissions. The term ends when you end it, after the time you pick, when they leave the city, or when an election seats a mayor.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(SuccessionNoteHeight);
                 });
 
@@ -151,7 +151,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.StepDownHelpText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(SuccessionNoteHeight);
                 });
 

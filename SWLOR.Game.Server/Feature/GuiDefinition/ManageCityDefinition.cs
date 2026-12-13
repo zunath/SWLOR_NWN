@@ -17,8 +17,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         // A list in a panel without a fixed width collapses to a sliver unless it has a height of its own.
         private const float CitizenListHeight = 360f;
 
-        // A line of status text that may run long. Two lines tall, so a narrow window
-        // wraps it onto a second line, and it scrolls past that rather than being cut off.
+        // A line of status text that may run long: two lines tall, so it wraps instead of being cut off at the panel edge.
+        // A text's scroll arrows show even when it fits, so it has none; the window keeps its default width as a minimum.
         private const float WrappedLineHeight = 40f;
 
         public GuiConstructedWindow BuildWindow()
@@ -55,15 +55,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         /// <summary>
-        /// One tab's content in a borderless panel that scrolls itself. The panel has no width of its own, so it fills the
-        /// window and grows and shrinks with it; a fixed width left the tab in a small block of an enlarged window. Its
-        /// fixed-height texts scroll when a narrow window wraps them onto more lines than they have room for.
+        /// One tab's content in a borderless panel. The panel has no width of its own, so it fills the window and grows
+        /// and shrinks with it; a fixed width left the tab in a small block of an enlarged window. It scrolls only
+        /// down: a panel that also scrolls sideways lays out content taller than the window at its narrowest width.
         /// A panel that does not scroll hands its list the height left below the rows above it.
         /// </summary>
         private static void AddPanel(
             GuiGroup<ManageCityViewModel> host,
             System.Action<GuiColumn<ManageCityViewModel>> content,
-            NuiScrollbars scrollbars = NuiScrollbars.Auto)
+            NuiScrollbars scrollbars = NuiScrollbars.Y)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
@@ -83,7 +83,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.Instructions)
                         .BindColor(model => model.InstructionsColor)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -122,7 +122,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.MedicalCenterLevel)
                                 .BindTooltip(model => model.MedicalCenterCurrentUpgrade)
                                 .SetShowBorder(false)
-                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetScrollbars(NuiScrollbars.None)
                                 .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
@@ -139,7 +139,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.StarportLevel)
                                 .BindTooltip(model => model.StarportCurrentUpgrade)
                                 .SetShowBorder(false)
-                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetScrollbars(NuiScrollbars.None)
                                 .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
@@ -156,7 +156,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.CantinaLevel)
                                 .BindTooltip(model => model.CantinaCurrentUpgrade)
                                 .SetShowBorder(false)
-                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetScrollbars(NuiScrollbars.None)
                                 .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
@@ -173,7 +173,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.JumpBeaconLevel)
                                 .BindTooltip(model => model.JumpBeaconCurrentUpgrade)
                                 .SetShowBorder(false)
-                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetScrollbars(NuiScrollbars.None)
                                 .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
@@ -192,7 +192,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.HomeGroundLevel)
                                 .BindTooltip(model => model.HomeGroundTooltip)
                                 .SetShowBorder(false)
-                                .SetScrollbars(NuiScrollbars.Auto)
+                                .SetScrollbars(NuiScrollbars.None)
                                 .SetHeight(WrappedLineHeight);
 
                             row.AddButton()

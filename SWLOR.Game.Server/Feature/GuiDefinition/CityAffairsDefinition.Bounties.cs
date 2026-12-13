@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.BountyStatusText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(BountyNoteHeight);
                 });
 
@@ -92,7 +92,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .SetText($"Online players showing the PvP flag. Rewards start at {BountyRules.FormatCredits(BountyRules.MinimumReward)} credits.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -114,7 +114,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.TargetStatusText)
                         .BindColor(model => model.TargetStatusColor)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 

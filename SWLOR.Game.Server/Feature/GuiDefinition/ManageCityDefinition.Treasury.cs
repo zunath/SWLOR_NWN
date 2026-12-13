@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.TreasuryHistoryHeader)
                         .BindColor(model => model.TreasuryHistoryHeaderColor)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 

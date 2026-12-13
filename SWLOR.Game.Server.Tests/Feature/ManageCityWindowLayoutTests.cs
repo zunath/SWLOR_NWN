@@ -50,13 +50,28 @@ public class ManageCityWindowLayoutTests
     }
 
     [TestCaseSource(nameof(Tabs))]
-    public void EveryTextScrolls_SoANarrowWindowDoesNotCutItOff(Type definitionType, string partial)
+    public void OnlyTextsInListRowsScroll(Type definitionType, string partial)
     {
-        // The panel is as narrow as the window, so a fixed-height text, or a text in a list row, wraps onto more lines than
-        // it has room for when the window shrinks.
-        Walk(Authored(definitionType)[partial])
-            .Where(widget => IsText(widget) && ReadProperty<NuiScrollbars>(widget, "Scrollbars") == NuiScrollbars.None)
-            .Should().BeEmpty();
+        // A text's scroll arrows show even when its text fits. Outside a list a text is tall enough for its lines at the
+        // default width, which the window keeps as a minimum; a list row has one fixed height, so a long entry scrolls.
+        var tab = Authored(definitionType)[partial];
+        var inLists = Walk(tab).Where(IsList).SelectMany(Walk).Where(IsText).ToHashSet();
+        var texts = Walk(tab).Where(IsText).ToArray();
+
+        texts.Where(text => inLists.Contains(text))
+            .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.Auto);
+        // The one exception is a situation's own text, a box meant to scroll down through a long story.
+        texts.Where(text => !inLists.Contains(text) && ReadProperty<bool>(text, "ShowBorder") == false
+                            && ReadProperty<string>(text, "TextBindName") != "SelectedText")
+            .Should().OnlyContain(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.None);
+    }
+
+    [TestCaseSource(nameof(Tabs))]
+    public void TheTabPanelScrollsOnlyDown_SoTallContentStillFillsTheWidth(Type definitionType, string partial)
+    {
+        // A panel that may also scroll sideways lays out content taller than the window at its narrowest width.
+        ReadProperty<NuiScrollbars>(Panel(Authored(definitionType)[partial]), "Scrollbars")
+            .Should().BeOneOf(NuiScrollbars.Y, NuiScrollbars.None);
     }
 
     // Labels whose bound value stays short: a level, a sum, a date, a name or a title.

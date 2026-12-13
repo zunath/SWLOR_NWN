@@ -25,8 +25,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float TabPanelHeight = 48f;
         private const float LabelHeight = 20f;
 
-        // A line of status text that may run long. Two lines tall, so a narrow window
-        // wraps it onto a second line, and it scrolls past that rather than being cut off.
+        // A line of status text that may run long: two lines tall, so it wraps instead of being cut off at the panel edge.
+        // A text's scroll arrows show even when it fits, so it has none; the window keeps its default width as a minimum.
         private const float WrappedLineHeight = 40f;
         private const float ButtonHeight = 32f;
         private const float SituationRowHeight = 30f;
@@ -81,13 +81,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         // The panel scrolls itself: a group advises no height, so the layout's scrolling host never sees a tall tab
         // overflow and would clip its lower rows without a scrollbar. It has no width of its own, so it fills the window and
-        // grows and shrinks with it; its fixed-height texts scroll when a narrow window wraps them onto more lines.
+        // grows and shrinks with it. It scrolls only down: a panel that also scrolls sideways lays out content taller than
+        // the window at its narrowest width.
         private static void AddPanel(GuiGroup<CityAffairsViewModel> host, System.Action<GuiColumn<CityAffairsViewModel>> content)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
                 panel.SetShowBorder(false);
-                panel.SetScrollbars(NuiScrollbars.Auto);
+                panel.SetScrollbars(NuiScrollbars.Y);
                 panel.AddColumn(content);
             })));
         }
@@ -100,7 +101,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     .BindText(model => model.Instructions)
                     .BindColor(model => model.InstructionsColor)
                     .SetShowBorder(false)
-                    .SetScrollbars(NuiScrollbars.Auto)
+                    .SetScrollbars(NuiScrollbars.None)
                     .SetHeight(WrappedLineHeight);
             });
         }
@@ -117,7 +118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.StatusText)
                         .SetColor(GuiColor.Cyan)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -126,7 +127,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .SetText($"Open situations (up to {SituationRules.MaxOpenSituations}). Undecided ones take their ignored outcome after {SituationRules.ExpiryHours} hours.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -153,7 +154,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .SetText("No situations are open. New ones arrive when the server restarts.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -173,7 +174,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.SelectedTimeLeft)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -230,7 +231,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.StoryStatusText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(StoryNoteHeight);
                 });
 
@@ -249,7 +250,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.BindIsVisible(model => model.HasCurrentStory);
                     row.AddText()
                         .BindText(model => model.CurrentStoryText)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(StoryCurrentHeight);
                 });
 
@@ -298,7 +299,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindText(model => model.OfficerSummary)
                         .SetColor(GuiColor.Cyan)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 
@@ -350,7 +351,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .SetText("Appoint a citizen, or pick an officer above to change their title or remove them.")
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.Auto)
+                        .SetScrollbars(NuiScrollbars.None)
                         .SetHeight(WrappedLineHeight);
                 });
 

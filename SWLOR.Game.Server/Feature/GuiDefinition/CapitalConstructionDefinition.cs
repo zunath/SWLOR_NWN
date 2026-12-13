@@ -58,18 +58,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         /// <summary>A line that may run past the window's width: it wraps onto a second line instead of being cut off.</summary>
         private static void AddWrappedTextRow(GuiColumn<CapitalConstructionViewModel> content,
             System.Linq.Expressions.Expression<System.Func<CapitalConstructionViewModel, string>> text,
-            GuiColor color = null)
+            GuiColor color)
         {
-            content.AddRow(row =>
-            {
-                var line = row.AddText()
-                    .BindText(text)
-                    .SetShowBorder(false)
-                    .SetScrollbars(NuiScrollbars.None)
-                    .SetHeight(WrappedTextHeight);
-                if (color != null)
-                    line.SetColor(color);
-            });
+            content.AddRow(row => row.AddText()
+                .BindText(text)
+                .SetColor(color)
+                .SetShowBorder(false)
+                .SetScrollbars(NuiScrollbars.None)
+                .SetHeight(WrappedTextHeight));
         }
 
         private static void AddMainContent(GuiGroup<CapitalConstructionViewModel> host)
@@ -116,7 +112,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     AddLabelRow(content, model => model.ChargeText);
                     AddLabelRow(content, model => model.EscrowText);
                     AddLabelRow(content, model => model.DroidText);
-                    AddWrappedTextRow(content, model => model.PaceText);
+                    AddLabelRow(content, model => model.PaceText);
 
                     content.AddRow(row =>
                     {

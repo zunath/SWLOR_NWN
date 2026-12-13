@@ -195,8 +195,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             PaceText = job.Status == CapitalConstructionStatus.Complete
                 ? $"Finished {job.CompletedUtc:yyyy-MM-dd} (UTC)."
                 : job.Status == CapitalConstructionStatus.Building
-                    ? $"Days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}, counting today's paid day. A day starts each UTC midnight."
-                    : $"Days to finish at this pace: {CapitalConstructionRules.DaysLeft(job, droid)}, each paid from the escrow. A day starts each UTC midnight.";
+                    ? $"Days left: {CapitalConstructionRules.DaysLeft(job, droid)}, counting today's paid day. Days start at UTC midnight."
+                    : $"Days left: {CapitalConstructionRules.DaysLeft(job, droid)}, each paid from the escrow. Days start at UTC midnight.";
 
             var here = job.ShipyardBuildingId == _buildingId;
             CanDeposit = here && job.DeliverySequence == 0 && job.Status != CapitalConstructionStatus.Complete &&

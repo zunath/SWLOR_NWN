@@ -64,6 +64,31 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>
+        /// How near, in meters, a reached walk point must be to a placeable for boarders to walk up to it and use it.
+        /// </summary>
+        public const float UseMeters = 3f;
+
+        /// <summary>
+        /// Returns true when boarders can walk up to a placeable standing at <paramref name="position"/>: a reached walk
+        /// point lies within <see cref="UseMeters"/> of it across the ground. The placeable covers the walk point it
+        /// stands on, so that one is no longer reached.
+        /// </summary>
+        /// <param name="reachable">The reached walk points.</param>
+        /// <param name="position">Where the placeable stands.</param>
+        public static bool CanWalkUpTo(IReadOnlyDictionary<(int X, int Y), Vector3> reachable, Vector3 position)
+        {
+            foreach (var point in reachable.Values)
+            {
+                var dx = point.X - position.X;
+                var dy = point.Y - position.Y;
+                if (dx * dx + dy * dy <= UseMeters * UseMeters)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Floods the walk point lattice from where boarders arrive: a cell joins when it is a walk point a creature can
         /// walk to in a straight line from a joined neighbour in any of the eight directions. When the neighbour cannot
         /// be stepped onto, the cell beyond it in that direction is tried, so a doorway too narrow for a walk point of

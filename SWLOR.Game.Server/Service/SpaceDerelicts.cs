@@ -35,6 +35,7 @@ namespace SWLOR.Game.Server.Service
         private const double DerelictProcessSeconds = 2;
         private const int DerelictPlacementTries = 12;
         private const float DerelictSpotSpacing = 2f;
+        private const int DerelictTerminalTries = 4;
 
         private static readonly Dictionary<string, DerelictBoarding> _derelicts = new();
 
@@ -434,19 +435,35 @@ namespace SWLOR.Game.Server.Service
 
             FloodAroundPlaced();
 
+            // The terminals go before the enemies, so no terminal's crate strands an enemy, and a terminal that cuts the
+            // boarders off from an earlier one is taken away and placed elsewhere.
+            var terminalSpots = new List<Vector3>();
+            foreach (var resref in plan.Terminals)
+            {
+                for (var attempt = 0; attempt < DerelictTerminalTries; attempt++)
+                {
+                    if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is not { } spot)
+                        break;
+
+                    var before = reachable;
+                    var terminal = CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                    FloodAroundPlaced();
+                    if (reachable.Count == 0 || terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x)))
+                    {
+                        terminalSpots.Add(spot);
+                        break;
+                    }
+
+                    DestroyObject(terminal);
+                    used.Remove(spot);
+                    reachable = before;
+                }
+            }
+
             foreach (var resref in plan.Enemies)
             {
                 if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
                     SpawnDerelictEnemy(boarding, interior, resref, spot);
-            }
-
-            foreach (var resref in plan.Terminals)
-            {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
-                {
-                    CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
-                    FloodAroundPlaced();
-                }
             }
 
             // The strongbox is the boarding's goal, so it always stands: the farthest clear spot, else any walkable spot

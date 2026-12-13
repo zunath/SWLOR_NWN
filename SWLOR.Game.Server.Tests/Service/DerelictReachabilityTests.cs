@@ -154,6 +154,16 @@ public class DerelictReachabilityTests
     }
 
     [Test]
+    public void APlaceable_CanBeWalkedUpToFromAReachedPointBesideIt()
+    {
+        var reachable = new Dictionary<(int X, int Y), Vector3> { [(5, 5)] = new(10f, 10f, 0f) };
+
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(12f, 12f, 0f)).Should().BeTrue();
+        DerelictReachability.CanWalkUpTo(reachable, new Vector3(14f, 10f, 0f)).Should().BeFalse();
+        DerelictReachability.CanWalkUpTo(new Dictionary<(int X, int Y), Vector3>(), new Vector3(10f, 10f, 0f)).Should().BeFalse();
+    }
+
+    [Test]
     public void AnArrivalWithNoWalkPointBesideIt_ReachesNothing()
     {
         var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(100f, 100f, 0f), Deck, CanStep);
@@ -180,7 +190,14 @@ public class DerelictReachabilityTests
         var enemies = source.IndexOf("foreach (var resref in plan.Enemies)", StringComparison.Ordinal);
         var terminals = source.IndexOf("foreach (var resref in plan.Terminals)", StringComparison.Ordinal);
         var strongbox = source.IndexOf("var strongboxSpot", StringComparison.Ordinal);
-        source.IndexOf("FloodAroundPlaced();", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, enemies);
-        source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, strongbox);
+        // The terminals go before the enemies, so a terminal's crate strands no enemy.
+        dressing.Should().BeLessThan(terminals);
+        terminals.Should().BeLessThan(enemies);
+        enemies.Should().BeLessThan(strongbox);
+        source.IndexOf("FloodAroundPlaced();", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, terminals);
+        source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, enemies);
+        // A terminal that cuts the boarders off from an earlier one is taken away again.
+        source.Substring(terminals, enemies - terminals).Should()
+            .Contain("terminalSpots.All(x => DerelictReachability.CanWalkUpTo(reachable, x))").And.Contain("DestroyObject(terminal);");
     }
 }

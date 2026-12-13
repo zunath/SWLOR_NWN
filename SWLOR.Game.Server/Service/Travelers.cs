@@ -487,14 +487,14 @@ namespace SWLOR.Game.Server.Service
             if (area != areaWithPlayer && AreaPlugin.GetNumberOfPlayersInArea(area) <= 0)
                 return;
 
-            if (!TryGetLocation(type, city, out var location, out var hubSpot))
+            if (!TryGetLocation(type, city, out var location, out var hubSpot, out var seat))
             {
                 // The Lodge is not in the world yet. Try again shortly instead of every beat.
                 _retryAfterUtc[type] = now.AddSeconds(RetrySeconds);
                 return;
             }
 
-            Appear(detail, city, area, location, hubSpot, hubSpot >= 0 ? GetSeat(location) : OBJECT_INVALID);
+            Appear(detail, city, area, location, hubSpot, seat);
         }
 
         private static void Appear(TravelerDetail detail, WorldProperty city, uint area, Location location, int hubSpot, uint seat)
@@ -584,12 +584,13 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Where the traveler stands: in front of the host city's Lodge, or at its own spot in the hub (the hub waypoint when
-        /// the hub has no spots). False when the Lodge is not in the world.
+        /// the hub has no spots), with the seat it sits on there. False when the Lodge is not in the world.
         /// </summary>
-        private static bool TryGetLocation(TravelerType type, WorldProperty city, out Location location, out int hubSpot)
+        private static bool TryGetLocation(TravelerType type, WorldProperty city, out Location location, out int hubSpot, out uint seat)
         {
             location = default;
             hubSpot = -1;
+            seat = OBJECT_INVALID;
             if (city == null)
             {
                 var hub = GetHubWaypoint();
@@ -604,17 +605,18 @@ namespace SWLOR.Game.Server.Service
                     .ToList();
                 for (var spot = 0; spot < spots.Count; spot++)
                 {
-                    var seat = GetSeat(GetLocation(spots[spot]));
-                    if (GetIsObjectValid(seat) && GetIsObjectValid(GetSittingCreature(seat)))
+                    var spotSeat = GetSeat(GetLocation(spots[spot]));
+                    if (GetIsObjectValid(spotSeat) && GetIsObjectValid(GetSittingCreature(spotSeat)))
                         taken.Add(spot);
                 }
 
                 hubSpot = TravelerRules.GetHubSpot(type, TravelerCatalog.All.Keys, spots.Count, taken);
                 location = GetLocation(hubSpot >= 0 ? spots[hubSpot] : hub);
 
-                // Every spot is taken and a player sits on this one's seat: wait a step in front of it instead.
-                var chosenSeat = hubSpot >= 0 ? GetSeat(location) : OBJECT_INVALID;
-                if (GetIsObjectValid(chosenSeat) && GetIsObjectValid(GetSittingCreature(chosenSeat)))
+                // Every spot is taken and a player sits on this one's seat: wait a step in front of it instead, and keep
+                // the seat to sit on once the player gets up.
+                seat = hubSpot >= 0 ? GetSeat(location) : OBJECT_INVALID;
+                if (GetIsObjectValid(seat) && GetIsObjectValid(GetSittingCreature(seat)))
                 {
                     var spotPosition = GetPositionFromLocation(location);
                     var facing = GetFacingFromLocation(location);

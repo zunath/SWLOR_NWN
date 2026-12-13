@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Shh... I am counting how many times Marie steals hay from the other nerfs.",
+          "Text": "Marie waits until I look away to steal the other nerfs' hay. I'm starting to think she counts on it.",
           "Style": 0,
           "Color": null
         }
@@ -81,7 +81,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Maybe. I want to learn the Echani forms in the city first. Mother says tending a field and practicing a form are alike - you notice small mistakes before they become large ones.",
+          "Text": "Maybe. I want to learn the Echani forms in the city first. Mother says it's like tending a field: notice the little mistakes before they get big.",
           "Style": 0,
           "Color": null
         }
@@ -122,7 +122,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +163,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },

@@ -134,7 +134,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Eight Scrapyard Smugglers. They moved their toll operation into the caves among the Scraplands wreckage. Head into the Scrapland Caves beyond this landing point and break it. Don't bring me cargo; I only need them gone.",
+          "Text": "Eight Scrapyard Smugglers. They moved their toll operation into the caves among the Scraplands wreckage. Head into the Scraplands Caves beyond this landing point and break it. Don't bring me cargo; I only need them gone.",
           "Style": 0,
           "Color": null
         }
@@ -160,7 +160,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The rival crew still owns the caves among the Scraplands wreckage. Head into the Scrapland Caves and put down eight Scrapyard Smugglers before their friends decide the claim costs too much blood.",
+          "Text": "The other crew's still collecting tolls in the Scraplands Caves. Eight Scrapyard Smugglers is what we agreed on. I don't need anything brought back except your word.",
           "Style": 0,
           "Color": null
         }
@@ -357,7 +357,7 @@
     "reply-turnin": {
       "Id": "reply-turnin",
       "Text": {
-        "Text": "Eight smugglers are down. The lanes are yours.",
+        "Text": "Eight smugglers are down. The toll collectors won't be back today.",
         "Style": 4,
         "Color": null
       },

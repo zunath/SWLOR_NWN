@@ -37,6 +37,56 @@
           "Conditions": []
         },
         {
+          "ChoiceId": "old-road-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-pending",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_old_north_road",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-ready",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_old_north_road",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-complete",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
           "ChoiceId": "reply-99999",
           "Conditions": []
         }
@@ -62,6 +112,56 @@
       ],
       "OnEnterActions": [],
       "Choices": [
+        {
+          "ChoiceId": "old-road-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-pending",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_old_north_road",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-ready",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_old_north_road",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-complete",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
         {
           "ChoiceId": "reply-00100",
           "Conditions": []
@@ -90,6 +190,190 @@
       "Choices": [
         {
           "ChoiceId": "reply-00101",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-offer-node": {
+      "Id": "old-road-offer-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The new trellis is going in by the old waystone, and Rellan wants the carving copied before it gets covered. I've got to stay on the holding today. Could you take a rubbing and bring it to him? He's the stockkeeper across the bridge.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-ask",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "old-road-back",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-directions-node": {
+      "Id": "old-road-directions-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Cross the bridge and follow the vine rows on the far side. Look for the stone with a groove down its face. Once you've got the rubbing, find Rellan Voss at Eastbank Stockyard, by the fenced nerf yard.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_old_north_road"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "old-road-back",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-accepted-node": {
+      "Id": "old-road-accepted-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Here, take a scrap of paper and some charcoal. Turn the paper sideways; the carving runs farther than it looks.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-leave",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-pending-node": {
+      "Id": "old-road-pending-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The stone's by the vine rows across the bridge. Rellan's at the stockyard on that same side. If the carving looks blank, rub across the whole groove, not just the top.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-back",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-ready-node": {
+      "Id": "old-road-ready-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "That's the old carving, all right. Take it to Rellan at the Eastbank Stockyard. His family kept the road before ours had a field here.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-back",
+          "Conditions": []
+        }
+      ]
+    },
+    "old-road-complete-node": {
+      "Id": "old-road-complete-node",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Rellan brought the rubbing by. I used to think Grandmother meant 'leave a lamp' as a figure of speech. Turns out she meant the lamp.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "old-road-back",
           "Conditions": []
         }
       ]
@@ -122,7 +406,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +447,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -182,6 +466,192 @@
       "Id": "reply-99999",
       "Text": {
         "Text": "I should be going.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "old-road-offer": {
+      "Id": "old-road-offer",
+      "Text": {
+        "Text": "Did anything survive the washout?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-offer-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-pending": {
+      "Id": "old-road-pending",
+      "Text": {
+        "Text": "Where's the waystone again?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-pending-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-ready": {
+      "Id": "old-road-ready",
+      "Text": {
+        "Text": "I took the rubbing. Where's Rellan?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-ready-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-complete": {
+      "Id": "old-road-complete",
+      "Text": {
+        "Text": "Did you see the rubbing?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-complete-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-ask": {
+      "Id": "old-road-ask",
+      "Text": {
+        "Text": "Where should I look?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-directions-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-accept": {
+      "Id": "old-road-accept",
+      "Text": {
+        "Text": "I'll take a rubbing and bring it to Rellan.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-accept-quest",
+          "Arguments": [
+            "eshan_old_north_road"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "old-road-accepted-node",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-back": {
+      "Id": "old-road-back",
+      "Text": {
+        "Text": "Let's talk about something else.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "entry-00000",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "old-road-leave": {
+      "Id": "old-road-leave",
+      "Text": {
+        "Text": "Paper and charcoal. Got it.",
         "Style": 4,
         "Color": null
       },

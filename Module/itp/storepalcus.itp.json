@@ -379,6 +379,28 @@
               "__struct_id": 0,
               "NAME": {
                 "type": "cexostring",
+                "value": "Artisan Row Outfitters"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "es_gc_outfitter"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Covered Market Provisions"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "es_gc_provisions"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
                 "value": "Orel Tes - Arms Factor"
               },
               "RESREF": {
@@ -395,6 +417,17 @@
               "RESREF": {
                 "type": "resref",
                 "value": "hc_vesa_shop"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "The Frostroot Kettle"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "es_frost_shop"
               }
             }
           ]

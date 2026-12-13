@@ -173,7 +173,7 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "spy"
+          "value": "esh_cafe_coat"
         }
       }
     ]

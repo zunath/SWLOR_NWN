@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "A Smithery pattern for Warband Helm - Reclaimed Pattern. Uses recovered Eshan materials to craft the established equipment design."
+      "0": "An alternate Smithery recipe for the Warband Helm. This pattern calls for a gilded Thyrsian exile insignia taken from Neo-Crusader trophies."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "A Smithery pattern for Warband Helm - Reclaimed Pattern. Uses recovered Eshan materials to craft the established equipment design."
+      "0": "An alternate Smithery recipe for the Warband Helm. This pattern calls for a gilded Thyrsian exile insignia taken from Neo-Crusader trophies."
     }
   },
   "Identified": {

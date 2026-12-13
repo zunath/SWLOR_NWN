@@ -112,7 +112,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I am Daven Ryl, the huntmaster. The Silverwood feeds this city, and the wolves of the Silverwood know it. I keep the balance between them, and some seasons that takes a rifle.",
+          "Text": "Daven Ryl, huntmaster. The Silverwood feeds this city, and the wolves know where our foresters go. Most years we keep out of one another's way. This isn't most years.",
           "Style": 0,
           "Color": null
         }
@@ -325,7 +325,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Here is a hunter's fee from the foresters' guild, and they were glad to pay it. The packs still have leaders, so ask me why the packs keep growing.",
+          "Text": "The foresters were glad to put up the fee. Here you are. The packs still have leaders. Ask me about the Alphas when you're ready.",
           "Style": 0,
           "Color": null
         }
@@ -385,7 +385,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "It is badly off. Officer Venn thins the wolf packs near the gate, but nobody thins the deep wood where they breed, and the foresters cannot work there any more. I need you to go well into the Silverwood Expanse and kill twelve Eshan Dire Wolves, then come back to me here.",
+          "Text": "It is badly off. Security Officer Talia Venn thins the wolf packs near the gate, but nobody thins the deep wood where they breed, and the foresters cannot work there any more. I need you to go well into the Silverwood Expanse and kill twelve Eshan Dire Wolves, then come back to me here.",
           "Style": 0,
           "Color": null
         }
@@ -415,7 +415,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill twelve Eshan Dire Wolves in the Silverwood Expanse on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill twelve Eshan Dire Wolves in the Silverwood Expanse on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -441,7 +441,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill twelve Eshan Dire Wolves in the Silverwood Expanse on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill twelve Eshan Dire Wolves in the Silverwood Expanse on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -561,7 +561,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -587,7 +587,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -617,7 +617,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "That is the balance of the Silverwood restored. Here is the largest fee I pay to any hunter, and you earned all of it.",
+          "Text": "The foresters can work the Silverwood again. Here's the largest fee I pay any hunter. You earned it.",
           "Style": 0,
           "Color": null
         }
@@ -677,7 +677,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The Alphas are the reason. One Alpha holds a whole pack together, and Officer Venn's bounty on one of them did not end the problem. With three Alphas gone, three packs scatter into pairs that a forester can handle. I need you to kill three Eshan Dire Wolf Alphas in the Silverwood Expanse, then come back to me here.",
+          "Text": "The Alphas are the reason. One Alpha holds a whole pack together, and Security Officer Talia Venn's bounty on one of them did not end the problem. With three Alphas gone, three packs scatter into pairs that a forester can handle. I need you to kill three Eshan Dire Wolf Alphas in the Silverwood Expanse, then come back to me here.",
           "Style": 0,
           "Color": null
         }
@@ -707,7 +707,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill three Eshan Dire Wolf Alphas in the Silverwood Expanse on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill three Eshan Dire Wolf Alphas in the Silverwood Expanse on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -733,7 +733,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill three Eshan Dire Wolf Alphas in the Silverwood Expanse on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill three Eshan Dire Wolf Alphas in the Silverwood Expanse on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -823,7 +823,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You are back, and you smell of wolf. Did you kill ten Dire Wolves and ten Frost Dire Wolves on your patrol?",
+          "Text": "You smell of wolf. Did you get all ten Dire Wolves and ten Frost Dire Wolves on the patrol?",
           "Style": 0,
           "Color": null
         }
@@ -883,7 +883,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Eshan Dire Wolves and ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Eshan Dire Wolves and ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -909,7 +909,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Eshan Dire Wolves and ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Eshan Dire Wolves and ten Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1119,7 +1119,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Look at those ridges, there is still ice in them. This hide will hang over the lodge door.",
+          "Text": "Look at those ridges. There's still ice in them. This hide will hang over the lodge door.",
           "Style": 0,
           "Color": null
         }
@@ -1149,7 +1149,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The greatest quarry is Gorak Vesh, the beast we call the Icebound. Officer Venn wants it dead for the city's sake, and I want its hide for the hunting lodge. I need you to hunt Gorak Vesh in the Silverwood Expanse and bring me its Ridged Chiro Hide. It has to come from that beast and no other.",
+          "Text": "The greatest quarry is Gorak Vesh, the beast we call the Icebound. Security Officer Talia Venn wants it dead for the city's sake, and I want its hide for the hunting lodge. I need you to hunt Gorak Vesh in the Silverwood Expanse and bring me its Ridged Chiro Hide. It has to come from that beast and no other.",
           "Style": 0,
           "Color": null
         }
@@ -1239,7 +1239,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Last year's were cured, mostly. Two hundred hides it is, and I will set the quotas today. Here is something for your trouble.",
+          "Text": "Last year's hides were cured. Mostly. Two hundred properly cured hides this time; I'll set the quotas today. Here, for the walk.",
           "Style": 0,
           "Color": null
         }
@@ -1448,7 +1448,7 @@
     "reply-00003": {
       "Id": "reply-00003",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1555,7 +1555,7 @@
     "reply-00008": {
       "Id": "reply-00008",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -1626,7 +1626,7 @@
     "reply-00011": {
       "Id": "reply-00011",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1733,7 +1733,7 @@
     "reply-00016": {
       "Id": "reply-00016",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -1804,7 +1804,7 @@
     "reply-00019": {
       "Id": "reply-00019",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1911,7 +1911,7 @@
     "reply-00024": {
       "Id": "reply-00024",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2005,7 +2005,7 @@
     "reply-00028": {
       "Id": "reply-00028",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2112,7 +2112,7 @@
     "reply-00033": {
       "Id": "reply-00033",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2183,7 +2183,7 @@
     "reply-00036": {
       "Id": "reply-00036",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2386,7 +2386,7 @@
     "reply-00045": {
       "Id": "reply-00045",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2589,7 +2589,7 @@
     "reply-00054": {
       "Id": "reply-00054",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2696,7 +2696,7 @@
     "reply-00059": {
       "Id": "reply-00059",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },

@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Welcome. The kettle is warm, the chairs are dry, and - if you see a silver tail beneath one - please do not step on it.",
+          "Text": "Come in. The kettle's warm and the chairs are dry. Just check for a silver tail before you sit.",
           "Style": 0,
           "Color": null
         }
@@ -122,7 +122,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +163,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },

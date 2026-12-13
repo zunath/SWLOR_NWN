@@ -1,0 +1,77 @@
+{
+  "Id": "esh_vd_survey",
+  "Title": "Listening Vault Survey Log",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "field-log",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "field-log": {
+      "Id": "field-log",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Survey field note: response marks",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "[Two clipped taps] Loose stone. Mark the shelf as unstable.",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "[One long metallic ring] Deep seam. Check the field pattern against the reading below.",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "[A dry hiss] Dust in the striker. Clean it and test again.",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "The adepts have started asking about the deep-seam readings. They took the earlier copies down toward the Prism.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "close-log",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "close-log": {
+      "Id": "close-log",
+      "Text": {
+        "Text": "Close the survey log.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  }
+}

@@ -10,8 +10,6 @@ namespace SWLOR.Game.Server.Feature
 {
     public static class CinderheartWardstones
     {
-        public const string UseScript = "esh_ward_use";
-        public const string ClickScript = "esh_ward_click";
         private const string Nexus = "esh_cindernexus";
         private const string Wyrm = "esh_nx_wyrm";
         public const string WardstoneResref = "esh_nx_wardstone";
@@ -107,10 +105,10 @@ namespace SWLOR.Game.Server.Feature
                 Announce(boss, "The Wyrm draws in ash. Move out of the marked cone!");
         }
 
-        [NWNEventHandler(ClickScript)]
+        [NWNEventHandler(ScriptName.OnPlaceableCinderheartWardstoneClick)]
         public static void ClickWardstone() => ActivateWardstone(OBJECT_SELF, GetPlaceableLastClickedBy());
 
-        [NWNEventHandler(UseScript)]
+        [NWNEventHandler(ScriptName.OnPlaceableCinderheartWardstoneUse)]
         public static void UseWardstone() => ActivateWardstone(OBJECT_SELF, GetLastUsedBy());
 
         private static void ActivateWardstone(uint stone, uint player)

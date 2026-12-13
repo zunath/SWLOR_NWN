@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -49,8 +50,8 @@ public class CinderheartWardstoneTests
         using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             root.FullName, "Module", "utp", $"{CinderheartWardstones.WardstoneResref}.utp.json")));
         var stone = blueprint.RootElement;
-        Field(stone, "OnClick").GetString().Should().Be(CinderheartWardstones.ClickScript);
-        Field(stone, "OnUsed").GetString().Should().Be(CinderheartWardstones.UseScript);
+        Field(stone, "OnClick").GetString().Should().Be(ScriptName.OnPlaceableCinderheartWardstoneClick);
+        Field(stone, "OnUsed").GetString().Should().Be(ScriptName.OnPlaceableCinderheartWardstoneUse);
         Field(stone, "Useable").GetInt32().Should().Be(1);
         Field(stone, "Static").GetInt32().Should().Be(0);
         Field(stone, "Plot").GetInt32().Should().Be(1);

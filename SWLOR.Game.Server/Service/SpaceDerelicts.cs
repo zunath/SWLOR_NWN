@@ -367,11 +367,10 @@ namespace SWLOR.Game.Server.Service
             SetLocalString(interior, DerelictInteriorVariable, boarding.SignatureId);
             var anchors = new List<Vector3>();
             var lockedDoors = new List<Vector3>();
-            var openableDoors = new List<Vector3>();
             for (var obj = GetFirstObjectInArea(interior); GetIsObjectValid(obj); obj = GetNextObjectInArea(interior))
             {
-                if (GetObjectType(obj) == ObjectType.Door)
-                    (GetLocked(obj) ? lockedDoors : openableDoors).Add(GetPosition(obj));
+                if (GetObjectType(obj) == ObjectType.Door && GetLocked(obj))
+                    lockedDoors.Add(GetPosition(obj));
 
                 if (GetObjectType(obj) != ObjectType.Placeable)
                     continue;
@@ -403,8 +402,8 @@ namespace SWLOR.Game.Server.Service
             var used = new List<Vector3>();
             var template = plan.TemplateResref;
             var grid = Walkmesh.CreateWalkGrid(interior);
-            bool CanWalkStraight(Vector3 from, Vector3 to) => DerelictReachability.CanBoardersWalk(from, to, lockedDoors, openableDoors,
-                (a, b) => grid.IsLineWalkable(a.X, a.Y, b.X, b.Y), (a, b) => Walkmesh.CanWalkStraight(interior, grid, a, b));
+            bool CanWalkStraight(Vector3 from, Vector3 to) =>
+                !DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to);
             var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
             var reachable = floor;
             // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
@@ -425,17 +424,11 @@ namespace SWLOR.Game.Server.Service
                     Log.Write(LogGroup.Error, $"Derelict '{template}' placeables block its entrance; its later spawns are checked against the last flood.");
             }
 
-            // A walk through a doorway is judged by the ground alone, which no placeable blocks, so placeables keep
-            // clear of the doors.
-            var doors = lockedDoors.Concat(openableDoors).ToList();
-            bool IsReachableClearOfDoors(Vector3 position) => IsReachable(position) &&
-                !DerelictReachability.IsNearAnyDoor(position, position, doors, DerelictReachability.PlaceableDoorMeters);
-
             // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
             // placed on the arriving crew or another spawn.
             foreach (var resref in plan.Dressing)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachableClearOfDoors) is { } spot)
+                if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachable) is { } spot)
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
             }
 
@@ -449,7 +442,7 @@ namespace SWLOR.Game.Server.Service
 
             foreach (var resref in plan.Terminals)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachableClearOfDoors) is { } spot)
+                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
                 {
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
                     FloodAroundPlaced();
@@ -459,7 +452,7 @@ namespace SWLOR.Game.Server.Service
             // The strongbox is the boarding's goal, so it always stands: the farthest clear spot, else any walkable spot
             // clear of the others, else the entrance.
             var strongboxSpot = Enumerable.Range(0, DerelictPlacementTries)
-                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachableClearOfDoors, false))
+                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable, false))
                 .Where(x => x.HasValue)
                 .Select(x => x.Value)
                 .OrderByDescending(x => System.Numerics.Vector3.Distance(x, entrance))

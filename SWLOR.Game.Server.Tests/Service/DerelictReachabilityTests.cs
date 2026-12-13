@@ -64,31 +64,26 @@ public class DerelictReachabilityTests
     }
 
     [Test]
-    public void ADoor_IsNearTheWalksThroughItsDoorway()
+    public void ALockedDoor_BlocksTheWalksThroughItsDoorway()
     {
         var doors = new[] { new Vector3(21f, 10f, 0f) };
 
-        DerelictReachability.IsNearAnyDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), doors, DerelictReachability.DoorMeters).Should().BeTrue();
-        DerelictReachability.IsNearAnyDoor(new Vector3(20f, 14f, 0f), new Vector3(22f, 14f, 0f), doors, DerelictReachability.DoorMeters).Should().BeFalse();
-        DerelictReachability.IsNearAnyDoor(new Vector3(20f, 10f, 0f), new Vector3(20f, 10f, 0f), doors, DerelictReachability.DoorMeters).Should().BeTrue();
-        DerelictReachability.IsNearAnyDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), Array.Empty<Vector3>(), DerelictReachability.DoorMeters).Should().BeFalse();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), doors).Should().BeTrue();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 14f, 0f), new Vector3(22f, 14f, 0f), doors).Should().BeFalse();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(20f, 10f, 0f), doors).Should().BeTrue();
+        DerelictReachability.CrossesLockedDoor(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f), Array.Empty<Vector3>()).Should().BeFalse();
     }
-
-    // A wall along x = 21 m whose only doorway, at y = 10 m, holds a door. The ground carries the walk through the
-    // doorway; the engine's full straight-walk test also counts the closed door's own walkmesh as a wall.
-    private static readonly Vector3[] _doorway = { new(21f, 10f, 0f) };
-    private static bool GroundCarries(Vector3 from, Vector3 to) =>
-        (from.X < 21f) == (to.X < 21f) || MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f;
-    private static bool FullWalkTest(Vector3 from, Vector3 to) =>
-        GroundCarries(from, to) && !DerelictReachability.IsNearAnyDoor(from, to, _doorway, DerelictReachability.DoorMeters);
 
     [Test]
     public void ARoomBehindALockedDoor_IsNotReachable()
     {
-        bool CanWalk(Vector3 from, Vector3 to) =>
-            DerelictReachability.CanBoardersWalk(from, to, _doorway, Array.Empty<Vector3>(), GroundCarries, FullWalkTest);
+        // A wall along x = 21 m whose only doorway, at y = 10 m, has a locked door.
+        var doors = new[] { new Vector3(21f, 10f, 0f) };
+        bool ThroughTheDoorway(Vector3 from, Vector3 to) =>
+            ((from.X < 21f) == (to.X < 21f) || MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f) &&
+            !DerelictReachability.CrossesLockedDoor(from, to, doors);
 
-        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, CanWalk);
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, ThroughTheDoorway);
 
         reachable.Should().ContainKey((10, 3));
         reachable.Should().NotContainKey((11, 3));
@@ -97,25 +92,15 @@ public class DerelictReachabilityTests
     }
 
     [Test]
-    public void ARoomBehindAClosedDoorBoardersOpen_IsReachable()
+    public void TheSameRoomWithItsDoorUnlocked_IsReachable()
     {
-        bool CanWalk(Vector3 from, Vector3 to) =>
-            DerelictReachability.CanBoardersWalk(from, to, Array.Empty<Vector3>(), _doorway, GroundCarries, FullWalkTest);
+        static bool ThroughTheDoorway(Vector3 from, Vector3 to) =>
+            (from.X < 21f) == (to.X < 21f) || MathF.Abs(from.Y - 10f) < 0.1f && MathF.Abs(to.Y - 10f) < 0.1f;
 
-        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, CanWalk);
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), Deck, ThroughTheDoorway);
 
         reachable.Should().ContainKey((11, 5));
         reachable.Should().ContainKey((19, 19));
-    }
-
-    [Test]
-    public void AClosedDoor_StillLeavesTheWallBesideItSolid()
-    {
-        bool CanWalk(Vector3 from, Vector3 to) =>
-            DerelictReachability.CanBoardersWalk(from, to, Array.Empty<Vector3>(), _doorway, GroundCarries, FullWalkTest);
-
-        CanWalk(new Vector3(20f, 10f, 0f), new Vector3(22f, 10f, 0f)).Should().BeTrue();
-        CanWalk(new Vector3(20f, 12f, 0f), new Vector3(22f, 12f, 0f)).Should().BeFalse();
     }
 
     [Test]
@@ -133,6 +118,27 @@ public class DerelictReachabilityTests
         reachable.Should().ContainKey((12, 5));
         reachable.Should().ContainKey((19, 2));
         reachable.Should().NotContainKey((11, 5));
+    }
+
+    [Test]
+    public void ADoorwayBetweenTwoLatticeRows_IsCrossedByAKnightsMove()
+    {
+        // The same thick wall with a doorway 1 m wide centred at y = 11 m, between two lattice rows, like the Throne
+        // Yacht's bridge door: no straight or diagonal lattice line crosses the wall inside the doorway.
+        static bool WithWall(int x, int y, out Vector3 point) => Deck(x, y, out point) && x != 11;
+        static bool ThroughTheDoorway(Vector3 from, Vector3 to)
+        {
+            if (MathF.Max(from.X, to.X) < 21f || MathF.Min(from.X, to.X) > 23f)
+                return true;
+
+            var crossing = from.Y + (22f - from.X) / (to.X - from.X) * (to.Y - from.Y);
+            return MathF.Abs(crossing - 11f) < 0.5f;
+        }
+
+        var reachable = DerelictReachability.FindReachablePoints(Step, new Vector3(4f, 4f, 0f), WithWall, ThroughTheDoorway);
+
+        reachable.Should().ContainKey((12, 6));
+        reachable.Should().ContainKey((19, 19));
     }
 
     [Test]
@@ -166,9 +172,7 @@ public class DerelictReachabilityTests
         var source = File.ReadAllText(Path.Combine(directory!.FullName, "SWLOR.Game.Server", "Service", "SpaceDerelicts.cs"));
 
         source.Should().Contain("!isReachable(position)");
-        source.Should().Contain("(GetLocked(obj) ? lockedDoors : openableDoors).Add(GetPosition(obj));");
-        source.Should().Contain("DerelictReachability.CanBoardersWalk(from, to, lockedDoors, openableDoors,");
-        source.Should().Contain("PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachableClearOfDoors)");
+        source.Should().Contain("!DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to)");
         source.Should().Contain("var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);");
         // Every placeable that can block a passage is followed by a fresh flood around what stands.
         source.Should().Contain("(int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);");
@@ -178,6 +182,5 @@ public class DerelictReachabilityTests
         var strongbox = source.IndexOf("var strongboxSpot", StringComparison.Ordinal);
         source.IndexOf("FloodAroundPlaced();", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, enemies);
         source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, strongbox);
-        source.Substring(terminals, strongbox - terminals).Should().Contain("used, IsReachableClearOfDoors) is { } spot)");
     }
 }

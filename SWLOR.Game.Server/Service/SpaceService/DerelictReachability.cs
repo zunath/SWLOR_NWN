@@ -8,14 +8,21 @@ namespace SWLOR.Game.Server.Service.SpaceService
     /// Which walk points of a derelict interior boarders can walk to from where they arrive. The ship templates carry
     /// walkable ground no boarder reaches, such as the sunken floor beside the Throne Yacht's bridge, and an enemy,
     /// slicing terminal or strongbox placed there can never be fought or opened, and neither can one behind a locked
-    /// door. Rooms behind doors boarders can open still count.
+    /// door.
     /// </summary>
     public static class DerelictReachability
     {
+        /// <summary>
+        /// The eight neighbours and the knight's moves between them. A doorway centred between two lattice columns,
+        /// like the Throne Yacht's bridge door, passes only a line through its middle, which no straight or diagonal
+        /// lattice step draws.
+        /// </summary>
         private static readonly (int X, int Y)[] _steps =
         {
             (1, 0), (-1, 0), (0, 1), (0, -1),
             (1, 1), (1, -1), (-1, 1), (-1, -1),
+            (1, 2), (2, 1), (2, -1), (1, -2),
+            (-1, -2), (-2, -1), (-2, 1), (-1, 2),
         };
 
         /// <summary>
@@ -25,62 +32,31 @@ namespace SWLOR.Game.Server.Service.SpaceService
         private const int MaximumReach = 2;
 
         /// <summary>
-        /// How close, in meters, a walk may pass a door's position before it counts as walking through the doorway.
+        /// How close, in meters, a walk may pass a locked door's position before the door blocks it. The tile walkmesh
+        /// runs through a doorway whether or not its door opens, and boarders carry no keys.
         /// </summary>
-        public const float DoorMeters = 1.5f;
+        public const float LockedDoorMeters = 1.5f;
 
         /// <summary>
-        /// How far, in meters, the placeables a boarding sets (dressing, slicing terminals, the strongbox) stand from every
-        /// door, so none blocks a doorway the flood walks through.
-        /// </summary>
-        public const float PlaceableDoorMeters = 3f;
-
-        /// <summary>
-        /// Returns true when boarders walk straight from <paramref name="from"/> to <paramref name="to"/>. They carry no
-        /// keys, so a locked door is a wall, though the tile walkmesh runs through its doorway. A closed door they open,
-        /// but the engine's straight-walk test counts its walkmesh as a wall, so a walk through its doorway is judged by
-        /// the ground alone; every other walk by the full test.
+        /// Returns true when the straight walk from <paramref name="from"/> to <paramref name="to"/> passes within
+        /// <see cref="LockedDoorMeters"/> of a locked door, measured across the ground.
         /// </summary>
         /// <param name="from">The start of the walk.</param>
         /// <param name="to">The end of the walk.</param>
         /// <param name="lockedDoors">The positions of the area's locked doors.</param>
-        /// <param name="openableDoors">The positions of the area's doors boarders can open.</param>
-        /// <param name="groundCarries">Whether the tile walkmesh alone carries the walk.</param>
-        /// <param name="canWalkStraight">Whether the full straight-walk test passes.</param>
-        public static bool CanBoardersWalk(Vector3 from, Vector3 to, IReadOnlyList<Vector3> lockedDoors,
-            IReadOnlyList<Vector3> openableDoors, Func<Vector3, Vector3, bool> groundCarries,
-            Func<Vector3, Vector3, bool> canWalkStraight)
-        {
-            if (IsNearAnyDoor(from, to, lockedDoors, DoorMeters))
-                return false;
-
-            return IsNearAnyDoor(from, to, openableDoors, DoorMeters)
-                ? groundCarries(from, to)
-                : canWalkStraight(from, to);
-        }
-
-        /// <summary>
-        /// Returns true when the straight walk from <paramref name="from"/> to <paramref name="to"/> passes within
-        /// <paramref name="meters"/> of one of the <paramref name="doors"/>, measured across the ground. A walk of no
-        /// length tests the one point.
-        /// </summary>
-        /// <param name="from">The start of the walk.</param>
-        /// <param name="to">The end of the walk.</param>
-        /// <param name="doors">The door positions.</param>
-        /// <param name="meters">The distance.</param>
-        public static bool IsNearAnyDoor(Vector3 from, Vector3 to, IReadOnlyList<Vector3> doors, float meters)
+        public static bool CrossesLockedDoor(Vector3 from, Vector3 to, IReadOnlyList<Vector3> lockedDoors)
         {
             var dx = to.X - from.X;
             var dy = to.Y - from.Y;
             var lengthSquared = dx * dx + dy * dy;
-            foreach (var door in doors)
+            foreach (var door in lockedDoors)
             {
                 var t = lengthSquared <= 0f
                     ? 0f
                     : Math.Clamp(((door.X - from.X) * dx + (door.Y - from.Y) * dy) / lengthSquared, 0f, 1f);
                 var nearestX = from.X + dx * t - door.X;
                 var nearestY = from.Y + dy * t - door.Y;
-                if (nearestX * nearestX + nearestY * nearestY < meters * meters)
+                if (nearestX * nearestX + nearestY * nearestY < LockedDoorMeters * LockedDoorMeters)
                     return true;
             }
 

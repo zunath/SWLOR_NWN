@@ -203,11 +203,11 @@ namespace SWLOR.Game.Server.Service.SpaceService
             }
             else
             {
-                parts.Add($"Scan to {ScanningTuning.InfoThreatPercent}% for its threat and loot.");
+                parts.Add($"Scan to {ScanningTuning.InfoThreatPercent}% for its threat and loot");
             }
 
             if (level < SignatureInfoLevel.Located)
-                parts.Add($"Scan to {ScanningTuning.InfoLocatedPercent}% to jump to it.");
+                parts.Add($"Scan to {ScanningTuning.InfoLocatedPercent}% to jump to it");
 
             return string.Join(". ", parts) + ".";
         }

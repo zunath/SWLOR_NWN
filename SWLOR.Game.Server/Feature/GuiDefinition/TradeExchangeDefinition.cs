@@ -26,6 +26,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float RouteWidth = 150f;
         private const float NumberWidth = 54f;
 
+        /// <summary>The ship picker's explanation, shown on its "Ship" caption.</summary>
+        public const string ShipPickerTooltip = "Your ships docked here. The exchange trades with the cargo bay of the ship you pick.";
+
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.TradeExchange)
@@ -130,15 +133,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
             content.AddRow(row =>
             {
+                // The explanation sits on the caption: a combo box with a tooltip never opens (layout rule R9).
                 row.AddLabel()
                     .SetText("Ship")
+                    .SetTooltip(ShipPickerTooltip)
                     .SetWidth(60f)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
                 row.AddComboBox()
                     .BindOptions(model => model.ShipOptions)
                     .BindSelectedIndex(model => model.SelectedShipIndex)
                     .BindIsEnabled(model => model.HasShip)
-                    .SetTooltip("Your ships docked here. The exchange trades with the cargo bay of the ship you pick.")
                     .SetWidth(300f)
                     .SetHeight(ButtonHeight);
                 row.AddSpacer();
@@ -148,6 +152,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 row.AddLabel()
                     .BindText(model => model.CargoText)
+                    .BindColor(model => model.CargoColor)
                     .SetHeight(LabelHeight)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
                 row.AddLabel()
@@ -155,16 +160,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     .SetHeight(LabelHeight)
                     .SetWidth(200f)
                     .SetHorizontalAlign(NuiHorizontalAlign.Right);
-            });
-
-            content.AddRow(row =>
-            {
-                row.AddLabel()
-                    .SetText("No ship of yours is docked here. Dock at this starport to trade.")
-                    .BindIsVisible(model => model.NoShipVisible)
-                    .SetColor(GuiColor.Red)
-                    .SetHeight(LabelHeight)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
             });
         }
 
@@ -350,6 +345,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             .SetText("Accept")
                             .BindIsEnabled(model => model.OfferCanAccept)
                             .SetTooltip("Pay the deposit and load the sealed freight into the ship you picked.")
+                            .BindDisabledTooltip(model => model.OfferAcceptRefusals)
                             .BindOnClicked(model => model.OnClickAcceptOffer());
                     });
                 })
@@ -398,6 +394,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             .SetText("Deliver")
                             .BindIsEnabled(model => model.ContractCanDeliver)
                             .SetTooltip("Hand over the sealed load from the ship you picked for the fee, and the deposit when on time.")
+                            .BindDisabledTooltip(model => model.ContractDeliverRefusals)
                             .BindOnClicked(model => model.OnClickDeliver());
                     });
                     template.AddCell(cell =>
@@ -412,7 +409,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 })
                     .BindRowCount(model => model.ContractRoutes)
                     .SetRowHeight(32f);
-                row.SetHeight(120f);
+                // The contract list takes the height left over, so the tab never runs past the window's bottom edge.
             });
         }
 

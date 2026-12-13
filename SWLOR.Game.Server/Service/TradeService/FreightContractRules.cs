@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.TradeDefinition;
 using SWLOR.Game.Server.Service.FactionService;
 
@@ -153,6 +154,46 @@ namespace SWLOR.Game.Server.Service.TradeService
                 AcceptedAt = now,
                 Deadline = now.AddMinutes(offer.DeadlineMinutes),
             };
+        }
+
+        /// <summary>
+        /// A restart or crash sends every ship back to the dock it launched from while the deadline keeps running, so a
+        /// contract still on time when the server went down (<paramref name="lastAliveUtc"/>) gets its whole window again
+        /// from the boot: the deadline becomes the boot plus the window, if that is later. It applies once per boot, to
+        /// contracts accepted (or last given their window) before it; one already late stays late.
+        /// </summary>
+        /// <returns>Whether the deadline was restarted.</returns>
+        public static bool RestartDeadline(FreightContract contract, DateTime lastAliveUtc, DateTime bootUtc)
+        {
+            if (contract == null || lastAliveUtc == default || bootUtc == default)
+                return false;
+
+            // The window counts from the acceptance or from the boot that last restarted it, so it is the same every time.
+            var windowStart = contract.DeadlineRestartedAt > contract.AcceptedAt ? contract.DeadlineRestartedAt : contract.AcceptedAt;
+            if (windowStart >= bootUtc || contract.Deadline <= lastAliveUtc)
+                return false;
+
+            var restarted = bootUtc + (contract.Deadline - windowStart);
+            if (restarted > contract.Deadline)
+                contract.Deadline = restarted;
+            contract.DeadlineRestartedAt = bootUtc;
+            return true;
+        }
+
+        /// <summary>
+        /// Applies every remembered restart in turn (<see cref="RestartDeadline(FreightContract, DateTime, DateTime)"/>), so a
+        /// player offline through several restarts gets the window back for each one their contract was still on time at.
+        /// </summary>
+        /// <returns>Whether the deadline was restarted.</returns>
+        public static bool RestartDeadline(FreightContract contract, IEnumerable<ServerRestartGap> restarts)
+        {
+            if (contract == null || restarts == null)
+                return false;
+
+            var restarted = false;
+            foreach (var restart in restarts.Where(x => x != null).OrderBy(x => x.BootedAt))
+                restarted |= RestartDeadline(contract, restart.StoppedAt, restart.BootedAt);
+            return restarted;
         }
 
         /// <summary>The sealed lot the contract loads into the ship.</summary>

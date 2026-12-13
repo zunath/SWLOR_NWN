@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Feature.ShipModuleDefinition;
 using SWLOR.Game.Server.Feature.SpaceObjectDefinition;
 using SWLOR.Game.Server.Feature.SpawnDefinition;
 using SWLOR.Game.Server.Feature.TradeDefinition;
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.FactionService;
 using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StationService;
@@ -71,6 +72,36 @@ public class TradeRiskTests
         CustomsRules.GetBannedValue(cargo, TradeAuthority.Republic).Should().Be(10 * 250 + 5 * 782);
         CustomsRules.GetBannedValue(cargo, TradeAuthority.None).Should().Be(0);
         CustomsRules.GetFine(1001).Should().Be((int)Math.Ceiling(1001 * TradeTuning.FineRate));
+    }
+
+    [Test]
+    public void CustomsDeadline_CountsDownToZero()
+    {
+        var answerBy = new DateTime(2026, 12, 12, 12, 0, 30, DateTimeKind.Utc);
+
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-30)).Should().Be("Answer within 30 seconds. No answer counts as running.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-11.5)).Should().StartWith("Answer within 12 seconds.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(-1)).Should().StartWith("Answer within 1 second.");
+        CustomsRules.DeadlineText(answerBy, answerBy.AddSeconds(5)).Should().StartWith("Answer within 0 seconds.");
+    }
+
+    [Test]
+    public void CustomsPayFine_SaysWhyItIsDisabled()
+    {
+        CustomsRules.PayRefusal(5000, 2750, false).Should().BeEmpty();
+        CustomsRules.PayRefusal(2750, 2750, false).Should().BeEmpty();
+        CustomsRules.PayRefusal(100, 2750, false).Should().Be("You need 2750 credits to pay the fine.");
+        CustomsRules.PayRefusal(5000, 2750, true).Should().Be("The scan is already being sliced.");
+    }
+
+    [Test]
+    public void CustomsSlice_RefusalTooltipDropsTheChatColours()
+    {
+        CustomsRules.TooltipText(ColorToken.Red("Slicing rank 1 is required for this target."))
+            .Should().Be("Slicing rank 1 is required for this target.");
+        CustomsRules.TooltipText("The customs patrol is out of reach.").Should().Be("The customs patrol is out of reach.");
+        CustomsRules.TooltipText(string.Empty).Should().BeEmpty();
+        CustomsRules.TooltipText(null).Should().BeEmpty();
     }
 
     [Test]

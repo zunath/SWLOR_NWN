@@ -6,8 +6,8 @@ using SWLOR.Game.Server.Service.GuiService.Component;
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
     /// <summary>
-    /// A customs patrol's hail (plan section 13): what the scan found, the fine, and the pilot's answer. Slicing the
-    /// scan comes with space slicing (W12) and is shown disabled.
+    /// A customs patrol's hail (plan section 13): what the scan found, the fine, the answer deadline counting down, and
+    /// the pilot's answer. A disabled answer says why on hover.
     /// </summary>
     public class CustomsScanDefinition : IGuiWindowDefinition
     {
@@ -82,6 +82,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .SetText("Pay Fine")
                                     .SetTooltip("Pay the fine and surrender the goods the patrol bans. Lawful standing drops a little.")
                                     .BindIsEnabled(model => model.CanPay)
+                                    .BindDisabledTooltip(model => model.PayDisabledTooltip)
                                     .BindOnClicked(model => model.OnClickPay())
                                     .SetHeight(ButtonHeight);
                                 line.AddButton()
@@ -94,6 +95,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                     .SetText("Slice the Scan")
                                     .SetTooltip("Spoof the scan with the slicing mini-game at the patrol's tier, sliced by you or your Sensors crew member. Success: a clean scan. Failure: caught, with the fine, the confiscation and the standing loss.")
                                     .BindIsEnabled(model => model.CanSlice)
+                                    .BindDisabledTooltip(model => model.SliceDisabledTooltip)
                                     .BindOnClicked(model => model.OnClickSlice())
                                     .SetHeight(ButtonHeight);
                             });

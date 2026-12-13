@@ -39,6 +39,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(HouseSpecializationPayload initialPayload)
         {
+            KeepMinimumWidth();
             _houseId = initialPayload?.HouseId ?? string.Empty;
 
             // Every bound property gets a value before the view is shown.
@@ -60,6 +61,31 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             LoadSkills();
             Refresh();
             ChangePartialView(MainContentElement, MainContentPartial);
+        }
+
+        protected override void OnClientPropertyUpdated(string propertyName)
+        {
+            if (propertyName == nameof(Geometry) && WindowToken > 0)
+                KeepMinimumWidth();
+        }
+
+        /// <summary>
+        /// Widens a window narrower than its default width. Each text box is tall enough for its lines at that width, so a narrower
+        /// window would cut the sentences off.
+        /// </summary>
+        private void KeepMinimumWidth()
+        {
+            var widened = MinigameWindowWidth.Widened(Geometry, HouseSpecializationDefinition.WindowWidth);
+            if (widened == null)
+                return;
+
+            Geometry = widened;
+            // A client resize can commit after its watch callback, so the width is published again on the next tick (as Settings does).
+            DelayCommand(0.0f, () =>
+            {
+                if (Gui.IsWindowOpen(Player, WindowType))
+                    OnPropertyChanged(nameof(Geometry));
+            });
         }
 
         private void LoadSkills()

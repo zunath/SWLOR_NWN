@@ -107,7 +107,7 @@ namespace SWLOR.Game.Server.Service
             var location = GetLocation(console);
             var position = GetPositionFromLocation(location);
             var modelLocation = Location(GetAreaFromLocation(location),
-                Vector3(position.X, position.Y + StationTuning.BuildingModelOffset, position.Z),
+                Vector3(position.X, position.Y + detail.ModelOffset, position.Z),
                 GetFacingFromLocation(location));
             var model = CreateObject(ObjectType.Placeable, detail.ModelResref, modelLocation);
             SetObjectVisualTransform(model, ObjectVisualTransform.Scale, detail.ModelScale);

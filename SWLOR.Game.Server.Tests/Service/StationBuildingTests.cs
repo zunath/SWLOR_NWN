@@ -58,15 +58,21 @@ public class StationBuildingTests
     }
 
     [Test]
-    public void TheDrillAndTheBeaconTowerStandLargerSoTheyReadAsBuildings()
+    public void SceneryModelsStandAtTheirScaleAndClearOfTheirConsoles()
     {
-        var scales = StationTuning.Buildings.ToDictionary(x => x.Structure, x => x.ModelScale);
-        scales[StructureType.Shipyard].Should().Be(1f);
-        scales[StructureType.AsteroidDrill].Should().Be(3f);
-        scales[StructureType.JumpBeacon].Should().Be(3f);
+        // The drill and the comm tower are prop-sized at 1; the crane's base reaches 8 m in front of it, so at 6 m
+        // the Shipyard console stood inside the crane's walkmesh and could not be used.
+        var buildings = StationTuning.Buildings.ToDictionary(x => x.Structure);
+        buildings[StructureType.Shipyard].ModelScale.Should().Be(1f);
+        buildings[StructureType.Shipyard].ModelOffset.Should().Be(11f);
+        buildings[StructureType.AsteroidDrill].ModelScale.Should().Be(3f);
+        buildings[StructureType.AsteroidDrill].ModelOffset.Should().Be(6f);
+        buildings[StructureType.JumpBeacon].ModelScale.Should().Be(3f);
+        buildings[StructureType.JumpBeacon].ModelOffset.Should().Be(6f);
 
-        ReadServer("Service", "StationBuildings.cs")
-            .Should().Contain("SetObjectVisualTransform(model, ObjectVisualTransform.Scale, detail.ModelScale)");
+        var service = ReadServer("Service", "StationBuildings.cs");
+        service.Should().Contain("Vector3(position.X, position.Y + detail.ModelOffset, position.Z)");
+        service.Should().Contain("SetObjectVisualTransform(model, ObjectVisualTransform.Scale, detail.ModelScale)");
     }
 
     [Test]

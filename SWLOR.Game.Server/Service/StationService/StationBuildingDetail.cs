@@ -20,5 +20,7 @@ namespace SWLOR.Game.Server.Service.StationService
         public string ModelResref { get; init; }
         /// <summary>The scenery model's visual scale, so a prop-sized model reads as a building.</summary>
         public float ModelScale { get; init; } = 1f;
+        /// <summary>How far behind (+Y of) the console the scenery model stands, so the console stays on open floor.</summary>
+        public float ModelOffset { get; init; }
     }
 }

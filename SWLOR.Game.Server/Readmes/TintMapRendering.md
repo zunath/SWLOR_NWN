@@ -1104,13 +1104,12 @@ unguarded derivatives.
 
 - `SWLOR_Haks/tools/CheckMobileShaders.py` compiles every shipped shader with
   glslang in all 24 quality, lighting, keyhole, and gamma configurations. It runs
-  in `BuildHaks.cmd` and on every SWLOR_Haks pull request
-  (`.github/workflows/mobile-shaders.yml`), and it must pass. Run it with
-  `--shader <name>` while editing one shader.
+  in `BuildHaks.cmd`, so a HAK build stops on a shader mobile cannot compile.
+  Run it with `--shader <name>` while editing one shader.
 - It needs Khronos glslang, and `BuildHaks.cmd` stops without it. On Windows,
   unzip the official `windows-x86_64-release` zip from the KhronosGroup/glslang
   releases (check its published SHA-256), then put its `bin` folder on `PATH` or
-  set `GLSLANG` to `bin\glslang.exe`. Linux CI installs `glslang-tools`.
+  set `GLSLANG` to `bin\glslang.exe`.
 - Each run compiles with `#version 100`, `precision mediump float;`, `#define
   MOBILE`, and the client macros, and compiles shaders that use derivatives a
   second time as a driver without `GL_OES_standard_derivatives` would. It prints
@@ -1139,9 +1138,11 @@ unguarded derivatives.
   operators, no `#if` on a macro an earlier include has not defined, and no
   `texelFetch`, `textureSize`, `texture()`, or `textureLod` outside
   `#if __VERSION__ >= 130`.
-- The check compiles against `SWLOR_Haks/tools/MobileShaderEngine/`, a snapshot
-  of the retail engine includes. After an engine update, refresh it with
-  `--refresh-engine <NWN install>` and update `BUILD_REVISION` in the script.
+- The engine's own includes are read at run time from the local NWN:EE install
+  (`data/base_shaders.bif`): `NWN_GAME_DATA`, `--game-data`, or the default Steam
+  `data` folder. Beamdog's shader files are never committed. Without an install
+  the shader compile is skipped with a message. After a client update, update
+  `BUILD_VERSION` and `BUILD_REVISION` in the script.
 
 ## Store a full mip chain in every packed mask
 

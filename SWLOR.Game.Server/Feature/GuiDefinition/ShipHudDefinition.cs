@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
+using SWLOR.Game.Server.Service.SpaceService;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
@@ -15,6 +16,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float LabelHeight = 20f;
         private const float ButtonHeight = 32f;
         private const float ModuleRowHeight = 48f;
+        /// <summary>
+        /// A Scanner tab row holds three lines: the name, then the location and threat, which wrap at the default width
+        /// for a derelict in a corner sector ("North-west sector, Automated defenses").
+        /// </summary>
+        public const float SignatureRowHeight = 66f;
+        private const float SignatureListHeight = 216f;
 
         private static readonly GuiColor ShieldColor = new(3, 87, 152);
         private static readonly GuiColor HullColor = new(139, 0, 0);
@@ -202,18 +209,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 {
                     row.AddList(template =>
                     {
+                        // The name, location and threat share one wrapping text cell, so none of them is cut short.
                         template.AddCell(cell =>
                         {
-                            cell.AddLabel()
-                                .BindText(model => model.SignatureNames)
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left);
-                        });
-                        template.AddCell(cell =>
-                        {
-                            cell.AddLabel()
-                                .BindText(model => model.SignatureDetails)
+                            cell.AddText()
+                                .BindText(model => model.SignatureTexts)
                                 .BindTooltip(model => model.SignatureTooltips)
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None);
                         });
                         template.AddCell(cell =>
                         {
@@ -254,14 +257,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetText("Salvage")
                                 .SetWidth(60f)
                                 .BindIsEnabled(model => model.SignatureCanBoard)
-                                .SetTooltip("Sends your posted droids to strip the derelict (/salvage) while your ship holds within 60 m.")
+                                .SetTooltip($"Sends your posted droids to strip the derelict (/salvage). Start within {ShipDockingRules.DockRange:0} m, " +
+                                            $"stay within {DerelictTuning.SalvageTetherMeters:0} m.")
                                 .SetDisabledTooltip("Only a boardable derelict your party has scanned to 100%.")
                                 .BindOnClicked(model => model.OnClickSalvage());
                         });
                     })
-                        .BindRowCount(model => model.SignatureNames)
-                        .SetRowHeight(32f);
-                    row.SetHeight(150f);
+                        .BindRowCount(model => model.SignatureTexts)
+                        .SetRowHeight(SignatureRowHeight);
+                    row.SetHeight(SignatureListHeight);
                 });
 
                 col.AddRow(row =>

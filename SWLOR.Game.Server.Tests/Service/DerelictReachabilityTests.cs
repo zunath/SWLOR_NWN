@@ -170,9 +170,14 @@ public class DerelictReachabilityTests
         source.Should().Contain("DerelictReachability.CanBoardersWalk(from, to, lockedDoors, openableDoors,");
         source.Should().Contain("PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachableClearOfDoors)");
         source.Should().Contain("var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);");
-        // The fight and the strongbox use the floor flooded again once the dressing stands.
+        // Every placeable that can block a passage is followed by a fresh flood around what stands.
         source.Should().Contain("(int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);");
-        source.IndexOf("reachable = aroundDressing;", StringComparison.Ordinal).Should()
-            .BeLessThan(source.IndexOf("foreach (var resref in plan.Enemies)", StringComparison.Ordinal));
+        var dressing = source.IndexOf("foreach (var resref in plan.Dressing)", StringComparison.Ordinal);
+        var enemies = source.IndexOf("foreach (var resref in plan.Enemies)", StringComparison.Ordinal);
+        var terminals = source.IndexOf("foreach (var resref in plan.Terminals)", StringComparison.Ordinal);
+        var strongbox = source.IndexOf("var strongboxSpot", StringComparison.Ordinal);
+        source.IndexOf("FloodAroundPlaced();", dressing, StringComparison.Ordinal).Should().BeInRange(dressing, enemies);
+        source.IndexOf("FloodAroundPlaced();", terminals, StringComparison.Ordinal).Should().BeInRange(terminals, strongbox);
+        source.Substring(terminals, strongbox - terminals).Should().Contain("used, IsReachableClearOfDoors) is { } spot)");
     }
 }

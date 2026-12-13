@@ -30,9 +30,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public const float DoorMeters = 1.5f;
 
         /// <summary>
-        /// How far, in meters, dressing stands from every door, so no junk pile blocks a doorway the flood walks through.
+        /// How far, in meters, the placeables a boarding sets (dressing, slicing terminals, the strongbox) stand from every
+        /// door, so none blocks a doorway the flood walks through.
         /// </summary>
-        public const float DressingDoorMeters = 3f;
+        public const float PlaceableDoorMeters = 3f;
 
         /// <summary>
         /// Returns true when boarders walk straight from <paramref name="from"/> to <paramref name="to"/>. They carry no

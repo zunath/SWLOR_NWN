@@ -410,28 +410,36 @@ namespace SWLOR.Game.Server.Service
             // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
             bool IsReachable(Vector3 position) => reachable.Count == 0 ||
                 DerelictReachability.IsReachable(reachable, Walkmesh.LatticeStep, position, CanWalkStraight);
-            // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
-            // placed on the arriving crew or another spawn. Dressing also keeps clear of the doorways.
+            // Placeables can stand in a narrow passage, so after each one that could, the floor is flooded again
+            // around what stands and the later spawns go only where boarders still walk.
+            void FloodAroundPlaced()
+            {
+                if (floor.Count == 0)
+                    return;
+
+                var around = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
+                    (int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);
+                if (around.Count > 0)
+                    reachable = around;
+                else
+                    Log.Write(LogGroup.Error, $"Derelict '{template}' placeables block its entrance; its later spawns are checked against the last flood.");
+            }
+
+            // A walk through a doorway is judged by the ground alone, which no placeable blocks, so placeables keep
+            // clear of the doors.
             var doors = lockedDoors.Concat(openableDoors).ToList();
             bool IsReachableClearOfDoors(Vector3 position) => IsReachable(position) &&
-                !DerelictReachability.IsNearAnyDoor(position, position, doors, DerelictReachability.DressingDoorMeters);
+                !DerelictReachability.IsNearAnyDoor(position, position, doors, DerelictReachability.PlaceableDoorMeters);
+
+            // A thing with no spot that keeps the arrival clear and its spacing from the others is left out rather than
+            // placed on the arriving crew or another spawn.
             foreach (var resref in plan.Dressing)
             {
                 if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachableClearOfDoors) is { } spot)
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
             }
 
-            // Dressing can stand in a narrow passage, so the enemies, terminals and strongbox go only where boarders
-            // still walk with it standing: the template's floor flooded again around this interior's dressing.
-            if (floor.Count > 0)
-            {
-                var aroundDressing = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
-                    (int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);
-                if (aroundDressing.Count > 0)
-                    reachable = aroundDressing;
-                else
-                    Log.Write(LogGroup.Error, $"Derelict '{template}' dressing blocks its entrance; its spawns are checked against the bare floor.");
-            }
+            FloodAroundPlaced();
 
             foreach (var resref in plan.Enemies)
             {
@@ -441,14 +449,17 @@ namespace SWLOR.Game.Server.Service
 
             foreach (var resref in plan.Terminals)
             {
-                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable) is { } spot)
+                if (PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachableClearOfDoors) is { } spot)
+                {
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+                    FloodAroundPlaced();
+                }
             }
 
             // The strongbox is the boarding's goal, so it always stands: the farthest clear spot, else any walkable spot
             // clear of the others, else the entrance.
             var strongboxSpot = Enumerable.Range(0, DerelictPlacementTries)
-                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachable, false))
+                .Select(_ => PickDerelictSpot(interior, template, entrance, anchors, DerelictTuning.EntranceClearMeters, used, IsReachableClearOfDoors, false))
                 .Where(x => x.HasValue)
                 .Select(x => x.Value)
                 .OrderByDescending(x => System.Numerics.Vector3.Distance(x, entrance))

@@ -283,7 +283,8 @@ public class SpaceSeatSkillTests
         clear.Should().Contain("RemoveStaleCloakEffect(ship);");
         clear.IndexOf("RemoveStaleCloakEffect", StringComparison.Ordinal)
             .Should().BeGreaterThan(clear.IndexOf("RestoreCloakVisibility", StringComparison.Ordinal), "the effect goes even with no cloak on record");
-        ExtractMethod(cloak, "private static void RemoveStaleCloakEffect(").Should().Contain("RemoveEffectByTag(creature, CloakEffectTag)");
+        // The engage pulse is tagged too, so a restart mid-engage leaves no pulse behind either.
+        ExtractMethod(cloak, "private static void RemoveStaleCloakEffect(").Should().Contain("RemoveEffectByTag(creature, CloakEffectTag, CloakEngageEffectTag)");
 
         var space = ReadSource("Service", "Space.cs");
         ExtractMethod(space, "public static void EnterServer(").Should().Contain("RemoveStaleCloakEffect(player);");

@@ -158,22 +158,23 @@ def exterior_position(x, y):
 # with its NPCs, doors, transitions, triggers, sounds and working placeables removed and its static scenery kept.
 # The civic buildings and the station-only buildings (W13b) snap to their slots (one of each per station); the Station
 # Fuel slot is kept clear.
-# Every other building and structure keeps DECK_SLOT_CLEARANCE metres from every slot. Slot points are the plazas the
-# source area's NPCs stood on (unverified in a client).
+# Every other building and structure keeps DECK_SLOT_CLEARANCE metres from every slot. Each slot holds its building's
+# footprint on open deck clear of the district's buildings and walls, with the deck dressing inside it removed, and
+# every building's door can be walked to from the entrance (placement pass, checked in a client 2026-12-13).
 # (slot, x, y, building)
 DECK_SLOTS = [
-    ("Core", 77.0, 44.0, "StationCore"),
-    ("Starport", 128.0, 84.0, "Starport"),
-    ("MedicalCenter", 35.0, 117.0, "MedicalCenter"),
-    ("Bank", 95.0, 39.0, "Bank"),
-    ("Cantina", 61.0, 66.0, "Cantina"),
-    ("Shipyard", 98.0, 140.0, "Shipyard"),
-    ("AsteroidDrill", 111.0, 50.0, "AsteroidDrill"),
-    ("JumpBeacon", 34.0, 79.0, "JumpBeacon"),
-    ("StationFuel", 83.0, 105.0, None),
+    ("Core", 102.0, 130.0, "StationCore"),
+    ("Starport", 36.0, 134.0, "Starport"),
+    ("MedicalCenter", 144.0, 18.0, "MedicalCenter"),
+    ("Bank", 38.0, 104.0, "Bank"),
+    ("Cantina", 68.0, 126.0, "Cantina"),
+    ("Shipyard", 84.0, 72.0, "Shipyard"),
+    ("AsteroidDrill", 108.0, 62.0, "AsteroidDrill"),
+    ("JumpBeacon", 44.0, 60.0, "JumpBeacon"),
+    ("StationFuel", 70.0, 18.0, None),
 ]
 DECK_SLOT_CLEARANCE = 10.0
-DECK_ENTRANCE = (140.0, 85.0, 180.0)      # x, y, facing: beside the Starport slot
+DECK_ENTRANCE = (140.0, 85.0, 180.0)      # x, y, facing: where players arrive, by the docking bay doors
 DECK_AREA = "station_deck"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -205,18 +206,21 @@ def weekly_upkeep(upkeep_perk=0, medical=1, starport=1, cantina=1, beacon=1):
 # Recipes follow the city buildings' (StructureRecipes): Fabrication, Reinforced Construction Parts and Reinforced
 # Power Supply Units at levels 41-50; the Shipyard, the top building, matches the Lab (level 50, 8 Zinsiam).
 # RecipeType continues the Fabrication structures after the Station Core (1524), far below W14a's 7700+.
-# (structure, structure id, name, recipe id, recipe level, components, slot, console resref, model resref, description)
+# Model scale: the drill and the comm tower are prop-sized at 1, so they stand 3x to read as station buildings beside
+# their consoles (placement pass, checked in a client 2026-12-13); the crane is already building-sized.
+# (structure, structure id, name, recipe id, recipe level, components, slot, console resref, model resref, model scale,
+#  description)
 BUILDINGS = [
     ("Shipyard", 5019, "Shipyard", 1525, 50,
-     [("r_const_parts", 4), ("r_pow_supp_unit", 3), ("zinsiam", 8)], "Shipyard", "engineering_term", "swd2_crane001",
+     [("r_const_parts", 4), ("r_pow_supp_unit", 3), ("zinsiam", 8)], "Shipyard", "engineering_term", "swd2_crane001", 1.0,
      "A station shipyard. Deploy it on a player station's deck: Capital hulls can only be built at a Shipyard, and a "
      "droid assigned to it speeds up the work."),
     ("AsteroidDrill", 5020, "Asteroid Drill", 1526, 45,
-     [("r_const_parts", 4), ("r_pow_supp_unit", 2)], "AsteroidDrill", "swlor_0034", "swd3_mindr01",
+     [("r_const_parts", 4), ("r_pow_supp_unit", 2)], "AsteroidDrill", "swlor_0034", "swd3_mindr01", 3.0,
      "A station asteroid drill. Deploy it on a player station's deck: it extracts the anchor site's ore over time into "
      "the station's drill storage, and a droid assigned to it raises the output."),
     ("JumpBeacon", 5021, "Jump Beacon", 1527, 48,
-     [("r_const_parts", 4), ("r_pow_supp_unit", 3)], "JumpBeacon", "swlor_0024", "_mdrn_pl_comtwr1",
+     [("r_const_parts", 4), ("r_pow_supp_unit", 3)], "JumpBeacon", "swlor_0024", "_mdrn_pl_comtwr1", 3.0,
      "A station jump beacon. Deploy it on a player station's deck: it jumps a ship docked at the station to another "
      "station's beacon for Station Fuel. Beacons never reach into or out of Wild Space."),
 ]
@@ -478,8 +482,8 @@ def buildings_cs():
         f"            new StationBuildingDetail {{ Structure = StructureType.{b}, Name = {q(name)}, "
         f"ItemResref = {q(f'structure_{sid}')}, Recipe = RecipeType.{b}, RecipeLevel = {level}, "
         f"Components = new[] {{ {', '.join(f'({q(r)}, {n})' for r, n in comps)} }}, Slot = StationDeckSlotType.{slot}, "
-        f"ConsoleResref = {q(console)}, ModelResref = {q(model)} }},"
-        for b, sid, name, rid, level, comps, slot, console, model, _ in BUILDINGS)
+        f"ConsoleResref = {q(console)}, ModelResref = {q(model)}, ModelScale = {f(scale)} }},"
+        for b, sid, name, rid, level, comps, slot, console, model, scale, _ in BUILDINGS)
     table_lines = "\n".join(
         f"            [{q(area)}] = new[] {{ {', '.join(f'({q(t)}, {w})' for t, w in rows)} }},"
         for area, rows in drill_tables().items())
@@ -564,9 +568,9 @@ def stations_tab(Sheet):
          "to and from the nearest open port; passengers only"],
     ])
     s.title("Station-only buildings (W13b): consoles at their deck slots, one each per station")
-    s.table(["Building", "Recipe", "Level", "Components", "Console", "Model", "", "Notes"],
-            [[name, f"RecipeType {rid}", level, ", ".join(f"{n} {r}" for r, n in comps), console, model, "", f"structure_{sid}; {desc}"]
-             for _, sid, name, rid, level, comps, _, console, model, desc in BUILDINGS])
+    s.table(["Building", "Recipe", "Level", "Components", "Console", "Model", "Model scale", "Notes"],
+            [[name, f"RecipeType {rid}", level, ", ".join(f"{n} {r}" for r, n in comps), console, model, scale, f"structure_{sid}; {desc}"]
+             for _, sid, name, rid, level, comps, _, console, model, scale, desc in BUILDINGS])
     s.table(["Rule", "Value", "", "", "", "", "", "Notes"], [
         ["Shipyard gate", "Capital deeds", "", "", "", "", "", f"crafted only within {SHIPYARD_RANGE:.0f} m of a Shipyard console that admits the crafter"],
         ["Shipyard access", "Citizens / Anyone", "", "", "", "", "", "the mayor's choice (Edit Taxes permission), citizens by default"],

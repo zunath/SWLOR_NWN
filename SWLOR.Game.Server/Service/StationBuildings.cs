@@ -110,6 +110,7 @@ namespace SWLOR.Game.Server.Service
                 Vector3(position.X, position.Y + StationTuning.BuildingModelOffset, position.Z),
                 GetFacingFromLocation(location));
             var model = CreateObject(ObjectType.Placeable, detail.ModelResref, modelLocation);
+            SetObjectVisualTransform(model, ObjectVisualTransform.Scale, detail.ModelScale);
             SetName(model, detail.Name);
             SetPlotFlag(model, true);
             SetUseableFlag(model, false);

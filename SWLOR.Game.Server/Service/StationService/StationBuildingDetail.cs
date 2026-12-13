@@ -18,5 +18,7 @@ namespace SWLOR.Game.Server.Service.StationService
         public StationDeckSlotType Slot { get; init; }
         public string ConsoleResref { get; init; }
         public string ModelResref { get; init; }
+        /// <summary>The scenery model's visual scale, so a prop-sized model reads as a building.</summary>
+        public float ModelScale { get; init; } = 1f;
     }
 }

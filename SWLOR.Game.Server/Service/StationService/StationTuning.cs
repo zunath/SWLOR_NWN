@@ -87,15 +87,15 @@ namespace SWLOR.Game.Server.Service.StationService
         /// <summary>The civic buildings' slots and the station-only slots kept clear for later buildings.</summary>
         public static readonly IReadOnlyDictionary<StationDeckSlotType, StationDeckSlot> DeckSlots = new Dictionary<StationDeckSlotType, StationDeckSlot>
         {
-            [StationDeckSlotType.Core] = new StationDeckSlot { Type = StationDeckSlotType.Core, X = 77.0f, Y = 44.0f, Building = StructureType.StationCore },
-            [StationDeckSlotType.Starport] = new StationDeckSlot { Type = StationDeckSlotType.Starport, X = 128.0f, Y = 84.0f, Building = StructureType.Starport },
-            [StationDeckSlotType.MedicalCenter] = new StationDeckSlot { Type = StationDeckSlotType.MedicalCenter, X = 35.0f, Y = 117.0f, Building = StructureType.MedicalCenter },
-            [StationDeckSlotType.Bank] = new StationDeckSlot { Type = StationDeckSlotType.Bank, X = 95.0f, Y = 39.0f, Building = StructureType.Bank },
-            [StationDeckSlotType.Cantina] = new StationDeckSlot { Type = StationDeckSlotType.Cantina, X = 61.0f, Y = 66.0f, Building = StructureType.Cantina },
-            [StationDeckSlotType.Shipyard] = new StationDeckSlot { Type = StationDeckSlotType.Shipyard, X = 98.0f, Y = 140.0f, Building = StructureType.Shipyard },
-            [StationDeckSlotType.AsteroidDrill] = new StationDeckSlot { Type = StationDeckSlotType.AsteroidDrill, X = 111.0f, Y = 50.0f, Building = StructureType.AsteroidDrill },
-            [StationDeckSlotType.JumpBeacon] = new StationDeckSlot { Type = StationDeckSlotType.JumpBeacon, X = 34.0f, Y = 79.0f, Building = StructureType.JumpBeacon },
-            [StationDeckSlotType.StationFuel] = new StationDeckSlot { Type = StationDeckSlotType.StationFuel, X = 83.0f, Y = 105.0f, Building = StructureType.Invalid },
+            [StationDeckSlotType.Core] = new StationDeckSlot { Type = StationDeckSlotType.Core, X = 102.0f, Y = 130.0f, Building = StructureType.StationCore },
+            [StationDeckSlotType.Starport] = new StationDeckSlot { Type = StationDeckSlotType.Starport, X = 36.0f, Y = 134.0f, Building = StructureType.Starport },
+            [StationDeckSlotType.MedicalCenter] = new StationDeckSlot { Type = StationDeckSlotType.MedicalCenter, X = 144.0f, Y = 18.0f, Building = StructureType.MedicalCenter },
+            [StationDeckSlotType.Bank] = new StationDeckSlot { Type = StationDeckSlotType.Bank, X = 38.0f, Y = 104.0f, Building = StructureType.Bank },
+            [StationDeckSlotType.Cantina] = new StationDeckSlot { Type = StationDeckSlotType.Cantina, X = 68.0f, Y = 126.0f, Building = StructureType.Cantina },
+            [StationDeckSlotType.Shipyard] = new StationDeckSlot { Type = StationDeckSlotType.Shipyard, X = 84.0f, Y = 72.0f, Building = StructureType.Shipyard },
+            [StationDeckSlotType.AsteroidDrill] = new StationDeckSlot { Type = StationDeckSlotType.AsteroidDrill, X = 108.0f, Y = 62.0f, Building = StructureType.AsteroidDrill },
+            [StationDeckSlotType.JumpBeacon] = new StationDeckSlot { Type = StationDeckSlotType.JumpBeacon, X = 44.0f, Y = 60.0f, Building = StructureType.JumpBeacon },
+            [StationDeckSlotType.StationFuel] = new StationDeckSlot { Type = StationDeckSlotType.StationFuel, X = 70.0f, Y = 18.0f, Building = StructureType.Invalid },
         };
 
         // The passenger shuttle
@@ -109,9 +109,9 @@ namespace SWLOR.Game.Server.Service.StationService
         // Station-only buildings: the Shipyard, the Asteroid Drill and the Jump Beacon
         public static readonly IReadOnlyList<StationBuildingDetail> Buildings = new List<StationBuildingDetail>
         {
-            new StationBuildingDetail { Structure = StructureType.Shipyard, Name = "Shipyard", ItemResref = "structure_5019", Recipe = RecipeType.Shipyard, RecipeLevel = 50, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 3), ("zinsiam", 8) }, Slot = StationDeckSlotType.Shipyard, ConsoleResref = "engineering_term", ModelResref = "swd2_crane001" },
-            new StationBuildingDetail { Structure = StructureType.AsteroidDrill, Name = "Asteroid Drill", ItemResref = "structure_5020", Recipe = RecipeType.AsteroidDrill, RecipeLevel = 45, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 2) }, Slot = StationDeckSlotType.AsteroidDrill, ConsoleResref = "swlor_0034", ModelResref = "swd3_mindr01" },
-            new StationBuildingDetail { Structure = StructureType.JumpBeacon, Name = "Jump Beacon", ItemResref = "structure_5021", Recipe = RecipeType.JumpBeacon, RecipeLevel = 48, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 3) }, Slot = StationDeckSlotType.JumpBeacon, ConsoleResref = "swlor_0024", ModelResref = "_mdrn_pl_comtwr1" },
+            new StationBuildingDetail { Structure = StructureType.Shipyard, Name = "Shipyard", ItemResref = "structure_5019", Recipe = RecipeType.Shipyard, RecipeLevel = 50, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 3), ("zinsiam", 8) }, Slot = StationDeckSlotType.Shipyard, ConsoleResref = "engineering_term", ModelResref = "swd2_crane001", ModelScale = 1.0f },
+            new StationBuildingDetail { Structure = StructureType.AsteroidDrill, Name = "Asteroid Drill", ItemResref = "structure_5020", Recipe = RecipeType.AsteroidDrill, RecipeLevel = 45, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 2) }, Slot = StationDeckSlotType.AsteroidDrill, ConsoleResref = "swlor_0034", ModelResref = "swd3_mindr01", ModelScale = 3.0f },
+            new StationBuildingDetail { Structure = StructureType.JumpBeacon, Name = "Jump Beacon", ItemResref = "structure_5021", Recipe = RecipeType.JumpBeacon, RecipeLevel = 48, Components = new[] { ("r_const_parts", 4), ("r_pow_supp_unit", 3) }, Slot = StationDeckSlotType.JumpBeacon, ConsoleResref = "swlor_0024", ModelResref = "_mdrn_pl_comtwr1", ModelScale = 3.0f },
         };
 
         public const float BuildingModelOffset = 6.0f;

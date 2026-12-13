@@ -876,16 +876,23 @@ public class SpawnExclusionRulesTests
     [Test]
     public void GetPlaceableClass_HarvestAndScavengeNodes_AreResourceNodes()
     {
-        SpawnExclusionRules.GetPlaceableClass(true, false).Should().Be(SpawnExclusionClass.ResourceNode);
-        SpawnExclusionRules.GetPlaceableClass(false, true).Should().Be(SpawnExclusionClass.ResourceNode);
-        SpawnExclusionRules.GetPlaceableClass(true, true).Should().Be(SpawnExclusionClass.ResourceNode);
+        SpawnExclusionRules.GetPlaceableClass(true, false, false).Should().Be(SpawnExclusionClass.ResourceNode);
+        SpawnExclusionRules.GetPlaceableClass(false, true, false).Should().Be(SpawnExclusionClass.ResourceNode);
+        SpawnExclusionRules.GetPlaceableClass(true, true, false).Should().Be(SpawnExclusionClass.ResourceNode);
+    }
+
+    [Test]
+    public void GetPlaceableClass_Asteroids_AreResourceNodes()
+    {
+        // Random asteroids keep clear of the player stations standing in their space area.
+        SpawnExclusionRules.GetPlaceableClass(false, false, true).Should().Be(SpawnExclusionClass.ResourceNode);
     }
 
     [Test]
     public void GetPlaceableClass_AnyOtherPlaceable_IsOther()
     {
         // Fishing points, slicing terminals and the like carry neither loot table.
-        SpawnExclusionRules.GetPlaceableClass(false, false).Should().Be(SpawnExclusionClass.Other);
+        SpawnExclusionRules.GetPlaceableClass(false, false, false).Should().Be(SpawnExclusionClass.Other);
     }
 
     [Test]

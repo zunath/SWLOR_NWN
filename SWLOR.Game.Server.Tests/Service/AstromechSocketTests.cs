@@ -123,7 +123,10 @@ public class AstromechSocketTests
 
         var stations = ReadServerSource("Service", "SpaceCrewStations.cs");
         stations.Should().Contain("if (ShipCrewSeats.RoutesPower(seat))");
-        stations.Should().Contain("!GetIsObjectValid(SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.AstromechSocket));");
+        // Whoever plugs into the socket routes power when no Engineer does; the routing resets only with neither.
+        stations.Should().Contain("var router = SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.Engineer);")
+            .And.Contain("router = SpaceCrew.GetSeatOccupant(pilot, ShipCrewSeat.AstromechSocket);")
+            .And.Contain("var routingReset = routed && !GetIsObjectValid(router);");
     }
 
     [Test]

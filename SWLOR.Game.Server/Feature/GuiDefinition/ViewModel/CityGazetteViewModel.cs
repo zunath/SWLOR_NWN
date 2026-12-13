@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.Game.Server.Service.GuiService.Component;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
@@ -26,6 +27,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(CityGazettePayload initialPayload)
         {
+            EnsureMinimumSize();
             var cityId = initialPayload?.CityId ?? string.Empty;
             _cityId = cityId;
             var city = string.IsNullOrWhiteSpace(cityId) ? null : DB.Get<WorldProperty>(cityId);
@@ -55,6 +57,33 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShowEntry(0);
 
             ChangePartialView(MainContentElement, MainContentPartial);
+        }
+
+        protected override void OnClientPropertyUpdated(string propertyName)
+        {
+            if (propertyName != nameof(Geometry) || !EnsureMinimumSize() || WindowToken <= 0)
+                return;
+
+            // A client resize can commit after its watch callback. Republish on the next tick.
+            DelayCommand(0.0f, () =>
+            {
+                if (Gui.IsWindowOpen(Player, WindowType))
+                    OnPropertyChanged(nameof(Geometry));
+            });
+        }
+
+        private bool EnsureMinimumSize()
+        {
+            var current = Geometry;
+            if (current == null || current.Width >= CityGazetteDefinition.MinimumWindowWidth && current.Height >= CityGazetteDefinition.MinimumWindowHeight)
+                return false;
+
+            Geometry = new GuiRectangle(
+                current.X,
+                current.Y,
+                Math.Max(current.Width, CityGazetteDefinition.MinimumWindowWidth),
+                Math.Max(current.Height, CityGazetteDefinition.MinimumWindowHeight));
+            return true;
         }
 
         /// <summary>

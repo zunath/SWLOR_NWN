@@ -48,8 +48,20 @@ public class CityListTextLayoutTests
             .Should().Be(nameof(CityGazetteViewModel.SelectEntry));
         Walk(list).Should().NotContain(reader, "a text in a list row cannot scroll");
         ReadProperty<NuiScrollbars>(reader, "Scrollbars").Should().Be(NuiScrollbars.Y);
-        reader.DeclaredHeight.Should().Be(0f, "a fixed-height box leaves the list no height in a small window");
-        list.DeclaredHeight.Should().Be(0f);
+        // A text with no height takes all the free height and leaves the list none.
+        reader.DeclaredHeight.Should().BeGreaterThan(0f);
+        list.DeclaredHeight.Should().Be(0f, "the list grows with the window");
+    }
+
+    [Test]
+    public void TheGazetteOpensAtTheSizeItKeepsAsItsMinimum()
+    {
+        using var validation = GuiLayoutValidator.BeginValidationOnlyBuild();
+        var geometry = new CityGazetteDefinition().BuildWindow().InitialGeometry;
+
+        // Below its default size the reading box leaves the list no rows.
+        geometry.Width.Should().Be(CityGazetteDefinition.MinimumWindowWidth);
+        geometry.Height.Should().Be(CityGazetteDefinition.MinimumWindowHeight);
     }
 
     [Test]

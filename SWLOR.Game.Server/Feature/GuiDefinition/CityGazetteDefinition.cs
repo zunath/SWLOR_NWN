@@ -19,11 +19,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float OfficialWidth = 150f;
         private const float EntryRowHeight = 72f;
         private const float EntryTextHeight = 64f;
+        // The list takes the height the reading box leaves, so the window keeps its default size as a minimum (as Events
+        // does); a smaller window would leave the list no rows.
+        private const float ReaderHeight = 120f;
+        public const float MinimumWindowWidth = 760f;
+        public const float MinimumWindowHeight = 560f;
 
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.CityGazette)
-                .SetInitialGeometry(0, 0, 760f, 560f)
+                .SetInitialGeometry(0, 0, MinimumWindowWidth, MinimumWindowHeight)
                 .SetTitle("City Gazette")
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
@@ -130,11 +135,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             content.AddRow(line =>
                             {
                                 line.BindIsVisible(model => model.HasSelectedEntry);
-                                // No height of its own: the box and the list share the window's height, so neither shrinks
-                                // to nothing in a small window and both grow in a large one.
                                 line.AddText()
                                     .BindText(model => model.SelectedEntryText)
-                                    .SetScrollbars(NuiScrollbars.Y);
+                                    .SetScrollbars(NuiScrollbars.Y)
+                                    .SetHeight(ReaderHeight);
                             });
                         });
                     });

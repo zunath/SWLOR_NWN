@@ -142,8 +142,7 @@ public class NpcSpawnRulesTests
     {
         var commands = new NpcSpawnTestChatCommand().BuildChatCommands(environment, true);
         commands.Keys.Should().Equal("spawnnpc");
-        commands["spawnnpc"].Authorization.Should().Be(AuthorizationLevel.Admin);
-        commands["spawnnpc"].AvailableToAllOnTestEnvironment.Should().BeTrue();
+        commands["spawnnpc"].Authorization.Should().Be(AuthorizationLevel.All, "every player on a test or dev server can use it");
         commands["spawnnpc"].RequiresTarget.Should().BeFalse();
     }
 }

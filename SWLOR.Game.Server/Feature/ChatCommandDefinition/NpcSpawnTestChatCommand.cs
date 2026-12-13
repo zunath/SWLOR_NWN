@@ -17,8 +17,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
     /// Test-server /spawnnpc: spawns NPCs in front of the caller so testers can fight or inspect them without finding
     /// them in the world. On foot it spawns any creature blueprint, set up as the DM creator sets up its creatures; a
     /// pilot in space spawns NPC ships, and crew aboard a ship in space cannot use it. It exists only on a server whose
-    /// SWLOR_ENVIRONMENT is explicitly test (every player) or dev (Admin); production never registers it, and neither
-    /// does an unset or mistyped environment.
+    /// SWLOR_ENVIRONMENT is explicitly test or dev, where every player can use it; production never registers it, and
+    /// neither does an unset or mistyped environment.
     /// </summary>
     public class NpcSpawnTestChatCommand : IChatCommandListDefinition
     {
@@ -56,8 +56,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
         {
             _builder.Create("spawnnpc")
                 .Description($"Test server: spawns an NPC in front of you by name or tag, such as /spawnnpc kath hound or /spawnnpc kath_hound 3 (up to {NpcSpawnRules.MaxCount}). In space it spawns NPC ships, such as /spawnnpc Derriphan Destroyer.")
-                .Permissions(AuthorizationLevel.Admin)
-                .AvailableToAllOnTestEnvironment()
+                // Registration already keeps it off every server but an explicit test or dev one, so every player there can use it.
+                .Permissions(AuthorizationLevel.All)
                 .Validate((user, args) => NpcSpawnRules.TryParse(args, out _, out _, out var error) ? string.Empty : error)
                 .Action((user, target, location, args) =>
                 {

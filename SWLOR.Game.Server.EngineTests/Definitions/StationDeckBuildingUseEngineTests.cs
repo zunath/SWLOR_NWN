@@ -14,11 +14,11 @@ using ObjectType = SWLOR.NWN.API.NWScript.Enum.ObjectType;
 namespace SWLOR.Game.Server.EngineTests.Definitions;
 
 /// <summary>
-/// Every station-only building's console can be used from the deck on each side. Using a placeable walks the user to its model's use
-/// point first, so a console whose use point lands inside its own scenery model (the Shipyard's crane once stood over it) never runs
-/// its script: the player walks up and stops, and clicking it does nothing. Each building is spawned at its slot the way
-/// <see cref="Property"/> spawns a structure, and a creature walks up to the console from open floor on each side and must register
-/// the use.
+/// Every station-only building's console can be used from the deck on at least three sides. Using a placeable walks the user to its
+/// model's use point first, so a console whose use point lands inside its own scenery model (the Shipyard's crane once stood over
+/// it) never runs its script: the player walks up and stops, and clicking it does nothing. Each building is spawned at its slot the
+/// way <see cref="Property"/> spawns a structure, and a creature walks up to the console from open floor on each side that has
+/// it and must register the use.
 /// </summary>
 public static class StationDeckBuildingUseEngineTests
 {
@@ -27,8 +27,12 @@ public static class StationDeckBuildingUseEngineTests
     private const float WalkSeconds = 20f;
     private const float ApproachEndDistance = 3f;
     private static readonly float[] ApproachDistances = { 6f, 8f };
+    // Each side is the quarter that starts at this compass point and sweeps 67.5 degrees counter-clockwise. A console needs an
+    // approach on all but one side: the building's own scenery model may stand on the last.
+    private static readonly string[] Sides = { "east", "north", "west", "south" };
+    private const int MinimumSides = 3;
 
-    [EngineTest("Every station deck building's console is used by a walk from open floor on each side of it",
+    [EngineTest("Every station deck building's console is used by a walk from open floor on at least three sides of it",
         Category = "StationDeckUse", TimeoutSeconds = 420f)]
     public static async Task DeckBuildingConsolesCanBeWalkedUpToAndUsed(EngineTestContext ctx)
     {
@@ -87,13 +91,14 @@ public static class StationDeckBuildingUseEngineTests
                 var name = StationDeckRules.DescribeSlot(slot.Type);
                 var targetPosition = GetPosition(target);
                 var approaches = FindApproaches(deck, grid, targetPosition);
-                if (approaches.Count == 0)
+                if (approaches.Count < MinimumSides)
                 {
-                    results.Add((false, $"{name} at ({targetPosition.X:F2}, {targetPosition.Y:F2}): no open floor {ApproachDistances[0]}-{ApproachDistances[^1]} m away with a straight walk towards it"));
-                    continue;
+                    var blocked = Enumerable.Range(0, Sides.Length).Where(side => approaches.All(approach => approach.Side != side)).Select(side => Sides[side]);
+                    results.Add((false, $"{name} at ({targetPosition.X:F2}, {targetPosition.Y:F2}): open floor {ApproachDistances[0]}-{ApproachDistances[^1]} m away " +
+                                        $"with a straight walk towards it on only {approaches.Count} of {Sides.Length} sides (at least {MinimumSides} needed); none from the {string.Join(", ", blocked)}"));
                 }
 
-                foreach (var start in approaches)
+                foreach (var (_, start) in approaches)
                 {
                     var walker = CreateObject(ObjectType.Creature, WalkerResref, Location(deck, start, 0f));
                     ctx.Assert(GetIsObjectValid(walker), $"A walker spawns near the {name}");
@@ -122,7 +127,7 @@ public static class StationDeckBuildingUseEngineTests
 
             ctx.SetResultDetail(string.Join("; ", results.Select(result => result.Detail)));
             var unusable = results.Where(result => !result.Used).Select(result => result.Detail).ToList();
-            ctx.Assert(unusable.Count == 0, $"Every deck building's console is used by a walk from open floor on each side of it; unusable: {string.Join("; ", unusable)}");
+            ctx.Assert(unusable.Count == 0, $"Every deck building's console is used by a walk from open floor on at least three sides of it; unusable: {string.Join("; ", unusable)}");
         }
         finally
         {
@@ -138,15 +143,16 @@ public static class StationDeckBuildingUseEngineTests
     }
 
     /// <summary>
-    /// Open floor near the target on each side: for each quarter around it, the first of four directions at each distance from
-    /// which a straight walk to a point <see cref="ApproachEndDistance"/> metres short of the target crosses no wall or scenery.
+    /// Open floor near the target on each side: for each of the <see cref="Sides"/>, the first of four directions at each distance
+    /// from which a straight walk to a point <see cref="ApproachEndDistance"/> metres short of the target crosses no wall or scenery.
+    /// A side with no such direction has no approach.
     /// </summary>
-    private static List<Vector3> FindApproaches(uint area, WalkableGrid grid, Vector3 target)
+    private static List<(int Side, Vector3 Start)> FindApproaches(uint area, WalkableGrid grid, Vector3 target)
     {
         Vector3 Ground(float x, float y) => new(x, y, GetGroundHeight(Location(area, new Vector3(x, y, 0f), 0f)));
 
-        var approaches = new List<Vector3>();
-        for (var quarter = 0; quarter < 4; quarter++)
+        var approaches = new List<(int Side, Vector3 Start)>();
+        for (var quarter = 0; quarter < Sides.Length; quarter++)
         {
             foreach (var distance in ApproachDistances)
             {
@@ -160,7 +166,7 @@ public static class StationDeckBuildingUseEngineTests
                     if (!Walkmesh.CanWalkStraight(area, grid, start, end))
                         continue;
 
-                    approaches.Add(start);
+                    approaches.Add((quarter, start));
                     found = true;
                 }
 

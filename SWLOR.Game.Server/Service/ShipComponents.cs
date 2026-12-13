@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Feature.ShipComponentDefinition;
 using SWLOR.Game.Server.Feature.ShipDefinition;
 using SWLOR.Game.Server.Service.CraftService;
 using SWLOR.Game.Server.Service.SpaceService;
@@ -18,6 +20,8 @@ namespace SWLOR.Game.Server.Service
     public static class ShipComponents
     {
         private static readonly HashSet<string> _hullTags = RevampShipCatalog.Hulls.Select(x => x.Tag).ToHashSet();
+        private static readonly HashSet<string> _capitalHullTags = RevampShipCatalog.Hulls
+            .Where(x => x.Size == ShipSize.Capital).Select(x => x.Tag).ToHashSet();
 
         /// <summary>Whether the resref is a revamp ship deed, whose traits become its ship's hull traits.</summary>
         public static bool IsHullDeed(string resref) => resref != null && _hullTags.Contains(resref);
@@ -75,18 +79,35 @@ namespace SWLOR.Game.Server.Service
             if (!InheritsTraits(recipe))
                 return;
 
+            // A Capital hull's bill is scaled (capital construction): it keeps the scaled lines' traits at the smaller bill's
+            // weight, counting every unit of a stack (a stack is committed as one item, whatever its size). Its rare component is
+            // not scaled and passes its traits on whole.
+            var capital = _capitalHullTags.Contains(recipe.Resref);
             var inherited = new List<ShipComponentTraitType>();
+            var scaled = new List<ShipComponentTraitType>();
             foreach (var serialized in serializedComponents)
             {
                 var component = ObjectPlugin.Deserialize(serialized);
                 if (!GetIsObjectValid(component))
                     continue;
 
-                if (CarriesTraits(GetResRef(component)))
-                    inherited.AddRange(GetTraits(component));
+                var resref = GetResRef(component);
+                if (CarriesTraits(resref))
+                {
+                    if (capital && !ShipRareComponentRules.IsRareComponent(resref))
+                    {
+                        var units = Math.Max(1, GetItemStackSize(component));
+                        foreach (var trait in GetTraits(component))
+                            scaled.AddRange(Enumerable.Repeat(trait, units));
+                    }
+                    else
+                        inherited.AddRange(GetTraits(component));
+                }
 
                 DestroyObject(component);
             }
+
+            inherited.AddRange(ShipTraitRules.ThinScaledBillTraits(scaled, RevampComponentCatalog.CapitalBillScale));
 
             if (inherited.Count > 0)
                 SetTraits(item, inherited);

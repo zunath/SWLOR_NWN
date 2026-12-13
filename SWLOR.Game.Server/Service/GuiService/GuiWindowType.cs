@@ -111,6 +111,7 @@ namespace SWLOR.Game.Server.Service.GuiService
         PropertyAreaDescription = 104,
         Events = 121,
         DMEvents = 122,
+        CapitalConstruction = 123,
 
         CityGazette = 110,
         CityAffairs = 111,

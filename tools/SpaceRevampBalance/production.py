@@ -18,6 +18,9 @@ consumes it, and every craft can fail.
   (they add bonuses), so the fee is shown at blueprint level 1 and not counted in the band.
 - Shipyard fee: Capital hull deeds are crafted at a station Shipyard whose mayor may set a fee of 0-50,000 credits
   (StationTuning.ShipyardFeeMax); the crafter's own station charges none. Shown, not counted in the band.
+- Capital hulls (capital construction, 2026-12-12): a 10x material bill (components.CAPITAL_BILL_SCALE) and a daily
+  build charge at the Shipyard (stations.CAPITAL_CONSTRUCTION), about 5,000,000 credits for a Standard and 10,000,000
+  for an Advanced. They are exempt from the band and reported with the build charge.
 - Band (components.HULL_COST_BAND, plan section 14): a hull's full cost at most 1.27x the pre-revamp recipe's full cost
   (its legacy bill of refined ore and electronics, one craft at the same success rate), at the crafting revamp's success
   rates (it ships before the space revamp); today's are shown. The starter items (the dockhand store's modules and hulls,
@@ -31,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalog as c  # noqa: E402
 import components as comp  # noqa: E402
 import rewards as rw  # noqa: E402
+import stations  # noqa: E402
 
 LOSS = 0.65
 BAND_RULE = "revamp"
@@ -164,8 +168,12 @@ def report():
           "revamp's), against the pre-revamp recipe's full cost; blueprint fee at level 1; Capital hulls add the Shipyard fee.")
     for r in hull_rows():
         held = ratio(r, BAND_RULE)
-        flag = ("  OVER BAND" if held > band else "") + ("  (today's minigame above the band)" if ratio(r, "legacy") > band else "")
-        ok &= held <= band
+        if r["shipyard"]:  # capital construction: exempt from the band, reported with the build charge
+            days, charge, _total = stations.CAPITAL_CONSTRUCTION["Advanced" if r["adv"] else "Standard"]
+            flag = f"  (Capital construction, exempt: + {days} work-days x {charge:,} = {r['revamp'] + days * charge:,.0f} in all)"
+        else:
+            flag = ("  OVER BAND" if held > band else "") + ("  (today's minigame above the band)" if ratio(r, "legacy") > band else "")
+            ok &= held <= band
         print(f"  {r['name']:26s} {r['size']:7s}{' Adv' if r['adv'] else '    '} L{r['level']:<2} raw {r['raw']:6.0f} (pre {r['pre']:5.0f}, "
               f"{r['raw'] / r['pre']:.2f}x); full {r['legacy']:6.0f} / {r['revamp']:6.0f} ({ratio(r, 'legacy'):.2f}x / "
               f"{ratio(r, 'revamp'):.2f}x, +{100 * (r['legacy'] / r['raw'] - 1):.1f}% / +{100 * (r['revamp'] / r['raw'] - 1):.1f}% on raw); "

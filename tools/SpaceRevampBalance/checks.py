@@ -214,7 +214,7 @@ out.append("Player hulls fly solo here (Large and Capital Helm slots only). Capi
 out.append("## F. Size rules: damage per second against each target size (T5, R45)\n")
 rows = []
 for hull in ("Fighter", "Gunship", "Frigate", "Cruiser"):
-    p = m.player_ship(hull, 45, m.FIT[hull], crew=1.0)
+    p = m.player_ship(hull, 45, m.FIT[hull], crew=1.0, players=m.crew_seats(hull))
     cells = []
     for size in m.SIZES:
         fight([p], [m.npc_ship("Fighter", 45, size=size, hp_scale=20)], passive=True)
@@ -226,24 +226,48 @@ table(["Player hull", "Hull+shield"] + [f"vs {s}" for s in m.SIZES], rows)
 out.append(f"Hit penalty {m.T['size_hit_penalty']} points per step a weapon is larger than its target; damage penalty {m.T['size_damage_penalty']:.0%} per step smaller (compounding). Torpedoes ignore both.\n")
 
 # G. Crew
+# A full player crew kills a Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships
+# (the crew bonus, ShipCrewSeats.FullCrewBonusPercent, approved 2026-12-12): sharing one ship and one death must pay.
+CREW_BAND = (0.80, 0.90)
+
+
+def in_crew_band(ratio):
+    return CREW_BAND[0] <= ratio <= CREW_BAND[1]
+
+
 out.append("## G. Crewed capital vs separate ships (T5)\n")
-cr = m.player_ship("Cruiser", 45, m.FIT["Cruiser"])
+CR_PLAYERS = m.crew_seats("Cruiser")
+cr = m.player_ship("Cruiser", 45, m.FIT["Cruiser"], players=CR_PLAYERS)
+cr_nobonus = m.player_ship("Cruiser", 45, m.FIT["Cruiser"])
 fi = m.player_ship("Fighter", 45, m.FIT["Fighter"])
-G_RUNS = max(300, RUNS)  # the crewed-capital band sits near its limit, so it runs on 300 seeds
+G_RUNS = max(300, RUNS)  # the crew bands are 0.10 wide, so they run on 300 seeds
 r1 = fight([cr], [m.npc_ship("Gunship", 45, "Boss", size="Capital", hp_scale=1.0)], runs=G_RUNS)
+r0 = fight([cr_nobonus], [m.npc_ship("Gunship", 45, "Boss", size="Capital", hp_scale=1.0)], runs=G_RUNS)
 r5 = fight([dict(fi, count=5)], [m.npc_ship("Gunship", 45, "Boss", size="Capital")], runs=G_RUNS)
-table(["Side", "Hull+shield", "vs Boss capital"], [["1 Cruiser, 5 crew seats", round(cr["maxHull"] + cr["maxShield"]), cell(r1)],
-                                                  ["5 Fighters", 5 * round(fi["maxHull"] + fi["maxShield"]), cell(r5)]])
 # Crew Morale and Leadership raise crew effectiveness, capped at 105% (the crew update, W8a).
-cr_cap = m.player_ship("Cruiser", 45, m.FIT["Cruiser"], crew=m.CREW_CAP)
+cr_cap = m.player_ship("Cruiser", 45, m.FIT["Cruiser"], crew=m.CREW_CAP, players=CR_PLAYERS)
 r_cap = fight([cr_cap], [m.npc_ship("Gunship", 45, "Boss", size="Capital", hp_scale=1.0)], runs=G_RUNS)
-g_ratio = r_cap["mean"] / r5["mean"]
-g_text = f"{g_ratio:.3f} ({r_cap['mean']:.1f} s against {r5['mean']:.1f} s)"
-out.append(f"Crew effectiveness is capped at {m.CREW_CAP:.0%} (Crew Morale and Leadership); at the cap the Cruiser takes "
-           f"{cell(r_cap)} (hull+shield {round(cr_cap['maxHull'] + cr_cap['maxShield'])}). Crew seats add only the crew's own perks "
-           "and seat-skill bonuses (W8), so a crewed capital must stay at or below N separate ships (build A on every ship; "
-           f"at the cap the Cruiser's kill time is {g_ratio:.3f} of the 5 Fighters' over {G_RUNS} runs, 0.98 allowed for noise: "
-           f"{band('G', 'crewed Cruiser at the cap kills no faster than 5 Fighters (build A, 300 runs)', g_text, g_ratio >= 0.98)}).\n")
+table(["Side", "Hull+shield", "vs Boss capital", "Kill time vs 5 Fighters"],
+      [[f"1 Cruiser, pilot + {CR_PLAYERS} player crew (100%, crew bonus +{m.FULL_CREW_BONUS}%)", round(cr["maxHull"] + cr["maxShield"]), cell(r1),
+        f"{r1['mean'] / r5['mean']:.3f}"],
+       [f"1 Cruiser, pilot + {CR_PLAYERS} player crew ({m.CREW_CAP:.0%} cap, crew bonus +{m.FULL_CREW_BONUS}%)",
+        round(cr_cap["maxHull"] + cr_cap["maxShield"]), cell(r_cap), f"{r_cap['mean'] / r5['mean']:.3f}"],
+       ["1 Cruiser, crewed at 100% with no crew bonus (before 2026-12-12)", round(cr_nobonus["maxHull"] + cr_nobonus["maxShield"]),
+        cell(r0), f"{r0['mean'] / r5['mean']:.3f}"],
+       ["5 Fighters", 5 * round(fi["maxHull"] + fi["maxShield"]), cell(r5), "1.000"]])
+g_ratio = r1["mean"] / r5["mean"]
+g_cap = r_cap["mean"] / r5["mean"]
+g_text = f"{g_ratio:.3f} ({r1['mean']:.1f} s against {r5['mean']:.1f} s)"
+g_cap_text = f"{g_cap:.3f} ({r_cap['mean']:.1f} s against {r5['mean']:.1f} s)"
+out.append(f"Each crew station a player holds adds its share of +{m.FULL_CREW_BONUS}% to every weapon's own DMG, max hull and max "
+           f"shield ({m.FULL_CREW_BONUS // CR_PLAYERS}% a seat on a Capital hull, {m.FULL_CREW_BONUS // m.CREW_SEATS['Large']}% on a Large one; "
+           "droid crew and the Helm add nothing). A crew shares one ship and one death, so a full player crew must kill a Boss or "
+           f"Capital target in {CREW_BAND[0]:.2f}-{CREW_BAND[1]:.2f} of the time the same players take in separate ships (build A on every "
+           f"ship, {G_RUNS} runs): at 100% the Cruiser's kill time is {g_ratio:.3f} of the 5 Fighters' "
+           f"({band('G', 'full player crew Cruiser kills a Boss capital in 0.80-0.90 of 5 Fighters time (100% crew, build A, 300 runs)', g_text, in_crew_band(g_ratio))}), "
+           f"and at the {m.CREW_CAP:.0%} cap (Crew Morale and Leadership) {g_cap:.3f} "
+           f"({band('G', 'full player crew Cruiser kills a Boss capital in 0.80-0.90 of 5 Fighters time (105% cap, build A, 300 runs)', g_cap_text, in_crew_band(g_cap))}). "
+           f"The crewed Cruiser ends with {r1['left']:.0%} of its hull and shield, the Fighters with {r5['left']:.0%}.\n")
 
 
 def crewed_style(ship, style, rank, weapons):
@@ -258,7 +282,7 @@ def crewed_style(ship, style, rank, weapons):
 
 # The pilot fires the Helm Turbolaser, the four gunners their station weapons; every Fighter pilot flies Ace too.
 cr_users = ["Turbolaser 1", "Turbolaser 3", "Turbolaser 4", "Turbolaser 5", "Point-Defense Turret 6"]
-cr_ace = crewed_style(cr_cap, "Ace", 45, cr_users)
+cr_ace = crewed_style(cr_cap, "Ace", 45, cr_users)  # at the cap, the crew's best
 fi_ace = styles.apply("Ace", fi, 45)
 r_cap_ace = fight([cr_ace], [styles.debuff("Ace", m.npc_ship("Gunship", 45, "Boss", size="Capital", hp_scale=1.0), 45)], runs=G_RUNS)
 r5_ace = fight([dict(fi_ace, count=5)], [styles.debuff("Ace", m.npc_ship("Gunship", 45, "Boss", size="Capital"), 45)], runs=G_RUNS)
@@ -269,7 +293,8 @@ out.append(f"With the crew's own abilities on (Piloting abilities pay ship capac
            f"({cr_ace['maxCapacitor']} max, {cr_ace['capacitorRegenPerSecond']:.2f} per s), against five Ace Fighters with one "
            f"each ({fi_ace['maxCapacitor']} max, {fi_ace['capacitorRegenPerSecond']:.2f} per s). The Cruiser takes {cell(r_cap_ace)} "
            f"and idles {r_cap_ace['starved']:.0%} of its weapon cycles for capacitor; the Fighters take {cell(r5_ace)}. Kill time "
-           f"{g_ace:.3f} of the Fighters' ({band('G', 'crewed Cruiser with every seat using Ace kills no faster than 5 Ace Fighters (300 runs)', g_ace_text, g_ace >= 0.98)}).\n")
+           f"{g_ace:.3f} of the Fighters' ({band('G', 'full player crew Cruiser at the cap with every seat using Ace kills a Boss capital in 0.80-0.90 of 5 Ace Fighters time (300 runs)', g_ace_text, in_crew_band(g_ace))}). "
+           "The crew bonus raises the weapons' own DMG, not what an ability adds to a shot.\n")
 
 # H. Weapon families
 out.append("## H. Weapon families on a Fighter (3 of one family), mean kill time\n")
@@ -294,15 +319,27 @@ out.append("Energy families fly build A, missiles build B (the launcher pilot); 
 
 # I. Crewed frigate vs separate fighters
 out.append("## I. Crewed Frigate (3 players) vs 3 Fighters\n")
-rows = []
+rows, i_ratios, i_small = [], [], []
+FR_PLAYERS = m.crew_seats("Frigate")
 for L in (25, 35, 45):
-    fr = m.player_ship("Frigate", L, m.FIT["Frigate"], crew=1.0)
+    fr = m.player_ship("Frigate", L, m.FIT["Frigate"], crew=1.0, players=FR_PLAYERS)
+    fr_cap = m.player_ship("Frigate", L, m.FIT["Frigate"], crew=m.CREW_CAP, players=FR_PLAYERS)
     fi = m.player_ship("Fighter", L, m.FIT["Fighter"])
-    for enemy, label in ((m.npc_ship("Fighter", L, "Boss"), "Boss (Large)"), (m.npc_ship("Fighter", L, "Elite", count=3), "3 Elites")):
-        a = fight([fr], [enemy]); b = fight([dict(fi, count=3)], [enemy])
-        c = fight([m.player_ship("Frigate", L, m.FIT["Frigate"], crew=m.CREW_CAP)], [enemy])
-        rows.append([f"T{TIERS.index(L) + 1}", label, cell(a), cell(b), cell(c)])
-table(["Tier", "Enemy", "Crewed Frigate", "3 Fighters", f"Crewed Frigate ({m.CREW_CAP:.0%} cap)"], rows)
+    for enemy, label, boss in ((m.npc_ship("Fighter", L, "Boss"), "Boss (Large)", True),
+                               (m.npc_ship("Fighter", L, "Elite", count=3), "3 Elites", False)):
+        a = fight([fr], [enemy], runs=G_RUNS); b = fight([dict(fi, count=3)], [enemy], runs=G_RUNS)
+        c = fight([fr_cap], [enemy], runs=G_RUNS)
+        ra, rc = a["mean"] / b["mean"], c["mean"] / b["mean"]
+        (i_ratios if boss else i_small).extend([(ra, f"T{TIERS.index(L) + 1} {label} 100%"), (rc, f"T{TIERS.index(L) + 1} {label} cap")])
+        rows.append([f"T{TIERS.index(L) + 1}", label, cell(a), cell(b), cell(c), f"{ra:.3f} / {rc:.3f}"])
+table(["Tier", "Enemy", "Crewed Frigate (2 player crew)", "3 Fighters", f"Crewed Frigate ({m.CREW_CAP:.0%} cap)",
+       "Kill time vs 3 Fighters (100% / cap)"], rows)
+i_low, i_high = min(i_ratios), max(i_ratios)
+i_text = f"{i_low[0]:.3f} ({i_low[1]}) to {i_high[0]:.3f} ({i_high[1]})"
+out.append(f"Against the Boss the full player crew kills in {i_text} of the 3 Fighters' time "
+           f"({band('I', 'full player crew Frigate kills a Large Boss in 0.80-0.90 of 3 Fighters time at T3-T5 (100% and cap, build A, 300 runs)', i_text, in_crew_band(i_low[0]) and in_crew_band(i_high[0]))}). "
+           f"Against 3 Elites, small ships that the Frigate's Large weapons hit less often (the size rules, section F), it takes "
+           f"{min(i_small)[0]:.2f}-{max(i_small)[0]:.2f} of their time, by design (no band).\n")
 
 # J. Sidegrades: every ship in a combat role, fitted the same way
 out.append("## J. Ships in the same role (T3 and T5, each at its own gate or above)\n")
@@ -322,8 +359,7 @@ for L in (25, 45):
             if sig.get("H"):
                 first = next(iter(fit))
                 fit[first + "#3"] = sig["H"]
-            crew = 1.0 if m.ROLES[role].get("stH") else 1.0
-            p = m.player_ship(role, L, fit, maker=maker, advanced=adv, extra=sig, name=name, crew=crew)
+            p = m.player_ship(role, L, fit, maker=maker, advanced=adv, extra=sig, name=name, players=m.crew_seats(role))
             pack = fight([p], [m.npc_ship("Fighter", L, count=2)])
             e = fight([p], [m.npc_ship("Fighter", L, "Elite")])
             scores[name] = (sum((1 / r["mean"]) * (0.5 + r["left"]) * r["win"] for r in (pack, e)), adv, p, pack, e)
@@ -343,7 +379,7 @@ for L in (25, 45):
                 rows.append([f"T{TIERS.index(L) + 1}", role, name, "Advanced" if adv else "Standard", round(p["maxHull"] + p["maxShield"]),
                              cell(pack), cell(e), f"{sc / top:.0%}" if top else "-"])
 table(["Tier", "Role", "Ship", "Tier", "Hull+shield", "vs 2 Normal Fighters", "vs Elite Fighter", "Combat score vs best in group"], rows)
-out.append("Build A pilots every ship (a same-pilot comparison). Large and Capital ships are fully crewed here. Non-combat "
+out.append("Build A pilots every ship (a same-pilot comparison). Large and Capital ships have a full player crew here (crew bonus +40%). Non-combat "
            "signatures (speed, cargo, scan, range, yield) do not show in this score, so Standard ships carry no band. Advanced "
            f"ships in a role land within 10% of the best Advanced ship of that role (plan section 19; worst {adv_worst[0]:.0%}, "
            f"{adv_worst[1] or 'no role has two'}: "
@@ -423,7 +459,7 @@ out.append("Upper bounds: the Logistics repairs, the jam, the paint and every mi
            "spawning rarer than capitals) and launches 1 Fighter every 40 s (4 waves, 2 alive at most); the wing fighter is out "
            "for the whole fight here, an upper bound.\n")
 
-# L. Power routing: a sidegrade, and a crewed ship stays at or below N separate ships in every mode
+# L. Power routing: a sidegrade, and a full player crew keeps its section G and I standing against N separate ships in every mode
 out.append("## L. Engineer power routing (T5, crewed ships)\n")
 
 
@@ -444,7 +480,7 @@ cases = [
 for role, enemy, separate, separate_enemy, label, separate_label in cases:
     sep = fight(separate, [separate_enemy])
     for crew in (1.0, m.CREW_CAP):
-        base = m.player_ship(role, 45, m.FIT[role], crew=crew)
+        base = m.player_ship(role, 45, m.FIT[role], crew=crew, players=m.crew_seats(role))
         balanced = fight([m.routed(base, "Balanced")], [enemy()])
         for mode in m.POWER_ROUTING:
             r = balanced if mode == "Balanced" else fight([m.routed(base, mode)], [enemy()])
@@ -452,13 +488,16 @@ for role, enemy, separate, separate_enemy, label, separate_label in cases:
             if mode != "Balanced":
                 worst_score = max(worst_score, job(r) / job(balanced))
             rows.append([role, f"{crew:.0%}", label, mode, cell(r), f"{job(r) / job(balanced):.0%}",
-                         f"{separate_label}: {sep['mean']:.0f}s", "yes" if r["mean"] >= balanced["mean"] - 0.5 else "NO"])
-table(["Ship", "Crew", "Enemy", "Routing", "Result", "Job score vs Balanced", "Separate ships", "Kill no faster than Balanced"], rows)
+                         f"{separate_label}: {sep['mean']:.0f}s ({r['mean'] / sep['mean']:.2f})",
+                         "yes" if r["mean"] >= balanced["mean"] - 0.5 else "NO"])
+table(["Ship", "Crew", "Enemy", "Routing", "Result", "Job score vs Balanced", "Separate ships (kill time ratio)",
+       "Kill no faster than Balanced"], rows)
 band("L", "no power routing mode kills faster than Balanced, 0.5 s noise (build A)", f"{worst_time:.2f}", all(r[-1] == "yes" for r in rows))
 out.append(f"Weapons: weapons use {-m.POWER_ROUTING['Weapons']['cap']}% less capacitor, shield regen and speed -10%. Shields: shield regen "
            f"+{m.POWER_ROUTING['Shields']['regen']}%, weapon damage -5%, speed -10%. Engines: speed +{m.POWER_ROUTING['Engines']['speed']}%, "
            "weapon damage -5%, shield regen -10%. No mode kills faster than Balanced (worst Balanced / mode kill-time ratio "
-           f"{worst_time:.2f}), so a crewed ship stays at or below N separate ships in every mode; the best mode's job score is "
+           f"{worst_time:.2f}), so in every mode a full player crew keeps the standing sections G and I hold it to at Balanced "
+           f"({CREW_BAND[0]:.2f}-{CREW_BAND[1]:.2f} of N separate ships against a Boss, within the 0.5 s noise; these fights run on {RUNS} seeds); the best mode's job score is "
            f"{worst_score:.0%} of Balanced (Shields gains in long fights and pays in kill time). Capacitor and speed, the other "
            "modes' gains, are not measured by these fights.\n")
 
@@ -677,7 +716,7 @@ rows, q_fastest, q_score = [], 0.0, 0.0
 for role, enemy, separate, separate_enemy, label, separate_label in cases:
     sep = fight(separate, [separate_enemy])
     for crew in (1.0, m.CREW_CAP):
-        base = m.player_ship(role, 45, m.FIT[role], crew=crew)
+        base = m.player_ship(role, 45, m.FIT[role], crew=crew, players=m.crew_seats(role))
         plain = fight([m.routed(base, "Balanced")], [enemy()])
         for mode in m.POWER_ROUTING:
             r = fight([engineered(base, mode)], [enemy()])
@@ -755,7 +794,7 @@ out.append(f"Espionage 50 makes a Jammer's Accuracy penalty and a Target Painter
 # skills, then with Engineering 50 at the Engineer seat and Espionage 50 at the Sensors seat (and on the painting Fighter).
 paint45 = 5 + 45 // 9
 cr_fit = {k: v for k, v in m.FIT["Cruiser"].items() if k != "Shield Repairer"}
-cr_cap_ship = m.player_ship("Cruiser", 45, cr_fit, crew=m.CREW_CAP)
+cr_cap_ship = m.player_ship("Cruiser", 45, cr_fit, crew=m.CREW_CAP, players=m.crew_seats("Cruiser"))
 fi45 = m.player_ship("Fighter", 45, m.FIT["Fighter"])
 fi45_p = m.player_ship("Fighter", 45, no_tc)
 q4_rows, q4_ratio = [], {}
@@ -772,7 +811,7 @@ table(["Seat skills", "Cruiser at the 105% cap with a Target Painter", "5 Fighte
 q4_met = q4_ratio[50] >= q4_ratio[0] - 0.02
 out.append(f"Rank 50 seat skills move the crewed Cruiser's kill time against the 5 separate Fighters from {q4_ratio[0]:.2f} to "
            f"{q4_ratio[50]:.2f} of theirs ({band('Q', 'rank 50 seat skills add no crewed Cruiser gain beyond noise (build A)', f'{q4_ratio[0]:.2f} -> {q4_ratio[50]:.2f}', q4_met)}): both sides bring the same painter, "
-           "Engineering adds staying power only, and the 105% cap stays level with N separate ships as in section G. The seat "
+           "Engineering adds staying power only, and the full player crew stays where section G holds it against N separate ships. The seat "
            "skills sit outside the crew cap (they are the crew member's own, as perks are) and add no weapon damage.\n")
 
 # R. Piloting styles (plan section 6, Appendix A): each style's main damage abilities on a matched Fighter
@@ -909,8 +948,8 @@ out.append(f"A pilot with an astromech in the socket never kills as fast as two 
            f"{band('S', 'pilot + astromech kills no faster than two separate ships', f'{socket_fastest:.2f}', socket_fastest <= 1.0)}) "
            f"and its best routing does at most {socket_job:.0%} of the two ships' job "
            f"({band('S', 'pilot + astromech job score <= two separate ships', f'{socket_job:.0%}', socket_job <= 1.0)}). The socket "
-           "adds staying power and capacitor, never a weapon, so the second player is always worth more in a second ship; "
-           "what the socket buys is a seat for a player who would rather crew than fly.\n")
+           "adds staying power and capacitor, never a weapon, and it is no crew station, so it adds no crew bonus: the second "
+           "player is always worth more in a second ship; what the socket buys is a seat for a player who would rather crew than fly.\n")
 
 Path(m.HERE / "checks.md").write_text("\n".join(out))
 print("\n".join(out))

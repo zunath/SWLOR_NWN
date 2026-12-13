@@ -205,12 +205,66 @@ namespace SWLOR.Game.Server.Service.SpaceService
             GetUnmetRequirement(requiredSkills, seatSkill, crewRank) == null;
 
         /// <summary>
-        /// The most any seat works at, after Crew Morale and Leadership. A ship crewed by N players must not beat N
-        /// separate ships (plan section 10): a crewed Cruiser at 105% is level with five Fighters against a T5 Boss
-        /// capital (90 s against 91 s). The cap binds on player crews, who start at 100%; Crew Morale and Leadership
-        /// pay off most for droid crew, who start below it.
+        /// The most any seat works at, after Crew Morale and Leadership. The cap binds on player crews, who start at
+        /// 100%; Crew Morale and Leadership pay off most for droid crew, who start below it. A player crew's edge over
+        /// separate ships is the crew bonus (<see cref="FullCrewBonusPercent"/>), which this cap does not touch.
         /// </summary>
         public const double MaximumSeatEffectiveness = 1.05;
+
+        /// <summary>
+        /// The percent a full player crew adds to its ship's weapon damage (every weapon's own Dmg, the Helm's included), max hull and max shield (plan section 10,
+        /// approved 2026-12-12). A crew shares one ship and one death, so a fully crewed Large or Capital ship kills a
+        /// Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships (checks.py G and I).
+        /// </summary>
+        public const int FullCrewBonusPercent = 40;
+
+        /// <summary>
+        /// The crew bonus percent of a hull size with <paramref name="playerSeats"/> of its crew stations
+        /// (<see cref="GetStationSeats(ShipSize)"/>, never the Helm) held by players: each seat's share of
+        /// <see cref="FullCrewBonusPercent"/>, so 2 of a Capital hull's 4 seats add 20%. Droid crew add nothing, and a
+        /// hull without crew stations (Small and Medium) never has a bonus.
+        /// </summary>
+        public static int GetCrewBonusPercent(ShipSize size, int playerSeats)
+        {
+            var seats = GetStationSeats(size).Count;
+            if (seats == 0 || playerSeats <= 0)
+                return 0;
+
+            return FullCrewBonusPercent * Math.Min(playerSeats, seats) / seats;
+        }
+
+        /// <summary>The multiplier a crew bonus percent puts on the ship's weapons' own Dmg, its max hull and its max shield.</summary>
+        public static double CrewBonusMultiplier(int crewBonusPercent) => 1.0 + Math.Max(0, crewBonusPercent) / 100.0;
+
+        /// <summary>
+        /// The crew bonus as players read it, "Crew bonus +20% damage, hull and shield (2 of 4 seats)", or null for a
+        /// hull without crew stations.
+        /// </summary>
+        public static string GetCrewBonusText(ShipSize size, int playerSeats)
+        {
+            var seats = GetStationSeats(size).Count;
+            if (seats == 0)
+                return null;
+
+            var filled = Math.Clamp(playerSeats, 0, seats);
+            return $"Crew bonus +{GetCrewBonusPercent(size, filled)}% damage, hull and shield ({filled} of {seats} seats)";
+        }
+
+        /// <summary>
+        /// Current hull or shield when the crew bonus changes its maximum: the same share of the new maximum, rounded
+        /// down, never above it, and at least 1 while there was any. A full ship stays full when crew take their seats
+        /// after launch, and leaving and retaking a seat never adds hull or shield (rounding down only loses a point).
+        /// </summary>
+        public static int KeepShare(int current, int oldMaximum, int newMaximum)
+        {
+            if (newMaximum <= 0)
+                return 0;
+            if (oldMaximum <= 0 || current <= 0)
+                return Math.Clamp(current, 0, newMaximum);
+
+            var kept = (int)((long)Math.Min(current, oldMaximum) * newMaximum / oldMaximum);
+            return Math.Clamp(Math.Max(1, kept), 0, newMaximum);
+        }
 
         /// <summary>An effectiveness held between 0 and <see cref="MaximumSeatEffectiveness"/>.</summary>
         public static double CapEffectiveness(double effectiveness) =>

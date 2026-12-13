@@ -42,7 +42,8 @@ namespace SWLOR.Game.Server.Service
         /// stores them on the status. Current hull, shield and capacitor are limited to the new maximums; with
         /// <paramref name="fill"/> they start full. Station slots count only through
         /// <paramref name="stationEffectiveness"/> (see <see cref="ShipStatCalculator.Calculate"/>); without it they
-        /// are empty. Does nothing for a legacy ship.
+        /// are empty. <paramref name="playerCrewSeats"/>, the crew stations players hold, sets the crew bonus. Does
+        /// nothing for a legacy ship.
         /// </summary>
         /// <param name="pilot">The creature flying the ship, or the owner when nobody flies it.</param>
         /// <returns>true when the ship is a revamp ship and was recalculated.</returns>
@@ -50,9 +51,10 @@ namespace SWLOR.Game.Server.Service
             ShipStatus status,
             uint pilot,
             bool fill = false,
-            Func<int, double> stationEffectiveness = null)
+            Func<int, double> stationEffectiveness = null,
+            int playerCrewSeats = 0)
         {
-            var result = CalculateShipStats(status, pilot, stationEffectiveness);
+            var result = CalculateShipStats(status, pilot, stationEffectiveness, playerCrewSeats);
             if (result == null)
                 return false;
 
@@ -66,20 +68,20 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static (int MaxHull, int MaxShield) GetShipMaximumsFor(ShipStatus status, uint pilot)
         {
-            var result = CalculateShipStats(status, pilot, null);
+            var result = CalculateShipStats(status, pilot, null, 0);
             return result == null
                 ? (status?.MaxHull ?? 0, status?.MaxShield ?? 0)
                 : (result.MaxHull, result.MaxShield);
         }
 
-        private static ShipStatResult CalculateShipStats(ShipStatus status, uint pilot, Func<int, double> stationEffectiveness)
+        private static ShipStatResult CalculateShipStats(ShipStatus status, uint pilot, Func<int, double> stationEffectiveness, int playerCrewSeats)
         {
             if (status == null || !_shipTypes.TryGetValue(status.ItemTag ?? string.Empty, out var detail) || detail.Hull == null)
                 return null;
 
             return ShipStatCalculator.Calculate(detail.Hull, GetFittedRevampModules(status),
                 GetAbilityScore(pilot, AbilityType.Willpower), GetAbilityScore(pilot, AbilityType.Might),
-                Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses);
+                Skill.GetCreatureSkillRank(pilot, SkillType.Piloting), stationEffectiveness, status.HullTraits, status.DeedBonuses, playerCrewSeats);
         }
 
         /// <summary>

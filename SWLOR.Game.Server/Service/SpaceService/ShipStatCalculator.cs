@@ -101,6 +101,9 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// (<see cref="ShipBuiltInHpRules.Points"/>), added with the module output multiplier before the hull's percent bonuses,
         /// and its built-in Defense and Evasion (<see cref="ShipBuiltInHpRules.Defense"/>, <see cref="ShipBuiltInHpRules.Evasion"/>),
         /// added beside the best Hull Plating's and Thrusters' (Defense before the hull's Defense trait percent).
+        /// <paramref name="playerCrewSeats"/>, the crew stations players hold, sets the crew bonus
+        /// (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>): it multiplies max hull and max shield after every other
+        /// bonus, and every weapon's own Dmg takes it when the ship fires (<see cref="ShipShotBuilder.Build"/>).
         /// </summary>
         public static ShipStatResult Calculate(
             ShipHullEntry hull,
@@ -110,7 +113,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
             int pilotingRank,
             Func<int, double> stationEffectiveness = null,
             IReadOnlyCollection<ShipComponentTraitType> hullTraits = null,
-            ShipBonuses deedBonuses = null)
+            ShipBonuses deedBonuses = null,
+            int playerCrewSeats = 0)
         {
             var deed = deedBonuses ?? new ShipBonuses();
             var tags = BuildSlotTags(hull);
@@ -190,13 +194,16 @@ namespace SWLOR.Game.Server.Service.SpaceService
             damageExplosive += hullDamage;
             speedPercent += H(ShipTraitStat.Speed);
             capacitorRegen *= 1 + H(ShipTraitStat.CapacitorRegen) / 100.0;
+            var crewBonusPercent = ShipCrewSeats.GetCrewBonusPercent(size, playerCrewSeats);
+            var crewMultiplier = ShipCrewSeats.CrewBonusMultiplier(crewBonusPercent);
 
             return new ShipStatResult
             {
                 Size = size,
                 CapitalShip = size == ShipSize.Capital,
-                MaxHull = (int)Round(hullPoints * (1 + (hull.HullPercent + H(ShipTraitStat.Hull)) / 100.0)),
-                MaxShield = (int)Round(shieldPoints * (1 + (hull.ShieldPercent + H(ShipTraitStat.Shield)) / 100.0)),
+                MaxHull = (int)Round(hullPoints * (1 + (hull.HullPercent + H(ShipTraitStat.Hull)) / 100.0) * crewMultiplier),
+                MaxShield = (int)Round(shieldPoints * (1 + (hull.ShieldPercent + H(ShipTraitStat.Shield)) / 100.0) * crewMultiplier),
+                CrewBonusPercent = crewBonusPercent,
                 MaxCapacitor = (int)Round(capacitor * (1 + (hull.CapacitorPercent + H(ShipTraitStat.Capacitor)) / 100.0)) +
                                ShipAbilityCapacitorRules.PilotCapacitor(might),
                 CapacitorRegenPerSecond = capacitorRegen,
@@ -226,10 +233,18 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
         /// <summary>
         /// Copies a result onto a ship status. Current hull, shield and capacitor are limited to the new
-        /// maximums; with <paramref name="fill"/> (first registration) they start full.
+        /// maximums; with <paramref name="fill"/> (first registration) they start full. When the crew bonus changes (a
+        /// player takes or leaves a crew station), current hull and shield first keep their share of the maximum
+        /// (<see cref="ShipCrewSeats.KeepShare"/>), so crew boarding a full ship leave it full and a seat cannot be left
+        /// and retaken to heal.
         /// </summary>
         public static void Apply(ShipStatResult result, ShipStatus status, bool fill)
         {
+            var now = DateTime.UtcNow;
+            var crewBonusChanged = status.CrewBonusPercent != result.CrewBonusPercent;
+            var oldMaxHull = status.MaxHull;
+            var oldMaxShield = status.GetEffectiveMaxShield(now);
+
             status.Size = result.Size;
             status.CapitalShip = result.CapitalShip;
             status.MaxHull = result.MaxHull;
@@ -246,6 +261,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
             status.Resistances = new Dictionary<ResistanceType, int>(result.Resistances);
             status.DamageBonusPercent = new Dictionary<CombatDamageType, int>(result.DamageBonusPercent);
             status.SlotTags = new Dictionary<int, ShipSlotTag>(result.SlotTags);
+            status.CrewBonusPercent = result.CrewBonusPercent;
 
             if (fill)
             {
@@ -255,9 +271,15 @@ namespace SWLOR.Game.Server.Service.SpaceService
             }
             else
             {
+                if (crewBonusChanged)
+                {
+                    status.Hull = ShipCrewSeats.KeepShare(status.Hull, oldMaxHull, status.MaxHull);
+                    status.Shield = ShipCrewSeats.KeepShare(status.Shield, oldMaxShield, status.GetEffectiveMaxShield(now));
+                }
+
                 status.Hull = Math.Min(status.Hull, status.MaxHull);
                 // An active Bulwark aura keeps the shield it added: crew joining or leaving does not strip it.
-                status.Shield = Math.Min(status.Shield, status.GetEffectiveMaxShield(DateTime.UtcNow));
+                status.Shield = Math.Min(status.Shield, status.GetEffectiveMaxShield(now));
                 status.Capacitor = Math.Min(status.Capacitor, status.MaxCapacitor);
             }
         }

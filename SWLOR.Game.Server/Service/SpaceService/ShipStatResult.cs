@@ -30,6 +30,9 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public Dictionary<ResistanceType, int> Resistances { get; set; } = new();
         public Dictionary<CombatDamageType, int> DamageBonusPercent { get; set; } = new();
 
+        /// <summary>The player crew bonus percent on weapon damage, max hull and max shield (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>).</summary>
+        public int CrewBonusPercent { get; set; }
+
         /// <summary>The crew tag of every slot by hotbar feat slot number (1-30).</summary>
         public Dictionary<int, ShipSlotTag> SlotTags { get; set; } = new();
     }

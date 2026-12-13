@@ -259,9 +259,11 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Works out the pilot's ship again with its stations as they are now crewed and as their crew's ranks stand,
-        /// so station passives count only while their seat is worked by someone who meets the module's rank. Returns
+        /// so station passives count only while their seat is worked by someone who meets the module's rank, and the
+        /// crew bonus counts the stations players hold now (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>). Returns
         /// the power routing to Balanced once no player works the Engineer seat or the astromech socket, and otherwise
-        /// sets the routing's gain from that player's Engineering rank now. Saves the ship.
+        /// sets the routing's gain from that player's Engineering rank now. Saves the ship, and tells the pilot and
+        /// crew when the crew bonus changed.
         /// </summary>
         private static void RecalculateCrewedShip(uint pilot)
         {
@@ -294,8 +296,9 @@ namespace SWLOR.Game.Server.Service
                 status.PowerRoutingBonusPercent = bonusPercent;
             }
 
+            var crewBonusBefore = status.CrewBonusPercent;
             var recalculated = RecalculateShipStats(status, pilot, false,
-                slot => GetStationSlotEffectiveness(pilot, status, slot));
+                slot => GetStationSlotEffectiveness(pilot, status, slot), SpaceCrew.GetPlayerSeatCount(pilot));
             if (!recalculated && !routingReset && !routingBonusChanged)
                 return;
 
@@ -306,7 +309,44 @@ namespace SWLOR.Game.Server.Service
                     ? "Nobody is plugged into the astromech socket, so the ship's power returns to Balanced."
                     : "Nobody works the Engineer station, so the ship's power returns to Balanced.");
 
+            if (status.CrewBonusPercent != crewBonusBefore)
+                DelayCommand(0.1f, () => AnnounceCrewBonus(pilot));
+
+            // The crew bonus and station passives move max and current hull and shield: redraw the pilot's portrait bars.
+            ExecuteScript("pc_shld_adjusted", pilot);
+            ExecuteScript("pc_hull_adjusted", pilot);
             ExecuteScript("pc_target_upd", pilot);
+        }
+
+        /// <summary>
+        /// Tells the pilot and every crew member aboard the ship's crew bonus as it stands, after the seat messages of
+        /// the change that moved it.
+        /// </summary>
+        private static void AnnounceCrewBonus(uint pilot)
+        {
+            if (!GetIsObjectValid(pilot) || !IsPlayerInSpaceMode(pilot))
+                return;
+
+            var text = GetCrewBonusText(pilot);
+            if (text == null)
+                return;
+
+            SendMessageToPC(pilot, $"{text}.");
+            foreach (var crewMember in SpaceCrew.GetCrew(pilot))
+            {
+                if (GetIsObjectValid(crewMember))
+                    SendMessageToPC(crewMember, $"{text}.");
+            }
+        }
+
+        /// <summary>
+        /// The crew bonus of the ship a pilot flies as players read it (<see cref="ShipCrewSeats.GetCrewBonusText"/>),
+        /// or null when the ship has no crew stations.
+        /// </summary>
+        public static string GetCrewBonusText(uint pilot)
+        {
+            var status = GetShipStatus(pilot);
+            return status == null ? null : ShipCrewSeats.GetCrewBonusText(status.Size, SpaceCrew.GetPlayerSeatCount(pilot));
         }
 
         /// <summary>

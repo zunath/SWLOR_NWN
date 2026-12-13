@@ -170,6 +170,16 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 ? new Dictionary<ShipCrewSeat, uint>(seats)
                 : new Dictionary<ShipCrewSeat, uint>();
 
+        /// <summary>
+        /// How many crew stations players hold aboard a ship, for the crew bonus (<see cref="ShipCrewSeats.GetCrewBonusPercent"/>).
+        /// Droids hold their seats apart from players, so they never count; neither does the astromech socket, which is
+        /// no crew station.
+        /// </summary>
+        public static int GetPlayerSeatCount(uint ship) =>
+            _seatsByShip.TryGetValue(ship, out var seats)
+                ? seats.Keys.Count(seat => seat != ShipCrewSeat.AstromechSocket)
+                : 0;
+
         /// <summary>The crew members seated aboard a ship.</summary>
         public static List<uint> GetCrew(uint ship) =>
             _seatsByShip.TryGetValue(ship, out var seats) ? seats.Values.ToList() : new List<uint>();

@@ -53,8 +53,9 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// What Leadership 50 adds to the effectiveness of the crew aboard. The balance model (plan section 10) puts
-        /// a player crew at 100%: a crewed Cruiser at 100% already matches five separate Fighters against a T5 Boss
-        /// capital (94 s against 91 s), and at 105% it is level with them (90 s), so Leadership's share stops there.
+        /// a player crew at 100% and caps every seat at 105% (<see cref="ShipCrewSeats.MaximumSeatEffectiveness"/>),
+        /// so Leadership's share stops there; a full player crew's edge over separate ships is the crew bonus
+        /// (<see cref="ShipCrewSeats.FullCrewBonusPercent"/>).
         /// </summary>
         public const int LeadershipCrewMaximumBonusPercent = 5;
 

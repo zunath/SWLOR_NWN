@@ -255,6 +255,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 HullTraitsRow(stats.HullTraits),
             };
 
+            var crewBonus = CrewBonusRow(stats.Size, stats.PlayerCrewSeats);
+            if (crewBonus != null)
+                rows.Add(crewBonus);
+
             if (stats.CloakText != null)
                 rows.Add(new("Cloak", stats.CloakText));
             if (stats.IncursionText != null)
@@ -289,6 +293,21 @@ namespace SWLOR.Game.Server.Service.SpaceService
             return traits.Length <= HullTraitsValueLength
                 ? new ShipHudStatRow("Hull Traits", traits)
                 : new ShipHudStatRow($"Hull Traits: {traits}", string.Empty);
+        }
+
+        /// <summary>
+        /// The Stats tab's crew bonus row on a hull with crew stations: "Crew bonus: damage, hull, shield (2 of 4 seats)"
+        /// with "+20%" in the value column; null for a hull without crew stations.
+        /// </summary>
+        public static ShipHudStatRow CrewBonusRow(ShipSize size, int playerCrewSeats)
+        {
+            var seats = ShipCrewSeats.GetStationSeats(size).Count;
+            if (seats == 0)
+                return null;
+
+            var filled = Math.Clamp(playerCrewSeats, 0, seats);
+            return new ShipHudStatRow($"Crew bonus: damage, hull, shield ({filled} of {seats} seats)",
+                $"+{ShipCrewSeats.GetCrewBonusPercent(size, filled)}%");
         }
 
         private static string FormatPercent(int percent)

@@ -152,6 +152,15 @@ def starships():
          "the module's rank 100%; droid crew by tier (best droid 50% at a Gunner seat, 75% at Engineer and Sensors; tier-1 "
          "combat droid 25%). A solo pilot runs only Helm slots. Crew Morale (+10%) and the captain's Leadership (+1% per 10 "
          "ranks, up to +5%) raise crew effectiveness, capped at 105%."],
+        ["Crew bonus", f"Each crew station a player holds: +{m.FULL_CREW_BONUS}% / the hull's crew stations to weapon damage, max hull and max shield", *[""] * 19,
+         f"A full player crew adds +{m.FULL_CREW_BONUS}%: {m.FULL_CREW_BONUS // m.CREW_SEATS['Capital']}% a seat on a Capital hull (2 Gunners, Engineer, Sensors), "
+         f"{m.FULL_CREW_BONUS // m.CREW_SEATS['Large']}% on a Large hull (Gunner, Engineer). The Helm, droid crew and the astromech socket add nothing, so a solo pilot, "
+         "a droid crew and every Small and Medium hull have none. It raises every weapon's own DMG (the Helm's included; not what an ability, "
+         "a rider or Sustained Fire adds) and multiplies max hull and max shield after every other bonus. It is separate from crew "
+         "effectiveness and the 105% seat cap. It follows the seats live: when a player takes or leaves a station, current hull and shield "
+         "keep their share of the new maximum, so a full ship stays full and a seat cannot be left and retaken to heal. A crew shares one ship "
+         "and one death, so a full player crew kills a Boss or Capital target in 0.80-0.90 of the time the same players take in separate ships "
+         "(Space Balance sections G and I; approved 2026-12-12)."],
         ["Droid crew", "Effectiveness 25% + (best - 25%) x (tier - 1) / 4", *[""] * 19, "Best is 75% at the Engineer and Sensors seats and 50% at Gunner seats: Gunner tiers 1-5 work at 25 / 31.25 / 37.5 / 43.75 / 50%, "
          "Engineer and Sensors at 25 / 37.5 / 50 / 62.5 / 75%. Crew Morale and the captain's Leadership then apply, capped at 105%. A droid of tier N works modules up to rank N x 10 - 5 "
          "(5, 15, 25, 35, 45). Droid attributes are 16 + 0.2 x level. A player who takes a droid's seat bumps the droid back to its owner."],
@@ -226,14 +235,15 @@ def starships():
     for role, fitname in (("Fighter", "Fighter"), ("Interceptor", "Interceptor"), ("Bomber", "Bomber"), ("Gunship", "Gunship"),
                           ("Frigate", "Frigate"), ("Cruiser", "Cruiser")):
         for crew in ((1.0, 0.0) if m.ROLES[role].get("stH") else (1.0,)):
-            p = m.player_ship(role, 45, m.FIT[fitname], crew=crew)
+            p = m.player_ship(role, 45, m.FIT[fitname], crew=crew, players=m.crew_seats(role) if crew else 0)
             fit = ", ".join(f"{k.split('#')[0]} x{v}" for k, v in m.FIT[fitname].items())
-            rows.append([role + (" (solo)" if crew == 0 else " (crewed)" if m.ROLES[role].get("stH") else ""), p["size"], "", "", "", "", "", "", "", "",
+            rows.append([role + (" (solo)" if crew == 0 else " (full player crew)" if m.ROLES[role].get("stH") else ""), p["size"], "", "", "", "", "", "", "", "",
                          p["maxHull"], p["maxShield"], p["maxCapacitor"], p["capacitorRegenPerSecond"], "", p["attack"], p["accuracy"], p["defense"],
                          p["evasion"], len(p["weapons"]), "", fit])
     s.table(["Fit", "Size", "", "", "", "", "", "", "", "", "Hull", "Shield", "Capacitor", "Cap regen/s", "", "Attack", "Accuracy", "Defense",
              "Evasion", "Weapons firing", "", "Modules (Helm slots first)"], rows)
-    s.note("Accuracy and Evasion here exclude AGI x 3; Attack excludes the weapon step and attribute.")
+    s.note("Accuracy and Evasion here exclude AGI x 3; Attack excludes the weapon step and attribute. A full player crew's hull and shield include "
+           f"the crew bonus (+{m.FULL_CREW_BONUS}%).")
     return s
 
 

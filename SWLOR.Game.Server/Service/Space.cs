@@ -1001,7 +1001,7 @@ namespace SWLOR.Game.Server.Service
             var droidCrew = SeatDroidCrew(player, dbPlayerShip);
             var launchStatus = dbPlayerShip.Status;
             RecalculateShipStats(launchStatus, player, false,
-                slot => GetStationSlotEffectiveness(player, launchStatus, slot));
+                slot => GetStationSlotEffectiveness(player, launchStatus, slot), SpaceCrew.GetPlayerSeatCount(player));
             SetLocalFloat(player, Stat.ShipMovementSpeedVariable, (float)dbPlayerShip.Status.SpeedMultiplier);
 
             // Snapshot the character's appearance at the moment it gets overwritten so exiting

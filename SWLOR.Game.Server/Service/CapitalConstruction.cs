@@ -205,6 +205,7 @@ namespace SWLOR.Game.Server.Service
             var held = atLogin ? Files.LoadedSequence(player) : Files.ExportedSequence(player);
             var settled = false;
             var refunds = new List<PendingConstructionDeposit>();
+            var released = new List<PendingConstructionDeposit>();
             foreach (var deposit in pending.ToList())
             {
                 if (deposit.RefundSequence > 0)
@@ -213,6 +214,7 @@ namespace SWLOR.Game.Server.Service
                     if (deposit.RefundSequence <= held)
                     {
                         pending.Remove(deposit);
+                        released.Add(deposit);
                         settled = true;
                     }
                     else if (atLogin)
@@ -231,8 +233,18 @@ namespace SWLOR.Game.Server.Service
                     var job = DB.Get<CapitalConstructionJob>(deposit.JobId);
                     if (job == null)
                     {
-                        refund = deposit.Amount;
-                        Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - deposit {deposit.Id} of {deposit.Amount} credits by {PlayerName.GetAuditName(player)} returned: job {deposit.JobId} no longer exists.");
+                        // A job that ended after crediting the deposit keeps its receipt: only what its escrow did not take comes back.
+                        var receipt = DB.Get<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(deposit.JobId));
+                        if (receipt?.CreditedDeposits != null && receipt.CreditedDeposits.TryGetValue(deposit.Id, out var excess))
+                        {
+                            refund = excess;
+                            Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - deposit {deposit.Id} of {deposit.Amount} credits by {PlayerName.GetAuditName(player)} settled against ended job {deposit.JobId}: it took {deposit.Amount - excess}, {excess} returned.");
+                        }
+                        else
+                        {
+                            refund = deposit.Amount;
+                            Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - deposit {deposit.Id} of {deposit.Amount} credits by {PlayerName.GetAuditName(player)} returned: job {deposit.JobId} no longer exists.");
+                        }
                     }
                     else if (CapitalConstructionRules.CreditDeposit(job, deposit.Id, deposit.Amount, DateTime.UtcNow, GetDroidPercent(job), out refund))
                     {
@@ -251,6 +263,7 @@ namespace SWLOR.Game.Server.Service
                     else
                     {
                         pending.Remove(deposit);
+                        released.Add(deposit);
                     }
                 }
                 else if (atLogin)
@@ -279,7 +292,52 @@ namespace SWLOR.Game.Server.Service
                 DB.Set(dbPlayer);
             }
 
+            foreach (var deposit in released)
+                ReleaseCredit(deposit);
+
             return settled;
+        }
+
+        /// <summary>
+        /// Forgets a deposit's credit on its job, or on the receipt of a job that ended, once its depositor's record has let go of the
+        /// deposit; an emptied receipt is deleted. A stop before this only leaves the id behind, which nothing will ask for again.
+        /// </summary>
+        private static void ReleaseCredit(PendingConstructionDeposit deposit)
+        {
+            var job = DB.Get<CapitalConstructionJob>(deposit.JobId);
+            if (job != null)
+            {
+                if (job.CreditedDeposits?.Remove(deposit.Id) == true)
+                    DB.Set(job);
+                return;
+            }
+
+            var receipt = DB.Get<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(deposit.JobId));
+            if (receipt?.CreditedDeposits == null || !receipt.CreditedDeposits.Remove(deposit.Id))
+                return;
+
+            if (receipt.CreditedDeposits.Count == 0)
+                DB.Delete<CapitalConstructionReceipt>(receipt.Id);
+            else
+                DB.Set(receipt);
+        }
+
+        /// <summary>
+        /// Deletes a claimed, cancelled or overflowed job. The deposits it credited whose depositors still hold them are kept on a receipt
+        /// first (<see cref="CapitalConstructionReceipt"/>), so their settling never returns what the escrow took.
+        /// </summary>
+        private static void EndJob(CapitalConstructionJob job)
+        {
+            if (job.CreditedDeposits is { Count: > 0 })
+            {
+                DB.Set(new CapitalConstructionReceipt
+                {
+                    Id = CapitalConstructionReceipt.KeyFor(job.Id),
+                    CreditedDeposits = new Dictionary<string, long>(job.CreditedDeposits),
+                });
+            }
+
+            DB.Delete<CapitalConstructionJob>(job.Id);
         }
 
         // Claiming, cancelling and resuming
@@ -396,7 +454,7 @@ namespace SWLOR.Game.Server.Service
             job.DeliverySequence = Files.AdvanceFileSequence(player);
             DB.Set(job);
             Files.FlushCharacter(player);
-            DB.Delete<CapitalConstructionJob>(job.Id);
+            EndJob(job);
         }
 
         // A lost Shipyard
@@ -439,7 +497,7 @@ namespace SWLOR.Game.Server.Service
                 Quantity = 1,
                 Data = job.SerializedDeed,
             });
-            DB.Delete<CapitalConstructionJob>(job.Id);
+            EndJob(job);
             Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - the finished {job.HullName} deed of job {job.Id} went to player {job.PlayerId}'s overflow store: its Shipyard was lost.");
         }
 
@@ -480,11 +538,12 @@ namespace SWLOR.Game.Server.Service
                 switch (CapitalConstructionRules.AtLogin(job, loaded))
                 {
                     case ResearchJobFileState.StartNotInFile:
+                        // No receipt: the hull never existed, so a deposit still settling against it comes back whole.
                         DB.Delete<CapitalConstructionJob>(job.Id);
                         Log.Write(LogGroup.Property, $"CAPITAL CONSTRUCTION - {PlayerName.GetAuditName(player)} had job {job.Id} ({job.HullName}) discarded: the character file (sequence {loaded}) predates its craft (sequence {job.StartSequence}); escrow {job.Escrow}.");
                         break;
                     case ResearchJobFileState.DeliveredInFile:
-                        DB.Delete<CapitalConstructionJob>(job.Id);
+                        EndJob(job);
                         break;
                     case ResearchJobFileState.DeliveryNotInFile:
                         job.DeliverySequence = 0;

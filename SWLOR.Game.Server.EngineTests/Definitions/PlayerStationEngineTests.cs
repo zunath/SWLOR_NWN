@@ -208,27 +208,35 @@ public static class PlayerStationEngineTests
                     deedName = GetName(deed);
                 });
 
-                // A deposit whose hull is gone comes back, and the refund stays journaled until a character file holds it.
+                ctx.Assert(!DB.Exists<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(jobId)), "a job whose deposits all settled leaves no receipt");
+
+                // Two deposits settle against the claimed hull: one it never took comes back whole, and one it credited before a stop
+                // (its receipt) returns only what the escrow did not take. Each refund stays journaled until a character file holds it.
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
                 {
+                    DB.Set(new CapitalConstructionReceipt
+                    {
+                        Id = CapitalConstructionReceipt.KeyFor(jobId),
+                        CreditedDeposits = new Dictionary<string, long> { ["credited-deposit"] = 3_000 },
+                    });
                     var dbPlayer = DB.Get<Player>(fixture.Id);
                     dbPlayer.PendingConstructionDeposits ??= new List<PendingConstructionDeposit>();
-                    dbPlayer.PendingConstructionDeposits.Add(new PendingConstructionDeposit
-                    {
-                        Id = "orphan-deposit",
-                        JobId = jobId,
-                        Amount = 20_000,
-                        Sequence = NwnCraftSessionWorld.Instance.ExportedSequence(player),
-                    });
+                    var sequence = NwnCraftSessionWorld.Instance.ExportedSequence(player);
+                    dbPlayer.PendingConstructionDeposits.Add(new PendingConstructionDeposit { Id = "orphan-deposit", JobId = jobId, Amount = 20_000, Sequence = sequence });
+                    dbPlayer.PendingConstructionDeposits.Add(new PendingConstructionDeposit { Id = "credited-deposit", JobId = jobId, Amount = 10_000, Sequence = sequence });
                     DB.Set(dbPlayer);
 
-                    ctx.Assert(CapitalConstruction.CreditDeposits(player), "the deposit for the claimed hull settles");
-                    ctx.AssertEqual(85_000, GetGold(player), "its credits come back");
-                    var kept = DB.Get<Player>(fixture.Id).PendingConstructionDeposits.Single();
-                    ctx.AssertEqual(20_000, kept.Refund, "the deposit records its refund");
-                    ctx.Assert(kept.RefundSequence > NwnCraftSessionWorld.Instance.ExportedSequence(player),
-                        "the refund is kept until a character file holds it");
+                    ctx.Assert(CapitalConstruction.CreditDeposits(player), "the deposits for the claimed hull settle");
+                    ctx.AssertEqual(88_000, GetGold(player), "the uncredited deposit comes back whole, the credited one only its excess");
+                    var kept = DB.Get<Player>(fixture.Id).PendingConstructionDeposits;
+                    ctx.AssertEqual(2, kept.Count, "both refunds are kept until a character file holds them");
+                    ctx.Assert(kept.All(x => x.RefundSequence > NwnCraftSessionWorld.Instance.ExportedSequence(player)),
+                        "each refund carries a sequence the character file does not hold yet");
                 });
+
+                await ctx.WaitUntilAsync(() => !DB.Exists<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(jobId)), 15f,
+                    "once the character file holds the refunds, the deposits and the receipt are gone");
+                ctx.AssertEqual(0, DB.Get<Player>(fixture.Id).PendingConstructionDeposits.Count, "no deposit is left after the export");
 
                 await ctx.ExecuteInCreatureContextAsync(player, () => characterFile = SavedCharacterMigration.SaveFile(player));
                 record = SavedCharacterMigration.CopyRecord(DB.Get<Player>(fixture.Id));
@@ -251,7 +259,7 @@ public static class PlayerStationEngineTests
                     ctx.AssertEqual(deedName, GetName(deed), $"{label}: the deed keeps its name");
                     ctx.Assert(GetLocalBool(deed, Item.PlayerProducedItemVariable), $"{label}: the deed is still the crafted one");
                     ctx.Assert(CapitalConstruction.GetJob(login.Id) == null, $"{label}: no job comes back");
-                    ctx.AssertEqual(85_000, GetGold(character), $"{label}: the gold paid stays paid, and the refund stays given");
+                    ctx.AssertEqual(88_000, GetGold(character), $"{label}: the gold paid stays paid, and the refunds stay given");
                     characterFile = SavedCharacterMigration.SaveFile(character);
                 });
                 record = SavedCharacterMigration.CopyRecord(DB.Get<Player>(login.Id));
@@ -275,7 +283,7 @@ public static class PlayerStationEngineTests
                         DB.Set(dbPlayer);
 
                         ctx.Assert(CapitalConstruction.CreditDeposits(character, atLogin: true), "the lost refund settles");
-                        ctx.AssertEqual(90_000, GetGold(character), "a refund the loaded file lacks is given again");
+                        ctx.AssertEqual(93_000, GetGold(character), "a refund the loaded file lacks is given again");
                     });
                 }
             }
@@ -284,6 +292,8 @@ public static class PlayerStationEngineTests
         {
             if (jobId != null && DB.Exists<CapitalConstructionJob>(jobId))
                 DB.Delete<CapitalConstructionJob>(jobId);
+            if (jobId != null && DB.Exists<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(jobId)))
+                DB.Delete<CapitalConstructionReceipt>(CapitalConstructionReceipt.KeyFor(jobId));
             var stateId = StationBuildingState.KeyFor(shipyard.Id);
             if (DB.Exists<StationBuildingState>(stateId))
                 DB.Delete<StationBuildingState>(stateId);

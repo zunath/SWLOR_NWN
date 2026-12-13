@@ -868,26 +868,29 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Validate((user, args) =>
                 {
-                    if(!int.TryParse(args[0], out var factionId) ||
-                       ((FactionType)factionId) == FactionType.Invalid)
-                    {
-                        var error = "Invalid faction Id. Must be one of the following values:";
-                        foreach (var (faction, detail) in Faction.GetAllFactions())
-                        {
-                            error += $"{(int) faction} = {detail.Name}";
-                        }
+                    var factions = Faction.GetAllFactions();
+                    var factionList = string.Join(", ", factions.Keys
+                        .OrderBy(faction => (int)faction)
+                        .Select(faction => $"{(int)faction} = {factions[faction].Name}"));
+                    var usage = $"Usage: /adjustfactionstanding <faction id> <amount>. Example: /adjustfactionstanding 1 100. " +
+                                $"Amount ranges from {Faction.MinimumFaction} to {Faction.MaximumFaction}. Faction ids: {factionList}";
 
-                        return error;
+                    if (args.Length != 2)
+                    {
+                        return usage;
                     }
 
-                    if(!int.TryParse(args[1], out var amount))
+                    if (!int.TryParse(args[0], out var factionId) ||
+                        !factions.ContainsKey((FactionType)factionId))
                     {
-                        return $"Invalid amount. Must be a value ranging from {Faction.MinimumFaction} to {Faction.MaximumFaction}";
+                        return $"Invalid faction id. {usage}";
                     }
 
-                    if (amount < Faction.MinimumFaction || amount > Faction.MaximumFaction)
+                    if (!int.TryParse(args[1], out var amount) ||
+                        amount < Faction.MinimumFaction ||
+                        amount > Faction.MaximumFaction)
                     {
-                        return $"Invalid amount. Must be a value ranging from {Faction.MinimumFaction} to {Faction.MaximumFaction}";
+                        return $"Invalid amount. {usage}";
                     }
 
                     return string.Empty;
@@ -900,16 +903,22 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return;
                     }
 
-                    var playerId = GetObjectUUID(target);
-                    var dbPlayer = DB.Get<Player>(playerId);
+                    var faction = (FactionType)int.Parse(args[0]);
+                    var amount = int.Parse(args[1]);
+                    Faction.AdjustPlayerFactionStanding(target, faction, amount);
 
-                    foreach (var (faction, standingDetail) in dbPlayer.Factions)
-                    {
-                        var factionDetail = Faction.GetFactionDetail(faction);
+                    var dbPlayer = DB.Get<Player>(GetObjectUUID(target));
+                    var standing = dbPlayer.Factions.TryGetValue(faction, out var standingDetail)
+                        ? standingDetail.Standing
+                        : 0;
 
-                        SendMessageToPC(user, $"{factionDetail.Name}: {standingDetail.Standing}");
-                    }
+                    SendMessageToPC(user, FormatAdjustedFactionStanding(GetName(target), Faction.GetFactionDetail(faction).Name, amount, standing));
                 });
+        }
+
+        public static string FormatAdjustedFactionStanding(string targetName, string factionName, int amount, int standing)
+        {
+            return $"{targetName}'s standing with {factionName} adjusted by {amount:+#;-#;0}. New standing: {standing}.";
         }
 
         private void GetFactionStanding()
@@ -997,8 +1006,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return "Requires a number to be entered. Example: /setxpbonus 10";
                     }
 
-                    var amount = Convert.ToInt32(args[0]);
-                    if (amount < 0 || amount > 25)
+                    if (!int.TryParse(args[0], out var amount) || amount < 0 || amount > 25)
                     {
                         return "Value must be between 0 and 25.";
                     }

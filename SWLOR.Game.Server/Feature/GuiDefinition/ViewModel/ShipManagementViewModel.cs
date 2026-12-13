@@ -1620,7 +1620,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         ? "In Space"
                         : isDockInstanceLoading
                             ? "Docked (loading...)"
-                            : GetName(currentLocation);
+                            : PropertyAreaName.ForPlayers(GetName(currentLocation));
                 var listing = ShipTransfer.GetListing(ship.Id);
                 if (listing is { IsListed: true })
                     ShipLocation += $" - listed for sale ({listing.Price} cr)";

@@ -191,20 +191,36 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>One trait's effects on a hull as players read them, for example "+3% hull, +3% resistances, -1% speed".</summary>
-        public static string DescribeHullEffects(ShipComponentTrait trait)
+        public static string DescribeHullEffects(ShipComponentTrait trait) => DescribeHullEffects(trait, 1);
+
+        /// <summary>What <paramref name="copies"/> copies of one trait add to a hull together, as players read it.</summary>
+        public static string DescribeHullEffects(ShipComponentTrait trait, int copies)
         {
+            var text = DescribeHullTotals(Enumerable.Repeat(trait.Type, Math.Max(1, copies)));
+            return text.Length == 0 ? "no effect on a hull" : text;
+        }
+
+        /// <summary>
+        /// What the traits add to a hull together, one part per hull stat in the order the traits first name it, for example
+        /// "+6% speed, +12 Evasion"; empty when they add nothing. Each stat is summed before rounding, as the hull applies it.
+        /// </summary>
+        private static string DescribeHullTotals(IEnumerable<ShipComponentTraitType> traits)
+        {
+            var list = traits.ToList();
+            var stats = list.Select(Get).Where(x => x != null)
+                .SelectMany(x => x.Effects.Select(e => e.Stat)).Distinct();
             var parts = new List<string>();
-            foreach (var effect in trait.Effects)
+            foreach (var stat in stats)
             {
-                var value = HullSum(new[] { trait.Type }, effect.Stat);
+                var value = HullSum(list, stat);
                 if (value == 0)
                     continue;
 
-                var unit = effect.Stat is ShipTraitStat.Evasion ? string.Empty : "%";
-                parts.Add($"{(value > 0 ? "+" : string.Empty)}{value}{unit} {HullStatText(effect.Stat)}");
+                var unit = stat is ShipTraitStat.Evasion ? string.Empty : "%";
+                parts.Add($"{(value > 0 ? "+" : string.Empty)}{value}{unit} {HullStatText(stat)}");
             }
 
-            return parts.Count == 0 ? "no effect on a hull" : string.Join(", ", parts);
+            return string.Join(", ", parts);
         }
 
         private static string HullStatText(ShipTraitStat stat) => stat switch
@@ -222,12 +238,29 @@ namespace SWLOR.Game.Server.Service.SpaceService
             _ => stat.ToString(),
         };
 
-        /// <summary>One examine line per hull trait, with what it does on the hull.</summary>
+        /// <summary>
+        /// One examine line per hull trait, with what it does on the hull. Copies of one trait share a line with their
+        /// count and what they add together, for example "Lightweight x6: +6% speed, +12 Evasion".
+        /// </summary>
         public static List<string> DescribeHullLines(IEnumerable<ShipComponentTraitType> traits) =>
-            (traits ?? Enumerable.Empty<ShipComponentTraitType>())
-                .Select(Get).Where(x => x != null)
-                .Select(x => $"{x.Name}: {DescribeHullEffects(x)}")
+            Counted(traits)
+                .Select(x => $"{CountedName(x.Trait, x.Copies)}: {DescribeHullEffects(x.Trait, x.Copies)}")
                 .ToList();
+
+        /// <summary>The known traits in first-seen order, each with how many copies the list holds.</summary>
+        private static List<(ShipComponentTrait Trait, int Copies)> Counted(IEnumerable<ShipComponentTraitType> traits) =>
+            (traits ?? Enumerable.Empty<ShipComponentTraitType>())
+                .GroupBy(x => x)
+                .Select(g => (Trait: Get(g.Key), Copies: g.Count()))
+                .Where(x => x.Trait != null)
+                .ToList();
+
+        private static string CountedName(ShipComponentTrait trait, int copies) =>
+            copies > 1 ? $"{trait.Name} x{copies}" : trait.Name;
+
+        /// <summary>The trait names in first-seen order, copies counted: "Reinforced, Lightweight x6".</summary>
+        private static List<string> CountedNames(IEnumerable<ShipComponentTraitType> traits) =>
+            Counted(traits).Select(x => CountedName(x.Trait, x.Copies)).ToList();
 
         // Item storage
 
@@ -251,49 +284,57 @@ namespace SWLOR.Game.Server.Service.SpaceService
             string.Join(",", (traits ?? Enumerable.Empty<ShipComponentTraitType>())
                 .Where(x => x != ShipComponentTraitType.None).Select(x => ((int)x).ToString()));
 
-        /// <summary>The item's name with its traits, for example "Laser Cannon Mk III [Focused]".</summary>
+        /// <summary>
+        /// The item's name with its traits, for example "Laser Cannon Mk III [Focused]" or, for a deed holding copies of one
+        /// trait, "Ship Deed: Czerka Armored Transport [Lightweight x6]".
+        /// </summary>
         public static string DecoratedName(string baseName, IEnumerable<ShipComponentTraitType> traits)
         {
-            var names = (traits ?? Enumerable.Empty<ShipComponentTraitType>())
-                .Select(Get).Where(x => x != null).Select(x => x.Name).ToList();
+            var names = CountedNames(traits);
             return names.Count == 0 ? baseName : $"{baseName} [{string.Join(", ", names)}]";
         }
 
         /// <summary>
-        /// A fitted module's tooltip in Ship Management: its name with its traits, then one line per trait, for example
-        /// "Laser Cannon Mk III [Focused]" and "Focused: +6% Accuracy, -3% DMG".
+        /// A fitted module's tooltip in Ship Management: its name with its traits, then what each trait does, on one line
+        /// (a NUI tooltip shows a line break as '?'), for example "Laser Cannon Mk III [Focused] - Focused: +6% Accuracy, -3% DMG".
         /// </summary>
         public static string ModuleTooltip(string name, IEnumerable<ShipComponentTraitType> traits)
         {
             var lines = DescribeLines(traits);
             return lines.Count == 0
                 ? name
-                : DecoratedName(name, traits) + "\n" + string.Join("\n", lines);
+                : DecoratedName(name, traits) + " - " + string.Join("; ", lines);
         }
 
-        /// <summary>Ship Management's hull trait line: "Hull traits: Reinforced, Hutt-rigged", or "Hull traits: none".</summary>
+        /// <summary>
+        /// Ship Management's hull trait line: "Hull traits: Reinforced, Lightweight x6", or "Hull traits: none". Copies of
+        /// one trait are counted rather than repeated.
+        /// </summary>
         public static string HullTraitsText(IEnumerable<ShipComponentTraitType> traits)
         {
-            var names = (traits ?? Enumerable.Empty<ShipComponentTraitType>())
-                .Select(Get).Where(x => x != null).Select(x => x.Name).ToList();
+            var names = CountedNames(traits);
             return names.Count == 0 ? "Hull traits: none" : $"Hull traits: {string.Join(", ", names)}";
         }
 
-        /// <summary>The Ship HUD's Hull Traits value: the hull's trait names, or "None" (W11k).</summary>
+        /// <summary>The Ship HUD's Hull Traits value: the hull's trait names with copies counted, or "None" (W11k).</summary>
         public static string HullTraitNames(IEnumerable<ShipComponentTraitType> traits)
         {
-            var names = (traits ?? Enumerable.Empty<ShipComponentTraitType>())
-                .Select(Get).Where(x => x != null).Select(x => x.Name).ToList();
+            var names = CountedNames(traits);
             return names.Count == 0 ? "None" : string.Join(", ", names);
         }
 
-        /// <summary>Ship Management's hull trait tooltip: what each trait does on the hull, one per line.</summary>
+        /// <summary>
+        /// Ship Management's hull trait tooltip: what all the hull's traits add together, on one line (a NUI tooltip shows a
+        /// line break as '?'), for example "Together: +6% speed, +12 Evasion, -18% max hull, -18% resistances".
+        /// </summary>
         public static string HullTraitsTooltip(IEnumerable<ShipComponentTraitType> traits)
         {
-            var lines = DescribeHullLines(traits);
-            return lines.Count == 0
-                ? "A hull built from traited components inherits their traits at half value."
-                : string.Join("\n", lines);
+            var list = (traits ?? Enumerable.Empty<ShipComponentTraitType>()).Where(x => Get(x) != null).ToList();
+            if (list.Count == 0)
+                return "A hull built from traited components inherits their traits at half value.";
+
+            var effects = DescribeHullTotals(list);
+            return effects.Length == 0 ? "Together: no effect on a hull." : $"Together: {effects}";
         }
 
         /// <summary>One examine line per trait, for example "Focused: +6% Accuracy, -3% DMG".</summary>

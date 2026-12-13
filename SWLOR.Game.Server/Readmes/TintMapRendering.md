@@ -1092,6 +1092,39 @@ engine's complete include tree for each supported shader quality. A material
 test adapter that declares extra uniforms cannot validate this contract; keep
 its numerical lighting checks separate from the production compilation checks.
 
+## Compile every shader for mobile
+
+Mobile NWN:EE clients compile every shader as GLSL ES 1.00 with `MOBILE`
+defined. One shader that fails there breaks its pass: a failing post-process
+shader (`fsfbpostpr`) turns the whole 3D view grey while music and the GUI still
+work, and a failing tint shader drops every dyed part. Desktop accepts all of
+these, so desktop testing never shows them. The post-process pass broke on mobile before
+(fixed in haks #557), and the tint shaders broke again when haks #664 added
+unguarded derivatives.
+
+- `SWLOR_Haks/tools/CheckMobileShaders.py` compiles every shipped shader with
+  glslang in all 24 quality, lighting, keyhole, and gamma configurations. It runs
+  in `BuildHaks.cmd` and on every SWLOR_Haks pull request
+  (`.github/workflows/mobile-shaders.yml`), and it must pass. Run it with
+  `--shader <name>` while editing one shader. It needs glslang
+  (`glslangValidator` on `PATH`, or `--glslang <path>`).
+- Put mobile-only code in `#ifdef MOBILE ... #else <desktop code> #endif` so the
+  desktop text stays exactly as it was and dyes are unchanged.
+- ES 1.00 has no uniform initializers. A shader that gives a uniform a nonzero
+  default declares it bare under `MOBILE`, and every material that uses the
+  shader sets the parameter; the check fails a material that relies on a
+  desktop-only default.
+- `dFdx`, `dFdy`, and `fwidth` need `GL_OES_standard_derivatives`: enable it
+  under `#ifdef GL_OES_standard_derivatives` and give mobile a fallback for
+  drivers without it.
+- No implicit int-to-float conversion (`float(worldtimerTimeOfDay)`), no bitwise
+  operators, no `#if` on a macro an earlier include has not defined, and no
+  `texelFetch`, `textureSize`, `texture()`, or `textureLod` outside
+  `#if __VERSION__ >= 130`.
+- The check compiles against `SWLOR_Haks/tools/MobileShaderEngine/`, a snapshot
+  of the retail engine includes. After an engine update, refresh it with
+  `--refresh-engine <NWN install>` and update `BUILD_REVISION` in the script.
+
 ## Store a full mip chain in every packed mask
 
 Each generated ATI2/BC5 DDS in `sw_tint0`, `sw_tint1`, and `sw_tint2` stores

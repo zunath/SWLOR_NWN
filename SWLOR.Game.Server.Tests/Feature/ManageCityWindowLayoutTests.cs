@@ -49,6 +49,38 @@ public class ManageCityWindowLayoutTests
         Walk(city).Where(widget => DeclaredWidth(widget) > 0f).Should().BeEmpty();
     }
 
+    [TestCaseSource(nameof(Tabs))]
+    public void AFixedHeightTextOutsideAListScrolls_SoANarrowWindowDoesNotCutItOff(Type definitionType, string partial)
+    {
+        var texts = WalkOutsideLists(Authored(definitionType)[partial])
+            .Where(widget => IsText(widget) && widget.DeclaredHeight > 0f)
+            .ToArray();
+
+        // The panel is as narrow as the window, so a fixed-height text wraps onto more lines when the window shrinks.
+        texts.Where(text => ReadProperty<NuiScrollbars>(text, "Scrollbars") == NuiScrollbars.None).Should().BeEmpty();
+    }
+
+    [Test]
+    public void TheCitizenListHasAHeightOfItsOwn()
+    {
+        var city = Authored(typeof(ManageCityDefinition))[ManageCityViewModel.CityTabPartial];
+
+        Walk(city).Single(IsList).DeclaredHeight.Should().BeGreaterThan(0f, "a list with no height collapses to a sliver in a panel with no width");
+    }
+
+    [Test]
+    public void EveryOfficersHeadingHasAWidth()
+    {
+        var officers = Authored(typeof(CityAffairsDefinition))[CityAffairsViewModel.OfficersTabPartial];
+        var headings = Walk(officers)
+            .Where(widget => IsLabel(widget) && ReadProperty<string>(widget, "Text") is "Officer" or "Title" or "Appointed")
+            .ToArray();
+
+        // An unsized first label takes the whole row and cuts the headings after it down to nothing.
+        headings.Should().HaveCount(3);
+        headings.Should().OnlyContain(label => DeclaredWidth(label) > 0f);
+    }
+
     [Test]
     public void TheTreasuryListTakesTheHeightBelowItsHeader()
     {
@@ -82,6 +114,16 @@ public class ManageCityWindowLayoutTests
 
     private static bool IsList(IGuiWidget widget) =>
         widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiList<>);
+
+    private static bool IsText(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiText<>);
+
+    private static bool IsLabel(IGuiWidget widget) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == typeof(GuiLabel<>);
+
+    // A text in a list cell takes the list's row height, so only the texts outside lists are checked here.
+    private static IEnumerable<IGuiWidget> WalkOutsideLists(IGuiWidget widget) =>
+        IsList(widget) ? Array.Empty<IGuiWidget>() : new[] { widget }.Concat(widget.Elements.SelectMany(WalkOutsideLists));
 
     private static IEnumerable<IGuiWidget> Walk(IGuiWidget widget) =>
         new[] { widget }.Concat(widget.Elements.SelectMany(Walk));

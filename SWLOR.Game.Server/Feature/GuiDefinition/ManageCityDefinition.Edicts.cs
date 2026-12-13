@@ -50,7 +50,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.EdictFundsText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.None)
+                        .SetScrollbars(NuiScrollbars.Auto)
                         .SetHeight(EdictNoteHeight);
                 });
 
@@ -132,7 +132,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.SelectedEdictText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.None)
+                        .SetScrollbars(NuiScrollbars.Auto)
                         .SetHeight(EdictDescriptionHeight);
                 });
 

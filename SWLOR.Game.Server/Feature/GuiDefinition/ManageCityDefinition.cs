@@ -11,6 +11,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
+        // A list in a panel without a fixed width collapses to a sliver unless it has a height of its own.
+        private const float CitizenListHeight = 360f;
 
         public GuiConstructedWindow BuildWindow()
         {
@@ -47,7 +49,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         /// <summary>
         /// One tab's content in a borderless panel that scrolls itself. The panel has no width of its own, so it fills the
-        /// window and grows and shrinks with it; a fixed width left the tab in a small block of an enlarged window.
+        /// window and grows and shrinks with it; a fixed width left the tab in a small block of an enlarged window. Its
+        /// fixed-height texts scroll when a narrow window wraps them onto more lines than they have room for.
         /// A panel that does not scroll hands its list the height left below the rows above it.
         /// </summary>
         private static void AddPanel(
@@ -365,7 +368,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                             .BindTooltip(model => model.CitizenCreditsOwed);
                                     });
                                 })
-                                .BindRowCount(model => model.CitizenNames);
+                                .BindRowCount(model => model.CitizenNames)
+                                .SetHeight(CitizenListHeight);
                         });
 
                         col.AddRow(row =>

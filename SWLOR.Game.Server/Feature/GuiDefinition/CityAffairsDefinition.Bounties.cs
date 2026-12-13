@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.BountyStatusText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.None)
+                        .SetScrollbars(NuiScrollbars.Auto)
                         .SetHeight(BountyNoteHeight);
                 });
 

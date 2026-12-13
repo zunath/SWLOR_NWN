@@ -35,6 +35,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float OfficerListHeight = 150f;
         private const float OfficerTitleWidth = 190f;
         private const float OfficerDateWidth = 90f;
+        private const float OfficerHeaderWidth = 120f;
         private const float ComboWidth = 360f;
         private const float StoryNoteHeight = 72f;
         private const float StoryCurrentHeight = 120f;
@@ -75,7 +76,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         // The panel scrolls itself: a group advises no height, so the layout's scrolling host never sees a tall tab
         // overflow and would clip its lower rows without a scrollbar. It has no width of its own, so it fills the window and
-        // grows and shrinks with it.
+        // grows and shrinks with it; its fixed-height texts scroll when a narrow window wraps them onto more lines.
         private static void AddPanel(GuiGroup<CityAffairsViewModel> host, System.Action<GuiColumn<CityAffairsViewModel>> content)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
@@ -219,7 +220,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddText()
                         .BindText(model => model.StoryStatusText)
                         .SetShowBorder(false)
-                        .SetScrollbars(NuiScrollbars.None)
+                        .SetScrollbars(NuiScrollbars.Auto)
                         .SetHeight(StoryNoteHeight);
                 });
 
@@ -292,7 +293,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel().SetText("Officer").SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
+                    // Every heading has a width: in a panel without one, an unsized first label takes the row from the others.
+                    row.AddLabel().SetText("Officer").SetWidth(OfficerHeaderWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
+                    row.AddSpacer();
                     row.AddLabel().SetText("Title").SetWidth(OfficerTitleWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
                     row.AddLabel().SetText("Appointed").SetWidth(OfficerDateWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
                 });

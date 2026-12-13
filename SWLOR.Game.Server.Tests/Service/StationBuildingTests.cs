@@ -58,6 +58,18 @@ public class StationBuildingTests
     }
 
     [Test]
+    public void TheDrillAndTheBeaconTowerStandLargerSoTheyReadAsBuildings()
+    {
+        var scales = StationTuning.Buildings.ToDictionary(x => x.Structure, x => x.ModelScale);
+        scales[StructureType.Shipyard].Should().Be(1f);
+        scales[StructureType.AsteroidDrill].Should().Be(3f);
+        scales[StructureType.JumpBeacon].Should().Be(3f);
+
+        ReadServer("Service", "StationBuildings.cs")
+            .Should().Contain("SetObjectVisualTransform(model, ObjectVisualTransform.Scale, detail.ModelScale)");
+    }
+
+    [Test]
     public void BuildingsStandOnlyOnAStationDeckAndNoBeaconInWildSpace()
     {
         StationBuildingRules.GetPlacementError(StructureType.Shipyard, isStation: false, inWildSpace: false).Should().Contain("player station");

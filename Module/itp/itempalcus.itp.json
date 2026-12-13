@@ -2221,6 +2221,160 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "[NPC] Highcrest Student Robes"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_student_robe"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Forms Tutor Robes"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_forms_robe"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eastbank Practice Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_eb_practice"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Varo Court Dress"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_varo_gown"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Vos Formal Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_vos_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Varo Dress Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_varo_scion"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Provisioner Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_provision"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Factor Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_factor"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Archivist Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_archive_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Dalen Ilyan's Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Mara Ilyan's Wrap"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_wrap"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Lumi Ilyan's Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Wrap Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_wrap"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Day Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "[NPC] Captain Teral Voss's Outfit"
                     },
                     "RESREF": {
@@ -3925,6 +4079,94 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "hc_guard_plate"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Captain Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_capt_plate"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Watch Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_watch"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Watch Captain Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_officer"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Security Uniform"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_security"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan River Patrol Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_city_mail"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Street Patrol Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_street_mail"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Arms Tutor Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_arms_tutor"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Retainer Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_retainer"
                     }
                   }
                 ]
@@ -8362,6 +8604,105 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "hc_workwear"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Porter Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_porter"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Mason Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_mason"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Verdant Crown Kitchen Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_cook_apron"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Moon Garden Work Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_mg_gardener"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Garden Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_grove_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Field Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_field_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eastbank Stockkeeper Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_stock_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Frostroot Tea Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_tea_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Farmland Cafe Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_cafe_coat"
                     }
                   },
                   {

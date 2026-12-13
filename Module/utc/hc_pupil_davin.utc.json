@@ -173,7 +173,7 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "robe_dark_red_m"
+          "value": "hc_student_robe"
         }
       }
     ]

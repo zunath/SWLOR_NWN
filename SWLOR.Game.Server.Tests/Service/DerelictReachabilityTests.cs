@@ -152,6 +152,10 @@ public class DerelictReachabilityTests
 
         source.Should().Contain("!isReachable(position)");
         source.Should().Contain("!DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to)");
-        source.Should().Contain("var reachable = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);");
+        source.Should().Contain("var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);");
+        // The fight and the strongbox use the floor flooded again once the dressing stands.
+        source.Should().Contain("(int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);");
+        source.IndexOf("reachable = aroundDressing;", StringComparison.Ordinal).Should()
+            .BeLessThan(source.IndexOf("foreach (var resref in plan.Enemies)", StringComparison.Ordinal));
     }
 }

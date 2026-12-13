@@ -404,7 +404,8 @@ namespace SWLOR.Game.Server.Service
             var grid = Walkmesh.CreateWalkGrid(interior);
             bool CanWalkStraight(Vector3 from, Vector3 to) =>
                 !DerelictReachability.CrossesLockedDoor(from, to, lockedDoors) && Walkmesh.CanWalkStraight(interior, grid, from, to);
-            var reachable = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
+            var floor = GetDerelictReachablePoints(interior, template, entrance, CanWalkStraight);
+            var reachable = floor;
             // A template whose floor could not be flooded keeps every walkable spot rather than placing nothing.
             bool IsReachable(Vector3 position) => reachable.Count == 0 ||
                 DerelictReachability.IsReachable(reachable, Walkmesh.LatticeStep, position, CanWalkStraight);
@@ -414,6 +415,18 @@ namespace SWLOR.Game.Server.Service
             {
                 if (PickDerelictSpot(interior, template, entrance, anchors, 2f, used, IsReachable) is { } spot)
                     CreateObject(ObjectType.Placeable, resref, Location(interior, spot, Random.Next(360)));
+            }
+
+            // Dressing can stand in a narrow passage, so the enemies, terminals and strongbox go only where boarders
+            // still walk with it standing: the template's floor flooded again around this interior's dressing.
+            if (floor.Count > 0)
+            {
+                var aroundDressing = DerelictReachability.FindReachablePoints(Walkmesh.LatticeStep, entrance,
+                    (int x, int y, out Vector3 point) => floor.TryGetValue((x, y), out point), CanWalkStraight);
+                if (aroundDressing.Count > 0)
+                    reachable = aroundDressing;
+                else
+                    Log.Write(LogGroup.Error, $"Derelict '{template}' dressing blocks its entrance; its spawns are checked against the bare floor.");
             }
 
             foreach (var resref in plan.Enemies)

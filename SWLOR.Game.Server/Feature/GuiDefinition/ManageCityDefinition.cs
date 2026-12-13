@@ -9,6 +9,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     {
         private readonly GuiWindowBuilder<ManageCityViewModel> _builder = new();
 
+        /// <summary>The default width, and the narrowest the window may be: the tabs' labels and fixed-height texts fit it.</summary>
+        public const float WindowWidth = 720f;
+
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
         // A list in a panel without a fixed width collapses to a sliver unless it has a height of its own.
@@ -19,7 +22,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             var window = _builder.CreateWindow(GuiWindowType.ManageCity)
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
-                .SetInitialGeometry(0, 0, 720f, 560f)
+                .SetInitialGeometry(0, 0, WindowWidth, 560f)
                 .SetTitle("Manage City")
                 .DefinePartialView(ManageCityViewModel.CityTabPartial, AddCityTab)
                 .DefinePartialView(ManageCityViewModel.EdictsTabPartial, AddEdictsTab)

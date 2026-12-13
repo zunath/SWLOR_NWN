@@ -16,7 +16,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         // Fits a 1280x720 client with the title bar visible. The tab row is as wide as its four tabs: the client draws each tab
         // about 148 pixels wide whatever width the row asks for, so a narrower window clips the last tab and scrolls the bar.
-        private const float WindowWidth = 720f;
+        // Also the narrowest the window may be: the tabs' labels and fixed-height texts fit it.
+        public const float WindowWidth = 720f;
         private const float WindowHeight = 680f;
         private const float TabBarWidth = 600f;
 

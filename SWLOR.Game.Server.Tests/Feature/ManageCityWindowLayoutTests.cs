@@ -60,6 +60,18 @@ public class ManageCityWindowLayoutTests
     }
 
     [Test]
+    public void BothWindowsOpenAtTheWidthTheyKeepAsTheirMinimum()
+    {
+        using var validation = GuiLayoutValidator.BeginValidationOnlyBuild();
+
+        // The tabs' labels and fixed-height texts are sized for the default width, which the view models keep as a minimum.
+        new ManageCityDefinition().BuildWindow().InitialGeometry.Width.Should().Be(ManageCityDefinition.WindowWidth);
+        new CityAffairsDefinition().BuildWindow().InitialGeometry.Width.Should().Be(CityAffairsDefinition.WindowWidth);
+        MinigameWindowWidth.Widened(new GuiRectangle(10f, 20f, 560f, 400f), ManageCityDefinition.WindowWidth)!.Width
+            .Should().Be(ManageCityDefinition.WindowWidth);
+    }
+
+    [Test]
     public void TheCitizenListHasAHeightOfItsOwn()
     {
         var city = Authored(typeof(ManageCityDefinition))[ManageCityViewModel.CityTabPartial];

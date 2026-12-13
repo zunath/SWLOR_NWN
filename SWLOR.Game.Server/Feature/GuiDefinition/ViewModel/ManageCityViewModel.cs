@@ -255,6 +255,32 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.TabToggleValue);
 
             SelectTab(CityTabId);
+            KeepMinimumWidth();
+        }
+
+        /// <summary>
+        /// Widens a window the player made narrower than its default width. The tabs fill the window, and their one-line labels and
+        /// fixed-height texts are sized for the default width, so a narrower window would cut them off.
+        /// </summary>
+        private void KeepMinimumWidth()
+        {
+            var widened = MinigameWindowWidth.Widened(Geometry, ManageCityDefinition.WindowWidth);
+            if (widened == null)
+                return;
+
+            Geometry = widened;
+            // A client resize can commit after its watch callback, so the width is published again on the next tick (as Settings does).
+            DelayCommand(0.0f, () =>
+            {
+                if (Gui.IsWindowOpen(Player, WindowType))
+                    OnPropertyChanged(nameof(Geometry));
+            });
+        }
+
+        protected override void OnClientPropertyUpdated(string propertyName)
+        {
+            if (propertyName == nameof(Geometry))
+                KeepMinimumWidth();
         }
 
         /// <summary>

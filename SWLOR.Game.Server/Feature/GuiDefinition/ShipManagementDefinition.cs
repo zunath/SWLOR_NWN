@@ -200,12 +200,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                     details.AddRow(row =>
                     {
-                        // A text, not a label, so a long trait list wraps onto a second line instead of being cut off.
+                        // A two-line text, not a label, so a long trait list wraps instead of being cut off.
+                        // No scrollbars: an Auto text this short draws its scroll arrows even when the list fits.
                         row.AddText()
                             .BindText(model => model.HullTraitsText)
                             .BindTooltip(model => model.HullTraitsTooltip)
                             .SetShowBorder(false)
-                            .SetScrollbars(NuiScrollbars.Auto)
+                            .SetScrollbars(NuiScrollbars.None)
                             .SetHeight(44f);
                     });
 

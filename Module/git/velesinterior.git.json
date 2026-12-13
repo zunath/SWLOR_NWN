@@ -144727,7 +144727,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 41.62
+          "value": 38.88
         },
         "ZPosition": {
           "type": "float",
@@ -144780,7 +144780,7 @@
         },
         "XPosition": {
           "type": "float",
-          "value": 95.17
+          "value": 95.18
         },
         "YOrientation": {
           "type": "float",
@@ -144788,7 +144788,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 41.64
+          "value": 38.9
         },
         "ZPosition": {
           "type": "float",
@@ -144849,7 +144849,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 41.62
+          "value": 38.88
         },
         "ZPosition": {
           "type": "float",
@@ -144902,7 +144902,7 @@
         },
         "XPosition": {
           "type": "float",
-          "value": 97.99
+          "value": 98.0
         },
         "YOrientation": {
           "type": "float",
@@ -144910,7 +144910,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 41.63
+          "value": 38.89
         },
         "ZPosition": {
           "type": "float",
@@ -144959,19 +144959,19 @@
         },
         "XOrientation": {
           "type": "float",
-          "value": 0.0
+          "value": -0.0
         },
         "XPosition": {
           "type": "float",
-          "value": 92.61
+          "value": 91.7
         },
         "YOrientation": {
           "type": "float",
-          "value": 1.0
+          "value": -1.0
         },
         "YPosition": {
           "type": "float",
-          "value": 34.16
+          "value": 41.68
         },
         "ZPosition": {
           "type": "float",
@@ -145020,19 +145020,19 @@
         },
         "XOrientation": {
           "type": "float",
-          "value": 0.0
+          "value": -0.0
         },
         "XPosition": {
           "type": "float",
-          "value": 96.64
+          "value": 96.79
         },
         "YOrientation": {
           "type": "float",
-          "value": 1.0
+          "value": -1.0
         },
         "YPosition": {
           "type": "float",
-          "value": 34.19
+          "value": 41.65
         },
         "ZPosition": {
           "type": "float",

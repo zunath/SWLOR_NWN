@@ -36,6 +36,9 @@ namespace SWLOR.Game.Server.Service
         /// <summary>How close to a hub spot a seat must be for the traveler waiting there to sit on it.</summary>
         private const float SeatReachMeters = 0.5f;
 
+        /// <summary>How far around a hub spot to look for its seat.</summary>
+        private const float SeatSearchMeters = 2f;
+
         /// <summary>How long to wait before trying again when a traveler could not be made where players are.</summary>
         private const int RetrySeconds = 30;
 
@@ -546,11 +549,14 @@ namespace SWLOR.Game.Server.Service
                 if (!GetIsObjectValid(placeable) || GetArea(placeable) != area)
                     return OBJECT_INVALID;
 
+                // Nearest is measured with height, and a seat's sitting point stands above the floor, so the bench under
+                // it can come first. Look past what is out of reach until nothing is close.
                 var offset = GetPosition(placeable) - position;
-                if (offset.X * offset.X + offset.Y * offset.Y > SeatReachMeters * SeatReachMeters)
+                var flat = offset.X * offset.X + offset.Y * offset.Y;
+                if (flat + offset.Z * offset.Z > SeatSearchMeters * SeatSearchMeters)
                     return OBJECT_INVALID;
 
-                if (GetUseableFlag(placeable))
+                if (flat <= SeatReachMeters * SeatReachMeters && GetUseableFlag(placeable))
                     return placeable;
             }
         }

@@ -3670,15 +3670,15 @@
         },
         "X": {
           "type": "float",
-          "value": 314.8299865722656
+          "value": 315.05
         },
         "Y": {
           "type": "float",
-          "value": 145.75
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -3897,15 +3897,15 @@
         },
         "X": {
           "type": "float",
-          "value": 304.9100036621094
+          "value": 305.059
         },
         "Y": {
           "type": "float",
-          "value": 145.7599945068359
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -4124,15 +4124,15 @@
         },
         "X": {
           "type": "float",
-          "value": 295.0400085449219
+          "value": 295.07328
         },
         "Y": {
           "type": "float",
-          "value": 145.7100067138672
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -4151,7 +4151,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -1.570795893669128
+          "value": -1.57079633
         },
         "BodyBag": {
           "type": "byte",
@@ -4351,242 +4351,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.0700073242188
+          "value": 275.28248
         },
         "Y": {
           "type": "float",
-          "value": 145.6900024414063
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
-        }
-      },
-      {
-        "__struct_id": 9,
-        "AnimationState": {
-          "type": "byte",
-          "value": 0
-        },
-        "Appearance": {
-          "type": "dword",
-          "value": 31927
-        },
-        "AutoRemoveKey": {
-          "type": "byte",
-          "value": 0
-        },
-        "Bearing": {
-          "type": "float",
-          "value": -1.570796251296997
-        },
-        "BodyBag": {
-          "type": "byte",
-          "value": 0
-        },
-        "CloseLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Conversation": {
-          "type": "resref",
-          "value": ""
-        },
-        "CurrentHP": {
-          "type": "short",
-          "value": 10
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {
-            "0": ""
-          }
-        },
-        "DisarmDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Faction": {
-          "type": "dword",
-          "value": 3
-        },
-        "Fort": {
-          "type": "byte",
-          "value": 5
-        },
-        "Hardness": {
-          "type": "byte",
-          "value": 5
-        },
-        "HasInventory": {
-          "type": "byte",
-          "value": 0
-        },
-        "HP": {
-          "type": "short",
-          "value": 10
-        },
-        "Interruptable": {
-          "type": "byte",
-          "value": 1
-        },
-        "KeyName": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "KeyRequired": {
-          "type": "byte",
-          "value": 0
-        },
-        "Lockable": {
-          "type": "byte",
-          "value": 1
-        },
-        "Locked": {
-          "type": "byte",
-          "value": 0
-        },
-        "LocName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "[SWTOR] Road 1 (Straight)"
-          }
-        },
-        "OnClick": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnClosed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDamaged": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDeath": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDisarm": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnHeartbeat": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnInvDisturbed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnLock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnMeleeAttacked": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnOpen": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnSpellCastAt": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnTrapTriggered": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUnlock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUsed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUserDefined": {
-          "type": "resref",
-          "value": ""
-        },
-        "OpenLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Plot": {
-          "type": "byte",
-          "value": 0
-        },
-        "PortraitId": {
-          "type": "word",
-          "value": 0
-        },
-        "Ref": {
-          "type": "byte",
-          "value": 0
-        },
-        "Static": {
-          "type": "byte",
-          "value": 1
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "ASWTOR_027"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "aswtor_027"
-        },
-        "TrapDetectable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapDetectDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapDisarmable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapFlag": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapOneShot": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapType": {
-          "type": "byte",
-          "value": 0
-        },
-        "Type": {
-          "type": "byte",
-          "value": 0
-        },
-        "Useable": {
-          "type": "byte",
-          "value": 0
-        },
-        "Will": {
-          "type": "byte",
-          "value": 0
-        },
-        "X": {
-          "type": "float",
-          "value": 265.1600036621094
-        },
-        "Y": {
-          "type": "float",
-          "value": 145.6799926757813
-        },
-        "Z": {
-          "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -4805,15 +4578,242 @@
         },
         "X": {
           "type": "float",
-          "value": 255.2400054931641
+          "value": 265.50748
         },
         "Y": {
           "type": "float",
-          "value": 145.6699981689453
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31927
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -1.570796251296997
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "[SWTOR] Road 1 (Straight)"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "ASWTOR_027"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "aswtor_027"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 255.73248
+        },
+        "Y": {
+          "type": "float",
+          "value": 145.69231
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.034
         }
       },
       {
@@ -6607,15 +6607,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.2799987792969
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 145.6699981689453
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -6834,15 +6834,15 @@
         },
         "X": {
           "type": "float",
-          "value": 235.4600067138672
+          "value": 236.18248
         },
         "Y": {
           "type": "float",
-          "value": 145.6799926757813
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -6861,7 +6861,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -7061,15 +7061,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.2799987792969
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 155.6100006103516
+          "value": 155.68331
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -7088,7 +7088,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -7288,15 +7288,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.2799987792969
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 165.5299987792969
+          "value": 165.67431
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -7315,7 +7315,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -7515,15 +7515,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.2400054931641
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 175.4900054931641
+          "value": 175.66531
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -7542,7 +7542,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -7742,15 +7742,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.1900024414063
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 185.4100036621094
+          "value": 185.65631
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -7769,7 +7769,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -7969,15 +7969,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.1699981689453
+          "value": 245.95748
         },
         "Y": {
           "type": "float",
-          "value": 195.3899993896484
+          "value": 195.64731
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -7996,7 +7996,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.356194257736206
+          "value": 2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -8196,15 +8196,15 @@
         },
         "X": {
           "type": "float",
-          "value": 245.2700042724609
+          "value": 246.02925
         },
         "Y": {
           "type": "float",
-          "value": 204.6399993896484
+          "value": 204.89842
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -8423,15 +8423,15 @@
         },
         "X": {
           "type": "float",
-          "value": 251.0399932861328
+          "value": 251.91984
         },
         "Y": {
           "type": "float",
-          "value": 210.2799987792969
+          "value": 210.68751
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -8650,15 +8650,15 @@
         },
         "X": {
           "type": "float",
-          "value": 260.0299987792969
+          "value": 260.70251
         },
         "Y": {
           "type": "float",
-          "value": 210.3099975585938
+          "value": 210.68751
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -12499,15 +12499,15 @@
         },
         "X": {
           "type": "float",
-          "value": 269.0599975585938
+          "value": 269.48518
         },
         "Y": {
           "type": "float",
-          "value": 210.3300018310547
+          "value": 210.68751
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -12526,7 +12526,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.8028514385223389
+          "value": -0.78539816
         },
         "BodyBag": {
           "type": "byte",
@@ -12726,15 +12726,15 @@
         },
         "X": {
           "type": "float",
-          "value": 274.9400024414063
+          "value": 275.22303
         },
         "Y": {
           "type": "float",
-          "value": 216.0399932861328
+          "value": 216.32386
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -12753,7 +12753,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -12953,15 +12953,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.1799926757813
+          "value": 275.2948
         },
         "Y": {
           "type": "float",
-          "value": 225.1900024414063
+          "value": 225.35896
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -12980,7 +12980,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -13180,15 +13180,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.1900024414063
+          "value": 275.2948
         },
         "Y": {
           "type": "float",
-          "value": 234.9199981689453
+          "value": 235.13396
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -13207,7 +13207,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -13407,15 +13407,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.1600036621094
+          "value": 275.2948
         },
         "Y": {
           "type": "float",
-          "value": 244.8999938964844
+          "value": 244.90896
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -13434,7 +13434,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -13634,15 +13634,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.1799926757813
+          "value": 275.2948
         },
         "Y": {
           "type": "float",
-          "value": 254.6000061035156
+          "value": 254.68396
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -13861,15 +13861,15 @@
         },
         "X": {
           "type": "float",
-          "value": 275.2099914550781
+          "value": 275.2948
         },
         "Y": {
           "type": "float",
-          "value": 263.5
+          "value": 263.46663
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -14088,15 +14088,15 @@
         },
         "X": {
           "type": "float",
-          "value": 269.4299926757813
+          "value": 269.65845
         },
         "Y": {
           "type": "float",
-          "value": 269.4200134277344
+          "value": 269.20449
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -14315,15 +14315,15 @@
         },
         "X": {
           "type": "float",
-          "value": 260.3200073242188
+          "value": 260.47766
         },
         "Y": {
           "type": "float",
-          "value": 269.5499877929688
+          "value": 269.27626
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -14542,15 +14542,15 @@
         },
         "X": {
           "type": "float",
-          "value": 250.4100036621094
+          "value": 250.58962
         },
         "Y": {
           "type": "float",
-          "value": 269.5400085449219
+          "value": 269.27626
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -14769,15 +14769,15 @@
         },
         "X": {
           "type": "float",
-          "value": 240.4799957275391
+          "value": 240.71373
         },
         "Y": {
           "type": "float",
-          "value": 269.5499877929688
+          "value": 269.27626
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -14996,15 +14996,15 @@
         },
         "X": {
           "type": "float",
-          "value": 231.5899963378906
+          "value": 231.81507
         },
         "Y": {
           "type": "float",
-          "value": 269.6199951171875
+          "value": 269.27626
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -15223,15 +15223,15 @@
         },
         "X": {
           "type": "float",
-          "value": 225.4700012207031
+          "value": 225.69524
         },
         "Y": {
           "type": "float",
-          "value": 263.7000122070313
+          "value": 263.35942
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -15450,15 +15450,15 @@
         },
         "X": {
           "type": "float",
-          "value": 225.4786529541016
+          "value": 226.40748
         },
         "Y": {
           "type": "float",
-          "value": 145.6988525390625
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010009288787842
+          "value": 5.03
         }
       },
       {
@@ -15677,15 +15677,15 @@
         },
         "X": {
           "type": "float",
-          "value": 215.6399993896484
+          "value": 216.63248
         },
         "Y": {
           "type": "float",
-          "value": 145.7100067138672
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -15904,15 +15904,15 @@
         },
         "X": {
           "type": "float",
-          "value": 205.8200073242188
+          "value": 206.85748
         },
         "Y": {
           "type": "float",
-          "value": 145.7400054931641
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -16131,15 +16131,15 @@
         },
         "X": {
           "type": "float",
-          "value": 216.4502563476563
+          "value": 216.73208
         },
         "Y": {
           "type": "float",
-          "value": 263.7068481445313
+          "value": 263.35942
         },
         "Z": {
           "type": "float",
-          "value": 5.010009288787842
+          "value": 5.03
         }
       },
       {
@@ -16358,15 +16358,15 @@
         },
         "X": {
           "type": "float",
-          "value": 206.5599975585938
+          "value": 206.80719
         },
         "Y": {
           "type": "float",
-          "value": 263.7300109863281
+          "value": 263.35942
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -16585,15 +16585,15 @@
         },
         "X": {
           "type": "float",
-          "value": 197.6199951171875
+          "value": 197.87154
         },
         "Y": {
           "type": "float",
-          "value": 263.739990234375
+          "value": 263.35942
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -16612,7 +16612,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.380628824234009
+          "value": 2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -16812,15 +16812,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9400024414063
+          "value": 192.10506
         },
         "Y": {
           "type": "float",
-          "value": 257.9700012207031
+          "value": 257.69445
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -16839,7 +16839,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -17039,15 +17039,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9799957275391
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 248.8200073242188
+          "value": 248.59938
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -17066,7 +17066,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -17266,15 +17266,15 @@
         },
         "X": {
           "type": "float",
-          "value": 192.0500030517578
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 238.8999938964844
+          "value": 238.79721
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -17293,7 +17293,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -17493,15 +17493,15 @@
         },
         "X": {
           "type": "float",
-          "value": 192.0299987792969
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 228.9499969482422
+          "value": 228.9881
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -17520,7 +17520,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -17720,15 +17720,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9499969482422
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 219.1799926757813
+          "value": 219.18156
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -17747,7 +17747,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -17947,15 +17947,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9900054931641
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 209.3800048828125
+          "value": 209.37513
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -17974,7 +17974,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -18174,15 +18174,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9400024414063
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 199.4400024414063
+          "value": 199.56837
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -18201,7 +18201,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -18401,15 +18401,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9700012207031
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 189.5299987792969
+          "value": 189.77028
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -18428,7 +18428,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -18628,15 +18628,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9900054931641
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 179.5099945068359
+          "value": 179.98844
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -18655,7 +18655,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -18855,15 +18855,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9499969482422
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 169.6399993896484
+          "value": 170.21344
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.026
         }
       },
       {
@@ -19082,15 +19082,15 @@
         },
         "X": {
           "type": "float",
-          "value": 197.1799926757813
+          "value": 197.82238
         },
         "Y": {
           "type": "float",
-          "value": 145.75
+          "value": 145.76409
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -19109,7 +19109,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -19309,15 +19309,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9900054931641
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 151.1300048828125
+          "value": 151.65467
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.026
         }
       },
       {
@@ -61347,15 +61347,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0499877929688
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 145.6699981689453
+          "value": 145.69231
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -61374,7 +61374,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -61574,15 +61574,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0499877929688
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 135.7200012207031
+          "value": 135.76594
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -61601,7 +61601,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -61801,15 +61801,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0799865722656
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 125.7900009155273
+          "value": 125.86297
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -61828,7 +61828,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -62028,15 +62028,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0499877929688
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 115.8600006103516
+          "value": 115.96493
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -62055,7 +62055,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -62255,15 +62255,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0599975585938
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 105.9599990844727
+          "value": 106.07398
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -62282,7 +62282,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -62482,15 +62482,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0400085449219
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 95.95999908447266
+          "value": 96.19074
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -62509,7 +62509,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -62709,15 +62709,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.010009765625
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 86.01000213623047
+          "value": 86.32309
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -62736,7 +62736,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.141592264175415
+          "value": -3.14159265
         },
         "BodyBag": {
           "type": "byte",
@@ -62936,15 +62936,15 @@
         },
         "X": {
           "type": "float",
-          "value": 285.0199890136719
+          "value": 285.08738
         },
         "Y": {
           "type": "float",
-          "value": 76.08000183105469
+          "value": 76.47661
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -62963,7 +62963,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.8098328709602356
+          "value": -0.78539816
         },
         "BodyBag": {
           "type": "byte",
@@ -63163,15 +63163,15 @@
         },
         "X": {
           "type": "float",
-          "value": 284.7300109863281
+          "value": 285.01561
         },
         "Y": {
           "type": "float",
-          "value": 66.95999908447266
+          "value": 67.35661
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -63190,7 +63190,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.331759691238403
+          "value": 2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -63390,15 +63390,15 @@
         },
         "X": {
           "type": "float",
-          "value": 278.9299926757813
+          "value": 279.35427
         },
         "Y": {
           "type": "float",
-          "value": 61.43000030517578
+          "value": 61.69527
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -63417,7 +63417,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.8098328709602356
+          "value": -0.78539816
         },
         "BodyBag": {
           "type": "byte",
@@ -63617,15 +63617,15 @@
         },
         "X": {
           "type": "float",
-          "value": 278.5599975585938
+          "value": 279.21073
         },
         "Y": {
           "type": "float",
-          "value": 52.95000076293945
+          "value": 53.18406
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -64748,15 +64748,15 @@
         },
         "X": {
           "type": "float",
-          "value": 272.7000122070313
+          "value": 273.32015
         },
         "Y": {
           "type": "float",
-          "value": 47.34000015258789
+          "value": 47.39497
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -64775,7 +64775,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.595230937004089
+          "value": 1.57079633
         },
         "BodyBag": {
           "type": "byte",
@@ -64975,15 +64975,15 @@
         },
         "X": {
           "type": "float",
-          "value": 254.9799957275391
+          "value": 255.56589
         },
         "Y": {
           "type": "float",
-          "value": 47.18999862670898
+          "value": 47.39497
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -65002,7 +65002,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.380628824234009
+          "value": 2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -65202,15 +65202,15 @@
         },
         "X": {
           "type": "float",
-          "value": 249.2100067138672
+          "value": 249.6753
         },
         "Y": {
           "type": "float",
-          "value": 41.29999923706055
+          "value": 41.60588
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -65229,7 +65229,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.7644541263580322
+          "value": -0.78539816
         },
         "BodyBag": {
           "type": "byte",
@@ -65429,15 +65429,15 @@
         },
         "X": {
           "type": "float",
-          "value": 249.2400054931641
+          "value": 249.53176
         },
         "Y": {
           "type": "float",
-          "value": 32.81000137329102
+          "value": 33.09467
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -65656,15 +65656,15 @@
         },
         "X": {
           "type": "float",
-          "value": 243.4799957275391
+          "value": 243.64117
         },
         "Y": {
           "type": "float",
-          "value": 27.04999923706055
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -65883,15 +65883,15 @@
         },
         "X": {
           "type": "float",
-          "value": 263.8599853515625
+          "value": 264.42824
         },
         "Y": {
           "type": "float",
-          "value": 47.34999847412109
+          "value": 47.39497
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.026
         }
       },
       {
@@ -66110,15 +66110,15 @@
         },
         "X": {
           "type": "float",
-          "value": 234.5399932861328
+          "value": 234.6425
         },
         "Y": {
           "type": "float",
-          "value": 27.04000091552734
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -66337,15 +66337,15 @@
         },
         "X": {
           "type": "float",
-          "value": 224.6900024414063
+          "value": 224.6515
         },
         "Y": {
           "type": "float",
-          "value": 27.04000091552734
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -66564,15 +66564,15 @@
         },
         "X": {
           "type": "float",
-          "value": 214.75
+          "value": 214.6605
         },
         "Y": {
           "type": "float",
-          "value": 27.04000091552734
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -66791,15 +66791,15 @@
         },
         "X": {
           "type": "float",
-          "value": 204.7899932861328
+          "value": 204.6695
         },
         "Y": {
           "type": "float",
-          "value": 27.04000091552734
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -68153,15 +68153,15 @@
         },
         "X": {
           "type": "float",
-          "value": 194.8200073242188
+          "value": 194.6785
         },
         "Y": {
           "type": "float",
-          "value": 27.03000068664551
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -68380,15 +68380,15 @@
         },
         "X": {
           "type": "float",
-          "value": 184.9600067138672
+          "value": 184.6875
         },
         "Y": {
           "type": "float",
-          "value": 27.03000068664551
+          "value": 27.30558
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -68407,7 +68407,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.338741064071655
+          "value": -2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -68607,15 +68607,15 @@
         },
         "X": {
           "type": "float",
-          "value": 175.8200073242188
+          "value": 175.4364
         },
         "Y": {
           "type": "float",
-          "value": 27.06999969482422
+          "value": 27.37736
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -68634,7 +68634,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.331759691238403
+          "value": -2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -68834,15 +68834,15 @@
         },
         "X": {
           "type": "float",
-          "value": 169.3399963378906
+          "value": 169.15229
         },
         "Y": {
           "type": "float",
-          "value": 33.25
+          "value": 33.66147
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -68861,7 +68861,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.331759691238403
+          "value": -2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -69061,15 +69061,15 @@
         },
         "X": {
           "type": "float",
-          "value": 162.0700073242188
+          "value": 162.17055
         },
         "Y": {
           "type": "float",
-          "value": 40.11000061035156
+          "value": 40.6432
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -69088,7 +69088,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.331759691238403
+          "value": -2.35619449
         },
         "BodyBag": {
           "type": "byte",
@@ -69288,15 +69288,15 @@
         },
         "X": {
           "type": "float",
-          "value": 154.9199981689453
+          "value": 155.17419
         },
         "Y": {
           "type": "float",
-          "value": 46.90000152587891
+          "value": 47.63956
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -69515,15 +69515,15 @@
         },
         "X": {
           "type": "float",
-          "value": 148.5599975585938
+          "value": 148.84612
         },
         "Y": {
           "type": "float",
-          "value": 53.33000183105469
+          "value": 54.21399
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -69742,15 +69742,15 @@
         },
         "X": {
           "type": "float",
-          "value": 148.7799987792969
+          "value": 149.0607
         },
         "Y": {
           "type": "float",
-          "value": 62.29999923706055
+          "value": 62.99404
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -69969,15 +69969,15 @@
         },
         "X": {
           "type": "float",
-          "value": 149.0099945068359
+          "value": 149.29952
         },
         "Y": {
           "type": "float",
-          "value": 72.26999664306641
+          "value": 72.76612
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -70196,15 +70196,15 @@
         },
         "X": {
           "type": "float",
-          "value": 149.25
+          "value": 149.53835
         },
         "Y": {
           "type": "float",
-          "value": 82.23999786376953
+          "value": 82.53821
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -70423,15 +70423,15 @@
         },
         "X": {
           "type": "float",
-          "value": 149.4900054931641
+          "value": 149.77745
         },
         "Y": {
           "type": "float",
-          "value": 92.02999877929688
+          "value": 92.32153
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -70650,15 +70650,15 @@
         },
         "X": {
           "type": "float",
-          "value": 149.6799926757813
+          "value": 150.01704
         },
         "Y": {
           "type": "float",
-          "value": 101.8600006103516
+          "value": 102.12502
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -70877,15 +70877,15 @@
         },
         "X": {
           "type": "float",
-          "value": 150.0899963378906
+          "value": 150.31171
         },
         "Y": {
           "type": "float",
-          "value": 111.0800018310547
+          "value": 111.24456
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -71104,15 +71104,15 @@
         },
         "X": {
           "type": "float",
-          "value": 191.9499969482422
+          "value": 192.03329
         },
         "Y": {
           "type": "float",
-          "value": 159.7700042724609
+          "value": 160.43734
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -71131,7 +71131,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.7853981852531433
+          "value": -0.80983277
         },
         "BodyBag": {
           "type": "byte",
@@ -71331,15 +71331,15 @@
         },
         "X": {
           "type": "float",
-          "value": 155.7899932861328
+          "value": 156.10967
         },
         "Y": {
           "type": "float",
-          "value": 116.5999984741211
+          "value": 116.76589
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -71558,15 +71558,15 @@
         },
         "X": {
           "type": "float",
-          "value": 156.1699981689453
+          "value": 156.40478
         },
         "Y": {
           "type": "float",
-          "value": 125.7300033569336
+          "value": 125.90329
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -71785,15 +71785,15 @@
         },
         "X": {
           "type": "float",
-          "value": 182.1199951171875
+          "value": 182.04229
         },
         "Y": {
           "type": "float",
-          "value": 159.8000030517578
+          "value": 160.43734
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -72012,15 +72012,15 @@
         },
         "X": {
           "type": "float",
-          "value": 156.5700073242188
+          "value": 156.64569
         },
         "Y": {
           "type": "float",
-          "value": 135.4900054931641
+          "value": 135.76056
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -72239,15 +72239,15 @@
         },
         "X": {
           "type": "float",
-          "value": 156.8200073242188
+          "value": 156.88704
         },
         "Y": {
           "type": "float",
-          "value": 145.4700012207031
+          "value": 145.63623
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -72266,7 +72266,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.307325124740601
+          "value": 2.33175988
         },
         "BodyBag": {
           "type": "byte",
@@ -72466,15 +72466,15 @@
         },
         "X": {
           "type": "float",
-          "value": 157.2100067138672
+          "value": 157.18292
         },
         "Y": {
           "type": "float",
-          "value": 154.5
+          "value": 154.80531
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.034
         }
       },
       {
@@ -72493,7 +72493,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.521926879882813
+          "value": 1.57079633
         },
         "BodyBag": {
           "type": "byte",
@@ -72693,15 +72693,15 @@
         },
         "X": {
           "type": "float",
-          "value": 163.3600006103516
+          "value": 163.05262
         },
         "Y": {
           "type": "float",
-          "value": 159.9900054931641
+          "value": 160.43734
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.03
         }
       },
       {
@@ -72920,15 +72920,15 @@
         },
         "X": {
           "type": "float",
-          "value": 172.1600036621094
+          "value": 172.05129
         },
         "Y": {
           "type": "float",
-          "value": 159.8000030517578
+          "value": 160.43734
         },
         "Z": {
           "type": "float",
-          "value": 5.010000228881836
+          "value": 5.026
         }
       },
       {
@@ -80617,7 +80617,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.2914699018001556
+          "value": 0.296706
         },
         "BodyBag": {
           "type": "byte",
@@ -80815,15 +80815,15 @@
         },
         "X": {
           "type": "float",
-          "value": 212.2203369140625
+          "value": 215.53
         },
         "Y": {
           "type": "float",
-          "value": 169.2063751220703
+          "value": 173.95
         },
         "Z": {
           "type": "float",
-          "value": 5.03000545501709
+          "value": 5.22
         }
       },
       {
@@ -144709,6 +144709,4092 @@
         "Z": {
           "type": "float",
           "value": 5.0
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31830
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.2094395
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground viewing bench"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd3_bench02"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 212.35
+        },
+        "Y": {
+          "type": "float",
+          "value": 177.82
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.03
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31868
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.5184364
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground flower bed"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "daf_sw325"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.984
+        },
+        "Y": {
+          "type": "float",
+          "value": 174.096
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.285
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 32089
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.5759587
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground flower bed"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "aswtor_188"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 215.284
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.796
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.285
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 7147
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.3316126
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground flower bed"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_flowwht"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.934
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.916
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.285
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 7151
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 2.5132741
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground flower bed"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_flowwh2"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 215.984
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.826
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.285
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 7151
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.4835299
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Playground flower bed"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_flowwh2"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 214.844
+        },
+        "Y": {
+          "type": "float",
+          "value": 174.826
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.285
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31544
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr02"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 216.63400000000001
+        },
+        "Y": {
+          "type": "float",
+          "value": 173.546
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.5235988
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 216.39686496469847
+        },
+        "Y": {
+          "type": "float",
+          "value": 174.43099999999998
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.0471976
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 215.749
+        },
+        "Y": {
+          "type": "float",
+          "value": 175.07886496469845
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31544
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.5707963
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr02"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 214.864
+        },
+        "Y": {
+          "type": "float",
+          "value": 175.316
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 2.0943951
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.979
+        },
+        "Y": {
+          "type": "float",
+          "value": 175.07886496469845
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 2.6179939
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.33113503530154
+        },
+        "Y": {
+          "type": "float",
+          "value": 174.43099999999998
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31544
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -3.1415927
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr02"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.094
+        },
+        "Y": {
+          "type": "float",
+          "value": 173.546
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -2.6179939
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.33113503530154
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.661
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -2.0943951
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 213.979
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.01313503530153
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31544
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -1.5707963
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr02"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 214.864
+        },
+        "Y": {
+          "type": "float",
+          "value": 171.77599999999998
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -1.0471976
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 215.749
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.01313503530153
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 31543
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": -0.5235988
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Flowering border"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "swd_flwr01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 216.39686496469847
+        },
+        "Y": {
+          "type": "float",
+          "value": 172.661
+        },
+        "Z": {
+          "type": "float",
+          "value": 5.268
         }
       }
     ]

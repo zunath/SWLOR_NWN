@@ -62430,7 +62430,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -1.497165203094482
+          "value": -0.9250245
         },
         "BodyBag": {
           "type": "byte",
@@ -62628,15 +62628,15 @@
         },
         "X": {
           "type": "float",
-          "value": 135.0749359130859
+          "value": 136.6
         },
         "Y": {
           "type": "float",
-          "value": 110.9253082275391
+          "value": 111.74
         },
         "Z": {
           "type": "float",
-          "value": -5.7220458984375e-006
+          "value": -0.18
         }
       },
       {
@@ -62880,7 +62880,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.847068071365356
+          "value": -2.0943951
         },
         "BodyBag": {
           "type": "byte",
@@ -63078,15 +63078,15 @@
         },
         "X": {
           "type": "float",
-          "value": 133.4494476318359
+          "value": 135.97
         },
         "Y": {
           "type": "float",
-          "value": 107.5164184570313
+          "value": 110.59
         },
         "Z": {
           "type": "float",
-          "value": 0.1524505615234375
+          "value": 0.03
         }
       },
       {
@@ -66480,7 +66480,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -2.847068071365356
+          "value": 0.6283185
         },
         "BodyBag": {
           "type": "byte",
@@ -66678,15 +66678,15 @@
         },
         "X": {
           "type": "float",
-          "value": 132.2557067871094
+          "value": 136.09
         },
         "Y": {
           "type": "float",
-          "value": 106.1521606445313
+          "value": 112.97
         },
         "Z": {
           "type": "float",
-          "value": -5.7220458984375e-006
+          "value": 0.08
         }
       },
       {
@@ -66705,7 +66705,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.1963495314121246
+          "value": -0.2617994
         },
         "BodyBag": {
           "type": "byte",
@@ -66903,15 +66903,15 @@
         },
         "X": {
           "type": "float",
-          "value": 135.2304840087891
+          "value": 135.47
         },
         "Y": {
           "type": "float",
-          "value": 107.351806640625
+          "value": 110.28
         },
         "Z": {
           "type": "float",
-          "value": 0.6364479064941406
+          "value": 0.1
         }
       },
       {
@@ -66930,7 +66930,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.349903106689453
+          "value": 1.0646508
         },
         "BodyBag": {
           "type": "byte",
@@ -67128,15 +67128,15 @@
         },
         "X": {
           "type": "float",
-          "value": 133.1371612548828
+          "value": 135.29
         },
         "Y": {
           "type": "float",
-          "value": 104.8300323486328
+          "value": 109.94
         },
         "Z": {
           "type": "float",
-          "value": 0.2499961853027344
+          "value": 0.03
         }
       },
       {
@@ -67155,7 +67155,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 1.055378675460815
+          "value": 0.715585
         },
         "BodyBag": {
           "type": "byte",
@@ -67353,15 +67353,15 @@
         },
         "X": {
           "type": "float",
-          "value": 133.6227416992188
+          "value": 135.57
         },
         "Y": {
           "type": "float",
-          "value": 103.9702606201172
+          "value": 113.25
         },
         "Z": {
           "type": "float",
-          "value": 0.3682973980903626
+          "value": 0.05
         }
       },
       {
@@ -67605,7 +67605,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.3436116874217987
+          "value": 0.3316126
         },
         "BodyBag": {
           "type": "byte",
@@ -67803,15 +67803,15 @@
         },
         "X": {
           "type": "float",
-          "value": 133.7247619628906
+          "value": 135.09
         },
         "Y": {
           "type": "float",
-          "value": 106.4226760864258
+          "value": 109.45
         },
         "Z": {
           "type": "float",
-          "value": 0.2499961853027344
+          "value": 0.02
         }
       },
       {

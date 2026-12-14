@@ -21673,7 +21673,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 20
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -21716,7 +21716,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -21759,7 +21759,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -21802,7 +21802,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 17
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -23049,7 +23049,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 17
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -23092,7 +23092,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 11
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -23135,7 +23135,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 20
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -23178,7 +23178,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 18
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -24425,7 +24425,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -24468,50 +24468,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 18
-        },
-        "Tile_MainLight1": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tile_MainLight2": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tile_Orientation": {
-          "type": "int",
-          "value": 3
-        },
-        "Tile_SrcLight1": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tile_SrcLight2": {
-          "type": "byte",
-          "value": 0
-        }
-      },
-      {
-        "__struct_id": 1,
-        "Tile_AnimLoop1": {
-          "type": "byte",
-          "value": 1
-        },
-        "Tile_AnimLoop2": {
-          "type": "byte",
-          "value": 1
-        },
-        "Tile_AnimLoop3": {
-          "type": "byte",
-          "value": 1
-        },
-        "Tile_Height": {
-          "type": "int",
-          "value": 0
-        },
-        "Tile_ID": {
-          "type": "int",
-          "value": 11
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -24554,7 +24511,50 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
+        },
+        "Tile_MainLight1": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tile_MainLight2": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tile_Orientation": {
+          "type": "int",
+          "value": 3
+        },
+        "Tile_SrcLight1": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tile_SrcLight2": {
+          "type": "byte",
+          "value": 0
+        }
+      },
+      {
+        "__struct_id": 1,
+        "Tile_AnimLoop1": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tile_AnimLoop2": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tile_AnimLoop3": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tile_Height": {
+          "type": "int",
+          "value": 0
+        },
+        "Tile_ID": {
+          "type": "int",
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -25801,7 +25801,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -25844,7 +25844,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 20
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -25887,7 +25887,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 17
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",
@@ -25930,7 +25930,7 @@
         },
         "Tile_ID": {
           "type": "int",
-          "value": 15
+          "value": 283
         },
         "Tile_MainLight1": {
           "type": "byte",

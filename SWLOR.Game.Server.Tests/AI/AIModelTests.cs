@@ -1051,6 +1051,76 @@ public class AIModelTests
             .BeNegative();
     }
 
+    [TestCase(true, 10f)]
+    [TestCase(false, 40f)]
+    public void NativeAttackAction_RangedNpcFollowsTargetPastEngagementRange(
+        bool followsAtEngagementRange,
+        float expectedMaximumRange)
+    {
+        // A rogue droid shooting a player who backs away: it closes to its 10 m engagement range again
+        // instead of firing from where it stands out to the weapon's 40 m reach. One that cannot move keeps
+        // the weapon's reach.
+        var maximum = (float)InvokeAttackObjectHelper(
+            "ResolveMaximumAttackRange",
+            10f,
+            40f,
+            true,
+            followsAtEngagementRange);
+
+        maximum.Should().Be(expectedMaximumRange);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void NativeAttackAction_MeleeReachIgnoresEngagementFollow(bool followsAtEngagementRange)
+    {
+        ((float)InvokeAttackObjectHelper("ResolveMaximumAttackRange", 1.5f, 2.5f, false, followsAtEngagementRange))
+            .Should()
+            .Be(2.5f);
+    }
+
+    [Test]
+    public void NativeAttackAction_OnlyEnemyGunnersThatCanMoveFollow()
+    {
+        var source = ReadSource("SWLOR.Game.Server", "Native", "OnAIActionAttackObject.cs").Replace("\r\n", "\n");
+        source.Should().Contain(
+            "!isPlayerCreature && usesRangedWeapon && FollowsAtEngagementRange(pCreature.m_idSelf)");
+
+        var followBody = ExtractMethodBody(source, "private static bool FollowsAtEngagementRange(uint creature)");
+        followBody.Should().Contain("GetIsObjectValid(GetMaster(creature))");
+        followBody.Should().Contain("MovementRate.Immobile");
+        followBody.Should().Contain("StatType.MovementSpeedDisabled");
+        followBody.Should().Contain("EffectTypeScript.CutsceneImmobilize");
+        followBody.Should().Contain("EffectTypeScript.Entangle");
+        followBody.Should().Contain("EffectTypeScript.CutsceneParalyze");
+    }
+
+    [Test]
+    public void ProximityThreat_RangedAttackerKeepsTargetOutToItsFiringSlack()
+    {
+        var radius = (float)typeof(SWLOR.Game.Server.Service.AI)
+            .GetField("RangedProximityThreatRadius", BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetValue(null)!;
+
+        // 8.5 m aura plus the gap between a 10 m firing distance and a 1.5 m melee reach.
+        radius.Should().Be(17f);
+
+        var aiSource = ReadSource("SWLOR.Game.Server", "Service", "AI.cs").Replace("\r\n", "\n");
+        var threatBody = ExtractMethodBody(aiSource, "public static bool IsInProximityThreatRange(uint creature, uint target)");
+        threatBody.IndexOf("IsInAggroRange(creature, target)", StringComparison.Ordinal)
+            .Should().BeLessThan(threatBody.IndexOf("Combat.IsRangedWeaponSkill", StringComparison.Ordinal));
+        threatBody.Should().Contain("LineOfSightObject(target, creature)");
+        threatBody.Should().Contain("RangedProximityThreatRadius");
+
+        var exitBody = ExtractMethodBody(aiSource, "public static void CreatureAggroExit()");
+        exitBody.Should().Contain("if (!IsInProximityThreatRange(self, exiting))\n                RemoveProximityEnmity(exiting, self);");
+        exitBody.Should().Contain("IsInProximityThreatRange(ally, exiting)");
+
+        var enmitySource = ReadSource("SWLOR.Game.Server", "Service", "Enmity.cs").Replace("\r\n", "\n");
+        ExtractMethodBody(enmitySource, "private static bool ShouldRemoveStaleProximityTarget(uint enemy, uint target)")
+            .Should().Contain("!AI.IsInProximityThreatRange(enemy, target)");
+    }
+
     [TestCase(0, false)]
     [TestCase(1, false)]
     [TestCase(2, true)]

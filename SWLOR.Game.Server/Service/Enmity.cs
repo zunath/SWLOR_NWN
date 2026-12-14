@@ -989,7 +989,7 @@ namespace SWLOR.Game.Server.Service
         private static bool ShouldRemoveStaleProximityTarget(uint enemy, uint target)
         {
             return HasOnlyProximityEnmity(target, enemy) &&
-                   !AI.IsInAggroRange(enemy, target);
+                   !AI.IsInProximityThreatRange(enemy, target);
         }
 
         private static bool HasOnlyProximityEnmity(uint creature, uint enemy)

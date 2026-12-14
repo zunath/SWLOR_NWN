@@ -71,6 +71,7 @@ public class NPCChaseTests
                 public static bool IsAIEnabled(uint creature) => Enabled;
                 public static bool IsLeashEvading(uint creature) => Evading;
                 public static bool IsInAggroRange(uint creature, uint target) => InRange.Contains(target);
+                public static bool IsInProximityThreatRange(uint creature, uint target) => InRange.Contains(target);
                 public static bool TryStartCombatLeashEvade(uint creature, uint target) => false;
                 public static void StopCombatAfterProximityLoss(uint creature)
                 {

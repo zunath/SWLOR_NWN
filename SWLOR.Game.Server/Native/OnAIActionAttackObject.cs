@@ -11,6 +11,9 @@ using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.SkillService;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
+using EffectTypeScript = SWLOR.NWN.API.NWScript.Enum.EffectTypeScript;
+using MovementRate = SWLOR.NWN.API.NWScript.Enum.MovementRate;
+using StatType = SWLOR.Game.Server.Service.StatService.StatType;
 
 namespace SWLOR.Game.Server.Native
 {
@@ -233,7 +236,8 @@ namespace SWLOR.Game.Server.Native
                     fMaxAttackRange = ResolveMaximumAttackRange(
                         fDesiredAttackRange,
                         fMaxAttackRange,
-                        usesRangedWeapon);
+                        usesRangedWeapon,
+                        !isPlayerCreature && usesRangedWeapon && FollowsAtEngagementRange(pCreature.m_idSelf));
                     if (pCreature.m_oidAttemptedAttackTarget == OBJECT_INVALID)
                     {
                         pCreature.m_oidAttemptedAttackTarget = oidAttackTarget;
@@ -1072,10 +1076,16 @@ namespace SWLOR.Game.Server.Native
         private static float ResolveMaximumAttackRange(
             float desiredAttackRange,
             float maxAttackRange,
-            bool usesRangedWeapon)
+            bool usesRangedWeapon,
+            bool followsAtEngagementRange)
         {
             if (!usesRangedWeapon)
                 return maxAttackRange;
+
+            // An enemy gunner closes to its engagement range and follows a target that backs away from it,
+            // as a melee attacker follows to its reach, instead of firing from wherever it stands.
+            if (followsAtEngagementRange)
+                return desiredAttackRange;
 
             if (float.IsNaN(maxAttackRange) ||
                 float.IsInfinity(maxAttackRange) ||
@@ -1085,6 +1095,36 @@ namespace SWLOR.Game.Server.Native
             }
 
             return Math.Max(maxAttackRange, desiredAttackRange);
+        }
+
+        /// <summary>
+        /// Whether a ranged NPC keeps its target inside its engagement range by following it. Associates of a
+        /// player (droids, beasts, companions) hold the position their owner gives them, and a creature that
+        /// cannot move keeps firing from where it stands, since an attack it cannot close for never fires again.
+        /// </summary>
+        private static bool FollowsAtEngagementRange(uint creature)
+        {
+            if (GetIsObjectValid(GetMaster(creature)) ||
+                GetMovementRate(creature) == (int)MovementRate.Immobile ||
+                Stat.GetStatAdjustment(creature, StatType.MovementSpeedDisabled) > 0)
+            {
+                return false;
+            }
+
+            for (var effect = GetFirstEffect(creature); GetIsEffectValid(effect); effect = GetNextEffect(creature))
+            {
+                switch (GetEffectType(effect))
+                {
+                    case EffectTypeScript.CutsceneImmobilize:
+                    case EffectTypeScript.Entangle:
+                    case EffectTypeScript.Paralyze:
+                    case EffectTypeScript.CutsceneParalyze:
+                    case EffectTypeScript.Petrify:
+                        return false;
+                }
+            }
+
+            return true;
         }
 
         private static bool TryCancelAttackForCombatLeash(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint target)

@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern A Hull Design of the Raider Marauder. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern C Hull Design of the Raider Prowler. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern A Hull Design of the Raider Marauder. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern C Hull Design of the Raider Prowler. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Identified": {
@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Design Schematic: Raider Marauder - Pattern A"
+      "0": "Design Schematic: Raider Prowler - Pattern C"
     }
   },
   "ModelPart1": {
@@ -108,7 +108,7 @@
   },
   "TemplateResRef": {
     "type": "resref",
-    "value": "dsgn_10195"
+    "value": "dsgn_10183"
   },
   "VarTable": {
     "type": "list",

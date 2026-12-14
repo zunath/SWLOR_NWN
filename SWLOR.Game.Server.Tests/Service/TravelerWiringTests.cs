@@ -140,7 +140,8 @@ public class TravelerWiringTests
 
         stores.Should().Contain("TravelerRules.FindStockItem(traveler, DateTime.UtcNow, resref)", "a purchase is checked against the traveler's weekly allowance");
         stores.Should().Contain("CityStockAllowances.RecordTravelerSale(", "a sale counts against the traveler, whatever city it was in");
-        stores.Should().Contain("if (city != null)", "a traveler at the hub has no city: no embargo and no tax");
+        stores.Should().Contain("if (city == null || traveler == null)", "a traveler with no host city gets no store");
+        stores.Should().NotContain("!IsTravelerStore(store))", "a traveler's store with no city is closed like any other");
         stores.Should().Contain("!string.IsNullOrWhiteSpace(cityId)", "the tax is credited to a host city only");
     }
 
@@ -215,22 +216,16 @@ public class TravelerWiringTests
     }
 
     [Test]
-    public void TheHub_HasASpotForEveryTraveler_InTheLandingWaypointsArea()
+    public void ATravelerWithNoHost_AppearsNowhere()
     {
-        // The spots are read in order until one is missing, so they must be numbered without gaps, and all stand in the
-        // area of the landing waypoint that names the hub.
+        // A traveler no city hosts waits nowhere and sells nothing, so a city gains nothing by having no Lodge.
+        var travelers = ReadServerSource("Service", "Travelers.cs");
+        travelers.Should().Contain("state.RotatedWeekStartUtc == default ||", "a traveler appears only once placed")
+            .And.Contain("string.IsNullOrWhiteSpace(state.HostCityId))", "and only with a host city");
+        travelers.Should().NotContain("VISCARA_LANDING").And.NotContain("GetWaypointByTag");
+
         var git = File.ReadAllText(Path.Combine(Root, "Module", "git", "velesinterior.git.json"));
-        git.Should().Contain($"\"{TravelerRules.HubWaypointTag}\"");
-
-        var tags = Regex.Matches(git, $"\"value\": \"{TravelerRules.HubSpotTagPrefix}(\\d+)\"")
-            .Select(match => int.Parse(match.Groups[1].Value))
-            .OrderBy(number => number)
-            .ToList();
-
-        tags.Should().Equal(Enumerable.Range(1, tags.Count));
-        tags.Count.Should().BeGreaterThanOrEqualTo(TravelerCatalog.All.Count);
-        tags.Select(number => TravelerRules.GetHubSpotTag(number - 1))
-            .Should().OnlyContain(tag => git.Contains($"\"{tag}\""));
+        git.Should().NotContain("TRAVELER_HUB_SPOT", "the starport no longer has spots for travelers to wait at");
     }
 
     #endregion

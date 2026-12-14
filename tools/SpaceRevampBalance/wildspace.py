@@ -234,7 +234,7 @@ _HEAVY_LOOT = [("SPACE_ELITE_WS", 66, 5)]
 _BOSS_LOOT = [("SPACE_ELITE_WS", 100, 5), ("SPACE_BOSS_WS", 100, 1)]
 RIFT_RAIDERS = [
     ("rrfighter", "Rift Raider Cutlass", "t5pirftr", 10204, "NPC_Fighter5", _NORMAL_LOOT),
-    ("rrinterceptor", "Rift Raider Prowler", "t5pirint", 10221, "NPC_Interceptor5", _NORMAL_LOOT),
+    ("rrinterceptor", "Rift Raider Prowler", "t5pirint", 10195, "NPC_Interceptor5", _NORMAL_LOOT),
     ("rrbomber", "Rift Raider Bomber", "t5bomber", 10113, "NPC_Bomber5", _NORMAL_LOOT),
     ("rrsniper", "Rift Raider Sniper", "t5sniper", 10114, "NPC_Fighter5", _NORMAL_LOOT),
     ("rrewar", "Rift Raider Jammer", "t5ewar", 10215, "NPC_Interceptor5", _NORMAL_LOOT),

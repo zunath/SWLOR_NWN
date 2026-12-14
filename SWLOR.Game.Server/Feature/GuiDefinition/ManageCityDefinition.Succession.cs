@@ -13,6 +13,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float SuccessionReplyHeight = 96f;
         private const float SuccessionButtonHeight = 35f;
         private const float SuccessionComboWidth = 340f;
+        private const float SuccessionCaptionWidth = 110f;
+        // The Acting Mayor row holds two captioned pickers, so they share the panel's width.
+        private const float ActingCandidateComboWidth = 260f;
+        private const float ActingTermCaptionWidth = 50f;
+        private const float ActingTermComboWidth = 120f;
+
+        // The pickers' explanations, on their captions.
+        public const string ActingCandidateTooltip = "Citizens who owe no taxes.";
+        public const string ActingTermTooltip = "How long the term lasts. The longest is 30 days.";
+        public const string InterimHolderTooltip = "Your Acting Mayor or one of your officers.";
 
         /// <summary>
         /// The Succession tab: who is Acting Mayor and whether the mayor is stepping down, the mayor's controls to name an
@@ -105,18 +115,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayorSuccessionVisible);
+                    // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
+                    row.AddLabel()
+                        .SetText("Acting Mayor")
+                        .SetTooltip(ActingCandidateTooltip)
+                        .SetWidth(SuccessionCaptionWidth)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.ActingCandidateOptions)
                         .BindSelectedIndex(model => model.SelectedActingCandidateIndex)
                         .BindIsEnabled(model => model.CanNameActingMayor)
-                        .SetTooltip("Citizens who owe no taxes.")
-                        .SetWidth(SuccessionComboWidth)
+                        .SetWidth(ActingCandidateComboWidth)
                         .SetHeight(SuccessionButtonHeight);
+                    row.AddLabel()
+                        .SetText("Term")
+                        .SetTooltip(ActingTermTooltip)
+                        .SetWidth(ActingTermCaptionWidth)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.ActingTermOptions)
                         .BindSelectedIndex(model => model.SelectedActingTermIndex)
                         .BindIsEnabled(model => model.CanNameActingMayor)
-                        .SetTooltip("How long the term lasts. The longest is 30 days.")
+                        .SetWidth(ActingTermComboWidth)
                         .SetHeight(SuccessionButtonHeight);
                     row.AddSpacer();
                 });
@@ -163,11 +183,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayorSuccessionVisible);
+                    // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
+                    row.AddLabel()
+                        .SetText("Interim Mayor")
+                        .SetTooltip(InterimHolderTooltip)
+                        .SetWidth(SuccessionCaptionWidth)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.InterimHolderOptions)
                         .BindSelectedIndex(model => model.SelectedInterimHolderIndex)
                         .BindIsEnabled(model => model.CanStepDown)
-                        .SetTooltip("Your Acting Mayor or one of your officers.")
                         .SetWidth(SuccessionComboWidth)
                         .SetHeight(SuccessionButtonHeight);
                     row.AddSpacer();

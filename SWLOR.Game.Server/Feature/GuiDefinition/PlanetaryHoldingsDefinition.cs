@@ -24,6 +24,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float WideWidth = 110f;
         private const float RowButtonWidth = 76f;
 
+        // The pickers' explanations, on their captions.
+        public const string ShipPickerTooltip = "Your ships docked here. Collecting fills, and deliveries come from, the cargo bay of the ship you pick.";
+        public const string DroidPickerTooltip = "Your droids that are not following you or posted elsewhere.";
+
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.PlanetaryHoldings)
@@ -107,15 +111,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
+                    // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
                     row.AddLabel()
                         .SetText("Ship")
+                        .SetTooltip(ShipPickerTooltip)
                         .SetWidth(70f)
                         .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.ShipOptions)
                         .BindSelectedIndex(model => model.SelectedShipIndex)
                         .BindIsEnabled(model => model.HasShip)
-                        .SetTooltip("Your ships docked here. Collecting fills, and deliveries come from, the cargo bay of the ship you pick.")
                         .SetWidth(330f)
                         .SetHeight(ButtonHeight);
                     row.AddSpacer();
@@ -330,15 +335,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         {
             content.AddRow(row =>
             {
+                // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
                 row.AddLabel()
                     .SetText("Droid")
+                    .SetTooltip(DroidPickerTooltip)
                     .SetWidth(70f)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
                 row.AddComboBox()
                     .BindOptions(model => model.DroidOptions)
                     .BindSelectedIndex(model => model.SelectedDroidIndex)
                     .BindIsEnabled(model => model.CanAssignDroid)
-                    .SetTooltip("Your droids that are not following you or posted elsewhere.")
                     .SetWidth(200f)
                     .SetHeight(ButtonHeight);
                 row.AddButton()

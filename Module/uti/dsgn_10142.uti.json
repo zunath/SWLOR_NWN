@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern A Hull Design of the Terminus Corsair. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern A Hull Design of the Neutral Thranta. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern A Hull Design of the Terminus Corsair. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern A Hull Design of the Neutral Thranta. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Identified": {
@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Design Schematic: Terminus Corsair - Pattern A"
+      "0": "Design Schematic: Neutral Thranta - Pattern A"
     }
   },
   "ModelPart1": {

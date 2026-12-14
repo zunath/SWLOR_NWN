@@ -4901,35 +4901,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/CityStores.cs",
-    "Line": 307,
+    "Line": 305,
     "Member": "Open",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"{city.CustomName} has an embargo against your city. Its stores will not serve you.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Service/CityStores.cs",
-    "Line": 322,
+    "Line": 319,
     "Member": "Open",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, SalesTaxRules.Describe(percent))"
   },
   {
     "File": "SWLOR.Game.Server/Service/CityStores.cs",
-    "Line": 334,
+    "Line": 331,
     "Member": "OpenNearest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This store is not stocked yet.\")"
   },
   {
     "File": "SWLOR.Game.Server/Service/CityStores.cs",
-    "Line": 388,
+    "Line": 385,
     "Member": "OnBuyBefore",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(buyer, ColorToken.Red(\"That item is sold out here until the weekly restock.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Service/CityStores.cs",
-    "Line": 473,
+    "Line": 470,
     "Member": "OnSellBefore",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(seller, ColorToken.Red(\"City stores only sell. They do not buy from players.\"))"
@@ -10235,7 +10235,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/Travelers.cs",
-    "Line": 137,
+    "Line": 121,
     "Member": "OpenStore",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This traveler has nothing for sale right now.\")"

@@ -253,7 +253,10 @@ the smallest amount and reports that spot through the `Geometry` watch, which
 
 A combo box with `SetTooltip` shows its tooltip but never opens its list when clicked.
 Put the explanation on the combo's caption label instead (Settings `Time Zone for Event
-Times`).
+Times`). `GuiLayoutValidator` flags a combo with a set or bound tooltip, so the
+every-window layout test fails on it. A disabled tooltip is allowed, since a disabled
+combo never opens. There is no DebugNuiGallery hazard for this rule: it was confirmed
+on eight shipped pickers in the client (2026-12) instead.
 
 ## Verified-working shapes (do not fear these)
 

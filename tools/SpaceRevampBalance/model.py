@@ -724,7 +724,7 @@ SHIPS = [
     ("Chela Bomber", "Bomber", "Republic", True, 10149, "Torpedoes ignore 25% of the target's resistances.", {"bonuses": {"TorpedoResistanceIgnorePercent": 25}}),
     ("Sith Infiltrator", "Explorer", "Sith", False, 10083, "Sensor Sweep reveals ships 50% farther away.", {"bonuses": {"SweepRangePercent": 50}}),
     ("Chiss Hyperion", "Explorer", "Chiss", False, 10230, "+25% scan strength; signatures show their tier from 25%.", {}),
-    ("Raider Prowler", "Explorer", "Rift Raider", True, 10215, "Scans Wild Space 50% faster and ignores environment penalties.", {}),
+    ("Raider Prowler", "Explorer", "Rift Raider", True, 10195, "Scans Wild Space 50% faster and ignores environment penalties.", {}),
     ("Republic Gunship", "Gunship", "Republic", False, 10061, "+10% shield resistances.", {"bonuses": {"ShieldResistance": 10}}),
     ("Sith Gunship", "Gunship", "Sith", False, 10080, "+10% threat generation and +5% damage.", {"dmg": 5, "bonuses": {"ThreatPercent": 10}}),
     ("Hutt Gunship", "Gunship", "Hutt", False, 10107, "+20% max hull, -10% speed.", {"hull": 20, "speed": -10}),

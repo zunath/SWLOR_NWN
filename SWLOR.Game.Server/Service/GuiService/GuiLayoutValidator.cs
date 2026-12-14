@@ -8,7 +8,8 @@ namespace SWLOR.Game.Server.Service.GuiService
     /// Reports layout shapes confirmed to fail in-game via the DebugNuiGallery hazard harness
     /// (/nuigallery); suspected-but-unconfirmed shapes are deliberately NOT flagged, because zero
     /// `[NUI layout warning]` lines is a hard authoring gate—every warning must be a real defect.
-    /// The bar for adding a new rule: a confirmed-failing hazard partial in DebugNuiGallery first.
+    /// The bar for adding a new rule: a confirmed-failing hazard partial in DebugNuiGallery first,
+    /// or a failure confirmed on shipped windows in the real client (R9, combo tooltips).
     /// See Readmes/NuiLayoutRules.md.
     /// </summary>
     public static class GuiLayoutValidator
@@ -104,6 +105,16 @@ namespace SWLOR.Game.Server.Service.GuiService
                             "Remove the row's SetHeight and let it derive from its children.");
                     }
                 }
+            }
+
+            // A combo with a tooltip shows the tooltip on click and never opens its list
+            // (rule R9, confirmed in the real client 2026-11 and again 2026-12 on the city
+            // and holdings pickers). A disabled tooltip is fine: a disabled combo never opens.
+            if (IsWidgetOfType(widget, typeof(GuiComboBox<>)) && widget.HasTooltip)
+            {
+                findings.Add(
+                    $"{path}: combo box has a tooltip, so clicking it shows the tooltip and never " +
+                    "opens its list. Move the explanation to the combo's caption label (NuiLayoutRules R9).");
             }
 
             for (var index = 0; index < widget.Elements.Count; index++)

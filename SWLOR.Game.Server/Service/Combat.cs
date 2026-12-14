@@ -12416,7 +12416,7 @@ namespace SWLOR.Game.Server.Service
         public static int GetAbilityDamageBonus(uint creature, SkillType skill)
         {
             var level = 0;
-            if (!GetIsPC(creature))
+            if (!GetIsPC(creature) || GetIsDMPossessed(creature))
             {
                 var npcStats = Stat.GetNPCStats(creature);
                 level = npcStats.Level;

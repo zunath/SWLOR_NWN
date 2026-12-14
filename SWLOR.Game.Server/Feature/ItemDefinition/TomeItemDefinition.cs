@@ -48,7 +48,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 .Delay(3f)
                 .ValidationAction((user, item, target, location, itemPropertyIndex) =>
                 {
-                    if (!GetIsPC(user) || GetIsDM(user))
+                    if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
                     {
                         return "Only players may use this item.";
                     }
@@ -75,7 +75,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 .Delay(3f)
                 .ValidationAction((user, item, target, location, itemPropertyIndex) =>
                 {
-                    if (!GetIsPC(user) || GetIsDM(user))
+                    if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
                     {
                         return "Only players may use this item.";
                     }

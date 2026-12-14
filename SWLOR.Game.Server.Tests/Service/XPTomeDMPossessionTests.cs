@@ -5,9 +5,9 @@ using static SWLOR.Game.Server.Tests.Service.DMPossessionHarness;
 namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
-/// Runs the production XP tome definition against the engine model of DM possession. A creature a DM possesses
-/// passes GetIsPC but has no player record, so GiveSkillXP awards it nothing; the tome must refuse it before the
-/// confirmation dialog spends the item.
+/// Runs the production tome definitions against the engine model of DM possession. A creature a DM possesses
+/// passes GetIsPC but has no player record, so XP and refund tokens would be awarded to nothing; each tome must
+/// refuse it before the item is spent.
 /// </summary>
 public class XPTomeDMPossessionTests
 {
@@ -26,10 +26,20 @@ public class XPTomeDMPossessionTests
             public delegate string ValidateItemDelegate(uint user, uint item, uint target, Location location, int itemPropertyIndex);
             public delegate void ApplyItemEffectsDelegate(uint user, uint item, uint target, Location location, int itemPropertyIndex);
 
+            public enum CurrencyType { PerkRefundToken, StatRefundToken }
+            public static class Currency
+            {
+                public static int GetCurrency(uint player, CurrencyType type) => 0;
+                public static void GiveCurrency(uint player, CurrencyType type, int amount) { }
+            }
+            public sealed class PerkResetAcquiredRefreshEvent { }
+            public static class Gui { public static void PublishRefreshEvent(uint player, object payload) { } }
+
             public sealed class ItemBuilder
             {
                 public static ValidateItemDelegate Validation;
                 public ItemBuilder Create(params string[] resrefs) => this;
+                public ItemBuilder Delay(float seconds) => this;
                 public ItemBuilder ValidationAction(ValidateItemDelegate action) { Validation = action; return this; }
                 public ItemBuilder ApplyAction(ApplyItemEffectsDelegate action) => this;
             }
@@ -43,14 +53,21 @@ public class XPTomeDMPossessionTests
                 private static void SetLocalObject(uint obj, string name, uint value) { }
                 private static void AssignCommand(uint obj, Action action) { }
                 private static void ClearAllActions() { }
+                private static void SendMessageToPC(uint player, string message) { }
+                private static void DestroyObject(uint obj, float delay = 0f) { }
 
-                public static string Validate(uint user)
+                public static string Validate(string tome, uint user)
                 {
-                    new TomeItemDefinition().XPTomes();
+                    var definition = new TomeItemDefinition();
+                    if (tome == "XP") definition.XPTomes();
+                    else if (tome == "PerkRefund") definition.PerkRefundTome();
+                    else definition.StatRefundTome();
                     return ItemBuilder.Validation(user, 90u, OBJECT_INVALID, new Location(), 0);
                 }
 
                 {{Method("Feature/ItemDefinition/TomeItemDefinition.cs", "XPTomes")}}
+                {{Method("Feature/ItemDefinition/TomeItemDefinition.cs", "PerkRefundTome")}}
+                {{Method("Feature/ItemDefinition/TomeItemDefinition.cs", "StatRefundTome")}}
             }
             """);
     }
@@ -63,20 +80,24 @@ public class XPTomeDMPossessionTests
         _harness.AddPlayer(Player);
     }
 
-    [Test]
-    public void DMPossessedCreature_IsRefusedBeforeTheTomeIsSpent()
+    [TestCase("XP")]
+    [TestCase("PerkRefund")]
+    [TestCase("StatRefund")]
+    public void DMPossessedCreature_IsRefusedBeforeTheTomeIsSpent(string tome)
     {
         _harness.Possess(DM, PossessedCreature, DMPossess);
 
-        Validate(PossessedCreature).Should().Be("Only players may use this item.");
-        Validate(DM).Should().Be("Only players may use this item.");
+        Validate(tome, PossessedCreature).Should().Be("Only players may use this item.");
+        Validate(tome, DM).Should().Be("Only players may use this item.");
     }
 
-    [Test]
-    public void Player_MayUseTheTome()
+    [TestCase("XP")]
+    [TestCase("PerkRefund")]
+    [TestCase("StatRefund")]
+    public void Player_MayUseTheTome(string tome)
     {
-        Validate(Player).Should().BeEmpty();
+        Validate(tome, Player).Should().BeEmpty();
     }
 
-    private string Validate(uint user) => _harness.Invoke<string>("TomeItemDefinition", "Validate", user);
+    private string Validate(string tome, uint user) => _harness.Invoke<string>("TomeItemDefinition", "Validate", tome, user);
 }

@@ -4172,11 +4172,11 @@
         "__struct_id": 4,
         "Appearance_Head": {
           "type": "byte",
-          "value": 102
+          "value": 181
         },
         "Appearance_Type": {
           "type": "word",
-          "value": 10033
+          "value": 10000
         },
         "ArmorPart_RFoot": {
           "type": "byte",
@@ -4280,19 +4280,19 @@
         },
         "Color_Hair": {
           "type": "byte",
-          "value": 124
+          "value": 165
         },
         "Color_Skin": {
           "type": "byte",
-          "value": 116
+          "value": 165
         },
         "Color_Tattoo1": {
           "type": "byte",
-          "value": 1
+          "value": 99
         },
         "Color_Tattoo2": {
           "type": "byte",
-          "value": 1
+          "value": 99
         },
         "Con": {
           "type": "byte",
@@ -4778,11 +4778,11 @@
         },
         "PortraitId": {
           "type": "word",
-          "value": 4316
+          "value": 4352
         },
         "Race": {
           "type": "byte",
-          "value": 163
+          "value": 151
         },
         "refbonus": {
           "type": "short",
@@ -5043,7 +5043,7 @@
         },
         "SoundSetFile": {
           "type": "word",
-          "value": 913
+          "value": 912
         },
         "SpecAbilityList": {
           "type": "list",
@@ -5095,7 +5095,7 @@
         },
         "xAppearance_Head": {
           "type": "word",
-          "value": 102
+          "value": 181
         },
         "xArmorPart_RFoot": {
           "type": "word",

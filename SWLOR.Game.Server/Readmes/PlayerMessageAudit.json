@@ -3150,6 +3150,27 @@
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have a map of this area.\"))"
   },
   {
+    "File": "SWLOR.Game.Server/Feature/NarShaddaaDumpster.cs",
+    "Line": 35,
+    "Member": "OnUsed",
+    "Delivery": "Rate limited in Production",
+    "Call": "PlayerFeedback.SendWarningToPlayer(player, \"DUMPSTER_COMBAT\", \"You can't search a dumpster during combat.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/NarShaddaaDumpster.cs",
+    "Line": 48,
+    "Member": "OnUsed",
+    "Delivery": "Rate limited in Production",
+    "Call": "PlayerFeedback.SendWarningToPlayer(player, tag, $\"You've searched this dumpster. Try again in {wait}.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/NarShaddaaDumpster.cs",
+    "Line": 55,
+    "Member": "OnUsed",
+    "Delivery": "Retained",
+    "Call": "FloatingTextStringOnCreature(result, player, false)"
+  },
+  {
     "File": "SWLOR.Game.Server/Feature/PlaceableScripts.cs",
     "Line": 28,
     "Member": "UseTeleportDevice",

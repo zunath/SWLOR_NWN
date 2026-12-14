@@ -22,6 +22,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float DetailsHeight = 250f;
         private const float RequestHeight = 160f;
 
+        /// <summary>The planet filter's explanation, on its caption.</summary>
+        public const string PlanetFilterTooltip = "Show the cities on one planet's council. Stations join their planet's council.";
+
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.DMCities)
@@ -64,10 +67,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                             content.AddRow(filters =>
                             {
+                                // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
+                                filters.AddLabel()
+                                    .SetText("Planet")
+                                    .SetTooltip(PlanetFilterTooltip)
+                                    .SetWidth(60f)
+                                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
                                 filters.AddComboBox()
                                     .BindOptions(model => model.PlanetOptions)
                                     .BindSelectedIndex(model => model.SelectedPlanetIndex)
-                                    .SetTooltip("Show the cities on one planet's council. Stations join their planet's council.")
                                     .SetWidth(280f)
                                     .SetHeight(ButtonHeight);
 

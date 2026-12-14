@@ -44,9 +44,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float OfficerDateWidth = 90f;
         private const float OfficerHeaderWidth = 120f;
         private const float ComboWidth = 360f;
+        private const float PickerCaptionWidth = 70f;
         private const float StoryNoteHeight = 72f;
         private const float StoryCurrentHeight = 120f;
         private const float StoryEditorHeight = 140f;
+
+        /// <summary>The officer appointment picker's explanation, on its caption.</summary>
+        public const string AppointCitizenTooltip = "Citizens who are not officers yet.";
 
         public GuiConstructedWindow BuildWindow()
         {
@@ -360,11 +364,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayor);
+                    // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
+                    row.AddLabel()
+                        .SetText("Citizen")
+                        .SetTooltip(AppointCitizenTooltip)
+                        .SetWidth(PickerCaptionWidth)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.CitizenOptions)
                         .BindSelectedIndex(model => model.SelectedCitizenIndex)
                         .BindIsEnabled(model => model.CanAppoint)
-                        .SetTooltip("Citizens who are not officers yet.")
                         .SetWidth(ComboWidth)
                         .SetHeight(ButtonHeight);
                     row.AddSpacer();

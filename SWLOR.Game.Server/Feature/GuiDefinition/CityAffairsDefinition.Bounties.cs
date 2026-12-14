@@ -18,6 +18,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float BountyHeaderWidth = 130f;
         private const float RewardWidth = 200f;
 
+        /// <summary>The bounty target picker's explanation, on its caption.</summary>
+        public const string BountyTargetTooltip = "Players you can see in the Player List with the PvP flag. A disguise counts as its own identity.";
+
         private static void AddBountiesTab(GuiGroup<CityAffairsViewModel> host)
         {
             AddPanel(host, content =>
@@ -99,11 +102,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
+                    // The explanation sits on the caption: a combo box with a tooltip never opens its list (layout rule R9).
+                    row.AddLabel()
+                        .SetText("Target")
+                        .SetTooltip(BountyTargetTooltip)
+                        .SetWidth(PickerCaptionWidth)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.TargetOptions)
                         .BindSelectedIndex(model => model.SelectedTargetIndex)
                         .BindIsEnabled(model => model.CanPostBounty)
-                        .SetTooltip("Players you can see in the Player List with the PvP flag. A disguise counts as its own identity.")
                         .SetWidth(ComboWidth)
                         .SetHeight(ButtonHeight);
                     row.AddSpacer();

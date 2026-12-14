@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
 /// The travelers' weekly rotation, the stock they carry and the allowance that goes with them, and the Traveler's Lodge
-/// placement: rotation eligibility, the 4-week rule, Open Gates weighting, the hub fallback, a host lost mid-week, and
+/// placement: rotation eligibility, the 4-week rule, Open Gates weighting, no host when no city qualifies, a host lost mid-week, and
 /// allowances that survive a move and a restart.
 /// </summary>
 public class TravelerRulesTests
@@ -186,10 +186,10 @@ public class TravelerRulesTests
         for (var seed = 0; seed < 200; seed++)
         {
             var plan = Plan(travelers, hosts, Seeded(seed));
-            var chosen = plan.Values.Where(host => host != TravelerRules.HubHostId).ToList();
+            var chosen = plan.Values.Where(host => host != TravelerRules.NoHostId).ToList();
 
             plan.Should().HaveCount(4);
-            chosen.Should().HaveCount(4, "a traveler shares a host before it waits at the hub");
+            chosen.Should().HaveCount(4, "a traveler shares a host before it goes without one");
             chosen.Distinct().Should().HaveCount(3, "three cities host four travelers, so exactly one pair shares");
         }
     }
@@ -210,7 +210,7 @@ public class TravelerRulesTests
     }
 
     [Test]
-    public void AnotherTravelersCity_IsSharedBeforeTheHub_WhenItIsTheOnlyOneThatQualifies()
+    public void AnotherTravelersCity_IsSharedBeforeHavingNoHost_WhenItIsTheOnlyOneThatQualifies()
     {
         var hosts = new[] { Host("a"), Host("b") };
         var travelers = new[]
@@ -224,12 +224,12 @@ public class TravelerRulesTests
             var plan = Plan(travelers, hosts, Seeded(seed));
 
             plan[TravelerType.Prospector].Should().Be("a", "the only city that did not host it recently");
-            plan[TravelerType.BeastTrader].Should().NotBe(TravelerRules.HubHostId);
+            plan[TravelerType.BeastTrader].Should().NotBe(TravelerRules.NoHostId);
         }
     }
 
     [Test]
-    public void TwoTravelers_ShareTheOnlyCity_InsteadOfWaitingAtTheHub()
+    public void TwoTravelers_ShareTheOnlyCity_InsteadOfHavingNoHost()
     {
         var plan = Plan(
             new[] { Traveler(TravelerType.BeastTrader), Traveler(TravelerType.InformationBroker) },
@@ -278,32 +278,26 @@ public class TravelerRulesTests
 
     #endregion
 
-    #region The hub
+    #region No host
 
     [Test]
-    public void WithNoCityThatHasALodge_EveryTravelerWaitsAtTheHub()
+    public void WithNoCityThatHasALodge_NoTravelerHasAHost()
     {
         var plan = Plan(
             new[] { Traveler(TravelerType.BeastTrader), Traveler(TravelerType.Prospector) },
             Array.Empty<TravelerHostCandidate>(),
             Rolls(0));
 
-        plan.Values.Should().OnlyContain(host => host == TravelerRules.HubHostId);
-        TravelerRules.HubHostId.Should().BeEmpty();
+        plan.Values.Should().OnlyContain(host => host == TravelerRules.NoHostId);
+        TravelerRules.NoHostId.Should().BeEmpty();
     }
 
     [Test]
-    public void WhenEveryLodgeCityHostedItRecently_TheTravelerWaitsAtTheHub()
+    public void WhenEveryLodgeCityHostedItRecently_TheTravelerHasNoHost()
     {
         var traveler = Traveler(TravelerType.FashionMerchant, ("a", 1), ("b", 3));
 
-        Plan(new[] { traveler }, new[] { Host("a"), Host("b") }, Rolls(0))[TravelerType.FashionMerchant].Should().Be(TravelerRules.HubHostId);
-    }
-
-    [Test]
-    public void TheHub_IsAnExistingPublicWaypointInTheVelesStarportArea()
-    {
-        TravelerRules.HubWaypointTag.Should().Be("VISCARA_LANDING");
+        Plan(new[] { traveler }, new[] { Host("a"), Host("b") }, Rolls(0))[TravelerType.FashionMerchant].Should().Be(TravelerRules.NoHostId);
     }
 
     #endregion
@@ -311,35 +305,35 @@ public class TravelerRulesTests
     #region A host lost mid-week
 
     [Test]
-    public void ATravelerWhoseHostLostItsLodge_MovesToTheHub()
+    public void ATravelerWhoseHostLostItsLodge_LeavesIt()
     {
-        TravelerRules.MustMoveToHub("a", new[] { "b", "c" }).Should().BeTrue();
+        TravelerRules.MustLeaveHost("a", new[] { "b", "c" }).Should().BeTrue();
     }
 
     [Test]
-    public void ATravelerWhoseHostIsGone_MovesToTheHub()
+    public void ATravelerWhoseHostIsGone_LeavesIt()
     {
-        TravelerRules.MustMoveToHub("a", Array.Empty<string>()).Should().BeTrue();
-        TravelerRules.MustMoveToHub("a", null).Should().BeTrue();
+        TravelerRules.MustLeaveHost("a", Array.Empty<string>()).Should().BeTrue();
+        TravelerRules.MustLeaveHost("a", null).Should().BeTrue();
     }
 
     [Test]
     public void ATravelerWhoseHostStillHasItsLodge_StaysPut()
     {
-        TravelerRules.MustMoveToHub("a", new[] { "a", "b" }).Should().BeFalse();
+        TravelerRules.MustLeaveHost("a", new[] { "a", "b" }).Should().BeFalse();
     }
 
     [Test]
-    public void ATravelerAlreadyAtTheHub_HasNothingToMove()
+    public void ATravelerWithNoHost_HasNothingToLeave()
     {
-        TravelerRules.MustMoveToHub(TravelerRules.HubHostId, new[] { "a" }).Should().BeFalse();
-        TravelerRules.MustMoveToHub(string.Empty, Array.Empty<string>()).Should().BeFalse();
+        TravelerRules.MustLeaveHost(TravelerRules.NoHostId, new[] { "a" }).Should().BeFalse();
+        TravelerRules.MustLeaveHost(string.Empty, Array.Empty<string>()).Should().BeFalse();
     }
 
     [Test]
     public void ACityThatLostItsLodgeMidWeek_StillCountsAsHavingHostedThatWeek()
     {
-        // The week was recorded when the traveler arrived, and moving to the hub does not erase it.
+        // The week was recorded when the traveler arrived, and leaving the city does not erase it.
         var history = TravelerRules.AppendVisit(Array.Empty<TravelerVisit>(), "a", Week);
 
         TravelerRules.HostedWithinWindow(history, "a", Week.AddDays(7)).Should().BeTrue();
@@ -351,10 +345,10 @@ public class TravelerRulesTests
     #region History
 
     [Test]
-    public void AHost_AddsAVisit_AndTheHubAddsNone()
+    public void AHost_AddsAVisit_AndNoHostAddsNone()
     {
         TravelerRules.AppendVisit(Array.Empty<TravelerVisit>(), "a", Week).Should().ContainSingle(visit => visit.CityId == "a" && visit.WeekStartUtc == Week);
-        TravelerRules.AppendVisit(Array.Empty<TravelerVisit>(), TravelerRules.HubHostId, Week).Should().BeEmpty();
+        TravelerRules.AppendVisit(Array.Empty<TravelerVisit>(), TravelerRules.NoHostId, Week).Should().BeEmpty();
     }
 
     [Test]
@@ -664,22 +658,22 @@ public class TravelerRulesTests
     }
 
     [Test]
-    public void TheLoginNotice_ListsEveryTravelerWithItsCityOrTheHub()
+    public void TheLoginNotice_ListsEveryHostedTravelerWithItsCity_AndLeavesOutOneWithNoCity()
     {
         var notice = TravelerText.BuildLoginNotice(new[]
         {
             new TravelerLocation(TravelerType.BeastTrader, "Port Nova", "Viscara - Wildlands"),
             new TravelerLocation(TravelerType.Prospector, "Second City", string.Empty),
-            new TravelerLocation(TravelerType.FashionMerchant, string.Empty, "Viscara - Veles - Starport"),
-            new TravelerLocation(TravelerType.InformationBroker, string.Empty, string.Empty)
+            new TravelerLocation(TravelerType.FashionMerchant, string.Empty, "Viscara - Veles - Starport")
         });
 
         notice.Should().StartWith("Travelers this week:");
-        notice.Split('\n').Should().HaveCount(5);
+        notice.Split('\n').Should().HaveCount(3);
         notice.Should().Contain("visiting Port Nova (Viscara - Wildlands)")
             .And.Contain("visiting Second City")
-            .And.Contain("waiting at Viscara - Veles - Starport")
-            .And.Contain("waiting at the Veles starport");
+            .And.NotContain("Starport")
+            .And.NotContain("waiting");
+        TravelerText.DescribeLocation(new TravelerLocation(TravelerType.FashionMerchant, string.Empty, string.Empty)).Should().BeEmpty();
     }
 
     [Test]
@@ -703,11 +697,11 @@ public class TravelerRulesTests
     }
 
     [Test]
-    public void TheLodgeLostLine_SaysWhereTheTravelerWentAndUntilWhen()
+    public void TheLodgeLostLine_SaysTheTravelerLeftUntilNextWeek()
     {
         var text = TravelerText.BuildLodgeLost(TravelerCatalog.Get(TravelerType.Prospector));
 
-        text.Should().Contain("Traveler's Lodge is gone").And.Contain("until next week").And.Contain(TravelerRules.HubName);
+        text.Should().Contain("Traveler's Lodge is gone").And.Contain("next week").And.NotContain("starport");
     }
 
     [Test]
@@ -724,104 +718,6 @@ public class TravelerRulesTests
         };
 
         texts.Should().OnlyContain(text => System.Text.RegularExpressions.Regex.IsMatch(text, "^[\\x20-\\x7E\\n]+$"));
-    }
-
-    #endregion
-
-    #region Hub spots
-
-    private static readonly TravelerType[] Roster = TravelerCatalog.All.Keys.ToArray();
-
-    [Test]
-    public void HubSpotTags_CountFromOne()
-    {
-        TravelerRules.GetHubSpotTag(0).Should().Be("TRAVELER_HUB_SPOT_1");
-        TravelerRules.GetHubSpotTag(5).Should().Be("TRAVELER_HUB_SPOT_6");
-    }
-
-    [Test]
-    public void EveryTraveler_WaitsAtItsOwnHubSpot()
-    {
-        var taken = new List<int>();
-        foreach (var type in Roster.OrderBy(type => (int)type))
-            taken.Add(TravelerRules.GetHubSpot(type, Roster, 6, taken));
-
-        taken.Should().OnlyHaveUniqueItems().And.OnlyContain(spot => spot >= 0 && spot < 6);
-    }
-
-    [Test]
-    public void ATravelersHubSpot_DoesNotDependOnWhoArrivedFirst()
-    {
-        // Arriving in reverse order, after a restart or a rotation, each still takes the same spot.
-        var forward = new Dictionary<TravelerType, int>();
-        var forwardTaken = new List<int>();
-        foreach (var type in Roster.OrderBy(type => (int)type))
-            forwardTaken.Add(forward[type] = TravelerRules.GetHubSpot(type, Roster, 6, forwardTaken));
-
-        var reverseTaken = new List<int>();
-        foreach (var type in Roster.OrderByDescending(type => (int)type))
-        {
-            var spot = TravelerRules.GetHubSpot(type, Roster, 6, reverseTaken);
-            reverseTaken.Add(spot);
-            spot.Should().Be(forward[type]);
-        }
-    }
-
-    [Test]
-    public void WithNothingTaken_EachTravelerTakesTheSpotOfItsPlaceInTheRoster()
-    {
-        var spots = Roster.OrderBy(type => (int)type)
-            .Select(type => TravelerRules.GetHubSpot(type, Roster, 6, Array.Empty<int>()))
-            .ToList();
-
-        spots.Should().Equal(Enumerable.Range(0, Roster.Length));
-    }
-
-    [Test]
-    public void ATakenSpot_SendsTheTravelerToTheNextFreeOne()
-    {
-        var first = Roster.OrderBy(type => (int)type).First();
-
-        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0 }).Should().Be(1);
-        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0, 1, 2 }).Should().Be(3);
-        TravelerRules.GetHubSpot(first, Roster, 6, new[] { 0, 1, 2, 3, 4 }).Should().Be(5);
-    }
-
-    [Test]
-    public void TheNextFreeSpot_WrapsAroundToTheStart()
-    {
-        var last = Roster.OrderBy(type => (int)type).Last();
-        var home = Roster.Length - 1;
-
-        TravelerRules.GetHubSpot(last, Roster, Roster.Length, new[] { home }).Should().Be(0);
-    }
-
-    [Test]
-    public void MoreTravelersThanSpots_FillEverySpot_ThenShareTheirOwn()
-    {
-        var taken = new List<int>();
-        foreach (var type in Roster.OrderBy(type => (int)type))
-            taken.Add(TravelerRules.GetHubSpot(type, Roster, 2, taken));
-
-        taken.Should().Equal(0, 1, 0, 1);
-    }
-
-    [Test]
-    public void ATravelerWhoseSeatIsTaken_WaitsAStepInFrontOfIt()
-    {
-        var north = TravelerRules.GetBesideSeat(90f, 38.9f, 90f);
-        north.X.Should().BeApproximately(90f, 0.001f);
-        north.Y.Should().BeApproximately(39.9f, 0.001f);
-
-        var south = TravelerRules.GetBesideSeat(91.7f, 41.7f, 270f);
-        south.X.Should().BeApproximately(91.7f, 0.001f);
-        south.Y.Should().BeApproximately(40.7f, 0.001f);
-    }
-
-    [Test]
-    public void AHubWithoutSpots_LeavesTheTravelerAtTheLandingWaypoint()
-    {
-        TravelerRules.GetHubSpot(TravelerType.Prospector, Roster, 0, Array.Empty<int>()).Should().Be(-1);
     }
 
     #endregion

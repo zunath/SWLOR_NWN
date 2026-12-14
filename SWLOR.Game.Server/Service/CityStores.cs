@@ -21,7 +21,7 @@ namespace SWLOR.Game.Server.Service
     /// saved weekly allowances (<see cref="CityStockAllowances"/>) whenever a store is created or opened. The rules live
     /// in <see cref="CityStoreRules"/>, <see cref="SalesTaxRules"/> and <see cref="StockAllowanceRules"/>. A traveler's
     /// store (see <see cref="Travelers"/>) goes through the same paths: it takes the host city's Sales tax and credits it to
-    /// that city, but its allowances are the traveler's, and a traveler waiting at the hub has no city and charges no tax.
+    /// that city, but its allowances are the traveler's. A traveler sells only in the city hosting it.
     /// </summary>
     public static class CityStores
     {
@@ -75,7 +75,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// The nearest store a city created of this kind, or an invalid object. A traveler's store and a city's other stores
-        /// are passed over, so a dockmaster never opens the wares of a traveler waiting at the hub beside it.
+        /// are passed over, so staff never open the wares of a traveler standing beside them.
         /// </summary>
         public static uint FindNearest(uint near, CityStoreKind kind)
         {
@@ -136,15 +136,15 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Creates a traveler's store at a location, with this week's stock on the shelf. The host city's Sales tax is added to
-        /// its prices and credited to that city; a traveler waiting at the hub has no city and charges none. Returns an
-        /// invalid object when the store cannot be made.
+        /// its prices and credited to that city. Returns an invalid object when the store cannot be made, or when no city
+        /// hosts the traveler: a traveler sells only in a city.
         /// </summary>
-        /// <param name="city">The host city, or null at the hub.</param>
+        /// <param name="city">The host city.</param>
         /// <param name="traveler">The traveler.</param>
         /// <param name="location">Where the traveler stands.</param>
         public static uint CreateTraveler(WorldProperty city, TravelerDetail traveler, Location location)
         {
-            if (traveler == null)
+            if (city == null || traveler == null)
                 return OBJECT_INVALID;
 
             var store = CreateObject(ObjectType.Store, TravelerStoreBlueprint, location, false, StoreTag);
@@ -156,7 +156,7 @@ namespace SWLOR.Game.Server.Service
 
             SetName(store, $"{traveler.Name}'s Wares");
             SetLocalString(store, TravelerVariable, traveler.Key);
-            SetLocalString(store, CityIdVariable, city?.Id ?? string.Empty);
+            SetLocalString(store, CityIdVariable, city.Id);
             StockTravelerItems(store, traveler);
 
             return store;
@@ -290,23 +290,20 @@ namespace SWLOR.Game.Server.Service
                 return GetIsObjectValid(store);
             }
 
-            // A traveler waiting at the hub has no city: no embargo applies and no tax is added.
+            // A store whose city is gone is closed, a traveler's included: a traveler sells only in the city hosting it.
             var city = GetCity(store);
-            if (city == null && !IsTravelerStore(store))
+            if (city == null)
             {
                 SendMessageToPC(player, "This store is closed.");
                 return false;
             }
 
-            if (city != null)
+            var dbPlayer = GetIsPC(player) ? DB.Get<Player>(GetObjectUUID(player)) : null;
+            var embargo = EdictChanges.GetInEffect(city, EdictType.Embargo, DateTime.UtcNow);
+            if (!CityStoreRules.CanShop(embargo?.TargetCityId, dbPlayer?.CitizenPropertyId))
             {
-                var dbPlayer = GetIsPC(player) ? DB.Get<Player>(GetObjectUUID(player)) : null;
-                var embargo = EdictChanges.GetInEffect(city, EdictType.Embargo, DateTime.UtcNow);
-                if (!CityStoreRules.CanShop(embargo?.TargetCityId, dbPlayer?.CitizenPropertyId))
-                {
-                    SendMessageToPC(player, ColorToken.Red($"{city.CustomName} has an embargo against your city. Its stores will not serve you."));
-                    return false;
-                }
+                SendMessageToPC(player, ColorToken.Red($"{city.CustomName} has an embargo against your city. Its stores will not serve you."));
+                return false;
             }
 
             store = Refresh(store, city);
@@ -314,7 +311,7 @@ namespace SWLOR.Game.Server.Service
                 return false;
 
             var percent = GetSalesTax(city);
-            SetLocalString(player, TaxCityVariable, city?.Id ?? string.Empty);
+            SetLocalString(player, TaxCityVariable, city.Id);
             SetLocalInt(player, TaxPercentVariable, percent);
             SetLocalObject(player, OpenStoreVariable, store);
 

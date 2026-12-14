@@ -14,6 +14,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float SuccessionButtonHeight = 35f;
         private const float SuccessionComboWidth = 340f;
         private const float SuccessionCaptionWidth = 110f;
+        // The Acting Mayor row holds two captioned pickers, so they share the panel's width.
+        private const float ActingCandidateComboWidth = 260f;
+        private const float ActingTermCaptionWidth = 50f;
+        private const float ActingTermComboWidth = 120f;
 
         // The pickers' explanations, on their captions.
         public const string ActingCandidateTooltip = "Citizens who owe no taxes.";
@@ -121,17 +125,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindOptions(model => model.ActingCandidateOptions)
                         .BindSelectedIndex(model => model.SelectedActingCandidateIndex)
                         .BindIsEnabled(model => model.CanNameActingMayor)
-                        .SetWidth(SuccessionComboWidth)
+                        .SetWidth(ActingCandidateComboWidth)
                         .SetHeight(SuccessionButtonHeight);
                     row.AddLabel()
                         .SetText("Term")
                         .SetTooltip(ActingTermTooltip)
-                        .SetWidth(50f)
+                        .SetWidth(ActingTermCaptionWidth)
                         .SetHorizontalAlign(NuiHorizontalAlign.Left);
                     row.AddComboBox()
                         .BindOptions(model => model.ActingTermOptions)
                         .BindSelectedIndex(model => model.SelectedActingTermIndex)
                         .BindIsEnabled(model => model.CanNameActingMayor)
+                        .SetWidth(ActingTermComboWidth)
                         .SetHeight(SuccessionButtonHeight);
                     row.AddSpacer();
                 });

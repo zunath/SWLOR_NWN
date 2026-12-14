@@ -54,6 +54,20 @@ public class CityPickerLayoutTests
         Read<string>(label, "Tooltip").Should().Be(explanation);
     }
 
+    [TestCaseSource(nameof(Pickers))]
+    public void PickerRowFitsTheWindow(Type definitionType, string selectedIndex, string caption, string explanation)
+    {
+        // A caption takes width from its row: every widget in a picker row declares a width (a spacer stretches), and together
+        // they fit the window's panel beside its scroll bar, so a second picker in the row is not cut off at the window's edge.
+        var (_, widgets, windowWidth) = BuildWithWidth(definitionType);
+        var row = widgets.Single(x => x.Elements.Any(child => IsCombo(child) && Read<string>(child, "SelectedIndexBindName") == selectedIndex));
+        var sized = row.Elements.Where(x => !IsGeneric(x, typeof(GuiSpacer<>))).ToList();
+
+        sized.Should().OnlyContain(x => Read<float>(x, "Width") > 0f);
+        var rowWidth = sized.Sum(x => Read<float>(x, "Width")) + RowSpacing * (sized.Count - 1);
+        rowWidth.Should().BeLessThanOrEqualTo(WindowWidthPanel.For(windowWidth) - ScrollBarWidth);
+    }
+
     [TestCaseSource(nameof(Windows))]
     public void NoComboHasATooltip(Type definitionType)
     {
@@ -69,7 +83,17 @@ public class CityPickerLayoutTests
         new TestCaseData(typeof(TDefinition), selectedIndex, caption, explanation)
             .SetName($"PickerOpens_WithItsExplanationOnTheCaption({typeof(TDefinition).Name.Replace("Definition", "")}.{caption})");
 
+    // The gap the client leaves between widgets in a row, and the scroll bar beside a scrolling panel (measured in the client).
+    private const float RowSpacing = 8f;
+    private const float ScrollBarWidth = 24f;
+
     private static (IReadOnlyList<string> Findings, List<IGuiWidget> Widgets) Build(Type definitionType)
+    {
+        var (findings, widgets, _) = BuildWithWidth(definitionType);
+        return (findings, widgets);
+    }
+
+    private static (IReadOnlyList<string> Findings, List<IGuiWidget> Widgets, float WindowWidth) BuildWithWidth(Type definitionType)
     {
         using var validation = GuiLayoutValidator.BeginValidationOnlyBuild();
         var definition = (IGuiWindowDefinition)Activator.CreateInstance(definitionType)!;
@@ -81,7 +105,7 @@ public class CityPickerLayoutTests
         var roots = ((IEnumerable<IGuiWidget>)authored.GetType().GetProperty("Elements")!.GetValue(authored)!)
             .Concat(((IReadOnlyDictionary<string, IGuiWidget>)authored.GetType().GetProperty("PartialViews")!.GetValue(authored)!).Values);
 
-        return (window.LayoutFindings, roots.SelectMany(Walk).ToList());
+        return (window.LayoutFindings, roots.SelectMany(Walk).ToList(), window.InitialGeometry.Width);
     }
 
     private static IEnumerable<IGuiWidget> Walk(IGuiWidget widget) =>

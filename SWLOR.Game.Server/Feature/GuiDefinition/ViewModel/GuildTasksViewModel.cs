@@ -362,10 +362,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void ReloadFromQuestEvent(string questId)
         {
-            if (_selectedQuestIndex >= 0 && _selectedQuestIndex < _questIds.Count && _questIds[_selectedQuestIndex] == questId)
-                _selectedQuestIndex = -1;
+            // Any quest event can change which tasks the board offers (a key item given or taken on accept or abandon),
+            // so keep the selected task by its ID rather than its position in the list.
+            var selectedQuestId = HasSelectedQuest() ? _questIds[_selectedQuestIndex] : null;
+            if (selectedQuestId == questId)
+                selectedQuestId = null;
 
             RefreshTasks();
+
+            _selectedQuestIndex = selectedQuestId == null ? -1 : _questIds.IndexOf(selectedQuestId);
+            if (_selectedQuestIndex >= 0)
+                TaskToggles[_selectedQuestIndex] = true;
+
             LoadSelectedTask();
         }
 

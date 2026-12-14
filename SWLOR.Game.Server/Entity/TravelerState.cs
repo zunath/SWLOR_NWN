@@ -4,7 +4,7 @@ using SWLOR.Game.Server.Service.TravelerService;
 namespace SWLOR.Game.Server.Entity
 {
     /// <summary>
-    /// Where one traveler is: the city hosting it this week (empty while it waits at the hub), the week that was chosen, and
+    /// Where one traveler is: the city hosting it this week (empty when no city hosts it), the week that was chosen, and
     /// the weeks it was hosted before, so a city does not host the same traveler again within 4 weeks. One record per
     /// traveler, with the name of its <see cref="TravelerType"/> member as the id. A new type, so no migration.
     /// </summary>

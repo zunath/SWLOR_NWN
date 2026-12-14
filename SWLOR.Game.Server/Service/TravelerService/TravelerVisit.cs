@@ -1,6 +1,6 @@
 namespace SWLOR.Game.Server.Service.TravelerService
 {
-    /// <summary>A week a traveler spent hosted by a city. The hub is never a visit, since it hosts nobody.</summary>
+    /// <summary>A week a traveler spent hosted by a city. A week with no host is never a visit.</summary>
     public sealed class TravelerVisit
     {
         public TravelerVisit()

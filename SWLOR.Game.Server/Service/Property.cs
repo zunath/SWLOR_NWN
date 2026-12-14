@@ -2358,7 +2358,7 @@ namespace SWLOR.Game.Server.Service
             if (property.PropertyType == PropertyType.Structure && property.StructureType == StructureType.DuelingRing)
                 Tournaments.OnRingDeleted(property);
 
-            // A traveler hosted by a city that loses its Lodge waits at the hub until next week.
+            // A traveler hosted by a city that loses its Lodge leaves it and has no host until next week.
             if (property.PropertyType == PropertyType.Structure && property.StructureType == StructureType.TravelersLodge)
                 Travelers.OnLodgeDeleted(property);
 

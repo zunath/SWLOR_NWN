@@ -28,19 +28,17 @@ namespace SWLOR.Game.Server.Service.TravelerService
         /// <summary>The Gazette line for a traveler that left a city because the Lodge was taken down.</summary>
         public static string BuildLodgeLost(TravelerDetail traveler)
         {
-            return $"{traveler.Name}, {WithArticle(traveler.Title)}, has left the city now that its Traveler's Lodge is gone, and waits at {HubName(string.Empty)} until next week.";
+            return $"{traveler.Name}, {WithArticle(traveler.Title)}, has left the city now that its Traveler's Lodge is gone, and will look for a new host next week.";
         }
 
-        /// <summary>Where a traveler is, in one line.</summary>
+        /// <summary>Where a traveler is, in one line, or an empty string for a traveler no city hosts.</summary>
         public static string DescribeLocation(TravelerLocation location)
         {
             var traveler = TravelerCatalog.Get(location.Type);
-            if (traveler == null)
+            if (traveler == null || string.IsNullOrWhiteSpace(location.CityName))
                 return string.Empty;
 
-            var where = string.IsNullOrWhiteSpace(location.CityName)
-                ? $"waiting at {HubName(location.AreaName)}"
-                : string.IsNullOrWhiteSpace(location.AreaName)
+            var where = string.IsNullOrWhiteSpace(location.AreaName)
                     ? $"visiting {location.CityName}"
                     : $"visiting {location.CityName} ({location.AreaName})";
 
@@ -70,11 +68,6 @@ namespace SWLOR.Game.Server.Service.TravelerService
             return lines.Count == 0
                 ? "I have not heard from the other travelers this week."
                 : "The other travelers, as I hear it:\n" + string.Join("\n", lines);
-        }
-
-        private static string HubName(string areaName)
-        {
-            return string.IsNullOrWhiteSpace(areaName) ? TravelerRules.HubName : areaName.Trim();
         }
 
         private static string NameOf(string cityName)

@@ -1,0 +1,103 @@
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Acquired Item: PC Properties
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] :: DMFI Wands & Widgets System ::
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] [Server] (Sent to DM) DMFI voice custom tokens initialized.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] SERVER : [DM] DMFI voice custom tokens initialized.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] DMFI Default Settings Initialized
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Alignment shift: 5
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Buff set to Single Target: 
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Buff Level set to LOW: 
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Dicebag Rolls set to PRIVATE
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Factions set to BW base behavior
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Reputation adjustment: 5
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Effect Duration: 60.0
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Effect Delay: 1.0
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Beam Duration: 5.0
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Stun Duration: 1000.0
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Sound Delay: 0.2
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Save Adjustment: 5.0
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Emotes unmuted
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Voice throw target cleared
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Settings: Command target set to self
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:07] Loading Screen: Why shouldn't you ask Yoda for money? Because he's always a little short.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:09] SwlorLive has joined as a game master..
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:09] Server will automatically reboot in approximately 21 hours, 58 minutes, 52 seconds.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:09] Welcome to Star Wars: Legends of the Old Republic!
+[CHAT WINDOW TEXT] [Mon Dec 14 12:01:11] [Server] You are now in a Full PVP Area.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:04] Loading Screen: You can build your own city by placing a City Hall structure. Founding a city requires the City Management perk.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:13] [Server] You are now in a Full PVP Area.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:25] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:25] DMP Ally damages DMP Target: 18 (18 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:26] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:27] DMP Ally damages DMP Target: 12 (12 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:29] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:29] DMP Ally damages DMP Target: 88 (88 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:30] DMP Ally damages DMP Target: 14 (14 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:33] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:35] DMP Ally damages DMP Target: 1 (1 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:36] DMP Target attacks DMP Ally: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:36] You may only use this ability on enemies.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:37] DMP Ally attacks DMP Target: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:39] DMP Target attacks DMP Ally: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:41] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:41] DMP Ally damages DMP Target: 1 (1 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:41] DMP Ally damages DMP Target: 11 (11 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:43] DMP Target attacks DMP Ally: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:44] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:44] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:45] DMP Ally damages DMP Target: 13 (13 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:46] DMP Target uses Suppressing Shot on DMP Ally: *hit* : (73% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:46] Effect failed to apply: Target is temporarily immune to daze.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:46] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:46] DMP Target damages [DM] Zunath: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:47] DMP Target attacks DMP Ally: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:47] DMP Ally damages DMP Target: 1 (1 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:47] [DM] Zunath damages DMP Target: 1 (1 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:47] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:48] DMP Target uses Precision Shot on DMP Ally: *hit* : (73% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:48] DMP Ally receives the effect of Marked for Death from DMP Target
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:48] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:49] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:49] DMP Ally damages DMP Target: 12 (12 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:50] DMP Target attacks DMP Ally: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:51] DMP Target damages DMP Ally: 0 (0 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:52] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:53] [DM] Zunath damages DMP Target: 1 (1 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:53] DMP Ally damages DMP Target: 12 (12 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:53] DMP Ally damages DMP Target: 1 (1 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:54] DMP Target attacks DMP Ally: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:56] [DM] Zunath damages DMP Target: 1 (1 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:56] DMP Ally attacks DMP Target: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:58] DMP Target attacks DMP Ally: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:58] [DM] Zunath damages DMP Target: 1 (1 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:02:59] DMP Ally damages DMP Target: 1 (1 Fire)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:00] DMP Ally's Marked for Death effect has worn off.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:00] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:01] DMP Ally damages DMP Target: 12 (12 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:01] DMP Target attacks DMP Ally: *miss* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:04] DMP Ally attacks DMP Target: *hit* : (63% chance to hit)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:04] [DM] Zunath damages DMP Target: 1 (1 Physical)
+[CHAT WINDOW TEXT] [Mon Dec 14 12:03:04] [DM] Zunath killed DMP Target
+[CHAT WINDOW TEXT] [Mon Dec 14 12:26:54] Only players may use this item.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:27:46] Only players may use this item.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:28:55] Only players may use this item.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:29:35] Only players may use this item.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:31:42] Only players may use this kit.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:32:32] DMP Ally receives the effect of Food
+[CHAT WINDOW TEXT] [Mon Dec 14 12:32:32] Lost Item: Dustveil Travel Cakes
+[CHAT WINDOW TEXT] [Mon Dec 14 12:33:13] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:33:38] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:34:52] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:00] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:11] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:20] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:32] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:40] Only players or beasts may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:35:51] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:00] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:12] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:20] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:33] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:41] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:36:54] Please click on a target for this chat command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:37:03] Only players may be targeted with this command.
+[CHAT WINDOW TEXT] [Mon Dec 14 12:37:16] Learned 0 new Mimicry technique(s). Open the Techniques window to equip them.

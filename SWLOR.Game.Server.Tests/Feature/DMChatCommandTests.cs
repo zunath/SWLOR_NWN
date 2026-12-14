@@ -219,13 +219,13 @@ public class DMChatCommandTests
         var action = source[source.IndexOf(".Action(", methodStart, StringComparison.Ordinal)..methodEnd];
 
         // Until this fix the action was a copy of /getfactionstanding: it listed every standing and changed nothing.
-        action.Should().Contain("if (!GetIsPC(target) || GetIsDM(target))", "only players carry faction standings")
+        action.Should().Contain("if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))", "only players carry faction standings")
             .And.Contain("var faction = (FactionType)int.Parse(args[0]);")
             .And.Contain("var amount = int.Parse(args[1]);")
             .And.Contain("Faction.AdjustPlayerFactionStanding(target, faction, amount);")
             .And.Contain("FormatAdjustedFactionStanding(GetName(target), Faction.GetFactionDetail(faction).Name, amount, standing)")
             .And.NotContain("foreach (var (faction, standingDetail) in dbPlayer.Factions)");
-        action.IndexOf("if (!GetIsPC(target) || GetIsDM(target))", StringComparison.Ordinal).Should()
+        action.IndexOf("if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))", StringComparison.Ordinal).Should()
             .BeLessThan(action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal), "a non-player target is refused before anything changes");
         action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal).Should()
             .BeLessThan(action.IndexOf("DB.Get<Player>", StringComparison.Ordinal), "the reported standing is read after the adjustment is saved");

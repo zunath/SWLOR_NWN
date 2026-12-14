@@ -60,7 +60,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="beforeSave">Changes saved in the same write as the standing, such as a mark that it was given.</param>
         public static void AdjustPlayerFactionStanding(uint player, FactionType faction, int adjustBy, Action<Player> beforeSave = null)
         {
-            if (!GetIsPC(player) || adjustBy == 0) return;
+            if (!GetIsPC(player) || GetIsDMPossessed(player) || adjustBy == 0) return;
 
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
@@ -124,7 +124,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="adjustBy">The amount to adjust by.</param>
         public static void AdjustPlayerFactionPoints(uint player, FactionType faction, int adjustBy)
         {
-            if (!GetIsPC(player) || adjustBy == 0) return;
+            if (!GetIsPC(player) || GetIsDMPossessed(player) || adjustBy == 0) return;
 
 
             var playerId = GetObjectUUID(player);

@@ -515,7 +515,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>Persists the actual ship position after launch completion or a later area change.</summary>
         private static void UpdateSpacePosition(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
             // Only the pilot moves their ship: a station crew member or viewport passenger who keeps the ActiveShipId of
             // their parked ship must not mark it as out in space where they ride the host.
             if (!IsFlyingOwnShip(player)) return;
@@ -2077,7 +2077,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static bool IsPlayerPilot(uint creature)
         {
-            return GetIsPC(creature) && !GetIsDM(creature);
+            return GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature);
         }
 
         private static int GetNpcLevel(uint creature)
@@ -2756,7 +2756,7 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
-                if (GetIsPC(target))
+                if (GetIsPC(target) && !GetIsDMPossessed(target))
                 {
                     var targetPlayerId = GetObjectUUID(target);
                     var dbTargetPlayer = DB.Get<Player>(targetPlayerId);
@@ -2855,7 +2855,7 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
-                if (GetIsPC(target))
+                if (GetIsPC(target) && !GetIsDMPossessed(target))
                 {
                     var targetPlayerId = GetObjectUUID(target);
                     var dbTargetPlayer = DB.Get<Player>(targetPlayerId);

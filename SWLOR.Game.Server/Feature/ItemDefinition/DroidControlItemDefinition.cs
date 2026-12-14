@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
 
         private int GetAverageSkillLevel(uint player)
         {
-            if (!GetIsPC(player))
+            if (!GetIsPC(player) || GetIsDMPossessed(player))
                 return 50;
 
             var playerId = GetObjectUUID(player);

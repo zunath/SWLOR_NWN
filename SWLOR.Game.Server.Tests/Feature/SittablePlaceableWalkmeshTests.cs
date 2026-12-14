@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Extension;
+using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.NWN.Formats.TwoDA;
 
@@ -10,6 +12,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class SittablePlaceableWalkmeshTests
 {
+    private const int StoolSeatAppearance = 32127;
+
     [Test]
     public void GizkaDeluxeCounter_UsesTheFourVisibleChairsAsSeats()
     {
@@ -34,6 +38,66 @@ public class SittablePlaceableWalkmeshTests
             Value(seat, "OnUsed").GetString().Should().Be("zep_use_chair");
             Value(seat, "Z").GetSingle().Should().BeApproximately(0.2f, 0.05f, "the chair's use points must be at sidewalk height");
         }
+    }
+
+    [Test]
+    public void StoolSeat_UsesAPointAtTheSeatCentreWithoutCollision()
+    {
+        var root = FindRoot();
+        var model = TwoDAReader.Read(Path.Combine(root, "SWLOR_Haks", "sw_2da", "placeables.2da")).GetValue(StoolSeatAppearance, "ModelName");
+        var walkmesh = ModelWalkmesh(root, model!);
+
+        var useNode = ReadEngineUseNodes(walkmesh).Should().ContainSingle(
+            "a sitter faces from the seat toward its use point and faces east without one").Subject;
+        useNode.X.Should().Be(0f, "the sitter faces straight out of the seat front");
+        useNode.Y.Should().BeInRange(-0.1f, -0.01f,
+            "a point past the stool edge lands under the counter or table, and players walking up from behind stall");
+        File.ReadLines(walkmesh).Should().NotContain(line => line.TrimStart().StartsWith("node trimesh", StringComparison.Ordinal),
+            "the stool carries the collision; a seat footprint would block its own use point");
+    }
+
+    [Test]
+    public void BarStoolSeats_FaceTheirFrontAndLiftTheSitter()
+    {
+        static JsonElement Value(JsonElement placeable, string field) => placeable.GetProperty(field).GetProperty("value");
+        static float DrawnBase(JsonElement stool) =>
+            Value(stool, "Z").GetSingle() + (stool.TryGetProperty("VisTransformList", out var transforms) && transforms.GetProperty("value").GetArrayLength() > 0
+                ? transforms.GetProperty("value")[0].GetProperty("TranslateZ").GetProperty("value").GetProperty("ValueTo").GetProperty("value").GetSingle()
+                : 0f);
+
+        const int barStool = 31610;
+        const int invisibleChair = 1604;
+        var seatCount = 0;
+        foreach (var path in Directory.EnumerateFiles(Path.Combine(FindRoot(), "Module", "git"), "*.git.json"))
+        {
+            var text = File.ReadAllText(path, System.Text.Encoding.Latin1);
+            if (!text.Contains($"\"value\": {barStool}", StringComparison.Ordinal)) continue;
+
+            using var area = JsonDocument.Parse(text);
+            var placeables = Value(area.RootElement, "Placeable List").EnumerateArray().ToArray();
+            var stools = placeables.Where(p => Value(p, "Appearance").GetInt32() == barStool).ToArray();
+            var seats = placeables.Where(p => Value(p, "Appearance").GetInt32() is invisibleChair or StoolSeatAppearance && Value(p, "Useable").GetInt32() == 1);
+            foreach (var seat in seats)
+            {
+                var x = Value(seat, "X").GetSingle();
+                var y = Value(seat, "Y").GetSingle();
+                var stool = stools.MinBy(s => MathF.Pow(Value(s, "X").GetSingle() - x, 2) + MathF.Pow(Value(s, "Y").GetSingle() - y, 2));
+                if (MathF.Pow(Value(stool, "X").GetSingle() - x, 2) + MathF.Pow(Value(stool, "Y").GetSingle() - y, 2) > 0.09f) continue;
+
+                seatCount++;
+                var where = $"{Path.GetFileName(path)} seat at ({x:0.00}, {y:0.00})";
+                Value(seat, "Appearance").GetInt32().Should().Be(StoolSeatAppearance, $"the {where} must be reachable when tucked against a counter");
+                // The engine discards a use point more than 60 degrees below its seat, and the sitter then faces east. Seats stand on
+                // the floor; some stools are drawn up to 0.16 m into it, and seats raised onto a stool top sit 0.66 m above it.
+                (Value(seat, "Z").GetSingle() - DrawnBase(stool)).Should().BeLessThan(0.2f, $"the {where} must stand on the floor to keep its use point");
+                Value(seat, "OnUsed").GetString().Should().Be(ScriptName.OnPlaceableSit, $"the {where} must lift its sitter");
+                var lift = Value(seat, "VarTable").EnumerateArray().Single(v => Value(v, "Name").GetString() == SeatHeight.SeatVariable);
+                Value(lift, "Type").GetInt32().Should().Be(2, "SIT_HEIGHT is a float");
+                Value(lift, "Value").GetSingle().Should().BeInRange(0f, 0.3f, $"the {where} lifts its sitter onto the stool top");
+            }
+        }
+
+        seatCount.Should().Be(159, "every seat on the bar stool is covered");
     }
 
     [Test]

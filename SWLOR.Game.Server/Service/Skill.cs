@@ -210,6 +210,7 @@ namespace SWLOR.Game.Server.Service
                 xp <= 0 ||
                 !GetIsPC(player) ||
                 GetIsDM(player) ||
+                GetIsDMPossessed(player) ||
                 GetIsDead(player) ||
                 GetCurrentHitPoints(player) <= 0)
                 return 0;
@@ -521,7 +522,7 @@ namespace SWLOR.Game.Server.Service
         /// <returns>The maximum amount of XP that can be safely distributed</returns>
         public static int GetMaxDistributableXP(uint player, SkillType skillType)
         {
-            if (skillType == SkillType.Invalid || !GetIsPC(player) || GetIsDM(player))
+            if (skillType == SkillType.Invalid || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return 0;
 
             var playerId = GetObjectUUID(player);
@@ -601,7 +602,8 @@ namespace SWLOR.Game.Server.Service
                     : 0;
             }
 
-            if (!GetIsPC(creature))
+            // A creature a DM possesses passes GetIsPC but has no player record; it ranks like any NPC.
+            if (!GetIsPC(creature) || GetIsDMPossessed(creature))
                 return 0;
 
             var playerId = GetObjectUUID(creature);

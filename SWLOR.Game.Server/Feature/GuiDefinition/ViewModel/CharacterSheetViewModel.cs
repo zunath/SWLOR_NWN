@@ -799,7 +799,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var skill = Skill.GetWeaponSkill(_target, item);
                 int skillRank;
 
-                if (GetIsPC(_target))
+                if (GetIsPC(_target) && !GetIsDMPossessed(_target))
                 {
                     var playerId = GetObjectUUID(_target);
                     var dbPlayer = DB.Get<Player>(playerId);
@@ -1331,7 +1331,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void RefreshAttributes()
         {
-            if (GetIsPC(_target))
+            if (GetIsPC(_target) && !GetIsDMPossessed(_target))
             {
                 var playerId = GetObjectUUID(_target);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1428,7 +1428,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public void Refresh(SkillXPRefreshEvent payload)
         {
-            if (!GetIsPC(_target))
+            if (!GetIsPC(_target) || GetIsDMPossessed(_target))
                 return;
 
             var playerId = GetObjectUUID(_target);

@@ -206,6 +206,10 @@ namespace SWLOR.Game.Server.Feature
         public static void Sit()
         {
             var user = GetLastUsedBy();
+            // Read the seat now: inside the assigned action OBJECT_SELF is the user, who would try to sit on itself.
+            var seat = OBJECT_SELF;
+            if (GetIsObjectValid(GetSittingCreature(seat)))
+                return;
 
             if (Astromech.IsAstromech(user))
             {
@@ -213,14 +217,8 @@ namespace SWLOR.Game.Server.Feature
                 return;
             }
 
-            AssignCommand(user, () => ActionSit(OBJECT_SELF));
-            if (GetObjectVisualTransform(user, ObjectVisualTransform.Scale) == 1.0) return;
-
-            // Transformed creatures sit at the height of their transform. Normalise them to the height of the chair.
-            // We want to take the negative/opposite of their differential from "standard" and divide by 2.  So a
-            // creature at 1.6 scale (0.6 above standard) should be Z-transformed by -0.3.
-            float fScale = GetObjectVisualTransform(user, ObjectVisualTransform.Scale) - 1.0f;
-            SetObjectVisualTransform(user, ObjectVisualTransform.TranslateZ, (-fScale) / 2.0f);
+            AssignCommand(user, () => ActionSit(seat));
+            SeatHeight.Watch(GetArea(seat));
         }
 
         /// <summary>

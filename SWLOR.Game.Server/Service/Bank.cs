@@ -159,7 +159,7 @@ namespace SWLOR.Game.Server.Service
 
         public static string GetCityBankAccessFailure(uint player, uint bank)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return "Only players can access this bank.";
 
             var playerId = GetObjectUUID(player);

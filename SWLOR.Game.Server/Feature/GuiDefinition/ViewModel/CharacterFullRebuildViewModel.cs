@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var player = GetLastUsedBy();
 
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
             {
                 FloatingTextStringOnCreature("Only players may use this.", player, false);
                 return;
@@ -68,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var player = GetLastUsedBy();
 
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
             {
                 FloatingTextStringOnCreature("Only players may use this.", player, false);
                 return;

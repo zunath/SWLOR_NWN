@@ -1343,7 +1343,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="perkType">The type of perk to unlock for the player</param>
         public static void UnlockPerkForPlayer(uint player, PerkType perkType)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
             if (!_perksWithUnlockRequirements.ContainsKey(perkType)) return;
 
             var playerId = GetObjectUUID(player);

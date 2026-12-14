@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _panelWidth = width;
             var layout = Gui.GetWindowTemplate(WindowType).PartialViewLayouts[Tabs.GetPartialName(SelectedTabId)];
             SetGroupLayout(TabContentElement, JsonParse(WindowWidthPanel.WithWidth(layout, ManageCityDefinition.PanelId, width)));
-            RestoreCityInputs();
+            RestoreTabInputs();
         }
 
         // A drag reports many widths; the tab is sent again once the width has settled.
@@ -97,20 +97,26 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>
-        /// Pushes the City tab's text fields again once its layout exists, since the client does not keep what was typed
-        /// into a field that was off screen.
+        /// Pushes the open tab's player inputs again once its layout exists (the City tab's fields, the Succession tab's
+        /// pickers), since the client does not keep what a player typed or picked in a layout that was replaced.
         /// </summary>
-        private void RestoreCityInputs()
+        private void RestoreTabInputs()
         {
-            if (SelectedTabId != CityTabId)
-                return;
-
-            CityName = CityName;
-            TransportationTax = TransportationTax;
-            CitizenshipTax = CitizenshipTax;
-            ExchangeTariff = ExchangeTariff;
-            SalesTax = SalesTax;
-            ShipyardFee = ShipyardFee;
+            if (SelectedTabId == CityTabId)
+            {
+                CityName = CityName;
+                TransportationTax = TransportationTax;
+                CitizenshipTax = CitizenshipTax;
+                ExchangeTariff = ExchangeTariff;
+                SalesTax = SalesTax;
+                ShipyardFee = ShipyardFee;
+            }
+            else if (SelectedTabId == SuccessionTabId)
+            {
+                SelectedActingCandidateIndex = SelectedActingCandidateIndex;
+                SelectedActingTermIndex = SelectedActingTermIndex;
+                SelectedInterimHolderIndex = SelectedInterimHolderIndex;
+            }
         }
     }
 }

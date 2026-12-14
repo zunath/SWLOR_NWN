@@ -202,7 +202,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _panelWidth = width;
             var layout = Gui.GetWindowTemplate(WindowType).PartialViewLayouts[Tabs.GetPartialName(SelectedTabId)];
             SetGroupLayout(TabContentElement, JsonParse(WindowWidthPanel.WithWidth(layout, CityAffairsDefinition.PanelId, width)));
-            RestoreStoryInput();
+            RestoreTabInputs();
         }
 
         // A drag reports many widths; the tab is sent again once the width has settled.
@@ -217,15 +217,24 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>
-        /// Pushes the story request and bounty reward fields again once their tab exists, since the client does not keep
-        /// what was typed into a field that was off screen.
+        /// Pushes the open tab's player inputs again once its layout exists (the officer pickers and title, the story request,
+        /// the bounty target and reward), since the client does not keep what a player typed or picked in a layout that was
+        /// replaced.
         /// </summary>
-        private void RestoreStoryInput()
+        private void RestoreTabInputs()
         {
-            if (SelectedTabId == StoryTabId)
+            if (SelectedTabId == OfficersTabId)
+            {
+                SelectedCitizenIndex = SelectedCitizenIndex;
+                TitleInput = TitleInput;
+            }
+            else if (SelectedTabId == StoryTabId)
                 StoryInput = StoryInput;
             else if (SelectedTabId == BountiesTabId)
+            {
+                SelectedTargetIndex = SelectedTargetIndex;
                 RewardInput = RewardInput;
+            }
         }
 
         private void ShowError(string message)

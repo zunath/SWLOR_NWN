@@ -33,6 +33,12 @@ public class DMPossessedPlayerRecordGuardTests
         ("Feature/ItemDefinition/DroidControlItemDefinition.cs", "GetAverageSkillLevel"),
         ("Feature/ItemDefinition/RecipeItemDefinition.cs", "Recipe"),
         ("Feature/ItemDefinition/SaberUpgradeItemDefinition.cs", "CreateKit"),
+        ("Feature/AchievementProgression.cs", "LogIn"),
+        ("Feature/AchievementProgression.cs", "KillEnemy"),
+        ("Feature/AchievementProgression.cs", "BuyPerk"),
+        ("Feature/AchievementProgression.cs", "GainSkillPoint"),
+        ("Feature/AchievementProgression.cs", "CompleteQuests"),
+        ("Feature/AchievementProgression.cs", "CompleteCraftSuccessfully"),
         ("Service/Bank.cs", "GetCityBankAccessFailure"),
         ("Service/Combat.cs", "GetAbilityDamageBonus"),
         ("Service/Faction.cs", "AdjustPlayerFactionStanding"),
@@ -65,6 +71,9 @@ public class DMPossessedPlayerRecordGuardTests
         ("Service/Taxi.cs", "RegisterTaxiDestination"),
     };
 
+    // Player records are keyed by character, Account records by the CD key a DM-possessed creature shares with its DM.
+    private static readonly string[] RecordReads = { "DB.Get<Player>", "DB.Get<Account>" };
+
     private static IEnumerable<TestCaseData> Cases() =>
         GuardedReads.Select(read => new TestCaseData(read.File, read.Method).SetName($"{read.Method} in {read.File}"));
 
@@ -74,7 +83,7 @@ public class DMPossessedPlayerRecordGuardTests
         var methods = CSharpSyntaxTree.ParseText(DMPossessionHarness.ReadServerFile(file)).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(declaration => declaration.Identifier.ValueText == method)
-            .Where(declaration => declaration.ToString().Contains("DB.Get<Player>(") && declaration.ToString().Contains("GetIsPC("))
+            .Where(declaration => RecordReads.Any(read => declaration.ToString().Contains(read + "(")) && declaration.ToString().Contains("GetIsPC("))
             .ToList();
 
         methods.Should().NotBeEmpty($"{method} should read the player record behind a GetIsPC guard");
@@ -84,7 +93,7 @@ public class DMPossessedPlayerRecordGuardTests
                 .Where(statement => statement.Condition.ToString().Contains("GetIsPC("))
                 .ToList();
             var reads = declaration.DescendantNodes().OfType<InvocationExpressionSyntax>()
-                .Where(invocation => invocation.Expression.ToString() == "DB.Get<Player>");
+                .Where(invocation => RecordReads.Contains(invocation.Expression.ToString()));
 
             foreach (var read in reads)
             {

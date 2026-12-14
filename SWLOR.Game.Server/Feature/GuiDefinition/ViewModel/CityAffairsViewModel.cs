@@ -141,8 +141,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.SelectedTargetIndex);
             WatchOnClient(model => model.RewardInput);
 
-            SelectTab(SituationsTabId);
+            // The window is widened to its minimum first, so the first tab is sized to the width the window opens at.
             KeepMinimumWidth();
+            SelectTab(SituationsTabId);
         }
 
         /// <summary>

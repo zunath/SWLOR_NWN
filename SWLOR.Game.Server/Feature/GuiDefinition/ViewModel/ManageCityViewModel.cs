@@ -254,8 +254,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.ShipyardFee);
             WatchOnClient(model => model.TabToggleValue);
 
-            SelectTab(CityTabId);
+            // The window is widened to its minimum first, so the first tab is sized to the width the window opens at.
             KeepMinimumWidth();
+            SelectTab(CityTabId);
         }
 
         /// <summary>

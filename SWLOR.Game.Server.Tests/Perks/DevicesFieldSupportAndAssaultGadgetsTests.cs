@@ -236,10 +236,20 @@ public class DevicesFieldSupportAndAssaultGadgetsTests
         new EmergencyBunker1StatusEffect().StatGroup.Stats[StatType.PhysicalDamageTakenPercentAdjustment].Should().Be(-15);
         new EmergencyBunker1StatusEffect().StatGroup.Stats[StatType.ForceDamageTakenPercentAdjustment].Should().Be(-15);
         new EmergencyBunker1StatusEffect().StatGroup.Stats[StatType.RangedPhysicalDamageTakenPercentAdjustment].Should().Be(0);
-        new TacticalUplinkStatusEffect().StatGroup.Stats[StatType.AbilityHitChancePercentAdjustmentSkillType].Should().Be((int)SkillType.Devices);
-        new TacticalUplinkStatusEffect().StatGroup.Stats[StatType.AbilityHitChancePercentAdjustment].Should().Be(5);
-        new TacticalUplinkStatusEffect().StatGroup.Stats[StatType.AbilityCriticalRatePercentAdjustmentSkillType].Should().Be((int)SkillType.Devices);
-        new TacticalUplinkStatusEffect().StatGroup.Stats[StatType.AbilityCriticalRatePercentAdjustment].Should().Be(5);
+        var uplinked = new UplinkedStatusEffect();
+        uplinked.Name.Should().Be("Uplinked");
+        uplinked.Icon.Should().Be(EffectIconType.UplinkedStatusEffect);
+        uplinked.Categories.Should().Be(SWLOR.Game.Server.Service.StatusEffectService.StatusEffectCategory.Debuff);
+        UplinkedStatusEffect.DurationSeconds.Should().Be(12f);
+        uplinked.StatGroup.Resists[ResistanceType.Fire].Should().Be(-10);
+        uplinked.StatGroup.Resists[ResistanceType.Electrical].Should().Be(-10);
+        uplinked.StatGroup.Resists[ResistanceType.Ice].Should().Be(-10);
+        uplinked.StatGroup.Resists.Where(resist => resist.Value != 0).Should().HaveCount(3,
+            "Uplinked lowers only fire, electrical, and ice resistance");
+        uplinked.StatGroup.Stats.Values.Should().OnlyContain(value => value == 0,
+            "Uplinked changes resistances only");
+        new TacticalUplinkStatusEffect().StatGroup.Stats.Values.Should().OnlyContain(value => value == 0,
+            "the old ally buff is gone; the class only anchors the icon Overwatch shows");
 
         new SonicBurst2StatusEffect().StatGroup.Stats[StatType.AbilityHitChancePercentAdjustment].Should().Be(0);
         new SonicBurst2StatusEffect().StatGroup.Stats[StatType.AccuracyPercentAdjustment].Should().Be(-6);
@@ -283,7 +293,7 @@ public class DevicesFieldSupportAndAssaultGadgetsTests
         source.Split("PlayRocketLaunch(activator, target);\n\n            Ability.ApplyCombatImpact(").Should().HaveCount(4,
             "all three ranks launch the missile before resolving combat");
         source.Split("afterSuccessfulHit: impactedTarget => ApplyRocketImpactEffects(activator, impactedTarget)").Should().HaveCount(4,
-            "only successful hits show the delayed explosion and grant Tactical Uplink");
+            "only successful hits show the delayed explosion and inflict Uplinked");
     }
 
     [Test]
@@ -327,7 +337,7 @@ public class DevicesFieldSupportAndAssaultGadgetsTests
                 (root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Devices" / fileName).FullName);
             source.Should().Contain(
                 "DeviceAbilityEffects.GetAssaultGadgetCriticalRateAdjustment(activator)",
-                $"{fileName} must consume Gadget Harness and Tactical Uplink critical chance");
+                $"{fileName} must consume Gadget Harness critical chance");
         }
 
         var sonicBurst = File.ReadAllText(
@@ -353,13 +363,48 @@ public class DevicesFieldSupportAndAssaultGadgetsTests
     }
 
     [Test]
+    public void TacticalUplink_InflictsUplinkedOnTheHitEnemy()
+    {
+        var root = FindRepositoryRoot();
+        var effects = File.ReadAllText(
+            (root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "DeviceAbilityEffects.cs").FullName)
+            .Replace("\r\n", "\n");
+        effects.Should().Contain("public static void ApplyTacticalUplink(uint activator, uint target)");
+        effects.Should().Contain("Stat.GetStatAdjustment(activator, StatType.AssaultGadgetTacticalUplink) <= 0");
+        effects.Should().Contain("!GetIsReactionTypeHostile(target, activator)");
+        effects.Should().Contain(
+            "StatusEffect.ApplyStatusEffect(activator, target, new UplinkedStatusEffect(), UplinkedStatusEffect.DurationSeconds);");
+        effects.Should().NotContain("new TacticalUplinkStatusEffect()", "Tactical Uplink no longer buffs allies");
+
+        var expectedCalls = new Dictionary<string, int>
+        {
+            ["ArcProjectorAbilityDefinition.cs"] = 1,
+            ["CryoSprayerAbilityDefinition.cs"] = 1,
+            ["FlamethrowerAbilityDefinition.cs"] = 3,
+            ["IonLanceAbilityDefinition.cs"] = 1,
+            ["OverloadBarrageAbilityDefinition.cs"] = 3,
+            ["RailDartAbilityDefinition.cs"] = 3,
+            ["SonicBurstAbilityDefinition.cs"] = 3,
+            ["WristRocketAbilityDefinition.cs"] = 1,
+        };
+        foreach (var (fileName, count) in expectedCalls)
+        {
+            var source = File.ReadAllText(
+                (root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Devices" / fileName).FullName);
+            System.Text.RegularExpressions.Regex.Matches(source, @"ApplyTacticalUplink\(activator, (hitTarget|target)\)").Should().HaveCount(count,
+                $"{fileName} must mark each enemy its hits damage");
+            source.Should().NotContain("ApplyTacticalUplink(activator)", $"{fileName} must pass the hit enemy");
+        }
+    }
+
+    [Test]
     public void AssaultGadgetCriticalChance_IsAdditiveAndObservable()
     {
         Combat.CalculateAbilityCriticalChance(0).Should().Be(5);
         Combat.CalculateAbilityCriticalChance(8).Should().Be(13,
             "Gadget Harness adds eight points to the five-percent ability baseline");
         Combat.CalculateAbilityCriticalChance(13).Should().Be(18,
-            "Gadget Harness and Tactical Uplink stack additively");
+            "Gadget Harness and other ability critical bonuses stack additively");
         Combat.CalculateAbilityCriticalChance(100).Should().Be(50);
         Combat.CalculateAbilityCriticalChance(-100).Should().Be(5);
 

@@ -1368,7 +1368,6 @@ def description_stat_entries(row, base):
         add_stat(stats, "AbilityUsedPerkCategorySelfDefenseCategoryId", "(int)PerkCategoryType.StaffSentinel")
         add_stat(stats, "AbilityUsedPerkCategorySelfEvasionPercentAdjustment", parse_percent(r"\+(\d+)% Evasion", description))
         add_stat(stats, "AbilityUsedPerkCategorySelfDefensePercentAdjustment", parse_percent(r"\+(\d+)% Defense", description))
-        add_stat(stats, "AbilityUsedPerkCategorySelfForceDefensePercentAdjustment", parse_percent(r"\+(\d+)% Defense", description))
         add_stat(stats, "AbilityUsedPerkCategorySelfDefenseDurationSeconds", parse_duration(description) or 30)
         add_stat(stats, "AbilityUsedPerkCategorySelfDefenseCooldownSeconds", parse_cooldown(description, 20))
     if base == "Pinning Fire":

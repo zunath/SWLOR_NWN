@@ -1,3 +1,4 @@
+using System.Globalization;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Core.NWNX.Enum;
 using SWLOR.Game.Server.Entity;
@@ -29,7 +30,12 @@ namespace SWLOR.Game.Server.Feature
             // Stored item migrations run in the cache events below. Install the
             // legacy property conversion before any of those native item loads.
             Native.LegacyItemProperties.RegisterHook();
-            var serverConfig = DB.Get<ModuleCache>("SWLOR_CACHE") ?? new ModuleCache();
+            // Only the timestamp is read: an older record also carries every area's baked spawn points, and reading
+            // all of it here could pass the Redis timeout and stop the events below from being hooked.
+            var lastModuleMTime = DB.TryGetJsonProperty<ModuleCache, int>(
+                ModuleCache.RecordId, nameof(ModuleCache.LastModuleMTime), out var storedMTime)
+                ? storedMTime
+                : 0;
 
             Console.WriteLine("Hooking all module events.");
             HookModuleEvents();
@@ -45,14 +51,14 @@ namespace SWLOR.Game.Server.Feature
 
             // Module has changed since last run.
             // Run procedures dependent on the module file changing.
-            if (UtilPlugin.GetModuleMTime() != serverConfig.LastModuleMTime)
+            var moduleMTime = UtilPlugin.GetModuleMTime();
+            if (moduleMTime != lastModuleMTime)
             {
                 Console.WriteLine("Module has changed since last boot. Running module changed event.");
 
                 // DB record must be updated before the event fires, as some
                 // events use the server configuration record.
-                serverConfig.LastModuleMTime = UtilPlugin.GetModuleMTime();
-                DB.Set(serverConfig);
+                StoreLastModuleMTime(moduleMTime);
 
                 ExecuteScript(ScriptName.OnModuleContentChange, GetModule());
             }
@@ -60,6 +66,15 @@ namespace SWLOR.Game.Server.Feature
             // Fire off the mod_cache event which is used for caching data, before mod_load runs.
             ExecuteScript(ScriptName.OnModuleCacheBefore, GetModule());
             ExecuteScript(ScriptName.OnModuleCacheAfter, GetModule());
+        }
+
+        private static void StoreLastModuleMTime(int moduleMTime)
+        {
+            if (DB.Exists<ModuleCache>(ModuleCache.RecordId))
+                DB.SetUnindexedJsonProperty<ModuleCache>(ModuleCache.RecordId, nameof(ModuleCache.LastModuleMTime),
+                    moduleMTime.ToString(CultureInfo.InvariantCulture));
+            else
+                DB.Set(new ModuleCache { LastModuleMTime = moduleMTime });
         }
 
         [NWNEventHandler(ScriptName.OnSwlorHeartbeat)]

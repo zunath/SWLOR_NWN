@@ -108,6 +108,40 @@ Grenade abilities play the same named motion as the tester. Their C# ability log
 blast and visual effects; the animation does not provide a native projectile carrier.
 Existing gameplay timing remains separate from the authored throw's visual beats.
 
+### Emote clips are fitted to each body
+
+The emote clips (`custom<N>start/lp/end`, played by the emote chat commands and the Emotes
+window) are posed on the male human and live only in the shared `a_ba_non_combat2`,
+`a_ba_non_combat`, `a_ba_dnc` and `a_ba_int` banks. Played unchanged on a narrower or shorter
+body, hands meant to rest on the body miss it: crossed arms hang in front of the chest, praying
+hands pass through each other, a facepalm stops short of the face.
+
+`SWLOR_Haks/tools/GenerateEmoteBodyFit.py` gives every playable body except the male human
+(`pfh0`, `pfe0`, `pfd0`, `pfo0`, `pfz0`, `pme0`, `pmd0`, `pmo0`, `pmz0`) an `a_emo_<body>` bank
+below its `a_vio_<body>` bank; the male Droid has no violin bank, so its bank goes below
+`a_rfl_pmz0`. It holds a copy of every
+emote clip that body inherits from the male banks, with the upper arms and forearms re-solved so
+each palm sits where the male human's sits on his own body (same height along, direction around
+and clearance from the nearest body parts). Free gestures, the hands' own rotation, every other
+joint and every key time are unchanged, and bones are only rotated. Clips a female bank already
+owns (the `a_fa_int` waltz and hug) are left alone. The robe animation banks carry the same arm
+rotations, recorded as a base rotation revision in `RobeRgbModels.json`.
+
+Rerun it whenever a shared emote clip changes or a new emote number is added to the tool's
+`EMOTES` table; `TestEmoteBodyFit.py` fails while a fitted bank still holds an older copy.
+From `SWLOR_Haks`:
+
+```powershell
+python -B tools/GenerateEmoteBodyFit.py --game-data "<NWN>\data"             # ASCII banks
+python -B tools/CompileModels.py --model a_emo_pfh0 --model a_emo_pfe0 --model a_emo_pfd0 --model a_emo_pfo0 --model a_emo_pfz0 --model a_emo_pme0 --model a_emo_pmd0 --model a_emo_pmo0 --model a_emo_pmz0 --game-data "<NWN>\data" --apply
+python -B tools/GenerateEmoteBodyFit.py --game-data "<NWN>\data" --finalize  # exact inherited tracks, fitted arms, splice
+python -B tools/GenerateEmoteBodyFit.py --game-data "<NWN>\data" --update-robe-banks --apply
+python -B tools/GenerateEmoteBodyFit.py --game-data "<NWN>\data" --check
+python -B -m unittest TestEmoteBodyFit                                       # from SWLOR_Haks/tools
+```
+
+Rebuild `sw_cr_creature`, `sw_anim_f` and `sw_anim_m` together.
+
 ### Inherited clips animate bone rotation only
 
 A clip lives in a shared supermodel chain while the bind pose belongs to each appearance,

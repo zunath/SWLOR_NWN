@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.AIService;
@@ -30,10 +31,11 @@ namespace SWLOR.Game.Server.Service
         private const int AreaBakeStep = 2;
 
         /// <summary>
-        /// Raised whenever the bake rules change, so a cache written by an older build is baked again at startup even
-        /// when the module itself did not change.
+        /// Raised whenever the bake rules or the stored form change, so a cache written by an older build is baked
+        /// again at startup even when the module itself did not change. Version 3 stores each area's points in its own
+        /// record instead of one record holding every area.
         /// </summary>
-        public const int BakeVersion = 2;
+        public const int BakeVersion = 3;
 
         // Areas with these spawn tables get random placeable spawns, which need the stricter placeable points.
         private static readonly string[] _spawnTableVariables =
@@ -49,6 +51,7 @@ namespace SWLOR.Game.Server.Service
         public static void LoadWalkmeshes()
         {
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            MarkStoredWalkmeshesIncomplete();
             StoreNoSpawnZoneTriggers();
             _placeableSpawnPointsByArea = new Dictionary<string, List<Vector3>>();
             _walkPointsByArea.Clear();
@@ -61,15 +64,57 @@ namespace SWLOR.Game.Server.Service
                     _placeableSpawnPointsByArea[GetResRef(area)] = BakePlaceablePoints(area);
             }
 
-            var serverConfig = DB.Get<ModuleCache>("SWLOR_CACHE") ?? new ModuleCache{ Id = "SWLOR_CACHE" };
-            serverConfig.WalkmeshesByArea = _walkmeshesByArea;
-            serverConfig.PlaceableSpawnPointsByArea = _placeableSpawnPointsByArea;
-            serverConfig.WalkmeshBakeVersion = BakeVersion;
-            DB.Set(serverConfig);
+            SaveWalkmeshes();
 
             _bakingRan = true;
             Console.WriteLine($"Baked {_walkmeshesByArea.Count} areas ({_placeableSpawnPointsByArea.Count} with placeable " +
                               $"spawn points) in {stopwatch.Elapsed.TotalSeconds:0.0} s.");
+        }
+
+        /// <summary>
+        /// Clears the stored bake version before a bake starts. A bake or save cut short then leaves no record that the
+        /// next boot accepts as current, so it bakes again instead of loading older points or a mix of new and old
+        /// areas. The save sets the version again once every area is written.
+        /// </summary>
+        private static void MarkStoredWalkmeshesIncomplete()
+        {
+            if (DB.TryGetJsonProperty<ModuleCache, int>(ModuleCache.RecordId,
+                    nameof(ModuleCache.WalkmeshBakeVersion), out var bakeVersion) && bakeVersion != 0)
+                DB.SetUnindexedJsonProperty<ModuleCache>(ModuleCache.RecordId, nameof(ModuleCache.WalkmeshBakeVersion), "0");
+        }
+
+        /// <summary>
+        /// Stores each area's points in its own record, so no single write or later read carries every area at once.
+        /// The cache record, with the current bake version, is written last.
+        /// </summary>
+        private static void SaveWalkmeshes()
+        {
+            foreach (var (resref, walkPoints) in _walkmeshesByArea)
+            {
+                _placeableSpawnPointsByArea.TryGetValue(resref, out var placeablePoints);
+                DB.Set(new AreaWalkmesh(resref, walkPoints, placeablePoints));
+            }
+
+            if (DB.TryGetJsonProperty<ModuleCache, List<string>>(ModuleCache.RecordId,
+                    nameof(ModuleCache.WalkmeshAreaResrefs), out var previousResrefs) && previousResrefs != null)
+            {
+                foreach (var resref in previousResrefs.Where(resref => !_walkmeshesByArea.ContainsKey(resref)))
+                    DB.Delete<AreaWalkmesh>(resref);
+            }
+
+            var lastModuleMTime = DB.TryGetJsonProperty<ModuleCache, int>(ModuleCache.RecordId,
+                nameof(ModuleCache.LastModuleMTime), out var storedMTime)
+                ? storedMTime
+                : 0;
+
+            // Replacing the whole record also drops the every-area point lists that older builds kept in it. This is
+            // the one call that still frees all of them, once; if a busy host times it out, Redis still finishes it.
+            DB.Set(new ModuleCache
+            {
+                LastModuleMTime = lastModuleMTime,
+                WalkmeshBakeVersion = BakeVersion,
+                WalkmeshAreaResrefs = _walkmeshesByArea.Keys.ToList(),
+            });
         }
 
         /// <summary>
@@ -106,21 +151,51 @@ namespace SWLOR.Game.Server.Service
             if (_bakingRan)
                 return;
 
-            var serverConfig = DB.Get<ModuleCache>("SWLOR_CACHE");
-            if (serverConfig?.WalkmeshesByArea == null ||
-                serverConfig.PlaceableSpawnPointsByArea == null ||
-                serverConfig.WalkmeshBakeVersion != BakeVersion)
+            if (!TryReadStoredWalkmeshes(out var walkmeshesByArea, out var placeableSpawnPointsByArea))
             {
-                Console.WriteLine("Cached walkmeshes come from an older bake. Baking them again.");
+                Console.WriteLine("Cached walkmeshes come from an older bake or are incomplete. Baking them again.");
                 LoadWalkmeshes();
                 return;
             }
 
-            _walkmeshesByArea = serverConfig.WalkmeshesByArea;
-            _placeableSpawnPointsByArea = serverConfig.PlaceableSpawnPointsByArea;
+            _walkmeshesByArea = walkmeshesByArea;
+            _placeableSpawnPointsByArea = placeableSpawnPointsByArea;
             _walkPointsByArea.Clear();
             _walkNoSpawnZonesByArea.Clear();
             Console.WriteLine($"Loaded {_walkmeshesByArea.Count} area walkmeshes.");
+        }
+
+        /// <summary>
+        /// Reads the stored points one area at a time. Fails when the cache comes from an older bake or an area's
+        /// record is missing.
+        /// </summary>
+        private static bool TryReadStoredWalkmeshes(
+            out Dictionary<string, List<Vector3>> walkmeshesByArea,
+            out Dictionary<string, List<Vector3>> placeableSpawnPointsByArea)
+        {
+            walkmeshesByArea = new Dictionary<string, List<Vector3>>();
+            placeableSpawnPointsByArea = new Dictionary<string, List<Vector3>>();
+
+            if (!DB.TryGetJsonProperty<ModuleCache, int>(ModuleCache.RecordId,
+                    nameof(ModuleCache.WalkmeshBakeVersion), out var bakeVersion) ||
+                bakeVersion != BakeVersion ||
+                !DB.TryGetJsonProperty<ModuleCache, List<string>>(ModuleCache.RecordId,
+                    nameof(ModuleCache.WalkmeshAreaResrefs), out var resrefs) ||
+                resrefs == null)
+                return false;
+
+            foreach (var resref in resrefs)
+            {
+                var record = DB.Get<AreaWalkmesh>(resref);
+                if (record?.WalkPoints == null)
+                    return false;
+
+                walkmeshesByArea[resref] = record.WalkPoints;
+                if (record.PlaceableSpawnPoints != null)
+                    placeableSpawnPointsByArea[resref] = record.PlaceableSpawnPoints;
+            }
+
+            return true;
         }
 
         // Area baking process

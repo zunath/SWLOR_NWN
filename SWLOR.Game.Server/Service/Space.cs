@@ -1246,6 +1246,7 @@ namespace SWLOR.Game.Server.Service
             // The ship model leaves the previous visual transform behind; restore the character's own height.
             var scale = dbPlayer.AppearanceScale <= 0f ? 1.0f : dbPlayer.AppearanceScale;
             SetObjectVisualTransform(player, ObjectVisualTransform.Scale, scale);
+            ExecuteScript(ScriptName.OnObjectScaled, player);
             var headScale = dbPlayer.HeadAppearanceScale <= 0f ? 1.0f : dbPlayer.HeadAppearanceScale;
             HelmetModelRenderer.SetHeadScale(player, headScale);
 

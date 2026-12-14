@@ -548,6 +548,7 @@ namespace SWLOR.Game.Server.Service
                     : _defaultRaceAppearancesFemale[racialType];
 
                 SetObjectVisualTransform(player, ObjectVisualTransform.Scale, config.Scale);
+                ExecuteScript(ScriptName.OnObjectScaled, player);
             }
 
             /// <summary>

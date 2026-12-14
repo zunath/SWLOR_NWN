@@ -222,23 +222,51 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Whether a guild's board offers a task to this player. A task whose targets are behind gated content (a door that needs a key
+        /// item) carries that gate as a prerequisite, so the board leaves it off until the player meets every prerequisite. A task the
+        /// player already has in progress always stays, so they can still report or abandon it.
+        /// </summary>
+        /// <param name="task">The guild task.</param>
+        /// <param name="playerQuests">The player's quests.</param>
+        /// <param name="meetsPrerequisite">Whether the player meets one prerequisite.</param>
+        public static bool IsTaskOfferedToPlayer(
+            QuestDetail task,
+            IReadOnlyDictionary<string, PlayerQuest> playerQuests,
+            Func<IQuestPrerequisite, bool> meetsPrerequisite)
+        {
+            if (playerQuests.TryGetValue(task.QuestId, out var quest) && quest.DateLastCompleted == null)
+                return true;
+
+            return task.Prerequisites.All(meetsPrerequisite);
+        }
+
+        /// <summary>
         /// Retrieves the tasks a guild's board offers this player. Most guilds offer the shared list from <see cref="GetAllActiveGuildTasks"/>.
         /// A guild marked <see cref="GuildAttribute.TasksRefreshAfterCompletion"/> replaces each task the player completed since the
-        /// tasks were loaded with a different task of the same rank (<see cref="SelectPlayerTaskIds"/>).
+        /// tasks were loaded with a different task of the same rank (<see cref="SelectPlayerTaskIds"/>). Either way, a task the player
+        /// is not offered (<see cref="IsTaskOfferedToPlayer"/>) is left off.
         /// </summary>
         /// <param name="guild">The guild whose board is being built.</param>
         /// <param name="playerQuests">The player's quests.</param>
+        /// <param name="isOffered">Whether the board offers a task to the player, usually <see cref="IsTaskOfferedToPlayer"/>.</param>
         /// <returns>The tasks keyed by quest ID, in board order.</returns>
-        public static Dictionary<string, QuestDetail> GetGuildTasksForPlayer(GuildType guild, IReadOnlyDictionary<string, PlayerQuest> playerQuests)
+        public static Dictionary<string, QuestDetail> GetGuildTasksForPlayer(
+            GuildType guild,
+            IReadOnlyDictionary<string, PlayerQuest> playerQuests,
+            Func<QuestDetail, bool> isOffered)
         {
             if (!guild.GetAttribute<GuildType, GuildAttribute>().TasksRefreshAfterCompletion ||
                 DateTasksLoaded == null ||
                 !_guildTaskRotationByRank.ContainsKey(guild))
-                return GetAllActiveGuildTasks(guild);
+                return GetAllActiveGuildTasks(guild)
+                    .Where(x => isOffered(x.Value))
+                    .ToDictionary(x => x.Key, x => x.Value);
 
             var result = new Dictionary<string, QuestDetail>();
-            foreach (var (rank, rotation) in _guildTaskRotationByRank[guild])
+            foreach (var (rank, fullRotation) in _guildTaskRotationByRank[guild])
             {
+                // A task the player is not offered gives way to the next one in the rotation, so their board stays full.
+                var rotation = fullRotation.Where(isOffered).ToList();
                 var tasksById = rotation.ToDictionary(x => x.QuestId, x => x);
                 var boardSize = _activeGuildTasksByRank[guild][rank].Count;
                 var questIds = SelectPlayerTaskIds(rotation.Select(x => x.QuestId).ToList(), boardSize, playerQuests, DateTasksLoaded.Value);

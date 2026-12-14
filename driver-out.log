@@ -1,0 +1,56 @@
+02:49:18.251 CPXP driver ready
+02:50:32.084 CPXP > rekey
+02:50:32.094 CPXP rekeyed [DM] Zunath to ZZZZZZZA
+02:57:03.278 CPXP > rekey
+02:57:03.283 CPXP rekeyed Agan Tarn to ZZZZZZZB
+03:19:40.673 CPXP > setup
+03:19:40.677 CPXP jumping Beta Tarn dm=False
+03:19:40.682 CPXP jumping Agan Tarn dm=False
+03:19:40.685 CPXP jumping [DM] Zunath dm=True
+03:20:09.802 CPXP > status
+03:20:09.815 CPXP Agan Tarn id=2147483645 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:20:09.820 CPXP Beta Tarn id=2147483642 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:20:09.825 CPXP invalid
+03:20:09.830 CPXP [DM] Zunath id=2147483647 isPC=True isDM=True dmPossessed=False combatPointPlayer=False record=MISSING area=veles_sewers hp=10 skills=[n/a]
+03:20:09.834 CPXP target has no combat point tracker entry
+03:20:09.838 CPXP target valid=False dead=True hp=0
+03:20:18.856 CPXP > party
+03:20:18.860 CPXP party: Agan Tarn + Beta Tarn
+03:20:18.865 CPXP > clear
+03:20:18.874 CPXP cleared 41 creatures from veles_sewers
+03:20:18.878 CPXP > spawn
+03:20:18.898 CPXP spawned target 156409 and ally 156414 at veles_sewers
+03:20:22.879 CPXP > possess
+03:20:22.884 CPXP possess requested by [DM] Zunath
+03:20:30.928 CPXP > status
+03:20:30.932 CPXP Agan Tarn id=2147483645 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:20:30.936 CPXP Beta Tarn id=2147483642 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:20:30.940 CPXP CPXP Ally id=156414 isPC=True isDM=False dmPossessed=True combatPointPlayer=False record=MISSING area=veles_sewers hp=78 skills=[n/a]
+03:20:30.944 CPXP [DM] Zunath id=2147483647 isPC=False isDM=False dmPossessed=False combatPointPlayer=False record=MISSING area=veles_sewers hp=10 skills=[n/a]
+03:20:30.948 CPXP target has no combat point tracker entry
+03:20:30.951 CPXP target valid=True dead=False hp=76
+03:20:43.998 CPXP > attack
+03:20:44.002 CPXP Agan Tarn attacks target
+03:20:44.006 CPXP Beta Tarn attacks target
+03:20:44.010 CPXP CPXP Ally attacks target
+03:21:09.154 CPXP > status
+03:21:09.157 CPXP Agan Tarn id=2147483645 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:21:09.161 CPXP Beta Tarn id=2147483642 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Basic:20/6719]
+03:21:09.165 CPXP CPXP Ally id=156414 isPC=True isDM=False dmPossessed=True combatPointPlayer=False record=MISSING area=veles_sewers hp=78 skills=[n/a]
+03:21:09.169 CPXP [DM] Zunath id=2147483647 isPC=False isDM=False dmPossessed=False combatPointPlayer=False record=MISSING area=veles_sewers hp=10 skills=[n/a]
+03:21:09.234 CPXP command failed: System.InvalidCastException: Unable to cast object of type 'System.Collections.Generic.KeyValuePair`2[SWLOR.Game.Server.Service.SkillService.SkillType,System.Int32]' to type 'System.Collections.DictionaryEntry'.
+   at System.Linq.Enumerable.CastICollectionIterator`1.MoveNext()
+   at System.Linq.Enumerable.IteratorSelectIterator`2.MoveNext()
+   at System.String.Join(String separator, IEnumerable`1 values)
+   at SWLOR.Game.Server.Feature.ZzCpXpDriver.Status() in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Feature\ZzCpXpDriver.cs:line 176
+   at SWLOR.Game.Server.Feature.ZzCpXpDriver.Run(String[] args) in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Feature\ZzCpXpDriver.cs:line 158
+   at SWLOR.Game.Server.Feature.ZzCpXpDriver.Poll() in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Feature\ZzCpXpDriver.cs:line 49
+03:21:36.306 CPXP > mortal
+03:21:36.309 CPXP target mortal hp=18
+03:21:54.086 CPXP looter died
+03:21:54.092 CPXP Agan Tarn id=2147483645 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Armor:1/500,Basic:20/6719,Unarmed:1/500]
+03:21:54.099 CPXP Beta Tarn id=2147483642 isPC=True isDM=False dmPossessed=False combatPointPlayer=True record=present area=veles_sewers hp=190 skills=[Armor:1/500,Basic:20/6719,Unarmed:1/500]
+03:21:54.103 CPXP CPXP Ally id=156414 isPC=True isDM=False dmPossessed=True combatPointPlayer=False record=MISSING area=veles_sewers hp=78 skills=[n/a]
+03:21:54.108 CPXP [DM] Zunath id=2147483647 isPC=False isDM=False dmPossessed=False combatPointPlayer=False record=MISSING area=veles_sewers hp=10 skills=[n/a]
+03:21:54.112 CPXP target has no combat point tracker entry
+03:21:54.116 CPXP target valid=True dead=True hp=-11

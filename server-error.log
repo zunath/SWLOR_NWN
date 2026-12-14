@@ -1,0 +1,18 @@
+2026-12-14 03:21:53.145 +00:00 [INF] C# Script 'swlor_gain_skill' threw an exception. Details: 
+
+Exception type: System.NullReferenceException
+Message       : Object reference not set to an instance of an object.
+Stacktrace:
+   at SWLOR.Game.Server.Feature.AchievementProgression.GainSkillPoint() in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Feature\AchievementProgression.cs:line 133
+   at SWLOR.Game.Server.Core.ScriptExecutor.ExecuteActionScripts(String script) in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Core\ScriptExecutor.cs:line 87
+
+
+2026-12-14 03:21:53.176 +00:00 [INF] C# Script 'swlor_gain_skill' threw an exception. Details: 
+
+Exception type: System.NullReferenceException
+Message       : Object reference not set to an instance of an object.
+Stacktrace:
+   at SWLOR.Game.Server.Feature.AchievementProgression.GainSkillPoint() in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Feature\AchievementProgression.cs:line 133
+   at SWLOR.Game.Server.Core.ScriptExecutor.ExecuteActionScripts(String script) in C:\Projects\SWLOR_NWN\.claude\worktrees\space-ui-windows-16d447\SWLOR.Game.Server\Core\ScriptExecutor.cs:line 87
+
+

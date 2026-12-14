@@ -172,6 +172,7 @@ namespace SWLOR.Game.Server.Feature
             var user = GetLastUsedBy();
 
             AssignCommand(user, () => ActionSit(OBJECT_SELF));
+            SeatHeight.LiftWhenSeated(user, OBJECT_SELF);
             if (GetObjectVisualTransform(user, ObjectVisualTransform.Scale) == 1.0) return;
 
             // Transformed creatures sit at the height of their transform. Normalise them to the height of the chair.

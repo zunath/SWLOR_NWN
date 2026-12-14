@@ -55,6 +55,43 @@ public class RetiredAppearanceGuardTests
         }
     }
 
+    [TestCase(281)]
+    [TestCase(282)]
+    [TestCase(283)]
+    [TestCase(286)]
+    [TestCase(287)]
+    [TestCase(288)]
+    [TestCase(297)]
+    public void RetiredAppearances_PreserveRestoredDmHelmets(int model)
+    {
+        RetiredAppearances.Helmets.Should().NotContain(model);
+        new GeneralArmorAppearanceDefinition().Helmet.Should().NotContain(model);
+        File.Exists(Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_pt_helm", $"helm_{model}.mdl"))
+            .Should().BeTrue();
+    }
+
+    [TestCase(299)]
+    [TestCase(300)]
+    public void RetiredAppearances_PreserveRestoredDmArmor(int neck)
+    {
+        RetiredAppearances.ArmorParts[RetiredArmorPart.Neck].Should().NotContain(neck);
+        RetiredAppearances.ArmorParts[RetiredArmorPart.Torso].Should().NotContain(300);
+        var general = new GeneralArmorAppearanceDefinition();
+        general.Neck.Should().NotContain(neck);
+        general.Torso.Should().NotContain(300);
+        foreach (var appearance in RacialAppearanceRegistry.GetAppearanceTypes())
+        {
+            RacialAppearanceRegistry.TryGet(appearance, out var race).Should().BeTrue();
+            race.Torsos.Should().NotContain(300);
+        }
+        var root = Path.Combine(FindRepositoryRoot(), "SWLOR_Haks");
+        foreach (var prefix in new[] { "pfh0", "pmh0" })
+        {
+            File.Exists(Path.Combine(root, "sw_pt_neck", $"{prefix}_neck{neck}.mdl")).Should().BeTrue();
+            File.Exists(Path.Combine(root, "sw_pt_chest", $"{prefix}_chest300.mdl")).Should().BeTrue();
+        }
+    }
+
     [Test]
     public void RetiredAppearances_AreRetiredInTheirTwoDas()
     {

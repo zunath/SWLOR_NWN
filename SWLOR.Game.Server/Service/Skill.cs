@@ -589,7 +589,8 @@ namespace SWLOR.Game.Server.Service
                     : 0;
             }
 
-            if (!GetIsPC(creature))
+            // A creature a DM possesses passes GetIsPC but has no player record; it ranks like any NPC.
+            if (!GetIsPC(creature) || GetIsDMPossessed(creature))
                 return 0;
 
             var playerId = GetObjectUUID(creature);

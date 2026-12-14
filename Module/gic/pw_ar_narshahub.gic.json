@@ -2,7 +2,57 @@
   "__data_type": "GIC ",
   "Creature List": {
     "type": "list",
-    "value": []
+    "value": [
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": ""
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Gizka Deluxe Cook (ns_gizka_cook)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Regular (ns_gizka_guest)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Courier (ns_gizka_line)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Rooftop Bartender (ns_roof_bar)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Clubgoer (ns_dive_guest)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Clubgoer (ns_dive_friend)"
+        }
+      }
+    ]
   },
   "Door List": {
     "type": "list",

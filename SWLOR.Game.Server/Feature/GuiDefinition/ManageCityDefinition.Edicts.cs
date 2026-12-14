@@ -28,21 +28,22 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                        .SetVerticalAlign(NuiVerticalAlign.Middle)
-                        .SetHeight(25f)
+                    row.AddText()
                         .BindText(model => model.Instructions)
-                        .BindColor(model => model.InstructionsColor);
+                        .BindColor(model => model.InstructionsColor)
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.EdictSlotsText)
                         .SetColor(GuiColor.Cyan)
-                        .SetHeight(EdictLabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>

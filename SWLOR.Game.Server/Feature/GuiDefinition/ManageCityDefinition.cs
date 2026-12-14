@@ -9,16 +9,26 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     {
         private readonly GuiWindowBuilder<ManageCityViewModel> _builder = new();
 
+        /// <summary>The default width, and the narrowest the window may be: the tabs' labels and fixed-height texts fit it.</summary>
+        public const float WindowWidth = 720f;
+        // The view model sets this tab panel as wide as the window (see WindowWidthPanel).
+        public const string PanelId = "managecity_panel";
+
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
-        private const float ContentPanelWidth = 560f;
+        // A list in a panel without a fixed width collapses to a sliver unless it has a height of its own.
+        private const float CitizenListHeight = 360f;
+
+        // A line of status text that may run long: two lines tall, so it wraps instead of being cut off at the panel edge.
+        // A text's scroll arrows show even when it fits, so it has none; the window keeps its default width as a minimum.
+        private const float WrappedLineHeight = 40f;
 
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.ManageCity)
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
-                .SetInitialGeometry(0, 0, 720f, 560f)
+                .SetInitialGeometry(0, 0, WindowWidth, 560f)
                 .SetTitle("Manage City")
                 .DefinePartialView(ManageCityViewModel.CityTabPartial, AddCityTab)
                 .DefinePartialView(ManageCityViewModel.EdictsTabPartial, AddEdictsTab)
@@ -46,15 +56,24 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             return _builder.Build();
         }
 
-        /// <summary>One tab's content in a fixed-width borderless panel that scrolls itself.</summary>
-        private static void AddPanel(GuiGroup<ManageCityViewModel> host, System.Action<GuiColumn<ManageCityViewModel>> content)
+        /// <summary>
+        /// One tab's content in a borderless panel that scrolls down. A scrolling panel gives its content no width to fill,
+        /// so the view model sends the tab with the panel as wide as the window (WindowWidthPanel); a fixed width left the
+        /// tab in a small block of an enlarged window.
+        /// A panel that does not scroll hands its list the height left below the rows above it.
+        /// </summary>
+        private static void AddPanel(
+            GuiGroup<ManageCityViewModel> host,
+            System.Action<GuiColumn<ManageCityViewModel>> content,
+            NuiScrollbars scrollbars = NuiScrollbars.Y)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
+                panel.SetId(PanelId);
                 panel.SetShowBorder(false);
-                panel.SetScrollbars(NuiScrollbars.Auto);
+                panel.SetScrollbars(scrollbars);
                 panel.AddColumn(content);
-            }).SetWidth(ContentPanelWidth)));
+            })));
         }
 
         private static void AddCityTab(GuiGroup<ManageCityViewModel> host)
@@ -63,12 +82,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 layout.AddRow(row =>
                 {
-                    row.AddLabel()
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                        .SetVerticalAlign(NuiVerticalAlign.Middle)
-                        .SetHeight(25f)
+                    row.AddText()
                         .BindText(model => model.Instructions)
-                        .BindColor(model => model.InstructionsColor);
+                        .BindColor(model => model.InstructionsColor)
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 layout.AddRow(layoutRow =>
@@ -102,12 +121,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.MedicalCenterLevel)
-                                .BindTooltip(model => model.MedicalCenterCurrentUpgrade);
+                                .BindTooltip(model => model.MedicalCenterCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Med. Centers")
@@ -119,12 +138,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.StarportLevel)
-                                .BindTooltip(model => model.StarportCurrentUpgrade);
+                                .BindTooltip(model => model.StarportCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Starports")
@@ -136,12 +155,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.CantinaLevel)
-                                .BindTooltip(model => model.CantinaCurrentUpgrade);
+                                .BindTooltip(model => model.CantinaCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Cantinas")
@@ -153,12 +172,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.JumpBeaconLevel)
-                                .BindTooltip(model => model.JumpBeaconCurrentUpgrade);
+                                .BindTooltip(model => model.JumpBeaconCurrentUpgrade)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Upgrade Jump Beacon")
@@ -172,12 +191,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
-                            row.AddLabel()
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                                .SetVerticalAlign(NuiVerticalAlign.Middle)
-                                .SetHeight(25f)
+                            row.AddText()
                                 .BindText(model => model.HomeGroundLevel)
-                                .BindTooltip(model => model.HomeGroundTooltip);
+                                .BindTooltip(model => model.HomeGroundTooltip)
+                                .SetShowBorder(false)
+                                .SetScrollbars(NuiScrollbars.None)
+                                .SetHeight(WrappedLineHeight);
 
                             row.AddButton()
                                 .SetText("Build Home Ground")
@@ -307,6 +326,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .BindOnClicked(model => model.Withdraw())
                                 .SetHeight(35f)
@@ -318,6 +338,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetHeight(35f)
                                 .SetText("Deposit")
                                 .BindIsEnabled(model => model.CanAccessTreasury);
+                            row.AddSpacer();
                         });
 
                         col.AddRow(row =>
@@ -327,6 +348,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .SetText("Save Changes")
                                 .BindOnClicked(model => model.SaveChanges())
@@ -336,6 +358,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetText("Reset")
                                 .BindOnClicked(model => model.ResetChanges())
                                 .SetHeight(35f);
+                            row.AddSpacer();
                         });
                     });
 
@@ -359,7 +382,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                             .BindTooltip(model => model.CitizenCreditsOwed);
                                     });
                                 })
-                                .BindRowCount(model => model.CitizenNames);
+                                .BindRowCount(model => model.CitizenNames)
+                                .SetHeight(CitizenListHeight);
                         });
 
                         col.AddRow(row =>
@@ -373,12 +397,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .BindText(model => model.UpkeepText)
                                 .BindOnClicked(model => model.PayUpkeep())
                                 .BindIsEnabled(model => model.CanManageUpkeep)
-                                .SetHeight(35f)
-                                .SetWidth(350f);
+                                .SetHeight(35f);
+                            row.AddSpacer();
                         });
 
                         col.AddRow(row =>
@@ -392,12 +417,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .SetText("Open City Affairs")
                                 .SetTooltip("Decide the city's open situations and appoint officers.")
                                 .BindOnClicked(model => model.OpenCityAffairs())
-                                .SetHeight(35f)
-                                .SetWidth(350f);
+                                .SetHeight(35f);
+                            row.AddSpacer();
                         });
 
                         AddStreetLifeSection(col);

@@ -10,11 +10,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float TreasuryRowHeight = 44f;
         private const float TreasuryTimeWidth = 96f;
         private const float TreasuryAmountWidth = 92f;
-        private const float TreasuryListHeight = 380f;
 
         /// <summary>
         /// The Treasury tab: the last 30 days of changes to the treasury, newest first, for those who may withdraw from it.
-        /// Each line shows when, the change and what made it; its tooltip adds the balance after it.
+        /// Each line shows when, the change and what made it; its tooltip adds the balance after it. The panel does not scroll:
+        /// the list scrolls itself and takes the window's height below the header, so it grows and shrinks with the window.
         /// </summary>
         private static void AddTreasuryTab(GuiGroup<ManageCityViewModel> host)
         {
@@ -22,12 +22,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left)
-                        .SetVerticalAlign(NuiVerticalAlign.Middle)
-                        .SetHeight(25f)
+                    row.AddText()
                         .BindText(model => model.TreasuryHistoryHeader)
-                        .BindColor(model => model.TreasuryHistoryHeaderColor);
+                        .BindColor(model => model.TreasuryHistoryHeaderColor)
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -66,10 +66,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             });
                         })
                         .BindRowCount(model => model.TreasuryHistoryTimes)
-                        .SetRowHeight(TreasuryRowHeight)
-                        .SetHeight(TreasuryListHeight);
+                        .SetRowHeight(TreasuryRowHeight);
                 });
-            });
+            }, NuiScrollbars.None);
         }
     }
 }

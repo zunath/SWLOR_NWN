@@ -20,26 +20,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
             col.AddRow(row =>
             {
+                row.AddSpacer();
                 row.AddButton()
                     .BindText(model => model.TownsfolkSwitchText)
                     .BindTooltip(model => model.TownsfolkSwitchTooltip)
                     .BindOnClicked(model => model.ToggleTownsfolk())
                     .BindIsEnabled(model => model.CanSwitchStreetLife)
-                    .SetHeight(35f)
-                    .SetWidth(350f);
+                    .SetHeight(35f);
+                row.AddSpacer();
             });
 
             col.AddRow(row =>
             {
+                row.AddSpacer();
                 row.AddButton()
                     .BindText(model => model.CrittersSwitchText)
                     .BindTooltip(model => model.CrittersSwitchTooltip)
                     .BindOnClicked(model => model.ToggleCritters())
                     .BindIsEnabled(model => model.CanSwitchStreetLife)
-                    .SetHeight(35f)
-                    .SetWidth(350f);
+                    .SetHeight(35f);
 
                 row.BindIsVisible(model => model.ShowCrittersSwitch);
+                row.AddSpacer();
             });
         }
     }

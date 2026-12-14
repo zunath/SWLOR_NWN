@@ -16,14 +16,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         // Fits a 1280x720 client with the title bar visible. The tab row is as wide as its four tabs: the client draws each tab
         // about 148 pixels wide whatever width the row asks for, so a narrower window clips the last tab and scrolls the bar.
-        private const float WindowWidth = 720f;
+        // Also the narrowest the window may be: the tabs' labels and fixed-height texts fit it.
+        public const float WindowWidth = 720f;
+        // The view model sets this tab panel as wide as the window (see WindowWidthPanel).
+        public const string PanelId = "cityaffairs_panel";
         private const float WindowHeight = 680f;
         private const float TabBarWidth = 600f;
 
         private const float TabRowHeight = 28f;
         private const float TabPanelHeight = 48f;
-        private const float ContentPanelWidth = 560f;
         private const float LabelHeight = 20f;
+
+        // A line of status text that may run long: two lines tall, so it wraps instead of being cut off at the panel edge.
+        // A text's scroll arrows show even when it fits, so it has none; the window keeps its default width as a minimum.
+        private const float WrappedLineHeight = 40f;
         private const float ButtonHeight = 32f;
         private const float SituationRowHeight = 30f;
         private const float SituationListHeight = 96f;
@@ -36,6 +42,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float OfficerListHeight = 150f;
         private const float OfficerTitleWidth = 190f;
         private const float OfficerDateWidth = 90f;
+        private const float OfficerHeaderWidth = 120f;
         private const float ComboWidth = 360f;
         private const float StoryNoteHeight = 72f;
         private const float StoryCurrentHeight = 120f;
@@ -75,26 +82,29 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         // The panel scrolls itself: a group advises no height, so the layout's scrolling host never sees a tall tab
-        // overflow and would clip its lower rows without a scrollbar.
+        // overflow and would clip its lower rows without a scrollbar. A scrolling panel gives its content no width to fill,
+        // so the view model sends the tab with the panel as wide as the window (WindowWidthPanel).
         private static void AddPanel(GuiGroup<CityAffairsViewModel> host, System.Action<GuiColumn<CityAffairsViewModel>> content)
         {
             host.AddColumn(col => col.AddRow(row => row.AddGroup(panel =>
             {
+                panel.SetId(PanelId);
                 panel.SetShowBorder(false);
-                panel.SetScrollbars(NuiScrollbars.Auto);
+                panel.SetScrollbars(NuiScrollbars.Y);
                 panel.AddColumn(content);
-            }).SetWidth(ContentPanelWidth)));
+            })));
         }
 
         private static void AddInstructions(GuiColumn<CityAffairsViewModel> content)
         {
             content.AddRow(row =>
             {
-                row.AddLabel()
+                row.AddText()
                     .BindText(model => model.Instructions)
                     .BindColor(model => model.InstructionsColor)
-                    .SetHeight(LabelHeight)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                    .SetShowBorder(false)
+                    .SetScrollbars(NuiScrollbars.None)
+                    .SetHeight(WrappedLineHeight);
             });
         }
 
@@ -106,19 +116,21 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.StatusText)
                         .SetColor(GuiColor.Cyan)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .SetText($"Open situations (up to {SituationRules.MaxOpenSituations}). Undecided ones take their ignored outcome after {SituationRules.ExpiryHours} hours.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -141,10 +153,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsSituationListEmpty);
-                    row.AddLabel()
+                    row.AddText()
                         .SetText("No situations are open. New ones arrive when the server restarts.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -160,10 +173,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsSituationSelected);
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.SelectedTimeLeft)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -283,16 +297,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel()
+                    row.AddText()
                         .BindText(model => model.OfficerSummary)
                         .SetColor(GuiColor.Cyan)
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
                 {
-                    row.AddLabel().SetText("Officer").SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
+                    // Every heading has a width: in a panel without one, an unsized first label takes the row from the others.
+                    row.AddLabel().SetText("Officer").SetWidth(OfficerHeaderWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
+                    row.AddSpacer();
                     row.AddLabel().SetText("Title").SetWidth(OfficerTitleWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
                     row.AddLabel().SetText("Appointed").SetWidth(OfficerDateWidth).SetHeight(LabelHeight).SetHorizontalAlign(NuiHorizontalAlign.Left).SetColor(GuiColor.Cyan);
                 });
@@ -333,10 +350,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayor);
-                    row.AddLabel()
+                    row.AddText()
                         .SetText("Appoint a citizen, or pick an officer above to change their title or remove them.")
-                        .SetHeight(LabelHeight)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                        .SetShowBorder(false)
+                        .SetScrollbars(NuiScrollbars.None)
+                        .SetHeight(WrappedLineHeight);
                 });
 
                 content.AddRow(row =>
@@ -364,6 +382,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayor);
+                    row.AddSpacer();
                     row.AddButton()
                         .SetText("Appoint")
                         .BindIsEnabled(model => model.CanAppoint)
@@ -382,6 +401,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .SetTooltip("Ends the picked officer's appointment.")
                         .BindOnClicked(model => model.OnClickRemoveOfficer())
                         .SetHeight(ButtonHeight);
+                    row.AddSpacer();
                 });
             });
         }

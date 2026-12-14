@@ -141,28 +141,100 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.SelectedTargetIndex);
             WatchOnClient(model => model.RewardInput);
 
+            // The window is widened to its minimum first, so the first tab is sized to the width the window opens at.
+            KeepMinimumWidth();
             SelectTab(SituationsTabId);
+        }
+
+        /// <summary>
+        /// Widens a window the player made narrower than its default width. The tabs fill the window, and their one-line labels and
+        /// fixed-height texts are sized for the default width, so a narrower window would cut them off.
+        /// </summary>
+        private void KeepMinimumWidth()
+        {
+            var widened = MinigameWindowWidth.Widened(Geometry, CityAffairsDefinition.WindowWidth);
+            if (widened == null)
+                return;
+
+            Geometry = widened;
+            // A client resize can commit after its watch callback, so the width is published again on the next tick (as Settings does).
+            DelayCommand(0.0f, () =>
+            {
+                if (Gui.IsWindowOpen(Player, WindowType))
+                    OnPropertyChanged(nameof(Geometry));
+            });
+        }
+
+        protected override void OnClientPropertyUpdated(string propertyName)
+        {
+            if (propertyName != nameof(Geometry))
+                return;
+
+            KeepMinimumWidth();
+            FitPanelToWindowWhenSettled();
         }
 
         private void SelectTab(int tabId)
         {
             SelectedTabId = tabId;
             TabToggles.SyncTo(tabId, value => TabToggleValue = value);
-            Tabs.Select(this, TabContentElement, tabId, RestoreStoryInput);
+            Tabs.Select(this, TabContentElement, tabId, () => FitPanelToWindow(true));
         }
 
-        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, RestoreStoryInput);
+        protected override void OnModalClosedRestore() => Tabs.Select(this, TabContentElement, SelectedTabId, () => FitPanelToWindow(true));
+
+        private float _panelWidth;
+        private int _panelFitRequest;
 
         /// <summary>
-        /// Pushes the story request and bounty reward fields again once their tab exists, since the client does not keep
-        /// what was typed into a field that was off screen.
+        /// Sends the open tab again with its panel as wide as the window. A scrolling panel gives its content no width to fill,
+        /// so without this a tall tab keeps its narrowest width however wide the window is.
         /// </summary>
-        private void RestoreStoryInput()
+        private void FitPanelToWindow(bool force)
         {
-            if (SelectedTabId == StoryTabId)
+            if (Geometry == null)
+                return;
+
+            var width = WindowWidthPanel.For(Geometry.Width);
+            if (!force && Math.Abs(width - _panelWidth) < 1f)
+                return;
+
+            _panelWidth = width;
+            var layout = Gui.GetWindowTemplate(WindowType).PartialViewLayouts[Tabs.GetPartialName(SelectedTabId)];
+            SetGroupLayout(TabContentElement, JsonParse(WindowWidthPanel.WithWidth(layout, CityAffairsDefinition.PanelId, width)));
+            RestoreTabInputs();
+        }
+
+        // A drag reports many widths; the tab is sent again once the width has settled.
+        private void FitPanelToWindowWhenSettled()
+        {
+            var request = ++_panelFitRequest;
+            DelayCommand(0.3f, () =>
+            {
+                if (request == _panelFitRequest && Gui.IsWindowOpen(Player, WindowType))
+                    FitPanelToWindow(false);
+            });
+        }
+
+        /// <summary>
+        /// Pushes the open tab's player inputs again once its layout exists (the officer pickers and title, the story request,
+        /// the bounty target and reward), since the client does not keep what a player typed or picked in a layout that was
+        /// replaced.
+        /// </summary>
+        private void RestoreTabInputs()
+        {
+            if (SelectedTabId == OfficersTabId)
+            {
+                SelectedCitizenIndex = SelectedCitizenIndex;
+                TitleInput = TitleInput;
+            }
+            else if (SelectedTabId == StoryTabId)
                 StoryInput = StoryInput;
             else if (SelectedTabId == BountiesTabId)
+            {
+                SelectedTargetIndex = SelectedTargetIndex;
                 RewardInput = RewardInput;
+            }
         }
 
         private void ShowError(string message)

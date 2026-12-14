@@ -318,7 +318,7 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
         {
             _builder.Create("SPACE_ACE_SHIP_GRAVEYARD")
                 .IsRare()
-                .AddItem("dsgn_10195", 30, 1, true)
+                .AddItem("dsgn_10221", 30, 1, true)
                 .AddItem("proto_tech", 10, 1, true)
                 .AddItem("structure_0475", 20, 1, true)
                 .AddItem("sc_shieldprj_5", 25, 1, true)

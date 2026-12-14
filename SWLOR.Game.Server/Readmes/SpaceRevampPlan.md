@@ -2064,6 +2064,7 @@ Every family has an item every 5 ranks (0-45); capital families start at rank 40
 Model and Launch skins are `appearance.2da` rows. Launch skins are Hull Designs available at release: other variants from the same model family, plus the models of the ships cut when the roster went from 100 to 50 (each went to a kept ship of the same size and role). Piloting is the required rank. Signature bonus sizes are drafts for the Bible formula.
 
 - **No player Centurion (2026-12-10, test-server feedback from the staff):** a 1.2 km ship with a crew of tens of thousands breaks the setting for a player-owned hull. The Command Ship that was the Republic Centurion is now the **Republic Hammerhead** on the Hammerhead model (10076), with a fresh tag (`sd_rephammerhead`, `catalog.TAG_OVERRIDES`) so a deed or ship registered under the old frigate tag never becomes it. The two Hammerhead Frigates became the **Republic Foray** (10075) and **Sith Foray** (10137), the Foray-class blockade runner (`sd_republicforay`, `sd_sithforay`). The Praetor (10124) and Sith Centurion (10127) skins left the roster; the Neutral Hammerhead (10134) and Sith Hammerhead (10138) skins moved to the Command Ship. Stats, roles, Piloting ranks, recipe numbers and bills are unchanged. NPC ships keep the Centurion models. No migration or legacy-name mapping: the revamp has not shipped, and the owner deletes the test-server characters that hold the old recipe keys, old-tag ships or deeds, or the retired designs. That covers any `UnlockedRecipes` or `CraftedRecipes` entry saved before the swap for `ShipDeedRepublicCenturion` or `ShipDeedSithHammerhead` (these no longer load) or for `ShipDeedRepublicHammerhead` (it meant the frigate, and now loads as the capital).
+- **Raider hull looks (2026-12-14, tester feedback):** the Raider Marauder (Large) had the Order Fighter (10195) as Pattern A and the Raider Prowler (Small) had the larger Jalshey Serendipity (10221) as Pattern B. The Order Fighter is now the Prowler's standard model (the Alien Fighter 10215 stays on NPC ships), the Serendipity is the Marauder's Pattern A, and the Prowler's Hunter Fighter (10222) moved from Pattern C to B. The Ship Graveyard ace Warlord Tasker Vohl flies and drops the Serendipity design, and the Rift Raider Prowler NPC uses the new Prowler model. `dsgn_10195` is gone. No migration, as for the Centurion swap: a test-server Design Schematic unlock for 10195 no longer matches a design, and a Marauder refitted to it shows the standard model.
 
 | # | Ship | Size | Role | Maker | Tier | Piloting | Model | Launch skins | Signature bonus |
 |---|---|---|---|---|---|---|---|---|---|
@@ -2082,7 +2083,7 @@ Model and Launch skins are `appearance.2da` rows. Launch skins are Hull Designs 
 | 13 | Chela Bomber | Small | Bomber | Republic | Advanced | 10 | 10149 | 2005, 10237 | Torpedoes ignore 25% of the target's resistances. |
 | 14 | Sith Infiltrator | Small | Explorer | Sith | Standard | 0 | 10083 | 10084, 10085, 10064, 10065, 10066, 10067 | Sensor Sweep reveals ships 50% farther away. |
 | 15 | Chiss Hyperion | Small | Explorer | Chiss | Standard | 0 | 10230 | 10191, 10192 | +25% scan strength; signatures show their tier from 25%. |
-| 16 | Raider Prowler | Small | Explorer | Rift Raider | Advanced | 10 | 10215 | 10114, 10221, 10222 | Scans Wild Space 50% faster and ignores environment penalties. |
+| 16 | Raider Prowler | Small | Explorer | Rift Raider | Advanced | 10 | 10195 | 10114, 10222 | Scans Wild Space 50% faster and ignores environment penalties. |
 | 17 | Republic Gunship | Medium | Gunship | Republic | Standard | 10 | 10061 | 10062, 10063, 10148, 10056 | +10% shield resistances. |
 | 18 | Sith Gunship | Medium | Gunship | Sith | Standard | 10 | 10080 | 10081, 10082, 10163 | +10% threat generation and +5% damage. |
 | 19 | Hutt Gunship | Medium | Gunship | Hutt | Standard | 10 | 10107 | 10216 | +20% max hull, -10% speed. |
@@ -2100,7 +2101,7 @@ Model and Launch skins are `appearance.2da` rows. Launch skins are Hull Designs 
 | 31 | Republic Foray | Large | Frigate | Republic | Standard | 25 | 10075 | - | Point-Defense deals +20% damage. |
 | 32 | Sith Foray | Large | Frigate | Sith | Standard | 25 | 10137 | - | +5% Critical Rate. |
 | 33 | Mandalorian Raider | Large | Frigate | Mandalorian | Standard | 25 | 10121 | 10224 | +15% max hull and +10% missile damage. |
-| 34 | Raider Marauder | Large | Frigate | Rift Raider | Advanced | 35 | 10196 | 10195, 10133 | Shield regen doubles while no weapon is firing; +10% weapon damage. |
+| 34 | Raider Marauder | Large | Frigate | Rift Raider | Advanced | 35 | 10196 | 10221, 10133 | Shield regen doubles while no weapon is firing; +10% weapon damage. |
 | 35 | Heavy Lifter | Large | Industrial | Czerka | Standard | 25 | 10188 | 10132, 10229 | +20% strip-mining yield. |
 | 36 | Czerka Salvager | Large | Industrial | Czerka | Standard | 25 | 10197 | 10198, 10131 | +20% salvage yield. |
 | 37 | Freight Train | Large | Heavy Freighter | Czerka | Standard | 25 | 10189 | 2174, 10187 | +30% cargo. |

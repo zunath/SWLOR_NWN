@@ -324,9 +324,8 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
                 .AddItem("proto_tech", 2, 1, true)
                 .AddItem("rift_key_t55", 1, 1, true)
                 .AddItem("dsgn_10114", 1, 1, true)
-                .AddItem("dsgn_10221", 1, 1, true)
                 .AddItem("dsgn_10222", 1, 1, true)
-                .AddItem("dsgn_10195", 1, 1, true)
+                .AddItem("dsgn_10221", 1, 1, true)
                 .AddItem("dsgn_10133", 1, 1, true)
                 .AddItem("schm_raiderprowl", 1, 1, true)
                 .AddItem("schm_raidermarau", 1, 1, true);
@@ -355,9 +354,8 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
                 .AddItem("recipe_capr50", 3)
                 .AddItem("recipe_thrust50", 3)
                 .AddItem("dsgn_10114", 4)
-                .AddItem("dsgn_10221", 4)
                 .AddItem("dsgn_10222", 4)
-                .AddItem("dsgn_10195", 4)
+                .AddItem("dsgn_10221", 4)
                 .AddItem("dsgn_10133", 4)
                 .AddItem("schm_raiderprowl", 5)
                 .AddItem("schm_raidermarau", 5);

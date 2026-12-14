@@ -120,13 +120,13 @@ namespace SWLOR.Game.Server.Feature
                 AssignCommand(actor, () => ActionPlayAnimation(animation, 1f, seconds));
         }
 
-        private void Line(uint actor, uint listener, string text, Animation gesture = Animation.LoopingTalkNormal)
+        private void Line(uint actor, uint listener, string text, Animation gesture)
         {
             if (!Visible(actor, listener)) return;
             if (actor != _sitter) Face(actor, GetPosition(listener));
             if (listener != _sitter) Face(listener, GetPosition(actor));
             AssignCommand(actor, () => SpeakString(text));
-            Gesture(actor, gesture);
+            if (actor != _sitter) Gesture(actor, gesture);
         }
 
         private IEnumerable<float> Conversation(Room room)
@@ -145,13 +145,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (i > 0 && !Visible(speakers)) yield break;
                     var listener = i == 0 ? speakers[1] : speakers[i - 1];
-                    var gesture = i switch
-                    {
-                        0 => Animation.LoopingTalkNormal,
-                        1 when lines[i].Tag == Fera => Animation.Shrug,
-                        _ => Animation.LoopingTalkForceful
-                    };
-                    Line(speakers[i], listener, lines[i].Text, gesture);
+                    Line(speakers[i], listener, lines[i].Text, lines[i].Gesture);
                     yield return 4.5f;
                 }
                 yield break;
@@ -255,7 +249,8 @@ namespace SWLOR.Game.Server.Feature
                 yield return 2.5f;
                 if (i == 0 && Visible(teacher, a, b))
                 {
-                    Line(teacher, b, north ? "Yara, let her finish the thought." : "Talvi, give Runi a chance to lead.");
+                    Line(teacher, b, north ? "Yara, let her finish the thought." : "Talvi, give Runi a chance to lead.",
+                        north ? Animation.CrossArms : Animation.PointForward);
                     yield return 2.5f;
                     if (!Visible(a, b)) yield break;
                     Face(b, GetPosition(a));
@@ -280,11 +275,13 @@ namespace SWLOR.Game.Server.Feature
             yield return 3.1f;
             if (!Visible(lead, listener)) yield break;
             Line(listener, lead, alternate ? "The envoy's shuttle is early. Her son's already asking about the snow."
-                : "The orchard road is clear. We could bring the coaches round that way.");
+                : "The orchard road is clear. We could bring the coaches round that way.",
+                alternate ? Animation.LoopingTalkLaughing : Animation.LoopingTalkNormal);
             yield return 4.1f;
             if (!Visible(lead, listener)) yield break;
             Line(lead, listener, alternate ? "Then we'll take the long way through the garden."
-                : "Ask the growers first. They're bringing in the late fruit.");
+                : "Ask the growers first. They're bringing in the late fruit.",
+                alternate ? Animation.LoopingTalkNormal : Animation.JediHandsBehindBack);
             yield return 4f;
         }
 
@@ -303,7 +300,7 @@ namespace SWLOR.Game.Server.Feature
             yield return 4.3f;
             if (!Visible(chair, clerk, speaker)) yield break;
             Face(clerk, GetPosition(speaker));
-            Line(speaker, chair, "Give her my time. I can stay until the lamps come on.");
+            Line(speaker, chair, "Give her my time. I can stay until the lamps come on.", Animation.FireForgetBow);
             yield return 4.3f;
             if (Visible(chair, speaker)) Gesture(chair, Animation.FireForgetBow);
             yield return 2f;
@@ -319,10 +316,10 @@ namespace SWLOR.Game.Server.Feature
             Line(tirsa, riona, "Silver Gate sent the second time. That's when the cart went out.", Animation.FireForgetRead);
             yield return 4.5f;
             if (!Visible(riona, tirsa, zevi)) yield break;
-            Line(zevi, tirsa, "So one load, counted twice. Has anyone told the kitchen?");
+            Line(zevi, tirsa, "So one load, counted twice. Has anyone told the kitchen?", Animation.ThinkingMan);
             yield return 4.5f;
             if (!Visible(riona, tirsa, zevi)) yield break;
-            Line(riona, zevi, "I'll go down myself. I've a feeling I'm going to miss supper.");
+            Line(riona, zevi, "I'll go down myself. I've a feeling I'm going to miss supper.", Animation.Shrug);
             DeleteLocalInt(_area, Dispatch);
             yield return 4.5f;
         }
@@ -442,7 +439,7 @@ namespace SWLOR.Game.Server.Feature
             Gesture(fera, Animation.Flex, 3f);
             Gesture(ensa, Animation.FireForgetDrink);
             yield return 3.5f;
-            Line(ensa, fera, "I can see the salt from here, Fera.");
+            Line(ensa, fera, "I can see the salt from here, Fera.", Animation.CrossArms);
             yield return 3.5f;
             Line(fera, ensa, "I was hoping you'd sit on the other side.", Animation.Shrug);
             yield return 4f;
@@ -478,25 +475,27 @@ namespace SWLOR.Game.Server.Feature
                 Face(_guest, GetPosition(host));
                 Gesture(host, Animation.FireForgetBow);
                 yield return 2.3f;
-                Line(_guest, host, (briefing, index) switch
+                (string Text, Animation Gesture) request = (briefing, index) switch
                 {
-                    (true, 0) => "Leave the garden walk off the programme. I'd like an hour with my son.",
-                    (true, 1) => "This weight includes the cart. Here's what it weighed empty.",
-                    (true, _) => "See that red wheel? Same cart, coming and going.",
-                    (false, 0) => "Where do I leave my coat? I promised my son an hour in Moon Garden.",
-                    (false, 1) => "I've brought the empty weights for the carts. Do I still have time?",
-                    _ => "Silver Gate sent a correction. Could you get this to the council?"
-                });
+                    (true, 0) => ("Leave the garden walk off the programme. I'd like an hour with my son.", Animation.LoopingTalkPleading),
+                    (true, 1) => ("This weight includes the cart. Here's what it weighed empty.", Animation.FireForgetRead),
+                    (true, _) => ("See that red wheel? Same cart, coming and going.", Animation.LoopingTalkNormal),
+                    (false, 0) => ("Where do I leave my coat? I promised my son an hour in Moon Garden.", Animation.ThinkingMan),
+                    (false, 1) => ("I've brought the empty weights for the carts. Do I still have time?", Animation.LoopingTalkPleading),
+                    _ => ("Silver Gate sent a correction. Could you get this to the council?", Animation.FireForgetRead)
+                };
+                Line(_guest, host, request.Text, request.Gesture);
                 yield return 4.5f;
-                Line(host, _guest, (briefing, index) switch
+                (string Text, Animation Gesture) reply = (briefing, index) switch
                 {
-                    (true, 0) => "Of course. I'll tell the escort to meet you at the pavilion at dusk.",
-                    (true, 1) => "That accounts for the difference. May I keep your copy?",
-                    (true, _) => "I see it. I'll strike the second entry.",
-                    (false, 0) => "I'll keep it here. He'll want your gloves, though.",
-                    (false, 1) => "Plenty. They just sent for the miller.",
-                    _ => "Let me see the seal. Good. Come through."
-                });
+                    (true, 0) => ("Of course. I'll tell the escort to meet you at the pavilion at dusk.", Animation.FireForgetSalute),
+                    (true, 1) => ("That accounts for the difference. May I keep your copy?", Animation.ThinkingMan),
+                    (true, _) => ("I see it. I'll strike the second entry.", Animation.FireForgetRead),
+                    (false, 0) => ("I'll keep it here. He'll want your gloves, though.", Animation.LoopingTalkLaughing),
+                    (false, 1) => ("Plenty. They just sent for the miller.", Animation.LoopingTalkNormal),
+                    _ => ("Let me see the seal. Good. Come through.", Animation.FollowMe)
+                };
+                Line(host, _guest, reply.Text, reply.Gesture);
                 yield return 6f;
             }
             var exit = briefing ? entrance : new Vector3(25.6f, 9.35f, 0);
@@ -523,10 +522,10 @@ namespace SWLOR.Game.Server.Feature
             var aide = Find("es_cmd_aide_007");
             if (!Visible(officer, watch) || !Available(aide)) yield break;
             var origin = GetPosition(aide);
-            Line(officer, watch, "Silver Gate, at last. One cart number, two entries.");
+            Line(officer, watch, "Silver Gate, at last. One cart number, two entries.", Animation.ThinkingMan);
             yield return 4.5f;
             if (!Visible(officer, watch) || !Available(aide)) yield break;
-            Line(watch, officer, "Let me see. That's an exit time. I'll call Hali.");
+            Line(watch, officer, "Let me see. That's an exit time. I'll call Hali.", Animation.FireForgetRead);
             var desk = new Vector3(38.55f, 15.1f, 0);
             foreach (var wait in Travel(aide, FromDispatch.Append(desk))) yield return wait;
             if (Walk(aide).Blocked) yield break;
@@ -534,7 +533,7 @@ namespace SWLOR.Game.Server.Feature
             {
                 Line(officer, aide, "Hali, take this up before they count that load twice.", Animation.FireForgetRead);
                 yield return 4.5f;
-                Line(aide, officer, "I'll put it straight into Tirsa's hands.");
+                Line(aide, officer, "I'll put it straight into Tirsa's hands.", Animation.FireForgetSalute);
                 yield return 3.5f;
             }
             foreach (var wait in Travel(aide, ToCouncil.Prepend(FromDispatch[^1]))) yield return wait;
@@ -544,7 +543,7 @@ namespace SWLOR.Game.Server.Feature
             {
                 Line(aide, guard, "Corrected times for Councillor Anel.", Animation.FireForgetRead);
                 yield return 4f;
-                Line(guard, aide, "She's been waiting for you. Go ahead.");
+                Line(guard, aide, "She's been waiting for you. Go ahead.", Animation.FollowMe);
                 yield return 3f;
             }
             foreach (var wait in Travel(aide, new[] { new Vector3(25, 39.65f, 0) })) yield return wait;

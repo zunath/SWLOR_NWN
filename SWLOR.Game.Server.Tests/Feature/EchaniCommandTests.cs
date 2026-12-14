@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.SnippetDefinition;
 using SWLOR.Game.Server.Service.ConversationService;
+using Animation = SWLOR.NWN.API.NWScript.Enum.Animation;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -185,23 +186,28 @@ public class EchaniCommandTests
         var people = Residents().ToDictionary(npc => Field(npc, "Tag"), npc =>
             (X: (float)npc["XPosition"]!["value"]!, Y: (float)npc["YPosition"]!["value"]!));
         var speakers = new HashSet<string>();
+        var expressiveSpeakers = new HashSet<string>();
         var count = 0;
         foreach (DictionaryEntry room in exchanges)
         {
-            var scenes = ((string Tag, string Text)[][])room.Value!;
+            var scenes = ((string Tag, string Text, Animation Gesture)[][])room.Value!;
             Assert.That(scenes, Is.Not.Empty, room.Key.ToString());
             count += scenes.Length;
             foreach (var scene in scenes)
             {
                 var tags = scene.Select(line => line.Tag).Distinct().ToArray();
                 Assert.That(tags.Length, Is.GreaterThanOrEqualTo(2));
-                foreach (var (tag, text) in scene)
+                foreach (var (tag, text, gesture) in scene)
                 {
                     Assert.That(string.IsNullOrWhiteSpace(text), Is.False, tag);
                     Assert.That(people.TryGetValue(tag, out var position), Is.True, tag);
                     var actualRoom = roomAt.Invoke(null, new object[] { position.X, position.Y });
                     Assert.That(actualRoom, Is.EqualTo(room.Key), tag);
                     speakers.Add(tag);
+                    Assert.That(Enum.IsDefined(gesture), Is.True, text);
+                    Assert.That(gesture, Is.InRange(Animation.LoopingPause, Animation.FireForgetSpasm), text);
+                    if (gesture is not (Animation.LoopingTalkNormal or Animation.LoopingTalkForceful))
+                        expressiveSpeakers.Add(tag);
                 }
                 foreach (var tag in tags)
                 {
@@ -216,5 +222,6 @@ public class EchaniCommandTests
         }
         Assert.That(count, Is.EqualTo(46));
         Assert.That(speakers, Is.EquivalentTo(people.Keys));
+        Assert.That(expressiveSpeakers, Is.EquivalentTo(people.Keys));
     }
 }

@@ -7,6 +7,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.SnippetDefinition;
+using SWLOR.Game.Server.Service.AIService;
 using SWLOR.Game.Server.Service.ConversationService;
 using Animation = SWLOR.NWN.API.NWScript.Enum.Animation;
 
@@ -156,6 +157,20 @@ public class EchaniCommandTests
             Assert.That(session.HasEnded, Is.True, graph.Id);
         }
         return seen;
+    }
+
+    [TestCase(true, AIFlag.ReturnHome, AIFlag.None, AIFlag.ReturnHome)]
+    [TestCase(true, AIFlag.RandomWalk | AIFlag.ReturnHome, AIFlag.RandomWalk, AIFlag.ReturnHome)]
+    [TestCase(true, AIFlag.RandomWalk, AIFlag.RandomWalk, AIFlag.None)]
+    [TestCase(true, AIFlag.None, AIFlag.None, AIFlag.None)]
+    [TestCase(false, AIFlag.ReturnHome, AIFlag.ReturnHome, AIFlag.None)]
+    public void WalksPauseOnlyTheSpawnedResidentsReturnHomeFlag(
+        bool resident, AIFlag initial, AIFlag active, AIFlag paused)
+    {
+        var walk = typeof(EchaniCommand).Assembly.GetType("SWLOR.Game.Server.Feature.EchaniCommandWalk", true)!;
+        var plan = walk.GetMethod("PlanWalkFlags", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<AIFlag, bool, (AIFlag Active, AIFlag Paused)>>();
+        Assert.That(plan(initial, resident), Is.EqualTo((active, paused)));
     }
 
     [Test]

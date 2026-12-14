@@ -19,6 +19,31 @@ public class CinderheartWardstoneTests
         CinderheartWardstones.ShouldLink(completed, hp, 6696).Should().Be(links);
     }
 
+    private const int Ready = 1;
+    private const int Charging = 2;
+    private const int Overloading = 3;
+    private const int Open = 4;
+
+    [TestCase(Charging, false, Ready)]
+    [TestCase(Overloading, false, Ready)]
+    [TestCase(Open, false, 0)]
+    [TestCase(Charging, true, Overloading)]
+    [TestCase(Overloading, true, Ready)]
+    [TestCase(Open, true, 0)]
+    public void Expiry_ClosesTheWindowEvenWhenFightersLeaveBeforeHeartbeat(int state, bool hasFighters, int next)
+    {
+        CinderheartWardstones.StateAfterExpiry((7, state), (7, state), hasFighters).Should().Be(next);
+    }
+
+    [TestCase(8, Overloading, true)]
+    [TestCase(8, Overloading, false)]
+    [TestCase(7, Charging, true)]
+    [TestCase(7, Open, false)]
+    public void LatePulse_CannotRearmANewerAttemptOrAnotherWindow(int attempt, int state, bool hasFighters)
+    {
+        CinderheartWardstones.StateAfterExpiry((attempt, state), (7, Overloading), hasFighters).Should().BeNull();
+    }
+
     [Test]
     public void Nexus_HasTwoFlankingSpawnMarkersButNoPreplacedWardstones()
     {

@@ -156,8 +156,8 @@ namespace SWLOR.Game.Server.Feature
 
             Schedule(LinkWindow, () =>
             {
-                if (IsCurrentAttempt(boss, attempt, Charging))
-                    Overload(boss, attempt);
+                if (ExpireWindow(boss, attempt, Charging))
+                    Overload(boss, attempt, stone);
             });
         }
 
@@ -172,19 +172,13 @@ namespace SWLOR.Game.Server.Feature
             Announce(boss, "The ward link breaks! Strike the Wyrm while it reels.");
             Schedule(ExposureWindow, () =>
             {
-                if (!IsCurrentAttempt(boss, attempt, Open))
-                    return;
-
-                DeleteLocalInt(boss, State);
-                CheckPhase(boss);
+                if (ExpireWindow(boss, attempt, Open))
+                    CheckPhase(boss);
             });
         }
 
-        private static void Overload(uint boss, int attempt)
+        private static void Overload(uint boss, int attempt, uint stone)
         {
-            SetLocalInt(boss, State, Overloading);
-            var stone = GetLocalObject(boss, FirstStone);
-            DeleteLocalObject(boss, FirstStone);
             if (!GetIsObjectValid(stone))
             {
                 SetLocalInt(boss, State, Ready);
@@ -195,10 +189,9 @@ namespace SWLOR.Game.Server.Feature
             var telegraph = Telegraph.CreateSphereTelegraph(boss, GetPosition(stone), PulseRadius, PulseWarning, true,
                 (_, targets) =>
                 {
-                    if (!IsCurrentAttempt(boss, attempt, Overloading))
+                    if (!ExpireWindow(boss, attempt, Overloading))
                         return;
 
-                    DeleteLocalString(boss, TelegraphId);
                     var area = GetArea(boss);
                     foreach (var target in targets.Where(target => IsFighter(target, area) && GetIsEnemy(target, boss)))
                     {
@@ -208,7 +201,6 @@ namespace SWLOR.Game.Server.Feature
                         ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Com_Hit_Fire), target);
                         SendMessageToPC(target, "You are caught in the wardstone's heat pulse.");
                     }
-                    SetLocalInt(boss, State, Ready);
                     Announce(boss, "The wardstones settle. Try the link again.");
                 });
             if (string.IsNullOrEmpty(telegraph))
@@ -217,9 +209,43 @@ namespace SWLOR.Game.Server.Feature
                 SetLocalString(boss, TelegraphId, telegraph);
         }
 
-        private static bool IsCurrentAttempt(uint boss, int attempt, int state) =>
-            IsEncounterWyrm(boss) && !GetIsDead(boss) && !AI.IsLeashEvading(boss) &&
-            GetLocalInt(boss, Attempt) == attempt && GetLocalInt(boss, State) == state && HasFighters(boss);
+        public static int? StateAfterExpiry((int Attempt, int State) current, (int Attempt, int State) timer, bool hasFighters)
+        {
+            if (current != timer)
+                return null;
+
+            return timer.State switch
+            {
+                Charging when hasFighters => Overloading,
+                Charging or Overloading => Ready,
+                Open => 0,
+                _ => null
+            };
+        }
+
+        // Always retire a current timer. Only run its combat effects if fighters are still present.
+        private static bool ExpireWindow(uint boss, int attempt, int state)
+        {
+            if (!IsEncounterWyrm(boss) || GetIsDead(boss) || AI.IsLeashEvading(boss))
+                return false;
+
+            var current = (GetLocalInt(boss, Attempt), GetLocalInt(boss, State));
+            var hasFighters = HasFighters(boss);
+            var next = StateAfterExpiry(current, (attempt, state), hasFighters);
+            if (!next.HasValue)
+                return false;
+
+            if (state == Charging)
+                DeleteLocalObject(boss, FirstStone);
+            else if (state == Overloading)
+                DeleteLocalString(boss, TelegraphId);
+
+            if (next.Value == 0)
+                DeleteLocalInt(boss, State);
+            else
+                SetLocalInt(boss, State, next.Value);
+            return hasFighters;
+        }
 
         private static void Reset(uint boss)
         {

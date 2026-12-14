@@ -71,13 +71,7 @@ namespace SWLOR.Game.Server.Feature
             foreach (var (actor, walk) in _walks)
             {
                 if (actor == _guest) continue;
-                if (_changingPosts && !reset && Available(actor))
-                {
-                    walk.Stop();
-                    SetFacing(270, actor);
-                }
-                else
-                    walk.Restore(reset);
+                walk.Restore(reset, _changingPosts);
             }
 
             foreach (var (actor, facing) in _facing)
@@ -328,7 +322,7 @@ namespace SWLOR.Game.Server.Feature
         {
             if (!_walks.TryGetValue(actor, out var walk))
             {
-                walk = new EchaniCommandWalk(_area, actor);
+                walk = new EchaniCommandWalk(_area, actor, resident: actor != _guest);
                 _walks.Add(actor, walk);
             }
             return walk;

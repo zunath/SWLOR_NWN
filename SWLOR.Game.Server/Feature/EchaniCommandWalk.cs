@@ -1,5 +1,6 @@
 using System.Numerics;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AIService;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature
@@ -10,6 +11,7 @@ namespace SWLOR.Game.Server.Feature
         private readonly uint _actor;
         private readonly Vector3 _home;
         private readonly float _facing;
+        private readonly AIFlag _pausedFlags;
         private Vector3 _previous;
         private bool _walking;
         private int _stalled;
@@ -18,12 +20,25 @@ namespace SWLOR.Game.Server.Feature
         private const string Home = "ES_CMD_HOME";
         private const int ResidentWalkers = 5;
 
-        public EchaniCommandWalk(uint area, uint actor)
+        public EchaniCommandWalk(uint area, uint actor, bool resident)
         {
             _area = area;
             _actor = actor;
             _home = GetPosition(actor);
             _facing = GetFacing(actor);
+
+            if (!GetIsObjectValid(actor)) return;
+            var (active, paused) = PlanWalkFlags(AI.GetAIFlag(actor), resident);
+            _pausedFlags = paused;
+            if (paused != AIFlag.None)
+                AI.SetAIFlag(actor, active);
+        }
+
+        // Spawned residents must stay at distant stops through dialogue and idle heartbeats.
+        internal static (AIFlag Active, AIFlag Paused) PlanWalkFlags(AIFlag flags, bool resident)
+        {
+            var paused = resident ? flags & AIFlag.ReturnHome : AIFlag.None;
+            return (flags & ~paused, paused);
         }
 
         public bool Blocked => _stalled >= 8 || _attempts >= 20;
@@ -72,7 +87,7 @@ namespace SWLOR.Game.Server.Feature
             return false;
         }
 
-        public void Stop()
+        private void Stop()
         {
             if (!_walking) return;
             if (GetIsObjectValid(_actor) && GetArea(_actor) == _area && !GetIsDead(_actor) &&
@@ -83,10 +98,13 @@ namespace SWLOR.Game.Server.Feature
             _walking = false;
         }
 
-        public void Restore(bool reset)
+        public void Restore(bool reset, bool changedPosts)
         {
             Stop();
-            if (!GetIsObjectValid(_actor) || GetArea(_actor) != _area) return;
+            if (!GetIsObjectValid(_actor)) return;
+            if (_pausedFlags != AIFlag.None)
+                AI.SetAIFlag(_actor, AI.GetAIFlag(_actor) | _pausedFlags);
+            if (GetArea(_actor) != _area) return;
             if (!EshanCitadelResident.CanAct(_actor))
             {
                 if (!reset || GetLocalInt(_actor, Recovery) != 0) return;
@@ -101,7 +119,7 @@ namespace SWLOR.Game.Server.Feature
             if (reset)
                 AssignCommand(_actor, () => JumpToLocation(Location(_area, _home, _facing)));
             else
-                SetFacing(_facing, _actor);
+                SetFacing(changedPosts ? 270f : _facing, _actor);
         }
 
         // A player can keep a dialogue open longer than the shared scene. Only reclaim the post once it closes.

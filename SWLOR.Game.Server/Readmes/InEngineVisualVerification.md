@@ -8,7 +8,7 @@ The shared procedure for NWN client evidence. Read it before verifying any chang
 - **Live server** ("Server behavior" below): anything the C# server produces, such as combat, abilities, NUI windows, conversations, chat commands, migrations, and economy behavior.
 - A change with no in-game surface (toolset app, CLI, docs, agent rules) has nothing to capture; say so in the handoff.
 
-Sections: Hard rules · Run the launcher · Build a faithful fixture · Capture · Equipment and garment captures · Server behavior · Client traps · Public access · Evidence and cleanup
+Sections: Hard rules Â· Run the launcher Â· Build a faithful fixture Â· Capture Â· Equipment and garment captures Â· Server behavior Â· Client traps Â· Public access Â· Evidence and cleanup
 
 ## Hard rules
 
@@ -41,14 +41,17 @@ python tools/VerifyNwnVisuals.py `
 - The CLI has no other profile overrides, Player-DM login, or arbitrary window messages. Report DM-only UI and keyholing customization as unverified instead of editing the managed profile or building another launcher.
 - Launcher self-tests: set `SWLOR_NATIVE_ISOLATION_TESTS=1`, run `python -B -m unittest discover -s tools/tests -p test_nwn_visual_check.py -v`, then clear the variable.
 
-## Build a faithful fixture
-
 If copying an engine log fails, the cleanup journal retains the owned profile's
-diagnostics and `.preserve-engine-log` marker while removing staged inputs.
-Recover the original `logs/nwengineLog*.txt` files into the evidence directory,
-then clear that marker in the recorded owned profile. The next cleanup retry
-removes the remaining profile and its journal record. Do not clear the marker
-before recovering the diagnostics.
+diagnostics and `.preserve-engine-log` marker while removing staged inputs. If
+both the log copy and marker creation fail, the journal records the preservation
+intent and the staged inputs remain. Retry the managed cleanup until the marker
+exists; that retry creates the marker and retains the diagnostics while removing
+staged inputs. Confirm the recorded owned client has exited before copying the
+original `logs/nwengineLog*.txt` files into the evidence directory. Only after
+the final log copy succeeds, clear the marker in the recorded owned profile and
+retry cleanup to remove the remaining profile and its journal record.
+
+## Build a faithful fixture
 
 1. Record the source commit, changed subjects, area resrefs, tags, authored XYZ and facing, and SHA-256 hashes of the inspected source files.
 2. Make a flat fixture folder with `module.ifo.json`, the affected area's real `Module/are` and `Module/git` resources (plus GIC when needed), required blueprints, and the probe `.nss`. Keep the area geometry and all placed objects, and the subject's authored position, facing, appearance, and equipment. An empty test room cannot validate world placement.

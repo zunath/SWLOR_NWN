@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature
@@ -8,15 +10,20 @@ namespace SWLOR.Game.Server.Feature
     /// seats such as bar stools. A seat with a SIT_HEIGHT local float (metres) lifts its sitter by that much while seated.
     /// Scaled creatures also sit at the height of their scale, so they are lowered to the seat while seated. Standing up
     /// takes the whole offset away again.
+    /// Nothing tells the server when a creature sits, and players, NPCs and the sit emote all sit in different ways, so
+    /// each area with such seats is watched while a player is in it and every sitter is lifted, however they sat down.
     /// </summary>
     public static class SeatHeight
     {
         public const string SeatVariable = "SIT_HEIGHT";
         private const string LiftVariable = "SEAT_HEIGHT_LIFT";
         private const string LiftSeatVariable = "SEAT_HEIGHT_SEAT";
-        private const string RequestVariable = "SEAT_HEIGHT_REQUEST";
+        private const string SeatSitterVariable = "SEAT_HEIGHT_SITTER";
+        private const string WatchingVariable = "SEAT_HEIGHT_WATCHING";
         private const float PollSeconds = 0.2f;
-        private const int SeatWaitPolls = 100;
+        private const int PollsBetweenPlayerChecks = 25;
+
+        private static readonly Dictionary<uint, uint[]> _seatsByArea = new();
 
         /// <summary>
         /// The TranslateZ to add while seated: the seat's height plus half the creature's scale difference, inverted. A
@@ -24,60 +31,117 @@ namespace SWLOR.Game.Server.Feature
         /// </summary>
         public static float SeatedOffset(float seatHeight, float scale) => seatHeight - (scale - 1f) / 2f;
 
-        /// <summary>Moves the user to the seat's height once they sit on it, and back again when they leave it.</summary>
-        public static void LiftWhenSeated(uint user, uint seat)
+        [NWNEventHandler(ScriptName.OnAreaEnter)]
+        public static void WatchOnAreaEnter()
         {
-            var lift = SeatedOffset(GetLocalFloat(seat, SeatVariable), GetObjectVisualTransform(user, ObjectVisualTransform.Scale));
-            if (lift == 0f)
-                return;
-
-            var request = GetLocalInt(user, RequestVariable) + 1;
-            SetLocalInt(user, RequestVariable, request);
-            WaitForSitter(user, seat, lift, request, SeatWaitPolls);
+            if (GetIsPC(GetEnteringObject()))
+                Watch(OBJECT_SELF);
         }
 
-        private static void WaitForSitter(uint user, uint seat, float lift, int request, int pollsLeft)
+        /// <summary>Starts lifting the sitters of the area's raised seats, if it has any and is not watched already.</summary>
+        public static void Watch(uint area)
         {
-            if (!GetIsObjectValid(user) || GetLocalInt(user, RequestVariable) != request)
+            if (!GetIsObjectValid(area) || GetLocalInt(area, WatchingVariable) == 1)
                 return;
 
-            if (GetSittingCreature(seat) != user)
-            {
-                if (pollsLeft > 0)
-                    DelayCommand(PollSeconds, () => WaitForSitter(user, seat, lift, request, pollsLeft - 1));
+            var seats = GetSeats(area);
+            if (seats.Length == 0)
                 return;
+
+            SetLocalInt(area, WatchingVariable, 1);
+            AssignCommand(area, () => Poll(area, seats, PollsBetweenPlayerChecks));
+        }
+
+        private static uint[] GetSeats(uint area)
+        {
+            if (_seatsByArea.TryGetValue(area, out var cached))
+                return cached;
+
+            var seats = new List<uint>();
+            for (var placeable = GetFirstObjectInArea(area, ObjectType.Placeable);
+                 GetIsObjectValid(placeable);
+                 placeable = GetNextObjectInArea(area, ObjectType.Placeable))
+            {
+                if (GetLocalFloat(placeable, SeatVariable) != 0f)
+                    seats.Add(placeable);
             }
 
-            Lower(user);
-            SetObjectVisualTransform(user, ObjectVisualTransform.TranslateZ, GetObjectVisualTransform(user, ObjectVisualTransform.TranslateZ) + lift);
-            SetLocalFloat(user, LiftVariable, lift);
-            SetLocalObject(user, LiftSeatVariable, seat);
-            WatchForStanding(user, seat);
+            return _seatsByArea[area] = seats.ToArray();
         }
 
-        private static void WatchForStanding(uint user, uint seat)
+        private static void Poll(uint area, uint[] seats, int pollsUntilPlayerCheck)
         {
-            if (!GetIsObjectValid(user) || GetLocalObject(user, LiftSeatVariable) != seat)
+            if (!GetIsObjectValid(area))
                 return;
 
-            if (GetSittingCreature(seat) == user)
+            var anySeated = false;
+            foreach (var seat in seats)
             {
-                DelayCommand(PollSeconds, () => WatchForStanding(user, seat));
-                return;
+                if (GetIsObjectValid(seat) && UpdateSeat(seat))
+                    anySeated = true;
             }
 
-            Lower(user);
+            pollsUntilPlayerCheck--;
+            if (pollsUntilPlayerCheck <= 0)
+            {
+                // Keep watching until the last sitter has stood, so nobody is left lifted.
+                if (!anySeated && Area.GetPlayersInArea(area).Count == 0)
+                {
+                    DeleteLocalInt(area, WatchingVariable);
+                    return;
+                }
+
+                pollsUntilPlayerCheck = PollsBetweenPlayerChecks;
+            }
+
+            DelayCommand(PollSeconds, () => Poll(area, seats, pollsUntilPlayerCheck));
         }
 
-        private static void Lower(uint user)
+        /// <summary>Lifts a new sitter and lowers one who left. Returns whether someone sits on the seat.</summary>
+        private static bool UpdateSeat(uint seat)
         {
-            var lift = GetLocalFloat(user, LiftVariable);
-            if (lift == 0f)
+            var sitter = GetSittingCreature(seat);
+            var lifted = GetLocalObject(seat, SeatSitterVariable);
+            if (lifted == sitter)
+                return GetIsObjectValid(sitter);
+
+            if (GetIsObjectValid(lifted))
+                Lower(lifted, seat);
+            DeleteLocalObject(seat, SeatSitterVariable);
+
+            if (!GetIsObjectValid(sitter))
+                return false;
+
+            Lift(sitter, seat);
+            return true;
+        }
+
+        private static void Lift(uint sitter, uint seat)
+        {
+            // A sitter who moved straight from another seat still carries that seat's offset.
+            var previousSeat = GetLocalObject(sitter, LiftSeatVariable);
+            if (GetIsObjectValid(previousSeat))
+                Lower(sitter, previousSeat);
+
+            SetLocalObject(seat, SeatSitterVariable, sitter);
+            var offset = SeatedOffset(GetLocalFloat(seat, SeatVariable), GetObjectVisualTransform(sitter, ObjectVisualTransform.Scale));
+            if (offset == 0f)
                 return;
 
-            SetObjectVisualTransform(user, ObjectVisualTransform.TranslateZ, GetObjectVisualTransform(user, ObjectVisualTransform.TranslateZ) - lift);
-            DeleteLocalFloat(user, LiftVariable);
-            DeleteLocalObject(user, LiftSeatVariable);
+            SetObjectVisualTransform(sitter, ObjectVisualTransform.TranslateZ, GetObjectVisualTransform(sitter, ObjectVisualTransform.TranslateZ) + offset);
+            SetLocalFloat(sitter, LiftVariable, offset);
+            SetLocalObject(sitter, LiftSeatVariable, seat);
+        }
+
+        private static void Lower(uint sitter, uint seat)
+        {
+            if (GetLocalObject(sitter, LiftSeatVariable) != seat)
+                return;
+
+            var offset = GetLocalFloat(sitter, LiftVariable);
+            SetObjectVisualTransform(sitter, ObjectVisualTransform.TranslateZ, GetObjectVisualTransform(sitter, ObjectVisualTransform.TranslateZ) - offset);
+            DeleteLocalFloat(sitter, LiftVariable);
+            DeleteLocalObject(sitter, LiftSeatVariable);
         }
 
         /// <summary>

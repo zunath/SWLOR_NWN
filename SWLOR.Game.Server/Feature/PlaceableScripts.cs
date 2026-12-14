@@ -176,7 +176,7 @@ namespace SWLOR.Game.Server.Feature
                 return;
 
             AssignCommand(user, () => ActionSit(seat));
-            SeatHeight.LiftWhenSeated(user, seat);
+            SeatHeight.Watch(GetArea(seat));
         }
 
         /// <summary>

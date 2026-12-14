@@ -23,6 +23,16 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
         private void XPTomes()
         {
             _builder.Create("xp_tome_1", "xp_tome_2", "xp_tome_3", "xp_tome_4")
+                .ValidationAction((user, item, target, location, itemPropertyIndex) =>
+                {
+                    // A creature a DM possesses has no player record to award XP to, so the tome would be spent for nothing.
+                    if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
+                    {
+                        return "Only players may use this item.";
+                    }
+
+                    return string.Empty;
+                })
                 .ApplyAction((user, item, target, location, itemPropertyIndex) =>
                 {
                     SetLocalObject(user, "XP_TOME_OBJECT", item);

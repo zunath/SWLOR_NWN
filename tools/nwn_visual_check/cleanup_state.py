@@ -82,7 +82,11 @@ def remove_owned_profile(path, cleanup=None):
     """Snapshot ownership, publishing recovery state only when removal fails."""
     record=_profile_record(path)
     directory = Path(record['profile'])
-    pending = next((item for item in pending_profiles() if item['token'] == record['token']), {})
+    # This is a removal of one known owned profile, not global journal recovery.
+    # A corrupt unrelated record must not strand newly staged HAK/module copies.
+    pending = _read_record(state_root() / ('profile-'+record['token']+'.json')) or {}
+    if pending and pending['profile'] != record['profile']:
+        raise ValueError('Cleanup record does not match the owned profile')
     if pending.get('engine_log_marker_pending'):
         # The in-memory process retry can reach this path before journal recovery.
         # Keep the durable intent until the directory accepts its marker.
@@ -109,40 +113,47 @@ def forget_profile(token):
     _forget_record('profile-'+token+'.json')
 
 
+def _read_record(path):
+    reject_links(path)
+    try:
+        record=json.loads(path.read_text(encoding='utf8'))
+    except FileNotFoundError:
+        return None  # Another invocation finished this record.
+    if not isinstance(record,dict):
+        raise ValueError('Cleanup record is not an ownership object')
+    if 'name' in record:
+        if set(record)!={'name'}:
+            raise ValueError('Container cleanup record has unexpected fields')
+        validate_name(record['name'])
+        expected=record['name']+'.json'
+    else:
+        if set(record) not in ({'profile','token','pid'}, {'profile','token','pid','engine_log_marker_pending'}):
+            raise ValueError('Profile cleanup record has unexpected fields')
+        if 'engine_log_marker_pending' in record and record['engine_log_marker_pending'] is not True:
+            raise ValueError('Profile cleanup record has invalid log recovery intent')
+        validate_token(record.get('token'))
+        candidate=Path(record.get('profile',''))
+        if not candidate.is_absolute() or candidate.parent.resolve()!=Path(tempfile.gettempdir()).resolve() or not candidate.name.startswith('swlor-nwn-'):
+            raise ValueError('Cleanup record does not identify an owned temporary profile')
+        pid=record.get('pid')
+        if pid is not None and (type(pid) is not int or not 0<pid<=0xffffffff):
+            raise ValueError('Cleanup record has an invalid process ID')
+        expected='profile-'+record['token']+'.json'
+    if path.name!=expected:
+        raise ValueError('Cleanup filename does not match its ownership record')
+    return record
+
+
 def _records():
     root=state_root()
     reject_links(root)
-    result=[]
     if not root.exists():
-        return result
+        return []
+    result=[]
     for path in sorted(root.glob('*.json')):
-        try:
-            record=json.loads(path.read_text(encoding='utf8'))
-        except FileNotFoundError:
-            continue  # Another invocation finished this record.
-        if not isinstance(record,dict):
-            raise ValueError('Cleanup record is not an ownership object')
-        if 'name' in record:
-            if set(record)!={'name'}:
-                raise ValueError('Container cleanup record has unexpected fields')
-            validate_name(record['name'])
-            expected=record['name']+'.json'
-        else:
-            if set(record) not in ({'profile','token','pid'}, {'profile','token','pid','engine_log_marker_pending'}):
-                raise ValueError('Profile cleanup record has unexpected fields')
-            if 'engine_log_marker_pending' in record and record['engine_log_marker_pending'] is not True:
-                raise ValueError('Profile cleanup record has invalid log recovery intent')
-            validate_token(record.get('token'))
-            candidate=Path(record.get('profile',''))
-            if not candidate.is_absolute() or candidate.parent.resolve()!=Path(tempfile.gettempdir()).resolve() or not candidate.name.startswith('swlor-nwn-'):
-                raise ValueError('Cleanup record does not identify an owned temporary profile')
-            pid=record.get('pid')
-            if pid is not None and (type(pid) is not int or not 0<pid<=0xffffffff):
-                raise ValueError('Cleanup record has an invalid process ID')
-            expected='profile-'+record['token']+'.json'
-        if path.name!=expected:
-            raise ValueError('Cleanup filename does not match its ownership record')
-        result.append(record)
+        record=_read_record(path)
+        if record is not None:
+            result.append(record)
     return result
 
 

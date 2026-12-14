@@ -115,6 +115,66 @@ class CleanupJournalTests(unittest.TestCase):
             offline_client._retained_containers.pop(name,None)
             cleanup_state.forget_container(name)
 
+    def test_unrelated_malformed_record_does_not_strand_owned_profile(self):
+        owned=profile.create_profile()
+        (owned/'hak/staged.hak').write_bytes(b'staged input')
+        root=cleanup_state.state_root();root.mkdir(parents=True,exist_ok=True)
+        unrelated=root/'unrelated.json'
+        unrelated.write_text('{invalid JSON')
+        try:
+            cleanup_state.remove_owned_profile(owned)
+            self.assertFalse(owned.exists())
+            self.assertEqual(unrelated.read_text(),'{invalid JSON')
+            with self.assertRaises(ValueError):
+                cleanup_state.pending_profiles()
+        finally:
+            unrelated.unlink()
+            if owned.exists():
+                profile.cleanup(owned)
+
+    def test_local_cleanup_failure_is_journaled_despite_unrelated_error(self):
+        owned=profile.create_profile()
+        root=cleanup_state.state_root();root.mkdir(parents=True,exist_ok=True)
+        unrelated=root/'unrelated.json'
+        unrelated.write_text('{invalid JSON')
+        token=json.loads((owned/profile.MARKER).read_text())['token']
+        try:
+            with self.assertRaisesRegex(OSError,'Locked input'):
+                cleanup_state.remove_owned_profile(owned,cleanup=Mock(side_effect=OSError('Locked input')))
+            record=root/('profile-'+token+'.json')
+            self.assertEqual(json.loads(record.read_text())['profile'],str(owned))
+            self.assertEqual(unrelated.read_text(),'{invalid JSON')
+            cleanup_state.remove_owned_profile(owned)
+            self.assertFalse(owned.exists())
+            self.assertFalse(record.exists())
+        finally:
+            unrelated.unlink()
+            if owned.exists():
+                profile.cleanup(owned)
+            cleanup_state.forget_profile(token)
+
+    def test_owned_log_intent_is_retained_despite_unrelated_error(self):
+        owned=profile.create_profile()
+        engine=owned/'logs/nwengineLog1.txt'
+        engine.parent.mkdir();engine.write_text('sole diagnostic copy')
+        (owned/'hak/staged.hak').write_bytes(b'staged input')
+        token=cleanup_state.retain_profile(owned,engine_log_marker_pending=True)
+        root=cleanup_state.state_root()
+        unrelated=root/'unrelated.json'
+        unrelated.write_text('{invalid JSON')
+        try:
+            cleanup_state.remove_owned_profile(owned)
+            self.assertEqual(engine.read_text(),'sole diagnostic copy')
+            self.assertFalse((owned/'hak').exists())
+            self.assertTrue((owned/profile.ENGINE_LOG_RECOVERY).is_file())
+            self.assertTrue((root/('profile-'+token+'.json')).exists())
+            self.assertEqual(unrelated.read_text(),'{invalid JSON')
+        finally:
+            unrelated.unlink()
+            if owned.exists():
+                profile.cleanup(owned)
+            cleanup_state.forget_profile(token)
+
     def test_nonowned_records_fail_before_calling_native_deletion(self):
         root=cleanup_state.state_root();root.mkdir(parents=True,exist_ok=True)
         record=root/'unrelated.json'

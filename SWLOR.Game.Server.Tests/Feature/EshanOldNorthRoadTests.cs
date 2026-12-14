@@ -46,17 +46,24 @@ public sealed class EshanOldNorthRoadTests
     }
 
     [Test]
-    public void WaystoneUsesTheExistingAuthoredConversationEntryPoint()
+    public void WaystoneRoutesDirectlyToItsConversationOnTheBlueprintAndInTheFarmlands()
     {
         using var template = Read("Module/utp/es_eb_waystone.utp.json");
-        var root = template.RootElement;
-        Assert.That(Value(root, "Tag").GetString(), Is.EqualTo("es_eb_waystone"));
-        Assert.That(Value(root, "OnUsed").GetString(), Is.EqualTo("generic_convo"));
-        Assert.That(Value(root, "Static").GetInt32(), Is.Zero);
-        Assert.That(Value(root, "Useable").GetInt32(), Is.EqualTo(1));
-        var route = Value(root, "VarTable").EnumerateArray().Single();
-        Assert.That(Value(route, "Name").GetString(), Is.EqualTo("CONVERSATION"));
-        Assert.That(Value(route, "Value").GetString(), Is.EqualTo("es_eb_waystone"));
+        using var area = Read("Module/git/sc_eshfarmland.git.json");
+        var placed = Value(area.RootElement, "Placeable List").EnumerateArray()
+            .Single(item => Value(item, "Tag").GetString() == "es_eb_waystone");
+
+        foreach (var stone in new[] { template.RootElement, placed })
+        {
+            Assert.That(Value(stone, "Tag").GetString(), Is.EqualTo("es_eb_waystone"));
+            Assert.That(Value(stone, "Conversation").GetString(), Is.EqualTo("es_eb_waystone"));
+            Assert.That(Value(stone, "OnUsed").GetString(), Is.EqualTo("dialog_start"));
+            Assert.That(Value(stone, "Static").GetInt32(), Is.Zero);
+            Assert.That(Value(stone, "Useable").GetInt32(), Is.EqualTo(1));
+            var route = Value(stone, "VarTable").EnumerateArray().Single();
+            Assert.That(Value(route, "Name").GetString(), Is.EqualTo("CONVERSATION"));
+            Assert.That(Value(route, "Value").GetString(), Is.EqualTo("es_eb_waystone"));
+        }
     }
 
     private static JsonElement Value(JsonElement root, string key) => root.GetProperty(key).GetProperty("value");

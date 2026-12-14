@@ -3,11 +3,57 @@
   "Title": "Guard Aven Nar",
   "EntryPoints": [
     {
+      "TargetNodeId": "old_road",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "eshan_old_north_road"
+          ],
+          "IsNegated": false
+        }
+      ]
+    },
+    {
       "TargetNodeId": "greeting",
       "Conditions": []
     }
   ],
   "Nodes": {
+    "old_road": {
+      "Id": "old_road",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Rellan told me you took the rubbing of the old waystone. My grandmother used to draw that lamp over two wavy lines on every letter she sent home. Now I know where she got it. Welcome to Command.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "topic_1",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_2",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "farewell",
+          "Conditions": []
+        }
+      ]
+    },
     "greeting": {
       "Id": "greeting",
       "SpeakerName": "",

@@ -3,11 +3,57 @@
   "Title": "Guard Cira Rend",
   "EntryPoints": [
     {
+      "TargetNodeId": "starwort",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "eshan_starwort_hands"
+          ],
+          "IsNegated": false
+        }
+      ]
+    },
+    {
       "TargetNodeId": "greeting",
       "Conditions": []
     }
   ],
   "Nodes": {
+    "starwort": {
+      "Id": "starwort",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "You're the one who brought Kael the Starwort. One of our girls was back at the practice court this morning, showing me how far she could turn her wrist again. She'll be glad you came by.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "topic_1",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_2",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "farewell",
+          "Conditions": []
+        }
+      ]
+    },
     "greeting": {
       "Id": "greeting",
       "SpeakerName": "",

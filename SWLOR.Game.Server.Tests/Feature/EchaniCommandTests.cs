@@ -1,9 +1,12 @@
+using System.Collections;
 using System.Reflection;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Feature.SnippetDefinition;
 using SWLOR.Game.Server.Service.ConversationService;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -24,6 +27,10 @@ public class EchaniCommandTests
         Path.Combine(Root(), "Module", "git", "pw_sc_es_cmd.git.json"), Encoding.Latin1))
         ["Creature List"]!["value"]!.ToArray();
 
+    private static ConversationGraph Graph(string id) =>
+        JsonConvert.DeserializeObject<ConversationGraph>(File.ReadAllText(
+            Path.Combine(Root(), "SWLOR.Game.Server", "ConversationData", id + ".conversation.json")))!;
+
     [Test]
     public void ResidentsHaveDistinctDescriptionsAndMatchingConversationsOnTheirBlueprints()
     {
@@ -43,23 +50,94 @@ public class EchaniCommandTests
             Assert.That(Field(npc, "ScriptDialogue"), Is.EqualTo("dialog_start"), resref);
             var id = Field(npc, "Conversation");
             Assert.That(id.Length, Is.InRange(1, 16), resref);
-            var graph = JsonConvert.DeserializeObject<ConversationGraph>(File.ReadAllText(
-                Path.Combine(Root(), "SWLOR.Game.Server", "ConversationData", id + ".conversation.json")))!;
+            var graph = Graph(id);
             Assert.That(graph.Id, Is.EqualTo(id));
             Assert.That(graph.Title, Is.EqualTo(Text(npc, "FirstName")));
             CheckBranches(graph);
         }
     }
 
+    [Test]
+    public void VisitorsHaveDistinctNamesAndPlayableConversationsWithoutPermanentPlacements()
+    {
+        var residents = Residents();
+        var names = residents.Select(npc => Text(npc, "FirstName")).ToHashSet();
+        foreach (var id in new[] { "es_cmd_envoy", "es_cmd_farmer", "es_cmd_courier" })
+        {
+            Assert.That(residents.Any(npc => Field(npc, "TemplateResRef") == id), Is.False, id);
+            var npc = JObject.Parse(File.ReadAllText(
+                Path.Combine(Root(), "Module", "utc", id + ".utc.json"), Encoding.Latin1));
+            foreach (var key in new[] { "Tag", "TemplateResRef", "Conversation" })
+                Assert.That(Field(npc, key), Is.EqualTo(id), key);
+            Assert.That(Field(npc, "ScriptDialogue"), Is.EqualTo("dialog_start"), id);
+            Assert.That((int)npc["Gender"]!["value"]!, Is.EqualTo(1), id);
+            Assert.That(Text(npc, "Description"), Is.Not.Empty, id);
+            var graph = Graph(id);
+            Assert.That(graph.Id, Is.EqualTo(id));
+            Assert.That(graph.Title, Is.EqualTo(Text(npc, "FirstName")));
+            Assert.That(names.Add(graph.Title), Is.True, id);
+            CheckBranches(graph);
+        }
+    }
+
+    private static ConversationRuntime Runtime(Player player)
+    {
+        var runtime = new ConversationRuntime();
+        runtime.RegisterCondition("condition-completed-quest",
+            (_, args) => QuestSnippetDefinition.HasCompletedAll(player, args));
+        return runtime;
+    }
+
+    [TestCase("es_cmd_guard", "eshan_old_north_road", "old_road", "waystone")]
+    [TestCase("es_cmd_cira", "eshan_starwort_hands", "starwort", "Starwort")]
+    public void GuardRecognizesCompletedWorkOnlyAndKeepsTheUsualTopics(
+        string id, string quest, string greeting, string detail)
+    {
+        var graph = Graph(id);
+        var player = new Player("visitor");
+        var runtime = Runtime(player);
+        ConversationSession Start()
+        {
+            var session = new ConversationSession(graph, new ConversationContext(1, 2), runtime);
+            Assert.That(session.Start(), Is.True, id);
+            return session;
+        }
+
+        var ordinary = Start();
+        Assert.That(ordinary.CurrentNode.Id, Is.EqualTo("greeting"));
+        player.Quests[quest] = new PlayerQuest { CurrentState = 1 };
+        Assert.That(Start().CurrentNode.Id, Is.EqualTo("greeting"));
+        player.Quests[quest].DateLastCompleted = DateTime.UtcNow;
+        var recognized = Start();
+        Assert.That(recognized.CurrentNode.Id, Is.EqualTo(greeting));
+        Assert.That(recognized.CurrentText.Any(block => block.Text.Contains(detail)), Is.True, id);
+        Assert.That(recognized.VisibleChoices.Select(choice => choice.Id),
+            Is.EqualTo(ordinary.VisibleChoices.Select(choice => choice.Id)));
+    }
+
     private static void CheckBranches(ConversationGraph graph)
+    {
+        var visited = new HashSet<string>();
+        foreach (var entry in graph.EntryPoints)
+        {
+            var player = new Player("visitor");
+            foreach (var quest in entry.Conditions.SelectMany(condition => condition.Arguments))
+                player.Quests[quest] = new PlayerQuest { DateLastCompleted = DateTime.UtcNow };
+            visited.UnionWith(Traverse(graph, Runtime(player), entry.TargetNodeId));
+        }
+        Assert.That(visited, Is.EquivalentTo(graph.Nodes.Keys), graph.Id);
+    }
+
+    private static HashSet<string> Traverse(ConversationGraph graph, ConversationRuntime runtime, string greeting)
     {
         var paths = new Queue<int[]>();
         var seen = new HashSet<string>();
         paths.Enqueue(Array.Empty<int>());
         while (paths.TryDequeue(out var path))
         {
-            var session = new ConversationSession(graph, new ConversationContext(1, 2), new ConversationRuntime());
+            var session = new ConversationSession(graph, new ConversationContext(1, 2), runtime);
             Assert.That(session.Start(), Is.True, graph.Id);
+            Assert.That(session.CurrentNode.Id, Is.EqualTo(greeting), graph.Id);
             foreach (var choice in path)
                 session.SelectChoice(choice);
             Assert.That(session.HasEnded, Is.False, graph.Id);
@@ -76,32 +154,67 @@ public class EchaniCommandTests
             session.SelectChoice(exit);
             Assert.That(session.HasEnded, Is.True, graph.Id);
         }
-        Assert.That(seen, Is.EquivalentTo(graph.Nodes.Keys), graph.Id);
+        return seen;
+    }
+
+    [Test]
+    public void EachVisitorAttendsHerOwnBriefingAndTheRosterWraps()
+    {
+        var sceneType = typeof(EchaniCommand).Assembly.GetType("SWLOR.Game.Server.Feature.EchaniCommandScene", true)!;
+        var visit = sceneType.GetMethod("PlanVisit", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<bool, int, int, (int Visitor, int Next, int Pending)>>();
+        var cursor = 0;
+        foreach (var visitor in new[] { 0, 1, 2, 0 })
+        {
+            var entrance = visit(false, cursor, 0);
+            Assert.That(entrance.Visitor, Is.EqualTo(visitor));
+            var briefing = visit(true, entrance.Next, entrance.Pending);
+            Assert.That(briefing, Is.EqualTo((visitor, entrance.Next, 0)));
+            Assert.That(visit(true, cursor, 0), Is.EqualTo(briefing));
+            cursor = briefing.Next;
+        }
     }
 
     [Test]
     public void EveryResidentSpeaksWithNearbyColleagues()
     {
-        var people = Residents().ToDictionary(npc => Field(npc, "Tag"));
-        var field = typeof(EchaniCommand).GetField("Exchanges", BindingFlags.Static | BindingFlags.NonPublic);
-        var scenes = ((string Tag, string Text)[][])field!.GetValue(null)!;
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var sceneType = typeof(EchaniCommand).Assembly.GetType("SWLOR.Game.Server.Feature.EchaniCommandScene", true)!;
+        var roomAt = sceneType.GetMethod("RoomAt", flags, new[] { typeof(float), typeof(float) })!;
+        var exchanges = (IDictionary)typeof(EchaniCommand).GetField("Exchanges", flags)!.GetValue(null)!;
+        var people = Residents().ToDictionary(npc => Field(npc, "Tag"), npc =>
+            (X: (float)npc["XPosition"]!["value"]!, Y: (float)npc["YPosition"]!["value"]!));
         var speakers = new HashSet<string>();
-        foreach (var scene in scenes)
+        var count = 0;
+        foreach (DictionaryEntry room in exchanges)
         {
-            var tags = scene.Select(line => line.Tag).Distinct().ToArray();
-            Assert.That(tags.Length, Is.GreaterThanOrEqualTo(2));
-            Assert.That(scene.All(line => !string.IsNullOrWhiteSpace(line.Text)), Is.True);
-            foreach (var tag in tags)
+            var scenes = ((string Tag, string Text)[][])room.Value!;
+            Assert.That(scenes, Is.Not.Empty, room.Key.ToString());
+            count += scenes.Length;
+            foreach (var scene in scenes)
             {
-                speakers.Add(tag);
-                foreach (var other in tags)
+                var tags = scene.Select(line => line.Tag).Distinct().ToArray();
+                Assert.That(tags.Length, Is.GreaterThanOrEqualTo(2));
+                foreach (var (tag, text) in scene)
                 {
-                    var dx = (double)people[tag]["XPosition"]!["value"]! - (double)people[other]["XPosition"]!["value"]!;
-                    var dy = (double)people[tag]["YPosition"]!["value"]! - (double)people[other]["YPosition"]!["value"]!;
-                    Assert.That(Math.Sqrt(dx * dx + dy * dy), Is.LessThan(7.5), $"{tag} and {other}");
+                    Assert.That(string.IsNullOrWhiteSpace(text), Is.False, tag);
+                    Assert.That(people.TryGetValue(tag, out var position), Is.True, tag);
+                    var actualRoom = roomAt.Invoke(null, new object[] { position.X, position.Y });
+                    Assert.That(actualRoom, Is.EqualTo(room.Key), tag);
+                    speakers.Add(tag);
+                }
+                foreach (var tag in tags)
+                {
+                    foreach (var other in tags)
+                    {
+                        var dx = people[tag].X - people[other].X;
+                        var dy = people[tag].Y - people[other].Y;
+                        Assert.That(Math.Sqrt(dx * dx + dy * dy), Is.LessThan(7.5), $"{tag} and {other}");
+                    }
                 }
             }
         }
+        Assert.That(count, Is.EqualTo(46));
         Assert.That(speakers, Is.EquivalentTo(people.Keys));
     }
 }

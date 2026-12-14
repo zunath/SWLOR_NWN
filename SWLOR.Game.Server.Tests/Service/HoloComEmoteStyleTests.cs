@@ -15,8 +15,8 @@ public class HoloComEmoteStyleTests
             "Communication.cs")).Replace("\r\n", "\n");
 
         // HoloCom relays arrive with the hologram creature as sender; its owner holds the emote style.
-        source.Should().Contain("GetEmoteStyle(GetEffectiveChatSpeaker(sender)) == EmoteStyle.Regular");
-        source.Should().NotContain("GetEmoteStyle(sender) == EmoteStyle.Regular");
+        source.Should().Contain("BuildChatComponents(message, GetEmoteStyle(GetEffectiveChatSpeaker(sender)))");
+        source.Should().NotContain("GetEmoteStyle(sender)");
         source.Should().Contain("HoloCom.GetHoloGramOwner(sender)");
     }
 

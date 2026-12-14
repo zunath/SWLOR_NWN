@@ -1930,16 +1930,24 @@ namespace SWLOR.Game.Server.Service
                 : StatusEffectSourceType.Invalid;
         }
 
-        public static void RemoveOtherStanceStatuses(
+        /// <returns>The stance types that were active and have now ended.</returns>
+        public static IReadOnlyList<Type> RemoveOtherStanceStatuses(
             uint creature,
             Type statusEffectType,
             bool sendsWornOffMessage = false,
             bool removeNativeEffect = true)
         {
             if (GetStatusEffectSourceType(statusEffectType) != StatusEffectSourceType.Stance)
-                return;
+                return Array.Empty<Type>();
 
             MeleeTechnique.OnStanceChanged(creature);
+
+            var removedTypes = GetCreatureStatusEffects(creature)
+                .GetAllBySourceType(StatusEffectSourceType.Stance)
+                .Select(effect => effect.GetType())
+                .Where(type => type != statusEffectType)
+                .Distinct()
+                .ToList();
 
             RemoveStatusEffectBySourceType(
                 creature,
@@ -1947,6 +1955,8 @@ namespace SWLOR.Game.Server.Service
                 sendsWornOffMessage,
                 statusEffectType,
                 removeNativeEffect);
+
+            return removedTypes;
         }
 
         /// <summary>
@@ -2159,7 +2169,8 @@ namespace SWLOR.Game.Server.Service
 
             if (HasStatAdjustment(statusEffect))
             {
-                DelayCommand(0.1f, () => Stat.ApplyCreatureMovementRate(creature));
+                // Attack hooks remove effects with no OBJECT_SELF; the module owns the deferred recompute.
+                AssignCommand(GetModule(), () => DelayCommand(0.1f, () => Stat.ApplyCreatureMovementRate(creature)));
             }
 
             ScheduleTemporaryHitPointLimitCheckForVitality(creature, statusEffect);

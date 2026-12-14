@@ -104,7 +104,7 @@
         },
         "CostValue": {
           "type": "word",
-          "value": 10
+          "value": 4
         },
         "Param1": {
           "type": "byte",
@@ -116,11 +116,11 @@
         },
         "PropertyName": {
           "type": "word",
-          "value": 108
+          "value": 106
         },
         "Subtype": {
           "type": "word",
-          "value": 64
+          "value": 4
         }
       },
       {
@@ -135,7 +135,7 @@
         },
         "CostValue": {
           "type": "word",
-          "value": 5
+          "value": 15
         },
         "Param1": {
           "type": "byte",
@@ -147,11 +147,11 @@
         },
         "PropertyName": {
           "type": "word",
-          "value": 108
+          "value": 106
         },
         "Subtype": {
           "type": "word",
-          "value": 29
+          "value": 20
         }
       }
     ]

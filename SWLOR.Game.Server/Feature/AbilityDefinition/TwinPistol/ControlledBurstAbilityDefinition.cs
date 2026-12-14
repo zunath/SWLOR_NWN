@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
         {
             var builder = new AbilityBuilder();
             ConfigurePairAttack(builder, FeatType.ControlledBurst1, PerkType.ControlledBurst,
-                "Controlled Burst I", 1, RecastGroup.FanTheHammer, 30f,
+                "Controlled Burst I", 1, RecastGroup.ControlledBurst, 30f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 7,
@@ -22,7 +22,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.ControlledBurst2, PerkType.ControlledBurst,
-                "Controlled Burst II", 2, RecastGroup.FanTheHammer, 30f,
+                "Controlled Burst II", 2, RecastGroup.ControlledBurst, 30f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 13,

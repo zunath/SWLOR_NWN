@@ -108,7 +108,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.12x in Tier 2 vein (level 15) / harvester tier 2, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.08x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 5 / rank 50, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Prospector, no style
 
@@ -117,7 +117,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.19x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.08x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 5 / rank 50, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Prospector, Strip Mining
 
@@ -126,7 +126,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.19x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.08x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 5 / rank 50, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Treasure Seeker, no style
 
@@ -135,7 +135,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.12x in Tier 2 vein (level 15) / harvester tier 2, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.15x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.04x in Site level 4 / rank 40, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Treasure Seeker, Careful Hands
 
@@ -144,7 +144,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.12x in Tier 2 vein (level 15) / harvester tier 2, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board has no floor (a style trades finds for rarer ones), the skilled player 1.03x to 1.15x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.01x in Site level 4 / rank 40, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Both lines, no style
 
@@ -153,7 +153,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.19x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.15x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.04x in Site level 4 / rank 40, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Both lines, Strip Mining
 
@@ -162,7 +162,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.19x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.15x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.04x in Site level 4 / rank 40, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ### Both lines, Careful Hands
 
@@ -171,7 +171,7 @@ Each loadout plays the harvesting study (`HarvestingReport`: economy parity with
 - Harvesting, XP rate: Harvesting, Quick Harvest: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.00x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level). Harvesting, skilled session: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.19x in Tier 1 vein (level 5) / harvester tier 1, rank = vein level).
 - Search, economy parity: Quick Search equals today's expected rolls at every rank; a careless board has no floor (a style trades finds for rarer ones), the skilled player 1.03x to 1.15x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap.
 - Search, length: Every board lasts 3-8 actions (gathering node), for every player, at every rank.
-- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.01x in Site level 4 / rank 40, Hard Look level 5).
+- Search, XP rate: Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2).
 
 ## Bulk Refining
 

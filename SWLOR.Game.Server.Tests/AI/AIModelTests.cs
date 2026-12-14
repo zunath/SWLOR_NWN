@@ -1052,6 +1052,28 @@ public class AIModelTests
     }
 
     [Test]
+    public void NativeAttackAction_AttackPositionRecordedAtOrigin_CountsAsRecorded()
+    {
+        const uint attackerId = 9002;
+        const uint target = 9003;
+        const uint otherTarget = 9004;
+
+        HasRecordedAttackPosition(attackerId, target, 0f, 0f, 0f).Should().BeFalse(
+            "a zero vector with nothing tracked is the engine's empty marker");
+        HasRecordedAttackPosition(attackerId, target, 4f, 5f, 0f).Should().BeTrue();
+
+        TrackOriginAttackPosition(attackerId, target, 0f, 0f, 0f);
+        HasRecordedAttackPosition(attackerId, target, 0f, 0f, 0f).Should().BeTrue(
+            "an attacker standing exactly at the origin recorded that position");
+        HasRecordedAttackPosition(attackerId, otherTarget, 0f, 0f, 0f).Should().BeFalse(
+            "a new target starts a new approach");
+
+        TrackOriginAttackPosition(attackerId, target, 4f, 5f, 0f);
+        HasRecordedAttackPosition(attackerId, target, 0f, 0f, 0f).Should().BeFalse(
+            "recording any other position drops the origin record");
+    }
+
+    [Test]
     public void CreatureHeartbeat_DoesNotScanForAggroTargets()
     {
         var aiSource = File.ReadAllText(Path.Combine(
@@ -1519,6 +1541,26 @@ public class AIModelTests
         var property = plan.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
         property.Should().NotBeNull();
         return (T)property!.GetValue(plan)!;
+    }
+
+    private static bool HasRecordedAttackPosition(uint attackerId, uint target, float x, float y, float z)
+    {
+        var method = typeof(OnAIActionAttackObject).GetMethod(
+            "HasRecordedAttackPosition",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        method.Should().NotBeNull();
+        return (bool)method!.Invoke(null, new object[] { attackerId, target, x, y, z })!;
+    }
+
+    private static void TrackOriginAttackPosition(uint attackerId, uint target, float x, float y, float z)
+    {
+        var method = typeof(OnAIActionAttackObject).GetMethod(
+            "TrackOriginAttackPosition",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        method.Should().NotBeNull();
+        method!.Invoke(null, new object[] { attackerId, target, x, y, z });
     }
 
     private static void AlternateRangedRepositionDirection(uint attackerId)

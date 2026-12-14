@@ -276,6 +276,27 @@
           "type": "cexostring",
           "value": "Prevents random spawns on unreachable mountain tops and ledges."
         }
+      },
+      {
+        "__struct_id": 1,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Keeps random spawns off the open map edge, where Thunes hung over the void."
+        }
+      },
+      {
+        "__struct_id": 1,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Keeps random spawns off the open map edge, where Thunes hung over the void."
+        }
+      },
+      {
+        "__struct_id": 1,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Keeps random spawns off the open map edge, where Thunes hung over the void."
+        }
       }
     ]
   },

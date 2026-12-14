@@ -16,7 +16,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.LowKick1, PerkType.LowKick)
                     .Name("Low Kick I")
                     .Level(1)
-                    .HasRecastDelay(RecastGroup.UnarmedTechnique, 30f)
+                    .HasRecastDelay(RecastGroup.LowKick, 30f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {
@@ -32,7 +32,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.LowKick2, PerkType.LowKick)
                     .Name("Low Kick II")
                     .Level(2)
-                    .HasRecastDelay(RecastGroup.UnarmedTechnique, 30f)
+                    .HasRecastDelay(RecastGroup.LowKick, 30f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {

@@ -4369,7 +4369,7 @@
         "__struct_id": 5,
         "Comment": {
           "type": "cexostring",
-          "value": ""
+          "value": "STUCK_WAYPOINT: /stuck recovery at the public street entrance from Anchorhead, outside the keycard-locked cartel wing."
         }
       }
     ]

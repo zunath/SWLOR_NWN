@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Service;
 using NWNX.NET;
@@ -55,6 +56,10 @@ namespace SWLOR.Game.Server.Native
 
         private static readonly Dictionary<uint, DateTime> _creatureAttackDelays = new();
         private static readonly Dictionary<uint, float> _rangedRepositionDirections = new();
+        // The engine marks "no recorded attack position" with the zero vector, which is also a valid
+        // position. Attackers that record exactly (0, 0, 0) are kept here with the target they were
+        // closing on, so the can't-reach check still sees their recorded position.
+        private static readonly Dictionary<uint, uint> _originAttackPositionTargets = new();
 
         internal delegate int AIActionAttackObjectHook(void* pCreature, void* pNode);
 
@@ -98,6 +103,7 @@ namespace SWLOR.Game.Server.Native
                 {
                     _creatureAttackDelays.Remove(pCreature.m_idSelf);
                     _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    _originAttackPositionTargets.Remove(pCreature.m_idSelf);
                     Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
                 }
 
@@ -259,7 +265,7 @@ namespace SWLOR.Game.Server.Native
                             pCreature.m_vPosition.z - vTargetPosition.z
                         );
                     var bOutsideAttackRange = (pTargetArea != pArea ||
-                                               MagnitudeSquared(vDelta) > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
+                                               vDelta.LengthSquared() > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
 
                     if (bOutsideAttackRange || bClearLineOfAttack == 0)
                     {
@@ -306,8 +312,14 @@ namespace SWLOR.Game.Server.Native
                             }
                         }
 
-                        if (pCreature.m_vLastAttackPosition != new Vector() &&
-                            pCreature.m_vLastAttackPosition == pCreature.m_vPosition)
+                        var vLastAttackPosition = pCreature.m_vLastAttackPosition;
+                        if (HasRecordedAttackPosition(
+                                pCreature.m_idSelf,
+                                oidAttackTarget,
+                                vLastAttackPosition.x,
+                                vLastAttackPosition.y,
+                                vLastAttackPosition.z) &&
+                            vLastAttackPosition.HasSameCoordinates(pCreature.m_vPosition))
                         {
                             if (pCreature.m_bPlayerCharacter == 1)
                             {
@@ -346,7 +358,14 @@ namespace SWLOR.Game.Server.Native
                         }
                         else
                         {
-                            pCreature.m_vLastAttackPosition = pCreature.m_vPosition;
+                            var vPosition = pCreature.m_vPosition;
+                            pCreature.m_vLastAttackPosition = vPosition;
+                            TrackOriginAttackPosition(
+                                pCreature.m_idSelf,
+                                oidAttackTarget,
+                                vPosition.x,
+                                vPosition.y,
+                                vPosition.z);
                         }
 
                         var fMoveToTargetRange = fDesiredAttackRange;
@@ -487,6 +506,7 @@ namespace SWLOR.Game.Server.Native
                 }
 
                 pCreature.m_vLastAttackPosition = new Vector();
+                _originAttackPositionTargets.Remove(pCreature.m_idSelf);
 
                 // Check if target is dead - if so, skip delay and handle immediately
                 var pTargetObject = (CGameObject)NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(oidAttackTarget);
@@ -1039,9 +1059,26 @@ namespace SWLOR.Game.Server.Native
             return true;
         }
 
-        private static float MagnitudeSquared(Vector v)
+        private static bool IsOrigin(float x, float y, float z)
         {
-            return v.x * v.x + v.y * v.y + v.z * v.z;
+            return x == 0f && y == 0f && z == 0f;
+        }
+
+        private static bool HasRecordedAttackPosition(uint attackerId, uint target, float lastX, float lastY, float lastZ)
+        {
+            if (!IsOrigin(lastX, lastY, lastZ))
+                return true;
+
+            return _originAttackPositionTargets.TryGetValue(attackerId, out var recordedTarget) &&
+                   recordedTarget == target;
+        }
+
+        private static void TrackOriginAttackPosition(uint attackerId, uint target, float x, float y, float z)
+        {
+            if (IsOrigin(x, y, z))
+                _originAttackPositionTargets[attackerId] = target;
+            else
+                _originAttackPositionTargets.Remove(attackerId);
         }
 
         private static float Sqr(float x)

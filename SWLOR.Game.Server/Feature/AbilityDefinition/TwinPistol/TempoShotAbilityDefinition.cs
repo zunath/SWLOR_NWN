@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
         {
             var builder = new AbilityBuilder();
             ConfigurePairAttack(builder, FeatType.TempoShot1, PerkType.TempoShot,
-                "Tempo Shot I", 1, RecastGroup.FanTheHammer, 30f,
+                "Tempo Shot I", 1, RecastGroup.TempoShot, 30f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 6,
@@ -22,7 +22,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.TempoShot2, PerkType.TempoShot,
-                "Tempo Shot II", 2, RecastGroup.FanTheHammer, 30f,
+                "Tempo Shot II", 2, RecastGroup.TempoShot, 30f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 12,

@@ -96,6 +96,19 @@ public class UnarmedProgressionTests
     }
 
     [Test]
+    public void OnlyJabShortensItsCooldownOnAMiss()
+    {
+        foreach (var definition in new IAbilityListDefinition[]
+                 {
+                     new JabAbilityDefinition(), new PalmStrikeAbilityDefinition(), new FinishingCombinationAbilityDefinition(),
+                     new PerfectFormAbilityDefinition(), new DirtyJabAbilityDefinition(), new UppercutAbilityDefinition(),
+                     new LowKickAbilityDefinition(), new HaymakerAbilityDefinition()
+                 })
+        foreach (var ability in definition.BuildAbilities().Values)
+            Assert.That(ability.MeleeTechnique.MissRecastSeconds, Is.EqualTo(definition is JabAbilityDefinition ? 6f : 0f), ability.Name);
+    }
+
+    [Test]
     public void FinisherHasTwoHalfWeaponImpactsAndDistinctShortAndFullPayoffs()
     {
         var finisher = new FinishingCombinationAbilityDefinition().BuildAbilities()[FeatType.FinishingCombination2].MeleeTechnique;
@@ -129,9 +142,12 @@ public class UnarmedProgressionTests
                 Assert.That(ability.MeleeTechnique.RequiredStages, Is.EqualTo(MeleeTechniqueStage.None), $"{ability.Name} can still start without a setup");
     }
 
-    [TestCase(nameof(RecastGroup.UnarmedOpener), "Unarmed Opener", "Fist Opener")]
-    [TestCase(nameof(RecastGroup.UnarmedResponse), "Unarmed Response", "Fist Response")]
-    [TestCase(nameof(RecastGroup.UnarmedTechnique), "Unarmed Technique", "Fist Technique")]
+    [TestCase(nameof(RecastGroup.UnarmedOpener), "Jab", "Jab")]
+    [TestCase(nameof(RecastGroup.DirtyJab), "Dirty Jab", "Dirty Jab")]
+    [TestCase(nameof(RecastGroup.UnarmedResponse), "Palm Strike", "Palm Strike")]
+    [TestCase(nameof(RecastGroup.Uppercut), "Uppercut", "Uppercut")]
+    [TestCase(nameof(RecastGroup.UnarmedTechnique), "Finishing Combination", "Finish. Combo")]
+    [TestCase(nameof(RecastGroup.LowKick), "Low Kick", "Low Kick")]
     [TestCase(nameof(RecastGroup.FlowStance), "Flow Stance", "Flow Stance")]
     [TestCase(nameof(RecastGroup.BruiserStance), "Bruiser Stance", "Bruiser Stance")]
     public void UnarmedCooldownGroupsHaveIndependentIdsAndCorrectVisibleLabels(string groupName, string displayName, string shortName)
@@ -153,16 +169,16 @@ public class UnarmedProgressionTests
     }
 
     [Test]
-    public void EveryUnarmedRankRetainsItsIntendedSharedCooldown()
+    public void EveryUnarmedRankKeepsItsOwnCooldown()
     {
         var definitions = new (IAbilityListDefinition Definition, RecastGroup Group)[]
         {
             (new JabAbilityDefinition(), RecastGroup.UnarmedOpener),
-            (new DirtyJabAbilityDefinition(), RecastGroup.UnarmedOpener),
+            (new DirtyJabAbilityDefinition(), RecastGroup.DirtyJab),
             (new PalmStrikeAbilityDefinition(), RecastGroup.UnarmedResponse),
-            (new UppercutAbilityDefinition(), RecastGroup.UnarmedResponse),
+            (new UppercutAbilityDefinition(), RecastGroup.Uppercut),
             (new FinishingCombinationAbilityDefinition(), RecastGroup.UnarmedTechnique),
-            (new LowKickAbilityDefinition(), RecastGroup.UnarmedTechnique),
+            (new LowKickAbilityDefinition(), RecastGroup.LowKick),
             (new FlowStanceAbilityDefinition(), RecastGroup.FlowStance),
             (new BruiserStanceAbilityDefinition(), RecastGroup.BruiserStance),
             (new PerfectFormAbilityDefinition(), RecastGroup.Capstone),
@@ -179,7 +195,7 @@ public class UnarmedProgressionTests
     }
 
     [Test]
-    public void MatchingAbilitiesShareCooldownsAndKeepTheirCommitment()
+    public void MatchingAbilitiesKeepSeparateCooldownsAndTheirCommitment()
     {
         var jab = new JabAbilityDefinition().BuildAbilities()[FeatType.Jab4];
         var dirtyJab = new DirtyJabAbilityDefinition().BuildAbilities()[FeatType.DirtyJab4];
@@ -191,12 +207,16 @@ public class UnarmedProgressionTests
         var haymaker = new HaymakerAbilityDefinition().BuildAbilities()[FeatType.Haymaker1];
         Assert.Multiple(() =>
         {
-            Assert.That(jab.RecastGroup, Is.EqualTo(dirtyJab.RecastGroup));
+            // The two lines' matching attacks keep their lengths but never lock each other out.
+            Assert.That(jab.RecastGroup, Is.Not.EqualTo(dirtyJab.RecastGroup));
             Assert.That(jab.RecastDelay(0), Is.EqualTo(18));
-            Assert.That(palm.RecastGroup, Is.EqualTo(uppercut.RecastGroup));
+            Assert.That(dirtyJab.RecastDelay(0), Is.EqualTo(18));
+            Assert.That(palm.RecastGroup, Is.Not.EqualTo(uppercut.RecastGroup));
             Assert.That(palm.RecastDelay(0), Is.EqualTo(24));
-            Assert.That(finisher.RecastGroup, Is.EqualTo(kick.RecastGroup));
+            Assert.That(uppercut.RecastDelay(0), Is.EqualTo(24));
+            Assert.That(finisher.RecastGroup, Is.Not.EqualTo(kick.RecastGroup));
             Assert.That(finisher.RecastDelay(0), Is.EqualTo(30));
+            Assert.That(kick.RecastDelay(0), Is.EqualTo(30));
             Assert.That(uppercut.ActivationDelay(0, 0, 0), Is.Zero);
             Assert.That(perfect.RecastGroup, Is.EqualTo(RecastGroup.Capstone));
             Assert.That(haymaker.RecastGroup, Is.EqualTo(RecastGroup.Capstone));

@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 
 namespace SWLOR.Game.Server.Service.QuestService
 {
@@ -48,6 +49,7 @@ namespace SWLOR.Game.Server.Service.QuestService
                 return;
             DB.Set(record);
             SendMessageToPC(player, $"[{Quest.GetQuestById(questId).Name}] {Description}: {Amount - progress.CombatProgresses[Key]} / {Amount}");
+            Gui.PublishRefreshEvent(player, new QuestObjectiveProgressedRefreshEvent(questId));
         }
 
         public bool IsComplete(uint player, string questId)

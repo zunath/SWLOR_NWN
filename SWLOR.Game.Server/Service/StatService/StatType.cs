@@ -2521,7 +2521,7 @@ namespace SWLOR.Game.Server.Service.StatService
         FieldSupportAllyOverclockRoutine = 449,
 
         /// <summary>
-        /// Enables Assault Gadget damage to apply Tactical Uplink.
+        /// Enables Assault Gadget hits to inflict Uplinked (Tactical Uplink).
         /// </summary>
         [StatType(StatTypeCategory.BeneficialWhenPositive)]
         AssaultGadgetTacticalUplink = 450,
@@ -4821,12 +4821,6 @@ namespace SWLOR.Game.Server.Service.StatService
         /// </summary>
         [StatType(StatTypeCategory.BeneficialWhenPositive)]
         AbilityUsedPerkCategorySelfDefensePercentAdjustment = 844,
-
-        /// <summary>
-        /// Force Defense granted to self after using an ability from a matching perk category.
-        /// </summary>
-        [StatType(StatTypeCategory.BeneficialWhenPositive)]
-        AbilityUsedPerkCategorySelfForceDefensePercentAdjustment = 845,
 
         /// <summary>
         /// Duration in seconds for category-triggered self defensive stat riders.

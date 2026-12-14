@@ -80,6 +80,7 @@ public class DisguiseAuditTests
                 public static string GetPCPublicCDKey(uint player) => "public-cd-key";
                 public static int GetGold(uint player) => 100000;
                 public static void TakeGoldFromCreature(int amount, uint player, bool destroy) { }
+                public static void AssignCommand(uint obj, Action action) => action();
                 public static int GetPortraitId(uint player) => 10;
                 public static string GetPortraitResRef(uint player) => "baseportrait";
                 public static int GetSoundset(uint player) => 10;

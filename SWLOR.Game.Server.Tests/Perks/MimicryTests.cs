@@ -278,13 +278,13 @@ public class MimicryTests
             var description = tlkEntries[descriptionStrref - CustomTlkStrrefOffset];
             description.Should().Contain("separate WIL-based Mimicry hit checks");
             description.Should().Contain(
-                "reducing Attack by 10% and Force Attack by an additional 15% (25% total)");
+                "reducing Attack by 10% and Force Attack by 25%");
             description.Should().Contain("Deals no direct damage.");
         }
 
         var suppression = new ForceSuppressionStatusEffect();
         suppression.StatGroup.Stats[StatType.AttackPercentAdjustment].Should().Be(-10);
-        suppression.StatGroup.Stats[StatType.ForceAttackPercentAdjustment].Should().Be(-15);
+        suppression.StatGroup.Stats[StatType.ForceAttackPercentAdjustment].Should().Be(-25);
     }
 
     [Test]

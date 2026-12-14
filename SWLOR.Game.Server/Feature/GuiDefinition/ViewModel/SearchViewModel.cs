@@ -256,7 +256,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            SetStatus($"{text} Your next action is ready in {SearchRules.ActionSeconds:0} seconds.", StatusColorFor(engine.Last));
+            SetStatus(text, StatusColorFor(engine.Last));
             RefreshBoard();
         }
 

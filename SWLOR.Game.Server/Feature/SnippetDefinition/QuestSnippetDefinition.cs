@@ -44,21 +44,28 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                         return false;
                     }
 
-                    foreach (var questId in args)
-                    {
-                        var playerId = GetObjectUUID(player);
-                        var dbPlayer = DB.Get<Player>(playerId);
-
-                        // Doesn't have the quest at all.
-                        if (!dbPlayer.Quests.ContainsKey(questId)) return false;
-
-                        // Hasn't completed the quest.
-                        if (dbPlayer.Quests[questId].DateLastCompleted == null) return false;
-                    }
-
-                    // Otherwise the player meets all necessary prerequisite quest completions.
-                    return true;
+                    // DM avatars and DM-possessed creatures can start conversations but have no player record.
+                    var playerId = GetObjectUUID(player);
+                    return HasCompletedAll(DB.Get<Player>(playerId), args);
                 });
+        }
+
+        public static bool HasCompletedAll(Player dbPlayer, IReadOnlyList<string> questIds)
+        {
+            if (dbPlayer == null)
+                return false;
+
+            foreach (var questId in questIds)
+            {
+                // Doesn't have the quest at all.
+                if (!dbPlayer.Quests.TryGetValue(questId, out var quest)) return false;
+
+                // Hasn't completed the quest.
+                if (quest.DateLastCompleted == null) return false;
+            }
+
+            // Otherwise the player meets all necessary prerequisite quest completions.
+            return true;
         }
 
         private void ConditionHasQuest()

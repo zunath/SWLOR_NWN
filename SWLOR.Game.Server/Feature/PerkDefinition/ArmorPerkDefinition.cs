@@ -86,7 +86,9 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .Description("Adds +40% total weapon DMG when wielding one eligible one-handed melee, pistol, or throwing weapon with an empty off hand (no shield). Stacks with the natural +20% Single Weapon bonus, for +60% total.")
                 .Price(4)
                 .RequirementSkill(SkillType.Armor, 40)
-                .IncreasesStat(StatType.SingleWeaponDamagePercentAdjustment, 40);
+                .IncreasesStat(StatType.SingleWeaponDamagePercentAdjustment, 40)
+                .TriggerPurchase(Grip.OnDoublehandRankChanged)
+                .TriggerRefund(Grip.OnDoublehandRankChanged);
         }
 
         private void Alertness()

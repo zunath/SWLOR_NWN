@@ -35,6 +35,18 @@ namespace SWLOR.Toolset.Domain.Editors
         public const string SoundSets = "soundsets";
         public const string BaseItems = "baseitems";
         public const string LoadScreens = "loadscreens";
+
+        /// <summary>environment.2da - an area's lighting scheme.</summary>
+        public const string LightingSchemes = "lightingschemes";
+
+        /// <summary>skyboxes.2da - an area's sky box.</summary>
+        public const string SkyBoxes = "skyboxes";
+
+        /// <summary>ambientmusic.2da - an area's day, night and battle music.</summary>
+        public const string AmbientMusic = "ambientmusic";
+
+        /// <summary>soundeax.2da - an area's environment audio preset.</summary>
+        public const string EnvironmentAudio = "environmentaudio";
         public const string Races = "races";
         public const string CreatureMovementRates = "creaturemovementrates";
 

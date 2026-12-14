@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
         private readonly Dictionary<int, Field> _savedIdentities = new();
         internal Node Root => _root;
         internal string FileType => Encoding.ASCII.GetString(_header, 0, 4);
-        private bool IsCreature => Encoding.ASCII.GetString(_header, 0, 4) is "BIC " or "UTC ";
+        internal bool IsCreature => Encoding.ASCII.GetString(_header, 0, 4) is "BIC " or "UTC ";
 
         internal sealed class Node
         {
@@ -393,7 +393,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
         /// <summary>
         /// Writes the edited GFF graph while retaining untouched scalar payloads and shared structure references.
         /// </summary>
-        private string Serialize() => Convert.ToBase64String(SerializeBytes());
+        internal string Serialize() => Convert.ToBase64String(SerializeBytes());
 
         /// <summary>The edited GFF as file bytes.</summary>
         internal byte[] SerializeBytes()

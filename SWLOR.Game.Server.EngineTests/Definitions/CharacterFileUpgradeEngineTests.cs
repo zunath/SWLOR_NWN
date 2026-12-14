@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         // Files and records start at the oldest version the upgrade accepts. Each file holds one more ring than its
         // full bag fits, so the upgrade's placement repair moves it, and with the inventory full it goes to overflow.
-        private const int StartVersion = 25;
+        private const int StartVersion = 27;
         private const string StowedItem = "advent_ring";
         private const string BagResref = "bag_sm";
         private const int InventoryCells = 10 * 36;
@@ -53,8 +53,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     Environment.SetEnvironmentVariable(VaultVariable, vault);
                     var latest = SavedCharacterMigration.LatestVersion;
 
-                    // A record and a file at version 22: migration 23 stows the legacy cowl, and the full inventory
-                    // leaves no room for it.
+                    // A record and a file at the oldest accepted version: the placement repair moves the ring the full
+                    // bag cannot hold, and the full inventory leaves no room for it.
                     StartUpgrade(fixture.Id, previousRecord);
                     ctx.Assert(SavedCharacterMigration.UpgradeServerVault(), "Every character in the vault is upgraded");
                     var upgraded = File.ReadAllBytes(path);
@@ -130,8 +130,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(File.ReadAllBytes(path).SequenceEqual(original), "A character still being created keeps its file");
                     ctx.AssertEqual(5, DB.Get<Player>(fixture.Id).Version, "A character still being created keeps its record");
 
-                    // Two files that share a record are both upgraded from their own checkpoint, so each runs migration
-                    // 23 and keeps its own overflow items.
+                    // Two files that share a record are both upgraded from their own checkpoint, so each is repaired
+                    // and keeps its own overflow items.
                     foreach (var item in OverflowRecords(fixture.Id))
                         DB.Delete<OverflowItem>(item.Id);
                     var second = Path.Combine(vault, "TESTKEY2", "fixture.bic");

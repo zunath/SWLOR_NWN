@@ -45,14 +45,20 @@ public class WeatherTypesTwoDaTests
             .ToList();
     }
 
+    /// <summary>
+    /// Rain and snow keep the base game's precipitation models but name no lightning model. With
+    /// fx_lightning01 named, the client whitens the whole screen in a single frame each time it rolls
+    /// the area's ChanceLightning, which is a seizure hazard for photosensitive players. Storm lightning
+    /// comes from the server's own strike effect (Weather.Thunderstorm) instead.
+    /// </summary>
     [Test]
-    public void WeatherTypes_KeepTheBaseGameRowsAndModels()
+    public void WeatherTypes_KeepTheBaseGamePrecipitationWithoutNativeLightning()
     {
         var rows = Rows();
         rows.Select(row => string.Join(' ', row.Take(5))).Should().Equal(
             "0 Clear **** **** ****",
-            "1 Rain fx_rain rain fx_lightning01",
-            "2 Snow fx_snow snow fx_lightning01");
+            "1 Rain fx_rain rain ****",
+            "2 Snow fx_snow snow ****");
     }
 
     [Test]

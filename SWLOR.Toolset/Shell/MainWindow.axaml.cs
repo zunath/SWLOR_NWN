@@ -112,6 +112,10 @@ namespace SWLOR.Toolset.Shell
             // handled, so it never runs twice.
             Bind(Key.B, KeyModifiers.Control, viewModel.CompileActiveScriptCommand);
             Bind(Key.B, KeyModifiers.Control | KeyModifiers.Shift, viewModel.BuildAllScriptsCommand);
+            Bind(Key.F9, KeyModifiers.Control, viewModel.TestModuleCommand, flushPendingEdits: true);
+
+            // Escape no control used (pressed in the Palette, say) still cancels an armed placement.
+            Bind(Key.Escape, KeyModifiers.None, viewModel.CancelPendingPlacementCommand);
         }
 
         /// <summary>Disconnects a failed startup shell before its services are disposed or initialization is retried.</summary>

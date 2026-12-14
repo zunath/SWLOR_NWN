@@ -16,7 +16,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public ForceSuppressionStatusEffect()
         {
             StatGroup.Stats[StatType.AttackPercentAdjustment] = -10;
-            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -15;
+            // Force Attack % is separate from Attack %, so this is the full 25% Force Attack reduction.
+            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -25;
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Enumeration;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.QuestService;
 using Player = SWLOR.Game.Server.Entity.Player;
@@ -285,6 +286,17 @@ namespace SWLOR.Game.Server.Service
             return _quests[questId].Accept(player, questSource);
         }
 
+        /// <summary>
+        /// Whether a player record has accepted a quest and not yet completed it.
+        /// A missing record (DM avatar or DM-possessed creature) has no active quests.
+        /// </summary>
+        public static bool RecordHasActiveQuest(Player dbPlayer, string questId)
+        {
+            return dbPlayer != null &&
+                   dbPlayer.Quests.TryGetValue(questId, out var playerQuest) &&
+                   playerQuest.DateLastCompleted == null;
+        }
+
         public static bool CanAcceptQuest(uint player, string questId)
         {
             return _quests[questId].CanAccept(player, false);
@@ -320,7 +332,8 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
 
-            if (!dbPlayer.Quests.ContainsKey(questId))
+            // DM-possessed creatures have no player record.
+            if (dbPlayer == null || !dbPlayer.Quests.ContainsKey(questId))
             {
                 SendMessageToPC(player, "You have not accepted this quest yet.");
                 return false;
@@ -644,6 +657,7 @@ namespace SWLOR.Game.Server.Service
             // Give the player an update and reduce the item stack.
             var itemName = Cache.GetItemNameByResref(resref);
             SendMessageToPC(player, $"You need {dbPlayer.Quests[questId].ItemProgresses[resref]}x {itemName} to complete this quest.");
+            Gui.PublishRefreshEvent(player, new QuestObjectiveProgressedRefreshEvent(questId));
 
             // Attempt to advance the quest.
             // If player hasn't completed the other objectives, nothing will happen when this is called.

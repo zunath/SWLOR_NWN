@@ -130,7 +130,7 @@ public static class UnarmedMasteryEngineTests
 
             for (var cycle = 0; cycle < 2; cycle++)
             {
-                foreach (var group in new[] { RecastGroup.UnarmedOpener, RecastGroup.UnarmedResponse })
+                foreach (var group in new[] { RecastGroup.UnarmedOpener, RecastGroup.UnarmedResponse, RecastGroup.Uppercut })
                     Recast.ReduceRecastDelay(owner.Creature, group, 100f);
                 await context.DelaySecondsAsync(1.05f);
                 context.AssertEqual(MeleeTechniqueStage.None, MeleeTechnique.GetSetupStage(owner.Creature, target), "Paid trial credit needs no Rattled or counter charge.");

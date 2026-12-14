@@ -61,8 +61,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
         public bool IsWarmedUp => ContinuousMinutes >= PerformanceMath.WarmupMinutes;
 
         /// <summary>True while the player has watching progress or a Watching window that <see cref="StopWatching"/> would clear.</summary>
-        public bool IsWatching => WatchingSinceUtc.HasValue || ContinuousMinutes > 0 || WatchingArea != 0 || LastEntry != null ||
-                                  BandTrackId.HasValue;
+        public bool IsWatching => WatchingSinceUtc.HasValue || ContinuousMinutes > 0 || WatchingArea != 0 || LastEntry != null;
         public bool HasChoice => DancerChoice != 0 || MusicianChoice != 0;
 
         public bool Follows(uint performer)

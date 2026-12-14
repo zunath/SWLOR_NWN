@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Feature.ChatCommandDefinition;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.PerkService;
@@ -263,6 +264,49 @@ public static class TwinPistolEquipmentEngineTests
         ctx.AssertEqual(actor, GetItemPossessor(main), "A spare transfer preserves the real item's owner");
         ctx.Assert(!OwnedItems(recipient).Any(TwinPistolEquipment.IsGeneratedCompanion), "The recipient retains no temporary gun");
         AssertOwnedItems(ctx, actor, main, 0);
+    }
+
+    [EngineTest("Twin Pistol /setscale on either gun scales both, and a re-equipped pair keeps it", Category = "TwinPistolEquipment", TimeoutSeconds = 45f)]
+    public static async Task SetScaleScalesBothGuns(EngineTestContext ctx)
+    {
+        using var player = await PlayerAbilityFixture.CreateAsync(ctx);
+        player.Update(record => record.Skills[SkillType.TwinPistol].Rank = 25);
+        var actor = player.Creature;
+        var main = await ctx.EquipItemAsync(actor, "b_twinpistol", InventorySlot.RightHand);
+        var spare = await WaitForPair(ctx, actor, main);
+        var command = new DMChatCommand().BuildChatCommands()["setscale"];
+        float Scale(uint item) => GetObjectVisualTransform(item, ObjectVisualTransform.Scale);
+        float Move(uint item) => GetObjectVisualTransform(item, ObjectVisualTransform.TranslateX);
+        var spareMove = Move(spare);
+
+        await ctx.ExecuteInCreatureContextAsync(actor, () => command.DoAction(actor, main, GetLocation(actor), "1.8"));
+        ctx.AssertEqual(1.8f, Scale(main), "/setscale on the owned pistol scales it");
+        ctx.AssertEqual(1.8f, Scale(spare), "The equipped off-hand gun copies the owned pistol's new scale");
+        ctx.AssertEqual(spareMove, Move(spare), "The off-hand gun keeps its own hand seating");
+
+        await ctx.ExecuteInCreatureContextAsync(actor, () => command.DoAction(actor, spare, GetLocation(actor), "0.6"));
+        ctx.AssertEqual(0.6f, Scale(main), "/setscale on the off-hand gun scales the owned pistol, which keeps the scale");
+        ctx.AssertEqual(0.6f, Scale(spare), "/setscale on the off-hand gun scales that gun too");
+
+        for (var cycle = 0; cycle < 2; cycle++)
+        {
+            await ctx.ExecuteInCreatureContextAsync(actor, () =>
+            {
+                ClearAllActions();
+                ActionUnequipItem(main);
+            });
+            await WaitForRemovedPair(ctx, actor, main, spare);
+            ctx.AssertEqual(0.6f, Scale(main), "The unequipped owned pistol keeps its scale");
+            await EquipExisting(ctx, actor, main, InventorySlot.RightHand);
+            spare = await WaitForPair(ctx, actor, main);
+            ctx.AssertEqual(0.6f, Scale(spare), "Each newly generated off-hand gun takes the owned pistol's scale");
+        }
+
+        var other = await CreateCarriedItem(ctx, actor, "b_twinpistol");
+        await ctx.ExecuteInCreatureContextAsync(actor, () => command.DoAction(actor, other, GetLocation(actor), "2"));
+        ctx.AssertEqual(2f, Scale(other), "An unequipped pistol scales on its own");
+        ctx.AssertEqual(0.6f, Scale(main), "Scaling another pistol leaves the equipped pair alone");
+        ctx.AssertEqual(0.6f, Scale(spare), "Scaling another pistol leaves the equipped off-hand gun alone");
     }
 
     [EngineTest("Twin Pistol generated Basic and Veteran guns retain native attribute damage caps", Category = "TwinPistolEquipment", TimeoutSeconds = 65f)]

@@ -230,7 +230,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.TacticalUplinkTrait)
-                .Description("After an Assault Gadget ability damages an enemy, you and allies within 5m gain Tactical Uplink for 30 seconds: +5% Device ability Accuracy and +5% Device critical chance.")
+                .Description("After an Assault Gadget ability damages an enemy, that enemy is Uplinked for 12 seconds, reducing its fire, electrical, and ice resistance by 10%.")
                 .Price(2)
                 .RequirementSkill(SkillType.Devices, 22)
                 .RequirementCharacterType(CharacterType.Standard)
@@ -243,7 +243,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .Name("Cryo Sprayer")
 
                 .AddPerkLevel()
-                .Description("Deals gadget DMG + 10 ice DMG plus PER scaling to hostile targets in a 6m x 5m cone and slows their movement for 30 seconds.")
+                .Description("Deals gadget DMG + 10 ice DMG plus PER scaling to hostile targets in a 6m x 5m cone and slows their movement by 50% for 30 seconds.")
                 .Price(3)
                 .RequirementSkill(SkillType.Devices, 30)
                 .RequirementCharacterType(CharacterType.Standard)

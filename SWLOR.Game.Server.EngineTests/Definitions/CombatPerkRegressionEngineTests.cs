@@ -488,24 +488,36 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         public static async Task CompanionRegeneration(EngineTestContext ctx)
         {
             var beast = ctx.SpawnCreature("nw_bandit001");
-            await ctx.WaitFrameAsync();
+            // The spawn script resets FP and STM to max, so it must run before the test sets them.
+            await ctx.WaitForSpawnInitializationAsync(beast);
             Prepare(ctx, beast);
             ctx.SetNPCResources(beast, 10, 10);
             var maxFP = Stat.GetMaxFP(beast);
             var maxSTM = Stat.GetMaxStamina(beast);
             SetLocalInt(beast, "FP", maxFP - 1);
             SetLocalInt(beast, "STAMINA", maxSTM - 1);
-            DeleteLocalInt(beast, Stat.SuppressNaturalRegenVariable);
             SetLocalString(beast, "BEAST_STAMINA_REGEN_AVAILABLE_AT", DateTime.UtcNow.AddMinutes(1).Ticks.ToString());
-            await ctx.ExecuteInCreatureContextAsync(beast, Stat.RestoreBeastStats);
+            await RestoreBeastStatsOnce(ctx, beast);
             ctx.AssertEqual(maxFP, Stat.GetCurrentFP(beast), "FP regenerates while stamina is delayed");
             ctx.AssertEqual(maxSTM - 1, Stat.GetCurrentStamina(beast), "Spending stamina delays its regeneration");
             DeleteLocalString(beast, "BEAST_STAMINA_REGEN_AVAILABLE_AT");
-            await ctx.ExecuteInCreatureContextAsync(beast, Stat.RestoreBeastStats);
+            await RestoreBeastStatsOnce(ctx, beast);
             ctx.AssertEqual(maxSTM, Stat.GetCurrentStamina(beast), "Stamina regenerates when its delay expires");
-            await ctx.ExecuteInCreatureContextAsync(beast, Stat.RestoreBeastStats);
+            await RestoreBeastStatsOnce(ctx, beast);
             ctx.AssertEqual(maxFP, Stat.GetCurrentFP(beast), "FP stays capped");
             ctx.AssertEqual(maxSTM, Stat.GetCurrentStamina(beast), "Stamina stays capped");
+        }
+
+        // Runs one beast regeneration pass. Natural regeneration stays suppressed outside the pass, so the
+        // spawned NPC's own heartbeat regeneration cannot restore STM between the setup and the asserts.
+        private static Task RestoreBeastStatsOnce(EngineTestContext ctx, uint beast)
+        {
+            return ctx.ExecuteInCreatureContextAsync(beast, () =>
+            {
+                DeleteLocalInt(beast, Stat.SuppressNaturalRegenVariable);
+                try { Stat.RestoreBeastStats(); }
+                finally { SetLocalInt(beast, Stat.SuppressNaturalRegenVariable, 1); }
+            });
         }
 
         [EngineTest("Beast defensive buffs retain their full reduction and Force Suppression reports the combined penalty", Category = "CombatPerkRegression", TimeoutSeconds = 30f)]

@@ -173,8 +173,24 @@ public class TwinPistolPerkTests
             "cross-skill stat bonuses apply without inspecting a character's equipment");
     }
 
+    [TestCase(nameof(RecastGroup.TwinVolley), "Paired Volley", "Paired Volley")]
+    [TestCase(nameof(RecastGroup.LeadShot), "Lead Shot", "Lead Shot")]
+    [TestCase(nameof(RecastGroup.FocusedBurst), "Focused Burst", "Focused Burst")]
+    [TestCase(nameof(RecastGroup.ClosingShot), "Closing Shot", "Closing Shot")]
+    [TestCase(nameof(RecastGroup.ControlledBurst), "Controlled Burst", "Contr. Burst")]
+    [TestCase(nameof(RecastGroup.TempoShot), "Tempo Shot", "Tempo Shot")]
+    public void CooldownGroups_NameTheirOwnAttack(string groupName, string displayName, string shortName)
+    {
+        var group = Enum.Parse<RecastGroup>(groupName);
+        Recast.CacheRecastGroups();
+        Recast.GetRecastGroupDisplayName(group).Should().Be(displayName);
+        Recast.GetRecastGroupName(group).Should().Be(shortName);
+        Recast.IsRecastGroupVisible(group).Should().BeTrue();
+        shortName.Length.Should().BeLessThanOrEqualTo(14);
+    }
+
     [Test]
-    public void Abilities_KeepTheirSharedPistolCooldowns_AndCrossfireShotsAreStationarySingleTargetAttacks()
+    public void Abilities_KeepTheirOwnCooldowns_AndCrossfireShotsAreStationarySingleTargetAttacks()
     {
         var volley = new PairedVolleyAbilityDefinition().BuildAbilities();
         var lead = new LeadShotAbilityDefinition().BuildAbilities();
@@ -182,21 +198,21 @@ public class TwinPistolPerkTests
         var closing = new ClosingShotAbilityDefinition().BuildAbilities();
         var controlled = new ControlledBurstAbilityDefinition().BuildAbilities();
         var tempo = new TempoShotAbilityDefinition().BuildAbilities();
-        foreach (var ability in volley.Values.Concat(lead.Values))
+        // Each attack has its own cooldown: Barrage and Crossfire never lock each other or Pistol's Double Shot and Fan the Hammer.
+        foreach (var (abilities, group, seconds) in new[]
+                 {
+                     (volley, RecastGroup.TwinVolley, 18f), (lead, RecastGroup.LeadShot, 18f),
+                     (focus, RecastGroup.FocusedBurst, 24f), (closing, RecastGroup.ClosingShot, 24f),
+                     (controlled, RecastGroup.ControlledBurst, 30f), (tempo, RecastGroup.TempoShot, 30f)
+                 })
+        foreach (var ability in abilities.Values)
         {
-            ability.RecastGroup.Should().Be(RecastGroup.TwinVolley);
-            ability.RecastDelay(0).Should().Be(18f);
+            ability.RecastGroup.Should().Be(group, ability.Name);
+            ability.RecastDelay(0).Should().Be(seconds, ability.Name);
         }
-        foreach (var ability in focus.Values.Concat(closing.Values))
-        {
-            ability.RecastGroup.Should().Be(RecastGroup.DoubleShot);
-            ability.RecastDelay(0).Should().Be(24f);
-        }
-        foreach (var ability in controlled.Values.Concat(tempo.Values))
-        {
-            ability.RecastGroup.Should().Be(RecastGroup.FanTheHammer);
-            ability.RecastDelay(0).Should().Be(30f);
-        }
+        var twinGroups = new[] { volley, lead, focus, closing, controlled, tempo }.Select(abilities => abilities.Values.First().RecastGroup).ToArray();
+        twinGroups.Should().OnlyHaveUniqueItems();
+        twinGroups.Should().NotContain(new[] { RecastGroup.DoubleShot, RecastGroup.FanTheHammer });
         foreach (var ability in lead.Values.Concat(closing.Values).Concat(tempo.Values))
         {
             ability.RequiresTarget.Should().BeTrue();

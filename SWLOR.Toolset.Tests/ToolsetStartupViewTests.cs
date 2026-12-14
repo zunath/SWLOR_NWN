@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Headless.NUnit;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -88,6 +89,10 @@ namespace SWLOR.Toolset.Tests
             {
                 window.AttachViewModel(shell);
                 window.KeyBindings.Should().NotBeEmpty();
+                window.KeyBindings.Should().Contain(binding =>
+                    binding.Gesture.Key == Key.Escape && binding.Gesture.KeyModifiers == KeyModifiers.None &&
+                    binding.Command == shell.CancelPendingPlacementCommand,
+                    "Escape pressed in the Palette reaches the area in front");
                 window.ResetAfterStartupFailure();
                 window.DataContext.Should().BeNull();
                 window.KeyBindings.Should().BeEmpty();

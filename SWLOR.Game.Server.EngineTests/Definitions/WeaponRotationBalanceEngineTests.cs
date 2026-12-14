@@ -77,6 +77,14 @@ public static class WeaponRotationBalanceEngineTests
     [EngineTest("Controlled Crossfire Matched Rhythm rotation records damage and finite stamina at 69 SP", Category = "WeaponRotationBalance", TimeoutSeconds = 480f)]
     public static Task CrossfireMatched(EngineTestContext ctx) => Run(ctx, PerkCategoryType.TwinPistolCrossfire, PerkType.MatchedRhythm);
 
+    [EngineTest("Controlled Barrage plus Pistol rotation uses both lines' attacks with finite stamina", Category = "WeaponRotationBalance", TimeoutSeconds = 480f)]
+    public static Task BarrageWithPistol(EngineTestContext ctx) =>
+        Run(ctx, PerkCategoryType.TwinPistolBarrage, PerkType.MatchedRhythm, withPistol: true);
+
+    [EngineTest("Controlled Crossfire plus Pistol rotation uses both lines' attacks with finite stamina", Category = "WeaponRotationBalance", TimeoutSeconds = 480f)]
+    public static Task CrossfireWithPistol(EngineTestContext ctx) =>
+        Run(ctx, PerkCategoryType.TwinPistolCrossfire, PerkType.SteadyCadence, withPistol: true);
+
     [EngineTest("Pistol capstone opening records six and twelve seconds of finite-stamina damage", Category = "WeaponOpeningBalance", TimeoutSeconds = 160f)]
     public static Task PistolOpening(EngineTestContext ctx) => Run(ctx, PerkCategoryType.PistolGunslinger, opening: true);
 
@@ -89,8 +97,9 @@ public static class WeaponRotationBalanceEngineTests
     [EngineTest("Crossfire Matched Rhythm capstone opening records damage at 69 SP", Category = "WeaponOpeningBalance", TimeoutSeconds = 160f)]
     public static Task CrossfireMatchedOpening(EngineTestContext ctx) => Run(ctx, PerkCategoryType.TwinPistolCrossfire, PerkType.MatchedRhythm, true);
 
+    /// <param name="withPistol">A Twin line build that also owns the full Pistol line and uses its attacks with the twin pistols.</param>
     private static async Task Run(EngineTestContext ctx, PerkCategoryType category, PerkType handling = PerkType.Invalid,
-        bool opening = false)
+        bool opening = false, bool withPistol = false)
     {
         var area = ctx.CreateInstancedArea(CorridorAreaResref);
         SetLocalString(area, "CREATURE_SPAWN_TABLE_ID", string.Empty);
@@ -107,7 +116,7 @@ public static class WeaponRotationBalanceEngineTests
             using var cancellation = ctx.CancellationToken.Register(sample.CancelTest);
             try
             {
-                await RunSeed(sample, category, handling, seed, center, opening);
+                await RunSeed(sample, category, handling, seed, center, opening, withPistol);
                 results.Add(JsonSerializer.Deserialize<JsonElement>(sample.ResultDetail));
             }
             finally
@@ -139,14 +148,16 @@ public static class WeaponRotationBalanceEngineTests
         {
             seeds = results,
             meanSustainedDps = sustained.Average(), minimumSustainedDps = sustained.Min(), maximumSustainedDps = sustained.Max(),
-            method = "Equal 69-SP native player builds, three fixed seeds by default, 120s each in a verified flat open corridor. " +
+            method = (withPistol ? "A 69-SP Twin line plus the full Pistol line, using both lines' attacks with the twin pistols. " :
+                         "Equal 69-SP native player builds. ") +
+                "Three fixed seeds by default, 120s each in a verified flat open corridor. " +
                 "Ordinary resolved damage and completed activated impact damage are tracked separately and reconciled to actual HP after a bounded projectile drain. " +
                 "Timed windows retain delivered HP, resolution totals, actual XYZ, finite stamina and all cast inputs. No timed repositioning or forced hits."
         }));
     }
 
     private static async Task RunSeed(EngineTestContext ctx, PerkCategoryType category, PerkType handling, int seed,
-        NumericsVector3 center, bool opening)
+        NumericsVector3 center, bool opening, bool withPistol)
     {
         using var player = await PlayerAbilityFixture.CreateAsync(ctx);
         var actor = player.Creature;
@@ -167,11 +178,19 @@ public static class WeaponRotationBalanceEngineTests
         var price = line.SelectMany(perk => perk.PerkLevels.Values).Sum(level => level.Price) +
                     armor.PerkLevels.Values.Sum(level => level.Price);
         ctx.AssertEqual(69, price, "Every complete line with its selected handling purchase and Armor trait has equal investment");
+        // The combined build adds the whole Pistol line to the equal-investment Twin line.
+        var pistolLine = withPistol
+            ? Perk.GetAllPerks().Values.Where(perk => perk.Category == PerkCategoryType.PistolGunslinger).ToArray()
+            : Array.Empty<PerkDetail>();
+        line = line.Concat(pistolLine).ToArray();
+        price += pistolLine.SelectMany(perk => perk.PerkLevels.Values).Sum(level => level.Price);
 
         player.Update(record =>
         {
             ConfigureRecord(record);
             record.Skills[pistol ? SkillType.Pistol : SkillType.TwinPistol].Rank = 50;
+            if (withPistol)
+                record.Skills[SkillType.Pistol].Rank = 50;
             foreach (var perk in line.Append(armor))
             {
                 record.Perks[perk.Type] = perk.PerkLevels.Keys.Max();
@@ -281,12 +300,21 @@ public static class WeaponRotationBalanceEngineTests
         await ctx.ExecuteInCreatureContextAsync(actor, () => AssertWeaponTiming(ctx, actor, main, companion, pistol));
 
         var capstone = pistol ? FeatType.DeadMansHand1 : crossfire ? FeatType.FinalSalvo : FeatType.TwinSuns;
-        var coreFeats = pistol ? new[] { FeatType.DoubleShot3, FeatType.QuickDraw4, FeatType.FanTheHammer2 } :
+        var pistolFeats = new[] { FeatType.DoubleShot3, FeatType.QuickDraw4, FeatType.FanTheHammer2 };
+        var coreFeats = pistol ? pistolFeats :
             crossfire ? new[] { FeatType.TempoShot2, FeatType.LeadShot4, FeatType.ClosingShot3 } :
             new[] { FeatType.FocusedBurst3, FeatType.PairedVolley4, FeatType.ControlledBurst2 };
+        if (withPistol)
+            coreFeats = coreFeats.Concat(pistolFeats).ToArray();
         var feats = opening ? new[] { capstone }.Concat(coreFeats).ToArray() : coreFeats.Append(capstone).ToArray();
         var next = opening ? new[] { 0d, 2d, 3d, 4d } :
             coreFeats.Select((_, index) => (double)(crossfire ? index * 2 : index)).Append(8d).ToArray();
+        if (withPistol && !opening)
+        {
+            // Six core attacks share one stamina pool, so the capstone gets first claim once it unlocks at eight seconds.
+            feats = new[] { capstone }.Concat(coreFeats).ToArray();
+            next = new[] { 8d }.Concat(coreFeats.Select((_, index) => (double)(crossfire ? index * 2 : index))).ToArray();
+        }
         var casts = feats.ToDictionary(feat => feat, _ => 0);
         var denials = new Dictionary<string, int>();
         var snapshots = new List<object>();
@@ -349,7 +377,8 @@ public static class WeaponRotationBalanceEngineTests
                     ctx.Assert(_attributedDamage > 0, "Real player-attributed damage is present by the first six-second observation");
                     var observation = new
                     {
-                        build = category.ToString(), handling = handling.ToString(), investmentSP = price, seed,
+                        build = category + (withPistol ? "+PistolGunslinger" : string.Empty), handling = handling.ToString(),
+                        investmentSP = price, seed,
                         armorTrait = armor.Type.ToString(), skillRank = 50, attributeScores = 26,
                         itemDamage = 22, itemDelay = ItemDelayUnits, itemDelayUnit = "custom delay units",
                         itemDelayPropertyCost = ItemDelayPropertyCost, equippedAttackWeapons = pistol ? 1 : 2,
@@ -428,6 +457,11 @@ public static class WeaponRotationBalanceEngineTests
             }
             ctx.Assert(_attributedDamage > 0 && _ordinaryHits > 0 && casts.Values.Sum() > 0, "Real ordinary attacks and paid ability activations produced measurable results");
             ctx.Assert(casts[capstone] > 0, "The purchased capstone actually entered the paid rotation");
+            if (withPistol)
+            {
+                ctx.Assert(pistolFeats.Any(feat => casts[feat] > 0), "The combined build actually used a Pistol attack");
+                ctx.Assert(coreFeats.Except(pistolFeats).Any(feat => casts[feat] > 0), "The combined build actually used a Twin Pistol attack");
+            }
             ctx.AssertEqual(inputSeconds / 6, naturalTicks, "All controlled six-second production heartbeat budgets ran");
             ctx.AssertEqual(_attributedDamage, startingHP - GetCurrentHitPoints(target), "No bystander damage or target healing contaminated the observation");
             await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
@@ -449,7 +483,8 @@ public static class WeaponRotationBalanceEngineTests
                     activatedDamage = _activatedResolvedDamage, tailDamageAfterStop = _attributedDamage - deliveredAtStop,
                     drainSeconds = drain.Elapsed.TotalSeconds, activatedDamageByAbility = new Dictionary<string, int>(ActivatedDamageByAbility) },
                 method = (opening ? "Representative capstone-first 12-second opening: request capstone at zero seconds, core feats at two/three/four, with zero initial Cadence. " : string.Empty) +
-                    "Real native player inputs against a stationary 30000-HP NPC, defense 94/evasion 134, verified flat corridor and equal 69-SP builds. " +
+                    "Real native player inputs against a stationary 30000-HP NPC, defense 94/evasion 134, verified flat corridor and " +
+                    (withPistol ? $"a {price}-SP build: an equal-investment 69-SP Twin line plus the full Pistol line. " : "equal 69-SP builds. ") +
                     "Timed windows are actual delivered HP; ordinary/activated fields are resolved damage and may include projectiles in flight. " +
                     "Final attribution includes an 8-second post-stop drain and must reconcile exactly. No timed teleports, forced hits, incoming pressure, NPC healing, or stamina refill. " +
                     "High Noon remains eligible while target HP stays above 70%; this does not measure PvP or survival."

@@ -541,7 +541,7 @@ namespace SWLOR.Game.Server.Service.AIService
                         AssignCommand(context.Self, () =>
                         {
                             ClearAllActions();
-                            ActionRandomWalk();
+                            Walkmesh.ActionRandomWalkInBounds();
                         });
                         break;
                     case AIActionType.Wait:

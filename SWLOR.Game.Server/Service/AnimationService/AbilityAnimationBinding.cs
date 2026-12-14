@@ -21,6 +21,19 @@ public static class AbilityAnimationBinding
     public static AnimationClip ImpactClip(AbilityDetail ability, bool isPlayer, bool equipmentCompatible = true) =>
         isPlayer && equipmentCompatible ? ability?.AuthoredImpactAnimation : null;
 
+    /// <summary>The native rifle attack (<c>xbowshot</c>, one second in <c>a_ba</c>), fired by a rifle holding a pistol shot.</summary>
+    public static readonly AnimationClip RifleShot = new("xbowshot", 1f);
+
+    /// <summary>
+    /// A player's pistol shot whose authored clip does not fit the hands plays the held weapon's own motion instead of
+    /// the native Point Pistol pose, which points a sword straight up and holds a rifle one-handed.
+    /// </summary>
+    public static PistolShotFallback ShotFallback(AbilityDetail ability, bool isPlayer, bool equipmentCompatible, AnimationWeaponHold hold) =>
+        !isPlayer || equipmentCompatible || ability?.AuthoredImpactAnimation == null ||
+        ability.AnimationEquipmentRequirement is not (AnimationEquipmentRequirement.Pistol or AnimationEquipmentRequirement.PistolWithOffHand)
+            ? PistolShotFallback.None
+            : hold == AnimationWeaponHold.Rifle ? PistolShotFallback.RifleShot : PistolShotFallback.CastGesture;
+
     public static AnimationClip QueuedClip(AbilityDetail ability, bool isPlayer, bool equipmentCompatible = true) =>
         !equipmentCompatible || ability.HasGeneratedAnimationBinding && !isPlayer ? null : ability.QueuedAttackAnimation;
 
@@ -43,6 +56,9 @@ public static class AbilityAnimationBinding
 
     public static AnimationClip ImpactClip(AbilityDetail ability, uint creature) =>
         ImpactClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));
+
+    public static PistolShotFallback ShotFallback(AbilityDetail ability, uint creature) =>
+        ShotFallback(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature), AbilityAnimationEquipment.ReadHold(creature));
 
     public static AnimationClip QueuedClip(AbilityDetail ability, uint creature) =>
         QueuedClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));

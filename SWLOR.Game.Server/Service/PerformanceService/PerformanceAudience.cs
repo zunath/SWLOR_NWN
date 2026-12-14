@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.FrameProfilerService;
@@ -11,7 +12,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
 {
     /// <summary>
     /// The audience side of Performance: one module-wide tick a minute turns watching into banked Inspired, cleared XP
-    /// debt, band music and Performance XP for the performers. The decisions live in pure classes (follow choice, watch plan,
+    /// debt and Performance XP for the performers. The decisions live in pure classes (follow choice, watch plan,
     /// composition, Flourish payouts); this class reads the engine, applies the results and keeps what the next tick needs.
     /// </summary>
     public static class PerformanceAudience
@@ -20,6 +21,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
 
         private static readonly Dictionary<uint, PerformanceAudienceState> _states = new();
         private static readonly Dictionary<uint, PerformancePerformerState> _performerStates = new();
+        private static readonly Dictionary<uint, List<PerformerSnapshot>> _bandsByArea = new();
         private static readonly List<PerformerSnapshot> _scratchPartners = new();
         private static IDisposable _tickSchedule;
         private static int _tickNumber;
@@ -123,8 +125,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
         }
 
         /// <summary>
-        /// A band that loses a member stops playing for the watchers who followed that member. Watchers following another
-        /// band member hear the new leader's song at the next tick.
+        /// Removes an ended performer from audience choices and updates the songs heard in the area.
         /// </summary>
         public static void OnSessionEnded(PerformanceSession session, PerformanceEndReason reason)
         {
@@ -133,8 +134,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
 
             foreach (var state in _states.Values)
             {
-                // The cached view must not offer the ended performer until the next tick rebuilds it, or a Follow click or
-                // the song box could bring back their band.
+                // The cached view must not offer the ended performer until the next tick rebuilds it.
                 if (state.LastEntry is { } entry)
                 {
                     entry.Candidates.RemoveAll(candidate => candidate.Performer == performer);
@@ -151,13 +151,12 @@ namespace SWLOR.Game.Server.Service.PerformanceService
                 if (state.FollowedDancer == performer)
                     state.FollowedDancer = 0;
 
-                if (state.FollowedMusician != performer)
-                    continue;
-
-                state.FollowedMusician = 0;
-                if (state.BandTrackId.HasValue)
-                    RestoreMusic(state);
+                if (state.FollowedMusician == performer)
+                    state.FollowedMusician = 0;
             }
+
+            if (session.Kind == PerformanceKind.Music)
+                RefreshAreaBands(session.Area);
         }
 
         private static void OnAudienceTick()
@@ -182,6 +181,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
             _tickNumber++;
 
             var sessions = Performance.GetSessions();
+            _bandsByArea.Clear();
             if (sessions.Count == 0)
             {
                 ReleaseUnseenStates();
@@ -189,6 +189,11 @@ namespace SWLOR.Game.Server.Service.PerformanceService
             }
 
             var shows = BuildShows(sessions);
+            foreach (var show in shows.Values)
+            {
+                if (show.Performers.Exists(performer => performer.Kind == PerformanceKind.Music))
+                    _bandsByArea[show.Area] = show.Performers;
+            }
             if (shows.Count > 0)
             {
                 CollectWatchers(shows);
@@ -201,7 +206,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
             ReleaseUnseenStates();
         }
 
-        private static Dictionary<uint, PerformanceAreaShow> BuildShows(IReadOnlyList<PerformanceSession> sessions)
+        private static Dictionary<uint, PerformanceAreaShow> BuildShows(IEnumerable<PerformanceSession> sessions)
         {
             var shows = new Dictionary<uint, PerformanceAreaShow>();
             foreach (var session in sessions)
@@ -367,7 +372,6 @@ namespace SWLOR.Game.Server.Service.PerformanceService
                 state.ContinuousMinutes, entry.Dancer, entry.Musician, PerformanceAudienceRules.TroupeCount(entry.Candidates));
             state.CapMinutes = plan.CapMinutes;
             report.Plan = plan;
-            UpdateBandMusic(show, entry);
 
             var existing = StatusEffect.GetStatusEffect<InspiredStatusEffect>(watcher);
             var hasEffect = existing != null;
@@ -529,6 +533,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
             // just picked and banks against that performer's cap.
             var entry = state.LastEntry;
             PerformanceFollow.Apply(entry, state);
+            UpdateBandMusic(watcher);
             var plan = PerformanceWatchPlan.Create(
                 state.ContinuousMinutes, entry.Dancer, entry.Musician, PerformanceAudienceRules.TroupeCount(entry.Candidates));
             state.CapMinutes = plan.CapMinutes;
@@ -561,29 +566,15 @@ namespace SWLOR.Game.Server.Service.PerformanceService
         public static void SetPlayPerformerSong(uint watcher, bool play)
         {
             Performance.GetPreference(watcher).PlayPerformerSong = play;
-            if (!_states.TryGetValue(watcher, out var state))
-                return;
-
-            if (!play)
-            {
-                RestoreMusic(state);
-                return;
-            }
-
-            int? desired = state.LastEntry?.Musician?.BandTrackId;
-            if (!desired.HasValue || desired.Value < 0 || state.BandTrackId == desired || state.WatchingArea == 0)
-                return;
-
-            Music.PlayTemporaryTrack(watcher, desired.Value);
-            state.BandTrackId = desired;
-            state.BandArea = state.WatchingArea;
+            UpdateBandMusic(watcher);
         }
 
-        /// <summary>A musician picked another song in the Perform window; the band's audience hears it at the next tick.</summary>
+        /// <summary>A change to the leader's song reaches the whole band and its listeners.</summary>
         public static void SetPerformerSong(uint performer, int trackId)
         {
             if (_performerStates.TryGetValue(performer, out var performerState))
                 performerState.SongTrackId = trackId;
+            RefreshAreaBands(GetArea(performer));
         }
 
         private static void ServePerformer(
@@ -671,33 +662,59 @@ namespace SWLOR.Game.Server.Service.PerformanceService
                 Skill.GiveSkillXP(performer.Performer, SkillType.Performance, xp);
         }
 
-        // Sends the band's song only when the one a listener should hear actually changes.
-        private static void UpdateBandMusic(PerformanceAreaShow show, PerformanceWatcherEntry entry)
+        private static void RefreshAreaBands(uint area)
         {
-            var state = entry.State;
-            int? desired = entry.Musician?.BandTrackId;
-            if (desired.HasValue && desired.Value < 0)
-                desired = null;
+            var sessions = Performance.GetSessions().Where(session => session.Area == area && session.Kind == PerformanceKind.Music);
+            var shows = BuildShows(sessions);
+            if (shows.TryGetValue(area, out var show))
+                _bandsByArea[area] = show.Performers;
+            else
+                _bandsByArea.Remove(area);
 
-            // A watcher who cleared "Play the performer's song" in the Watching window keeps their own music.
-            if (desired.HasValue && !Performance.GetPreference(entry.Player).PlayPerformerSong)
-                desired = null;
+            foreach (var player in Area.GetPlayersInArea(area))
+                UpdateBandMusic(player);
+        }
 
-            if (desired == state.BandTrackId && (!desired.HasValue || state.BandArea == show.Area))
+        private static void UpdateBandMusic(uint player)
+        {
+            _states.TryGetValue(player, out var state);
+            if (_bandsByArea.Count == 0 && state?.BandTrackId == null)
                 return;
 
-            if (desired.HasValue)
-                Music.PlayTemporaryTrack(entry.Player, desired.Value);
-            else
-                Music.RestoreBackgroundMusic(entry.Player);
+            if (!GetIsObjectValid(player))
+                return;
 
-            state.BandTrackId = desired;
-            state.BandArea = desired.HasValue ? show.Area : 0;
+            var area = GetArea(player);
+            if (!GetIsObjectValid(area))
+                return;
+            int? track = null;
+            if (_bandsByArea.TryGetValue(area, out var performers) && GetIsPC(player) &&
+                !GetIsDM(player) && !GetIsDMPossessed(player) && !GetIsDead(player) && !GetIsInCombat(player))
+            {
+                var playing = Performance.TryGetSession(player, out var session) && session.Kind == PerformanceKind.Music;
+                track = PerformanceFollow.BandTrackForListener(performers, GetPosition(player), player, playing,
+                    Performance.GetPreference(player).PlayPerformerSong, state?.MusicianChoice ?? 0, state?.FollowedMusician ?? 0);
+            }
+
+            if (!track.HasValue)
+            {
+                if (state?.BandTrackId != null)
+                    RestoreMusic(state);
+                return;
+            }
+
+            if (state?.BandTrackId == track && state.BandArea == area)
+                return;
+
+            Music.PlayTemporaryTrack(player, track.Value);
+            state ??= GetState(player);
+            state.BandTrackId = track;
+            state.BandArea = area;
         }
 
         /// <summary>
         /// Changing area interrupts watching even when the next tick finds the player at another show, and it replaces
-        /// the client's music, so the band song is sent again at the next tick.
+        /// the client's music, so the heartbeat checks which band is in range again.
         /// </summary>
         [NWNEventHandler(ScriptName.OnAreaEnter)]
         public static void StopWatchingOnAreaEnter()
@@ -710,12 +727,13 @@ namespace SWLOR.Game.Server.Service.PerformanceService
 
         /// <summary>
         /// Stepping out of every performer's range, or into combat, interrupts watching. The minute tick would miss a gap
-        /// shorter than a minute, so each watcher's heartbeat checks; anyone else returns after one lookup.
+        /// shorter than a minute, so each player's heartbeat checks their music and watch progress.
         /// </summary>
         [NWNEventHandler(ScriptName.OnPlayerHeartbeat)]
         public static void StopWatchingWhenOutOfRange()
         {
             var player = OBJECT_SELF;
+            UpdateBandMusic(player);
             if (!_states.TryGetValue(player, out var state) || !state.WatchingSinceUtc.HasValue)
                 return;
 
@@ -753,15 +771,16 @@ namespace SWLOR.Game.Server.Service.PerformanceService
         {
             if (_states.TryGetValue(performer, out var state))
                 InterruptWatching(state);
+            if (Performance.TryGetSession(performer, out var session) && session.Kind == PerformanceKind.Music)
+                RefreshAreaBands(session.Area);
         }
 
-        // The warm-up starts over and the player's own music comes back. Picked performers are kept.
+        // The warm-up starts over. Picked performers are kept.
         private static void InterruptWatching(PerformanceAudienceState state)
         {
             if (!state.IsWatching)
                 return;
 
-            RestoreMusic(state);
             StopWatching(state);
             // After StopWatching, so the window closing is not taken for the watcher choosing to hide it.
             if (GetIsObjectValid(state.Creature))
@@ -770,7 +789,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
 
         /// <summary>
         /// Something else replaced the player's music, such as their own music player, so the band song they follow is
-        /// sent again at the next tick.
+        /// sent again on their heartbeat.
         /// </summary>
         public static void ForgetBandSong(uint player)
         {
@@ -829,7 +848,7 @@ namespace SWLOR.Game.Server.Service.PerformanceService
             return composition;
         }
 
-        // A player who left every show forgets their warm-up and gets their own music back; players who picked a performer keep that pick.
+        // A player who left every show forgets their warm-up. Their music follows their current position.
         private static void ReleaseUnseenStates()
         {
             if (_states.Count == 0)
@@ -841,14 +860,9 @@ namespace SWLOR.Game.Server.Service.PerformanceService
                 if (state.LastSeenTick == _tickNumber)
                     continue;
 
-                RestoreMusic(state);
-                StopWatching(state);
+                InterruptWatching(state);
 
-                // After StopWatching, so the window closing is not taken for the watcher choosing to hide it.
-                if (GetIsObjectValid(state.Creature))
-                    PerformanceWindows.CloseWatching(state.Creature);
-
-                if (!state.HasChoice || !GetIsObjectValid(state.Creature))
+                if ((!state.HasChoice && !state.BandTrackId.HasValue) || !GetIsObjectValid(state.Creature))
                 {
                     forgotten ??= new List<uint>();
                     forgotten.Add(state.Creature);

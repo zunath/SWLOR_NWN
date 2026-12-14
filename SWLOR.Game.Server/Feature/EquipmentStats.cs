@@ -88,6 +88,30 @@ namespace SWLOR.Game.Server.Feature
         }
 
         private const string DisplacedRecordStatsVariable = "EQUIPMENT_DISPLACED_RECORD_STATS";
+        private const string DisplacedHPBonusVariable = "EQUIPMENT_DISPLACED_HP_BONUS";
+
+        /// <summary>
+        /// Returns true if an item has an HP bonus.
+        /// </summary>
+        private static bool HasHPBonus(uint item)
+        {
+            for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
+            {
+                if (GetItemPropertyType(ip) == ItemPropertyType.HPBonus)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Remembers that an equip is replacing an item with an HP bonus, so the completed change rebuilds the maximum.
+        /// </summary>
+        private static void MarkDisplacedHPBonus(uint creature, uint displaced)
+        {
+            if (GetIsObjectValid(displaced) && HasHPBonus(displaced))
+                SetLocalBool(creature, DisplacedHPBonusVariable, true);
+        }
 
         /// <summary>
         /// The equipment records an item's properties feed.
@@ -111,14 +135,16 @@ namespace SWLOR.Game.Server.Feature
         public static void ApplyStats()
         {
             var creature = OBJECT_SELF;
-            if (GetIsDM(creature) || GetIsDMPossessed(creature)) return;
-
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
             var slot = (InventorySlot)Convert.ToInt32(EventsPlugin.GetEventData("SLOT"));
 
             // The unequip event doesn't fire if an item is being swapped out.
             // If there's an item in the slot, run the stat removals first.
             var existingItemInSlot = GetItemInSlot(slot, creature);
+            // Possessed NPCs too: their maximum HP is rebuilt after the change, which names only the incoming item.
+            MarkDisplacedHPBonus(creature, existingItemInSlot);
+            if (GetIsDM(creature) || GetIsDMPossessed(creature)) return;
+
             if (GetIsObjectValid(existingItemInSlot))
             {
                 ApplyItemStats(creature, existingItemInSlot, false);
@@ -203,16 +229,22 @@ namespace SWLOR.Game.Server.Feature
             // HP bonuses are added and removed before the change completes, so a failed change
             // leaves the record off. Rebuild it from the slots.
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
-            for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
-            {
-                if (GetItemPropertyType(ip) != ItemPropertyType.HPBonus)
-                    continue;
+            // The incoming item, or the one it replaced (the swap raises no unequip event for it).
+            var displacedHPBonus = GetLocalBool(OBJECT_SELF, DisplacedHPBonusVariable);
+            DeleteLocalBool(OBJECT_SELF, DisplacedHPBonusVariable);
+            if (!displacedHPBonus && !HasHPBonus(item))
+                return;
 
-                // The status window refreshed before the change, from the uncorrected maximum.
-                if (Stat.RefreshPlayerMaxHP(OBJECT_SELF))
-                    Gui.PublishRefreshEvent(OBJECT_SELF, new PlayerStatusRefreshEvent(PlayerStatusRefreshEvent.StatType.HP));
+            // NPCs, including one a DM possesses, add nothing before the change: rebuild from the worn gear now.
+            if (Stat.IsNPCHitPointHolder(OBJECT_SELF))
+            {
+                Stat.RefreshNPCMaxHitPoints(OBJECT_SELF);
                 return;
             }
+
+            // The status window refreshed before the change, from the uncorrected maximum.
+            if (Stat.RefreshPlayerMaxHP(OBJECT_SELF))
+                Gui.PublishRefreshEvent(OBJECT_SELF, new PlayerStatusRefreshEvent(PlayerStatusRefreshEvent.StatType.HP));
         }
 
         [NWNEventHandler(ScriptName.OnItemEquipValidateAfter)]
@@ -242,61 +274,25 @@ namespace SWLOR.Game.Server.Feature
         /// <param name="isAdding">If true, we're adding the HP, if false we're removing it</param>
         private static void ApplyHPBonus(uint creature, uint item, ItemProperty ip, bool isAdding)
         {
-            if (GetIsDM(creature) || GetIsDMPossessed(creature))
+            // An NPC's maximum HP is rebuilt from its worn gear once the change completes
+            // (RefreshMaxHPAfterEquipmentChange), so only players add and remove it here.
+            if (GetIsDM(creature) || GetIsDMPossessed(creature) || !GetIsPC(creature))
                 return;
 
             var amount = GetItemPropertyCostTableValue(ip);
+            var playerId = GetObjectUUID(creature);
+            var dbPlayer = DB.Get<Player>(playerId);
 
-            if (GetIsPC(creature))
+            if (isAdding)
             {
-                var playerId = GetObjectUUID(creature);
-                var dbPlayer = DB.Get<Player>(playerId);
-
-                if (isAdding)
-                {
-                    Stat.AdjustPlayerMaxHP(dbPlayer, creature, amount);
-                }
-                else
-                {
-                    Stat.AdjustPlayerMaxHP(dbPlayer, creature, -amount);
-                }
-
-                DB.Set(dbPlayer);
+                Stat.AdjustPlayerMaxHP(dbPlayer, creature, amount);
             }
             else
             {
-                var skin = GetItemInSlot(InventorySlot.CreatureArmor, creature);
-
-                // Without an NPCHP budget on its skin, the creature's maximum HP comes from its blueprint, so the
-                // bonus adjusts that. Starting from zero would leave it with only the item's bonus. The budget stays
-                // uncapped so removing gear restores it exactly; SetNPCMaxHitPoints applies the cap.
-                var maxHP = Stat.GetNPCSkinHPBudget(skin);
-                if (maxHP <= 0)
-                    maxHP = GetMaxHitPoints(creature);
-
-                if (isAdding)
-                {
-                    maxHP += amount;
-                }
-                else
-                {
-                    maxHP -= amount;
-                }
-
-                var newIP = ItemPropertyCustom(ItemPropertyType.NPCHP, -1, maxHP);
-                BiowareXP2.IPSafeAddItemProperty(skin, newIP, 0f, AddItemPropertyPolicy.ReplaceExisting, true, true);
-
-                if (maxHP > 0)
-                {
-                    Stat.SetNPCMaxHitPoints(creature, maxHP);
-                }
-
-                // Base HP only: the native getter includes temporary HP, which must not heal the NPC.
-                if (ObjectPlugin.GetCurrentHitPoints(creature) > GetMaxHitPoints(creature))
-                {
-                    SetCurrentHitPoints(creature, GetMaxHitPoints(creature));
-                }
+                Stat.AdjustPlayerMaxHP(dbPlayer, creature, -amount);
             }
+
+            DB.Set(dbPlayer);
         }
 
         /// <summary>

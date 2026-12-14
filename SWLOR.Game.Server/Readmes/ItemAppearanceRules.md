@@ -42,21 +42,24 @@ clipping checks and dependent robe/part-skin regeneration.
   body part, so those slots show nothing at 1 or 2: the catalog omits both styles there, and
   `ArmorPartAppearance` repairs saved armor to 0 when it is worn. Other slots show the bare body.
 - Styles 1 and 2 add no armor part on any body (human, elf, half-orc, dwarf and droid models), so per
-  Xisifer's rule no list that offers 0 ("None", which every neck list offers) offers 1 or 2, and no
-  list offers 2 at all. A list without 0 (general shin; droid chest, pelvis, bicep, forearm, hand,
-  thigh, shin, foot) keeps 1 as its bare option. Saved armor and blueprints keep 1 and 2 and are not
-  moved: SWLOR binds dyes to the material named by the armor part number, so moving them would recolor
+  Xisifer's rules every armor part list offers 0 ("None") for every playable species and gender, and
+  none offers 1 or 2 (`ArmorPartCoverageTests.EveryPlayableBodyOffersNoneOnEveryArmorPart`). Saved
+  armor and blueprints keep 1 and 2 and are not moved: SWLOR binds dyes to the material named by the armor part number, so moving them would recolor
   the pelvis (cloth dye on the underwear), the female human chest and droid parts (metal dye on
   chrome), and body part 2 on human necks, hands and feet. The editor accepts a saved 1 or 2 on these
-  slots (`ArmorAppearanceCatalog.AcceptsSavedStyle`) and shows it as the list's bare option ("None", or
-  1 where the list has no 0), which it looks like; the item keeps its value until the player picks a
+  slots (`ArmorAppearanceCatalog.AcceptsSavedStyle`) and shows it as "None", which shows the same body
+  part; the item keeps its value until the player picks a
   part. Body-part lists (Appearance tab) still offer 1 and 2, so their names stay.
 - `RetiredAppearances` lists the armor parts, heads, helmets and cloaks removed from the haks to shrink
   them (none was used by a player, NPC, blueprint or DM template in the 2026-11-13 production data).
   Their parts 2DA and `cloakmodel.2da` rows are retired in place; never offer them again or reuse
-  their numbers for new art. `RetiredAppearanceMigration` moves anything still on one to the bare
-  option, the race's first head, helmet 1 or the Plain cloak (`SavedDataItemSweepTests`, filter
-  `RetiredAppearances`).
+  their numbers for new art (`RetiredAppearanceGuardTests`). Player migration 26 (retired) moved
+  anything still on one to the bare option, the race's first head, helmet 1 or the Plain cloak.
+- `RetiredWeaponParts` lists weapon parts removed from the haks because another part had the same
+  geometry and textures (greatsword middle 42, Disc Guard, and top 104, Saw Blade). Server migration 32
+  and player migration 27 (retired) moved saved weapons, and the part the editor remembered as a weapon's
+  own, to the part each duplicated; blueprints use that part. Never offer the retired numbers again or
+  reuse them for new art (`RetiredAppearanceGuardTests`).
 - Every catalog part needs a `tintmap.2da` row so palette and exact RGB colors reach it.
   Stock parts are imported with their stock PLT and converted like hak parts; a part that
   only has fixed artwork gets an authored palette from
@@ -86,5 +89,4 @@ Valid custom models and the reserved NPC prop remain untouched. Keep the appeara
 stat corrections in one combined visit per release rather than adding another pass; a later
 stored-item correction goes into the next release's stored-item sweep (`Migrations.md`). Player migration 26
 and server migration 31 gave owned Sandstorm Gaderffii staffs their look back in their enzyme and
-building-icon visit (`GaderffiiAppearanceMigration`); production has run both, and server migrations through
-31 are retired.
+building-icon visit; production has run both, and both are retired.

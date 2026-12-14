@@ -182,6 +182,59 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             });
         }
 
+        /// <summary>A destroyed ship forgets the pilot seat, so the next login keeps the player's normal location.</summary>
+        [EngineTest("Ship destruction forgets the pilot seat for the next login", Category = "ShipLaunch", TimeoutSeconds = 20f)]
+        public static Task DestroyedShipForgetsPilotSeat(EngineTestContext ctx)
+        {
+            return WithShipComputer(ctx, async (actor, computer, property) =>
+            {
+                var destination = GetPositionFromLocation(ctx.GetArenaLocation(6f));
+                var spaceArea = ctx.CreateInstancedArea(GetResRef(ctx.Arena));
+                property.Positions[PropertyLocationType.SpacePosition] = new PropertyLocation
+                {
+                    AreaResref = "engine_launch", X = destination.X, Y = destination.Y, Z = destination.Z
+                };
+                Area.GetAreas()["engine_launch"] = spaceArea;
+                DB.Set(property);
+                await UseWithoutClientTransfer(ctx, actor, computer);
+                await CompleteAreaLoad(ctx, actor, spaceArea, destination, true);
+                ctx.Assert(GetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET"), "launch records the pilot seat");
+
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ApplyDeath(actor.Creature));
+                ctx.Assert(!Space.IsPlayerInSpaceMode(actor.Creature), "ship destruction ends space mode");
+                ctx.Assert(!GetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET"), "ship destruction forgets the pilot seat");
+
+                await AssertLoginKeepsLocation(ctx, actor, spaceArea);
+            });
+        }
+
+        /// <summary>A pilot seat left over from an earlier flight is ignored and removed when the player is not piloting.</summary>
+        [EngineTest("A leftover pilot seat is ignored at login when not piloting", Category = "ShipLaunch", TimeoutSeconds = 15f)]
+        public static async Task LeftoverPilotSeatIgnored(EngineTestContext ctx)
+        {
+            using var actor = await PlayerAbilityFixture.CreateAsync(ctx);
+            var interior = ctx.CreateInstancedArea(GetResRef(ctx.Arena));
+            SetLocalLocation(actor.Creature, "SPACE_INSTANCE_LOCATION", Location(interior, GetPositionFromLocation(ctx.GetArenaLocation(2f)), 0f));
+            SetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET", true);
+            ctx.Assert(!Space.IsPlayerInSpaceMode(actor.Creature), "the player is on foot");
+
+            await AssertLoginKeepsLocation(ctx, actor, ctx.Arena);
+        }
+
+        /// <summary>Runs the login handler and verifies it neither queues a jump nor keeps a pilot seat.</summary>
+        private static async Task AssertLoginKeepsLocation(EngineTestContext ctx, PlayerAbilityFixture actor, uint expectedArea)
+        {
+            await ctx.ExecuteInCreatureContextAsync(actor.Creature, () =>
+            {
+                ClearAllActions();
+                Space.WarpPlayerInsideShip(actor.Creature);
+            });
+            await ctx.DelaySecondsAsync(0.5f);
+            ctx.AssertEqual(ActionType.Invalid, GetCurrentAction(actor.Creature), "login queues no jump into a ship interior");
+            ctx.AssertEqual(expectedArea, GetArea(actor.Creature), "login leaves the player where the normal location puts them");
+            ctx.Assert(!GetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET"), "login removes the leftover pilot seat");
+        }
+
         /// <summary>Completes a delayed arrival through the scheduler after losing both queued actions and the arrival event.</summary>
         [EngineTest("Late area loading completes a launch after actions are cleared", Category = "ShipLaunch", TimeoutSeconds = 15f)]
         public static Task LateArrival(EngineTestContext ctx)

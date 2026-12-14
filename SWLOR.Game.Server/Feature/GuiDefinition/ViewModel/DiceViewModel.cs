@@ -96,20 +96,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             else if (number > MaxDiceCount)
                 number = MaxDiceCount;
 
-            var value = sides switch
+            // Roll each die on its own so the message can show what every die landed on.
+            var rolls = new int[number];
+            for (var x = 0; x < number; x++)
             {
-                2 => SWLOR.Game.Server.Service.Random.D2(number),
-                4 => SWLOR.Game.Server.Service.Random.D4(number),
-                6 => SWLOR.Game.Server.Service.Random.D6(number),
-                8 => SWLOR.Game.Server.Service.Random.D8(number),
-                10 => SWLOR.Game.Server.Service.Random.D10(number),
-                20 => SWLOR.Game.Server.Service.Random.D20(number),
-                100 => SWLOR.Game.Server.Service.Random.D100(number),
-                _ => 0
-            };
+                rolls[x] = SWLOR.Game.Server.Service.Random.Next(1, sides + 1);
+            }
 
-            var dieRoll = number + "d" + sides;
-            var message = ColorToken.SkillCheck("Dice Roll: ") + dieRoll + ": " + value;
+            var message = ColorToken.SkillCheck("Dice Roll: ") + DiceRollText.Format(sides, rolls);
 
             if (!GetIsDM(Player) && !GetIsDMPossessed(Player))
             {
@@ -128,7 +122,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     var modifier = totalSkill / 2;
 
                     message = ColorToken.SkillCheck($"Dice Roll [{skillDetail.Name}]: ") +
-                              dieRoll + "+" + modifier + ": " + (value + modifier);
+                              DiceRollText.Format(sides, rolls, modifier);
                 }
             }
 

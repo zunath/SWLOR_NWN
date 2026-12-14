@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Service
     public static class AI
     {
         private const float AggroRadius = 8.5f;
-        private const float ReturnHomeRadius = 15f;
+        public const float ReturnHomeRadius = 15f;
         private const float CombatLeashRadius = 45f;
         private const float LeashEvadeMovementRateFactor = 3.0f;
         private const int ProximityEnmityAmount = 1;
@@ -457,7 +457,7 @@ namespace SWLOR.Game.Server.Service
             else if(aiFlags.HasFlag(AIFlag.RandomWalk) &&
                 Random.D100(1) <= 40)
             {
-                AssignCommand(self, ActionRandomWalk);
+                AssignCommand(self, Walkmesh.ActionRandomWalkInBounds);
             }
         }
 
@@ -647,11 +647,12 @@ namespace SWLOR.Game.Server.Service
             NPCAI.ClearState(creature);
             ApplyLeashEvadeMovementRate(creature);
             ExecuteScript(ScriptName.OnCreatureLeashStarted, creature);
-            DelayCommand(0.2f, () =>
+            // Attack and damage hooks start leash evasion with no OBJECT_SELF; the module owns the re-assert.
+            AssignCommand(GetModule(), () => DelayCommand(0.2f, () =>
             {
                 if (IsLeashEvading(creature))
                     ApplyLeashEvadeMovementRate(creature);
-            });
+            }));
             ContinueLeashEvadeReturn(creature, homeLocation);
         }
 

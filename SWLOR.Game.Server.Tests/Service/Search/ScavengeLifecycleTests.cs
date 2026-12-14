@@ -120,11 +120,12 @@ public class ScavengeLifecycleTests
     }
 
     [Test]
-    public void ASearchThatFinds_PaysFullXpAtOnce_AndRollsTheTableForTheFind()
+    public void ASearchThatFinds_AtThePace_PaysFullXpAtOnce_AndRollsTheTableForTheFind()
     {
         // The top left is promising (45%): roll 1 finds. The table roll picks the first entry, and the quantity roll picks 2.
         var lifecycle = Lifecycle(1, 0, 2);
         var session = lifecycle.Start(Request());
+        NextTurn();
 
         var step = lifecycle.Act(session, SearchAt(0));
 
@@ -141,6 +142,7 @@ public class ScavengeLifecycleTests
     {
         var lifecycle = Lifecycle(100);
         var session = lifecycle.Start(Request());
+        NextTurn();
 
         lifecycle.Act(session, SearchAt(0)).Performed.Should().BeTrue();
 
@@ -155,6 +157,7 @@ public class ScavengeLifecycleTests
     {
         var lifecycle = Lifecycle();
         var session = lifecycle.Start(Request());
+        NextTurn();
 
         lifecycle.Act(session, Sift(Center)).Performed.Should().BeTrue();
 
@@ -169,6 +172,7 @@ public class ScavengeLifecycleTests
         // The center is ordinary: roll 100 finds nothing. The dig rolls 1: a find. The fiber is 50 of the weight and the flawed fiber 5, so a table roll of 55 is the first point of the ruby, whatever its Dig Deeper multiplier.
         var lifecycle = Lifecycle(100, 1, 55, 1);
         var session = lifecycle.Start(Request());
+        NextTurn();
         lifecycle.Act(session, SearchAt(Center));
         NextTurn();
 
@@ -183,6 +187,7 @@ public class ScavengeLifecycleTests
     {
         var lifecycle = Lifecycle(100, 100);
         var session = lifecycle.Start(Request());
+        NextTurn();
         lifecycle.Act(session, SearchAt(Center));
         NextTurn();
 
@@ -273,37 +278,70 @@ public class ScavengeLifecycleTests
     }
 
     [Test]
-    public void TheFirstActionIsFree_ButTheNextWaitsForThePace()
+    public void ActionsAreNeverHeldBack_ARushedBoardIsPaidItsShareOfTheXp()
     {
-        var lifecycle = Lifecycle(100, 100);
+        var lifecycle = Lifecycle(100, 100, 100);
         var session = lifecycle.Start(Request());
+        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
 
-        lifecycle.Act(session, SearchAt(Center)).Performed.Should().BeTrue();
-        var tooSoon = lifecycle.Act(session, SearchAt(Right));
-        _world.UtcNow = _world.UtcNow.AddSeconds(SearchRules.ActionSeconds - 1);
-        var stillTooSoon = lifecycle.Act(session, SearchAt(Right));
-
-        tooSoon.Performed.Should().BeFalse();
-        tooSoon.Message.Should().Be("Take your time. Wait 6 more seconds before your next action.");
-        stillTooSoon.Message.Should().Be("Take your time. Wait 1 more second before your next action.");
-        session.Engine.SearchesSpent.Should().Be(1, "a refused action spends nothing");
-
+        // Three actions one second after the window opened: a third of a second each against the six the XP assumes.
         _world.UtcNow = _world.UtcNow.AddSeconds(1);
+        lifecycle.Act(session, SearchAt(Center)).Performed.Should().BeTrue();
         lifecycle.Act(session, SearchAt(Right)).Performed.Should().BeTrue();
-        lifecycle.SecondsUntilNextAction(session).Should().Be(SearchRules.ActionSeconds);
+        lifecycle.Act(session, SearchAt(Left)).Performed.Should().BeTrue();
+
+        session.Engine.SearchesSpent.Should().Be(3);
+        session.XpEarned.Should().Be(3 * failure);
+        session.XpPaid.Should().Be(SearchRules.PacedXp(3 * failure, 1, 3));
+        session.XpPaid.Should().BeLessThan(session.XpEarned);
+        _world.Xp.Sum().Should().Be(session.XpPaid);
     }
 
     [Test]
-    public void AnActionTheBoardRefuses_ChangesNothing_AndDoesNotStartThePace()
+    public void SlowingDownAfterARush_EarnsBackWhatTheRushHeldBack()
+    {
+        var lifecycle = Lifecycle(100, 100, 100);
+        var session = lifecycle.Start(Request());
+        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
+
+        lifecycle.Act(session, SearchAt(Center));
+        lifecycle.Act(session, SearchAt(Right));
+        session.XpPaid.Should().Be(0, "no time has passed since the window opened");
+
+        _world.UtcNow = _world.UtcNow.AddSeconds(3 * SearchRules.ActionSeconds);
+        lifecycle.Act(session, SearchAt(Left));
+
+        session.XpPaid.Should().Be(3 * failure);
+        _world.Xp.Sum().Should().Be(3 * failure);
+    }
+
+    [Test]
+    public void AtTheModelledPace_EveryActionIsPaidInFullAsItHappens()
+    {
+        var lifecycle = Lifecycle(100, 100);
+        var session = lifecycle.Start(Request());
+        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
+
+        NextTurn();
+        lifecycle.Act(session, SearchAt(Center));
+        NextTurn();
+        lifecycle.Act(session, SearchAt(Right));
+
+        _world.Xp.Should().Equal(failure, failure);
+    }
+
+    [Test]
+    public void AnActionTheBoardRefuses_ChangesNothing()
     {
         var lifecycle = Lifecycle();
         var session = lifecycle.Start(Request());
+        NextTurn();
 
         var step = lifecycle.Act(session, Dig(Center));
 
         step.Performed.Should().BeFalse();
         step.Message.Should().Be("Search the spot first.");
-        lifecycle.SecondsUntilNextAction(session).Should().Be(0);
+        session.ActionsTaken.Should().Be(0);
         _world.Xp.Should().BeEmpty();
     }
 
@@ -332,6 +370,7 @@ public class ScavengeLifecycleTests
     {
         var lifecycle = Lifecycle(1, 0, 3);
         var session = lifecycle.Start(Request());
+        NextTurn();
 
         lifecycle.Act(session, SearchAt(0));
 

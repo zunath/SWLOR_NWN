@@ -46,14 +46,16 @@ namespace SWLOR.Game.Server.Service
         /// <param name="achievementType">The achievement to grant.</param>
         public static void GiveAchievement(uint player, AchievementType achievementType)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
+
+            var playerId = GetObjectUUID(player);
+            var dbPlayer = DB.Get<Player>(playerId);
+            if (dbPlayer == null) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var account = DB.Get<Account>(cdKey) ?? new Account(cdKey);
             if (account.Achievements.ContainsKey(achievementType)) return;
 
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
             var now = DateTime.UtcNow;
             account.Achievements[achievementType] = now;
             DB.Set(account);

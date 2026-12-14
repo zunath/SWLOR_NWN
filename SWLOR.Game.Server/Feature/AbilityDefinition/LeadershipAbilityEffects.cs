@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -122,8 +123,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
             foreach (var auraType in statusEffectTypes)
             {
-                if (auraType != statusEffectType)
-                    Ability.RemoveAura(activator, auraType);
+                if (auraType != statusEffectType && Ability.RemoveAura(activator, auraType))
+                    ToggleDeactivationNotice.SendAura(activator, auraType, statusEffectType);
             }
 
             Ability.ApplyAura(activator, statusEffectType, true, true, false,

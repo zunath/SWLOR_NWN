@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
         {
             var builder = new AbilityBuilder();
             ConfigurePairAttack(builder, FeatType.FocusedBurst1, PerkType.FocusedBurst,
-                "Focused Burst I", 1, RecastGroup.DoubleShot, 24f,
+                "Focused Burst I", 1, RecastGroup.FocusedBurst, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 8,
@@ -24,7 +24,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 }, channelAnimation: AuthoredAnimation.FocusedBurst);
 
             ConfigurePairAttack(builder, FeatType.FocusedBurst2, PerkType.FocusedBurst,
-                "Focused Burst II", 2, RecastGroup.DoubleShot, 24f,
+                "Focused Burst II", 2, RecastGroup.FocusedBurst, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 16,
@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 }, channelAnimation: AuthoredAnimation.FocusedBurst);
 
             ConfigurePairAttack(builder, FeatType.FocusedBurst3, PerkType.FocusedBurst,
-                "Focused Burst III", 3, RecastGroup.DoubleShot, 24f,
+                "Focused Burst III", 3, RecastGroup.FocusedBurst, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 24,

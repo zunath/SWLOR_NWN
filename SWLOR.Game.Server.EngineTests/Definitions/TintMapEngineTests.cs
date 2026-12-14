@@ -135,6 +135,239 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.SetResultDetail("Two real unequip/re-equip cycles on an unpossessed NPC restored its canonical head, released the removed helmet's native hidden flag, automatically restored the equipped render head, and retained item identity and ownership.");
         }
 
+        [EngineTest("Saved and copied helmet wearers keep their head size", Category = "NpcEquipmentAppearance", TimeoutSeconds = 60f)]
+        public static async Task SavedHelmetWearersKeepTheirHeadSize(EngineTestContext ctx)
+        {
+            const float helmetScale = 0.85f; // appearance.2da HELMET_SCALE_F, human
+            var npc = ctx.SpawnCreature("civilian");
+            await ctx.DelaySecondsAsync(1f);
+            var helmet = await ctx.EquipItemAsync(npc, "advent_helmet", InventorySlot.Head);
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                SetItemCursedFlag(helmet, false);
+                SetPlotFlag(helmet, false);
+                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
+                TintMapService.ApplyCurrentColors(npc);
+            });
+            AssertProjectedHead(ctx, npc, helmetScale, "The original wearer");
+
+            // The DM Creature Manager saves a live creature (ObjectPlugin.Serialize) and spawns a copy of the
+            // deserialized object. Each saved generation must keep the same head, not multiply the helmet scale in.
+            var current = npc;
+            for (var generation = 1; generation <= 3; generation++)
+                current = await SpawnSavedCopyAsync(ctx, current, npc, helmetScale, $"Saved generation {generation}");
+
+            // A creature saved before its base head size was stored kept only the projected head transform
+            // and the helmet's projection marker; it recovers the default head.
+            await RunAssignedAsync(ctx, current, () =>
+            {
+                DeleteLocalFloat(current, "HELMET_RENDER_BASE_HEAD_SCALE");
+                SetObjectVisualTransform(current, ObjectVisualTransform.Scale, helmetScale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead);
+            });
+            var legacy = ObjectPlugin.Serialize(current);
+            await SpawnSavedCopyAsync(ctx, current, npc, helmetScale, "A creature saved before the fix");
+
+            // The owner hides (or the wearer unequips) the helmet of a pre-fix creature before its first refresh:
+            // clearing the projection marker must not lose the recovery, either hidden or shown again.
+            var hidden = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(legacy);
+                ctx.Track(saved);
+                hidden = CopyObject(saved, GetLocation(npc));
+                HelmetModelRenderer.SetShownByOwner(GetItemInSlot(InventorySlot.Head, hidden), false);
+                TintMapService.ApplyCurrentColors(hidden);
+            });
+            ctx.Track(hidden);
+            ctx.Assert(Math.Abs(GetObjectVisualTransform(hidden, ObjectVisualTransform.Scale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead) - 1f) < 0.001f,
+                "Hiding a pre-fix creature's helmet before its first refresh restores the default head size.");
+            await RunAssignedAsync(ctx, hidden, () =>
+            {
+                HelmetModelRenderer.SetShownByOwner(GetItemInSlot(InventorySlot.Head, hidden), true);
+                TintMapService.ApplyCurrentColors(hidden);
+            });
+            AssertProjectedHead(ctx, hidden, helmetScale, "Showing the helmet again");
+
+            var unequipped = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(legacy);
+                ctx.Track(saved);
+                unequipped = CopyObject(saved, GetLocation(npc));
+                HelmetModelRenderer.Release(GetItemInSlot(InventorySlot.Head, unequipped));
+                ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(unequipped) - 1f) < 0.001f,
+                    "Releasing a pre-fix creature's helmet keeps its recovered head size.");
+            });
+            ctx.Track(unequipped);
+            ctx.SetResultDetail("Three Creature Manager save/spawn generations of a projected female human kept the head at the 0.85 helmet scale with a head size of 1; a creature saved before the fix recovered its head, also when its helmet was hidden, shown again or released before its first refresh.");
+        }
+
+        [EngineTest("Helmet head sizes survive appearance changes, player head sizes and moved helmets", Category = "NpcEquipmentAppearance", TimeoutSeconds = 60f)]
+        public static async Task HelmetHeadSizeSurvivesRestoresAndAuthoritativeSizes(EngineTestContext ctx)
+        {
+            const float helmetScale = 0.85f; // appearance.2da HELMET_SCALE_F, human
+            var npc = await SpawnProjectedCivilianAsync(ctx);
+
+            // A projected wearer refreshed into an appearance without render heads restores its own head, and
+            // switching back projects that head again rather than recovering the restored value as a save.
+            var originalAppearance = GetAppearanceType(npc);
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                SetCreatureAppearanceType(npc, AppearanceType.Gnome);
+                TintMapService.ApplyCurrentColors(npc);
+            });
+            ctx.Assert(Math.Abs(GetObjectVisualTransform(npc, ObjectVisualTransform.Scale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead) - 1f) < 0.001f,
+                "An appearance without render heads restores the wearer's own head size.");
+            ctx.AssertEqual(0, GetLocalInt(GetItemInSlot(InventorySlot.Head, npc), "HELMET_RENDER_HEAD_HIDDEN"),
+                "Restoring the head clears the projection marker.");
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                SetCreatureAppearanceType(npc, originalAppearance);
+                TintMapService.ApplyCurrentColors(npc);
+            });
+            AssertProjectedHead(ctx, npc, helmetScale, "Switching back to a render-head appearance");
+
+            // A pre-fix save whose head size is then set from authoritative data (a player's stored head size at
+            // login, the editor, /headscale) before its first refresh projects that size, never a recovery of it.
+            var legacy = await SerializeLegacyAsync(ctx, npc, helmetScale);
+            var player = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(legacy);
+                ctx.Track(saved);
+                player = CopyObject(saved, GetLocation(npc));
+                HelmetModelRenderer.SetHeadScale(player, 1f);
+                TintMapService.ApplyCurrentColors(player);
+            });
+            ctx.Track(player);
+            AssertProjectedHead(ctx, player, helmetScale, "An authoritative head size of 1 set before the first refresh");
+            await RunAssignedAsync(ctx, player, () =>
+            {
+                HelmetModelRenderer.SetHeadScale(player, 1.1f);
+                TintMapService.ApplyCurrentColors(player);
+            });
+            ctx.Assert(Math.Abs(GetObjectVisualTransform(player, ObjectVisualTransform.Scale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead) - 1.1f * helmetScale) < 0.001f &&
+                Math.Abs(HelmetModelRenderer.GetHeadScale(player) - 1.1f) < 0.001f,
+                "A chosen head size is projected as set.");
+
+            // A pre-fix save reads back its recovered head size before its first refresh.
+            var unrefreshed = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(legacy);
+                ctx.Track(saved);
+                unrefreshed = CopyObject(saved, GetLocation(npc));
+                ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(unrefreshed) - 1f) < 0.001f,
+                    "A pre-fix save reads its recovered head size before its first refresh.");
+            });
+            ctx.Track(unrefreshed);
+
+            // A pre-fix save compounded 40 times (far past any fixed retry count) recovers into the head-size range.
+            var manyTimes = await SerializeLegacyAsync(ctx, npc, (float)Math.Pow(helmetScale, 40));
+            var compounded = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(manyTimes);
+                ctx.Track(saved);
+                compounded = CopyObject(saved, GetLocation(npc));
+                TintMapService.ApplyCurrentColors(compounded);
+            });
+            ctx.Track(compounded);
+            ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(compounded) - helmetScale) < 0.001f &&
+                Math.Abs(GetObjectVisualTransform(compounded, ObjectVisualTransform.Scale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead) - helmetScale * helmetScale) < 0.001f,
+                "A head saved 40 times recovers to the smallest allowed head size, not a sliver.");
+
+            // A helmet still carrying a projection marker that another creature equips says nothing about that
+            // creature's head.
+            var stray = OBJECT_INVALID;
+            var other = ctx.SpawnCreature("civilian");
+            await ctx.DelaySecondsAsync(1f);
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(legacy);
+                ctx.Track(saved);
+                stray = CopyObject(GetItemInSlot(InventorySlot.Head, saved), GetLocation(npc), other, bCopyLocalState: true);
+            });
+            ctx.Assert(GetLocalInt(stray, "HELMET_RENDER_HEAD_HIDDEN") != 0, "The moved helmet still carries its marker.");
+            await RunAssignedAsync(ctx, other, () =>
+            {
+                SetItemCursedFlag(stray, false);
+                SetPlotFlag(stray, false);
+            });
+            await RunAssignedAsync(ctx, other, () => ActionEquipItem(stray, InventorySlot.Head));
+            await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.Head, other) == stray, 10f, "the moved helmet to equip");
+            await RunAssignedAsync(ctx, other, () => TintMapService.ApplyCurrentColors(other));
+            AssertProjectedHead(ctx, other, helmetScale, "A creature equipping a helmet that kept a marker");
+            ctx.SetResultDetail("An appearance switch restored and re-projected the head; an authoritative head size set on a pre-fix save before its first refresh was projected as set (1 and 1.1); a pre-fix save read its recovered size before refreshing; and a moved helmet's stale marker left its new wearer's head alone.");
+        }
+
+        private static async Task<uint> SpawnProjectedCivilianAsync(EngineTestContext ctx)
+        {
+            var npc = ctx.SpawnCreature("civilian");
+            await ctx.DelaySecondsAsync(1f);
+            var helmet = await ctx.EquipItemAsync(npc, "advent_helmet", InventorySlot.Head);
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                SetItemCursedFlag(helmet, false);
+                SetPlotFlag(helmet, false);
+                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
+                TintMapService.ApplyCurrentColors(npc);
+            });
+            AssertProjectedHead(ctx, npc, 0.85f, "The fixture wearer");
+            return npc;
+        }
+
+        // A projected creature as the old code saved it: projected head transform, helmet marker, no base local.
+        private static async Task<string> SerializeLegacyAsync(EngineTestContext ctx, uint projected, float helmetScale)
+        {
+            var legacy = string.Empty;
+            await RunAssignedAsync(ctx, projected, () =>
+            {
+                var baseScale = GetLocalFloat(projected, "HELMET_RENDER_BASE_HEAD_SCALE");
+                DeleteLocalFloat(projected, "HELMET_RENDER_BASE_HEAD_SCALE");
+                SetObjectVisualTransform(projected, ObjectVisualTransform.Scale, helmetScale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead);
+                legacy = ObjectPlugin.Serialize(projected);
+                SetLocalFloat(projected, "HELMET_RENDER_BASE_HEAD_SCALE", baseScale);
+            });
+            return legacy;
+        }
+
+        private static async Task<uint> SpawnSavedCopyAsync(EngineTestContext ctx, uint source, uint anchor,
+            float helmetScale, string label)
+        {
+            var saved = OBJECT_INVALID;
+            var copy = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, anchor, () =>
+            {
+                saved = ObjectPlugin.Deserialize(ObjectPlugin.Serialize(source));
+                copy = CopyObject(saved, GetLocation(anchor));
+            });
+            ctx.Track(saved);
+            ctx.Assert(GetIsObjectValid(copy), $"{label}: the saved creature spawns.");
+            ctx.Track(copy);
+            await RunAssignedAsync(ctx, copy, () => TintMapService.ApplyCurrentColors(copy));
+            AssertProjectedHead(ctx, copy, helmetScale, label);
+            return copy;
+        }
+
+        private static void AssertProjectedHead(EngineTestContext ctx, uint creature, float helmetScale, string label)
+        {
+            var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetCreatureByGameObjectID(creature);
+            ctx.AssertEqual((ushort)1114, native.m_cAppearance.m_nHeadVariation, $"{label}: the helmet renders through the head.");
+            var rendered = GetObjectVisualTransform(creature, ObjectVisualTransform.Scale,
+                nScope: ObjectVisualTransformDataScopeType.CreatureHead);
+            ctx.Assert(Math.Abs(rendered - helmetScale) < 0.001f,
+                $"{label}: the head carries the helmet scale once (expected {helmetScale}, was {rendered}).");
+            ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(creature) - 1f) < 0.001f,
+                $"{label}: the creature's own head size stays 1.");
+        }
+
         [EngineTest("Helmet model changes move between the native helmet and render heads", Category = "NpcEquipmentAppearance", TimeoutSeconds = 60f)]
         public static async Task HelmetModelChangesCrossNativeHelmet(EngineTestContext ctx)
         {

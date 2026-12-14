@@ -52,7 +52,7 @@ public sealed class RifleSuppressionFeedbackTests
         var containmentNetStatus = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Feature", "StatusEffectDefinition", "ContainmentNetStatusEffect.cs"));
         var native = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Native", "ResolveAttackRoll.cs"));
 
-        combat.Should().Contain("Sustained Fire {state.Stacks}/{maxStacks}");
+        combat.Should().Contain("RangedRepeatedTargetStack.GetStackText(state.Stacks, maxStacks, stackBonus)");
         combat.Should().Contain("Pinning Fire: Suppression applied.");
         combat.Should().Contain("new OverwatchStatusEffect()");
         combat.Should().Contain("new ContainmentNetStatusEffect(desired.Value)");

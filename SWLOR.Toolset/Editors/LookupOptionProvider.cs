@@ -64,6 +64,30 @@ namespace SWLOR.Toolset.Editors
             return options;
         }
 
+        /// <summary>
+        /// The playable resref behind an audio choice: an ambientsound.2da or ambientmusic.2da row's
+        /// Resource. Null for any other list, an unknown row, or a row with no resource.
+        /// </summary>
+        public string? AudioResourceFor(string lookupKey, long id)
+        {
+            try
+            {
+                return lookupKey switch
+                {
+                    LookupKeys.AmbientSounds when _sounds != null =>
+                        _sounds.GetAll().FirstOrDefault(row => row.Id == id)?.Resource,
+                    LookupKeys.AmbientMusic when _twoDaLookups != null =>
+                        _twoDaLookups.GetRows(TwoDaLookupTables.AmbientMusic).FirstOrDefault(row => row.Id == id)?.Label,
+                    _ => null,
+                };
+            }
+            catch (Exception)
+            {
+                // A malformed table never breaks the editor; there is simply nothing to play.
+                return null;
+            }
+        }
+
         /// <summary>Discards lists derived from the active HAK/2DA/TLK stack.</summary>
         public void Invalidate() => _cache.Clear();
 
@@ -107,6 +131,14 @@ namespace SWLOR.Toolset.Editors
                         return FromTable(TwoDaLookupTables.BaseItem);
                     case LookupKeys.LoadScreens:
                         return FromTable(TwoDaLookupTables.LoadScreen);
+                    case LookupKeys.LightingSchemes:
+                        return FromTable(TwoDaLookupTables.LightingScheme, showId: false);
+                    case LookupKeys.SkyBoxes:
+                        return FromTable(TwoDaLookupTables.SkyBox, showId: false, readableLabels: true);
+                    case LookupKeys.AmbientMusic:
+                        return FromTable(TwoDaLookupTables.AmbientMusic, showId: false);
+                    case LookupKeys.EnvironmentAudio:
+                        return FromTable(TwoDaLookupTables.EnvironmentAudio, showId: false, readableLabels: true);
                     case LookupKeys.Races:
                         return FromTable(TwoDaLookupTables.Race, showId: false);
                     case LookupKeys.CreatureMovementRates:
@@ -130,13 +162,19 @@ namespace SWLOR.Toolset.Editors
             }
         }
 
-        private IReadOnlyList<LookupOption> FromTable(TwoDaLookupTable table, bool showId = true)
+        private IReadOnlyList<LookupOption> FromTable(TwoDaLookupTable table, bool showId = true,
+            bool readableLabels = false)
         {
             if (_twoDaLookups == null)
                 return Array.Empty<LookupOption>();
 
+            // A label shown in place of a missing strref is an identifier ("Grass_Clear"); spaces
+            // read better in a list of them.
             return _twoDaLookups.GetRows(table)
-                .Select(row => new LookupOption(row.Id, row.DisplayName, showId))
+                .Select(row => new LookupOption(
+                    row.Id,
+                    readableLabels && row.DisplayName == row.Label ? row.Label.Replace('_', ' ') : row.DisplayName,
+                    showId))
                 .ToList();
         }
 

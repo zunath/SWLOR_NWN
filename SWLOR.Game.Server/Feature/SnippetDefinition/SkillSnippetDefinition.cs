@@ -52,6 +52,8 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
 
                     var playerId = GetObjectUUID(player);
                     var dbPlayer = DB.Get<Player>(playerId);
+                    // DM avatars and DM-possessed creatures can start conversations but have no player record.
+                    if (dbPlayer == null) return false;
 
                     for (var index = 0; index < args.Length; index += 2)
                     {
@@ -125,6 +127,8 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
 
                     var playerId = GetObjectUUID(player);
                     var dbPlayer = DB.Get<Player>(playerId);
+                    // DM avatars and DM-possessed creatures can start conversations but have no player record.
+                    if (dbPlayer == null) return false;
 
                     for (var index = 0; index < args.Length; index += 2)
                     {

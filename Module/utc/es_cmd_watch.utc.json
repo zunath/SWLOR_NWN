@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_watch"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "An Echani sergeant watches the change of guard."
+      "0": "The sergeant follows the names on her display with a blunt fingernail. A few strands of white thread cling to the cuff of her glove."
     }
   },
   "Dex": {
@@ -270,7 +270,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Watch Sergeant"
+      "0": "Watch Sergeant Ensa Korr"
     }
   },
   "fortbonus": {
@@ -373,7 +373,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

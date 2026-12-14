@@ -178,7 +178,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_guard"
         },
         "CRAdjust": {
           "type": "int",
@@ -199,7 +199,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "The guard inclines her helm a fraction as each visitor comes through. She gives a child the same small bow she gives a passing officer."
           }
         },
         "Dex": {
@@ -714,7 +714,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Aven Nar"
           }
         },
         "fortbonus": {
@@ -817,7 +817,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -1357,7 +1357,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_belis"
         },
         "CRAdjust": {
           "type": "int",
@@ -1378,7 +1378,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "Belis marks time against the seam of her glove with one finger. Every few beats she leaves a space for someone else to come in."
           }
         },
         "Dex": {
@@ -1893,7 +1893,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Belis Vaer"
           }
         },
         "fortbonus": {
@@ -1996,7 +1996,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -2269,7 +2269,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_belis"
         },
         "VarTable": {
           "type": "list",
@@ -2536,7 +2536,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_cira"
         },
         "CRAdjust": {
           "type": "int",
@@ -2557,7 +2557,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "A narrow patch of darker cloth shows at the inside of one elbow. The stitches lie flat even when Cira bends her arm."
           }
         },
         "Dex": {
@@ -3072,7 +3072,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Cira Rend"
           }
         },
         "fortbonus": {
@@ -3175,7 +3175,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -3448,7 +3448,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_cira"
         },
         "VarTable": {
           "type": "list",
@@ -3715,7 +3715,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_divi"
         },
         "CRAdjust": {
           "type": "int",
@@ -3736,7 +3736,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "Divi keeps one foot turned toward the benches. When a visitor hangs back, she shifts a little to give them a clear view of the room."
           }
         },
         "Dex": {
@@ -4251,7 +4251,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Divi Ral"
           }
         },
         "fortbonus": {
@@ -4354,7 +4354,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -4627,7 +4627,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_divi"
         },
         "VarTable": {
           "type": "list",
@@ -4894,7 +4894,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_watch"
         },
         "CRAdjust": {
           "type": "int",
@@ -4915,7 +4915,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani sergeant watches the change of guard."
+            "0": "The sergeant follows the names on her display with a blunt fingernail. A few strands of white thread cling to the cuff of her glove."
           }
         },
         "Dex": {
@@ -5430,7 +5430,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Sergeant"
+            "0": "Watch Sergeant Ensa Korr"
           }
         },
         "fortbonus": {
@@ -5533,7 +5533,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -6073,7 +6073,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_warrior"
         },
         "CRAdjust": {
           "type": "int",
@@ -6094,7 +6094,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "A warrior of the Grand Citadel stands ready for duty."
+            "0": "The toes of Fera's boots are freshly blacked. A pale tide of salt has dried across the backs of both heels."
           }
         },
         "Dex": {
@@ -6476,7 +6476,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Warrior"
+            "0": "Warrior Fera Sahn"
           }
         },
         "fortbonus": {
@@ -6579,7 +6579,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -7119,7 +7119,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_officer"
         },
         "CRAdjust": {
           "type": "int",
@@ -7140,7 +7140,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani officer keeps the duty roster for the watch."
+            "0": "Three datapads sit within reach of the officer. She squares the nearest one with the edge of the desk each time she puts it down."
           }
         },
         "Dex": {
@@ -7522,7 +7522,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Officer"
+            "0": "Watch Officer Gessa Ner"
           }
         },
         "fortbonus": {
@@ -7625,7 +7625,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -8165,7 +8165,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_aide"
         },
         "CRAdjust": {
           "type": "int",
@@ -8186,7 +8186,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The aide carries dispatches between the watch and the council."
+            "0": "Hali mouths a few words under her breath before speaking. Her free hand traces the shape of a turn in the air."
           }
         },
         "Dex": {
@@ -8568,7 +8568,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Command Aide"
+            "0": "Command Aide Hali Onn"
           }
         },
         "fortbonus": {
@@ -8671,7 +8671,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -9211,7 +9211,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_commander"
         },
         "CRAdjust": {
           "type": "int",
@@ -9232,7 +9232,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The commander listens to each report before giving her orders."
+            "0": "The commander wears pearl-white plate, worn dull where her forearms rest against the table. She steps back a pace to give each new speaker room."
           }
         },
         "Dex": {
@@ -9614,7 +9614,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Commander"
+            "0": "Commander Isen Orra"
           }
         },
         "fortbonus": {
@@ -9717,7 +9717,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -10257,7 +10257,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_tactician"
         },
         "CRAdjust": {
           "type": "int",
@@ -10278,7 +10278,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "She pauses over a report from the outer settlements."
+            "0": "A few pale freckles cross Jora's nose. Her finger follows a winding course on the tabletop, pausing at the same bend each time."
           }
         },
         "Dex": {
@@ -10660,7 +10660,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Tactician"
+            "0": "Tactician Jora Heth"
           }
         },
         "fortbonus": {
@@ -10763,7 +10763,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -11303,7 +11303,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_kiel"
         },
         "CRAdjust": {
           "type": "int",
@@ -11324,7 +11324,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "She pauses over a report from the outer settlements."
+            "0": "A narrow ivory comb holds Kiel's hair clear of her face. When two people speak at once, she watches the one who falls silent first."
           }
         },
         "Dex": {
@@ -11706,7 +11706,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Tactician"
+            "0": "Tactician Kiel Oss"
           }
         },
         "fortbonus": {
@@ -11809,7 +11809,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -12082,7 +12082,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_tactician"
+          "value": "es_cmd_kiel"
         },
         "VarTable": {
           "type": "list",
@@ -12349,7 +12349,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_leth"
         },
         "CRAdjust": {
           "type": "int",
@@ -12370,7 +12370,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani officer keeps the duty roster for the watch."
+            "0": "Leth's silver hair is cropped close above the ears. A bright green child's bead dangles from the cord of her datapad."
           }
         },
         "Dex": {
@@ -12752,7 +12752,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Officer"
+            "0": "Watch Officer Leth Orai"
           }
         },
         "fortbonus": {
@@ -12855,7 +12855,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -13128,7 +13128,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_officer"
+          "value": "es_cmd_leth"
         },
         "VarTable": {
           "type": "list",
@@ -13395,7 +13395,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_signals"
         },
         "CRAdjust": {
           "type": "int",
@@ -13416,7 +13416,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani officer keeps in contact with the outlying watch posts."
+            "0": "Nemi keeps one palm raised while she listens to a transmission. Her fingers relax one by one as the voice on the other end trails off."
           }
         },
         "Dex": {
@@ -13798,7 +13798,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Signals Officer"
+            "0": "Signals Officer Nemi Daur"
           }
         },
         "fortbonus": {
@@ -13901,7 +13901,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -14441,7 +14441,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_oria"
         },
         "CRAdjust": {
           "type": "int",
@@ -14462,7 +14462,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani officer keeps in contact with the outlying watch posts."
+            "0": "Oria cups a hand behind one ear. She mouths a few syllables, then repeats them softly with the stress on a different vowel."
           }
         },
         "Dex": {
@@ -14844,7 +14844,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Signals Officer"
+            "0": "Signals Officer Oria Nym"
           }
         },
         "fortbonus": {
@@ -14947,7 +14947,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -15220,7 +15220,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_signals"
+          "value": "es_cmd_oria"
         },
         "VarTable": {
           "type": "list",
@@ -15487,7 +15487,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_captain"
         },
         "CRAdjust": {
           "type": "int",
@@ -15508,7 +15508,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "Pearl-white shoulder plates mark the captain of the Echani guard."
+            "0": "Pearl plates cover the captain's shoulders. She turns fully toward each speaker, even when the voice comes from well below her eye level."
           }
         },
         "Dex": {
@@ -16023,7 +16023,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Guard Captain"
+            "0": "Captain Adra Thel"
           }
         },
         "fortbonus": {
@@ -16126,7 +16126,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -16666,7 +16666,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_breya"
         },
         "CRAdjust": {
           "type": "int",
@@ -16687,7 +16687,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "Blue reflections drift over Breya's grey helm. Her gaze follows one of the small worlds on the table whenever the room falls quiet."
           }
         },
         "Dex": {
@@ -17202,7 +17202,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Breya Sair"
           }
         },
         "fortbonus": {
@@ -17305,7 +17305,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -17578,7 +17578,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_breya"
         },
         "VarTable": {
           "type": "list",
@@ -17845,7 +17845,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_adept"
         },
         "CRAdjust": {
           "type": "int",
@@ -17866,7 +17866,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani adept waits for her partner to begin the next exercise."
+            "0": "Runi mouths the first few counts of a form. When her partner smiles, she catches herself and presses her lips together."
           }
         },
         "Dex": {
@@ -18248,7 +18248,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Adept"
+            "0": "Adept Runi Ess"
           }
         },
         "fortbonus": {
@@ -18351,7 +18351,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -18891,7 +18891,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_talvi"
         },
         "CRAdjust": {
           "type": "int",
@@ -18912,7 +18912,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "A warrior of the Grand Citadel stands ready for duty."
+            "0": "One of Talvi's cuffs has been let out and neatly sewn up again. She rubs the seam with her thumb while she waits for Runi."
           }
         },
         "Dex": {
@@ -19294,7 +19294,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Warrior"
+            "0": "Warrior Talvi Oren"
           }
         },
         "fortbonus": {
@@ -19397,7 +19397,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -19670,7 +19670,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_warrior"
+          "value": "es_cmd_talvi"
         },
         "VarTable": {
           "type": "list",
@@ -19937,7 +19937,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_viri"
         },
         "CRAdjust": {
           "type": "int",
@@ -19958,7 +19958,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani adept waits for her partner to begin the next exercise."
+            "0": "Viri tilts her head toward the other mat whenever a boot scuffs. Her heel traces a small arc along the gold border of her own."
           }
         },
         "Dex": {
@@ -20340,7 +20340,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Adept"
+            "0": "Adept Viri Sael"
           }
         },
         "fortbonus": {
@@ -20443,7 +20443,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -20716,7 +20716,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_adept"
+          "value": "es_cmd_viri"
         },
         "VarTable": {
           "type": "list",
@@ -20983,7 +20983,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_yara"
         },
         "CRAdjust": {
           "type": "int",
@@ -21004,7 +21004,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "A warrior of the Grand Citadel stands ready for duty."
+            "0": "Yara's smile begins on one side and spreads slowly to the other. She gives the young woman across from her a questioning lift of the chin."
           }
         },
         "Dex": {
@@ -21386,7 +21386,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Warrior"
+            "0": "Warrior Yara Irel"
           }
         },
         "fortbonus": {
@@ -21489,7 +21489,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -21762,7 +21762,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_warrior"
+          "value": "es_cmd_yara"
         },
         "VarTable": {
           "type": "list",
@@ -22029,7 +22029,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_mentor"
         },
         "CRAdjust": {
           "type": "int",
@@ -22050,7 +22050,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The instructor follows her pupils in silence, attentive to each change of stance."
+            "0": "Senri stands where she can see both practice mats. A small movement of her hand draws four pairs of eyes at once."
           }
         },
         "Dex": {
@@ -22432,7 +22432,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Instructor"
+            "0": "Instructor Senri Veth"
           }
         },
         "fortbonus": {
@@ -22535,7 +22535,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -23075,7 +23075,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_pella"
         },
         "CRAdjust": {
           "type": "int",
@@ -23096,7 +23096,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani officer keeps in contact with the outlying watch posts."
+            "0": "The tips of Pella's boots rise and fall in time with the chimes from her station. A tiny freighter is etched into one cuff."
           }
         },
         "Dex": {
@@ -23478,7 +23478,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Signals Officer"
+            "0": "Signals Officer Pella Harr"
           }
         },
         "fortbonus": {
@@ -23581,7 +23581,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -23854,7 +23854,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_signals"
+          "value": "es_cmd_pella"
         },
         "VarTable": {
           "type": "list",
@@ -24121,7 +24121,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_quen"
         },
         "CRAdjust": {
           "type": "int",
@@ -24142,7 +24142,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani officer keeps in contact with the outlying watch posts."
+            "0": "Quen's eyes shift between the two blue displays. A crescent of pale polishing wax clings to the edge of her thumbnail."
           }
         },
         "Dex": {
@@ -24524,7 +24524,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Signals Officer"
+            "0": "Signals Officer Quen Rane"
           }
         },
         "fortbonus": {
@@ -24627,7 +24627,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -24900,7 +24900,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_signals"
+          "value": "es_cmd_quen"
         },
         "VarTable": {
           "type": "list",
@@ -25167,7 +25167,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_ina"
         },
         "CRAdjust": {
           "type": "int",
@@ -25188,7 +25188,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani officer keeps the duty roster for the watch."
+            "0": "Ina wears her hair in a thick coil at the nape of her neck. She keeps a place in the duty list with her thumb whenever she looks up."
           }
         },
         "Dex": {
@@ -25570,7 +25570,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Officer"
+            "0": "Watch Officer Ina Pell"
           }
         },
         "fortbonus": {
@@ -25673,7 +25673,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -25946,7 +25946,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_officer"
+          "value": "es_cmd_ina"
         },
         "VarTable": {
           "type": "list",
@@ -26213,7 +26213,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_ket"
         },
         "CRAdjust": {
           "type": "int",
@@ -26234,7 +26234,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani officer keeps in contact with the outlying watch posts."
+            "0": "Ket has folded a strip of flimsi into a neat little fan. Each time the translator speaks, she presses another crease into it."
           }
         },
         "Dex": {
@@ -26616,7 +26616,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Signals Officer"
+            "0": "Signals Officer Ket Davi"
           }
         },
         "fortbonus": {
@@ -26719,7 +26719,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -26992,7 +26992,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_signals"
+          "value": "es_cmd_ket"
         },
         "VarTable": {
           "type": "list",
@@ -27259,7 +27259,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_leva"
         },
         "CRAdjust": {
           "type": "int",
@@ -27280,7 +27280,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "She pauses over a report from the outer settlements."
+            "0": "Leva has tucked a handwritten timetable beneath the edge of her datapad. Several entries bear small drawings of a rising sun."
           }
         },
         "Dex": {
@@ -27662,7 +27662,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Tactician"
+            "0": "Tactician Leva Anir"
           }
         },
         "fortbonus": {
@@ -27765,7 +27765,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -28038,7 +28038,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_tactician"
+          "value": "es_cmd_leva"
         },
         "VarTable": {
           "type": "list",
@@ -28305,7 +28305,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_council"
         },
         "CRAdjust": {
           "type": "int",
@@ -28326,7 +28326,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani councillor studies the bearing of each speaker as closely as her words."
+            "0": "Riona has turned her datapad so the writing faces the visitors' chairs. Two names on the display have been underlined by hand."
           }
         },
         "Dex": {
@@ -28708,7 +28708,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Councillor"
+            "0": "Councillor Riona Avik"
           }
         },
         "fortbonus": {
@@ -28811,7 +28811,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -29351,7 +29351,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_tirsa"
         },
         "CRAdjust": {
           "type": "int",
@@ -29372,7 +29372,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani councillor studies the bearing of each speaker as closely as her words."
+            "0": "Tirsa rests two fingers on the rim of the table, close to the pale projection of Eshan. Her gaze travels from speaker to speaker."
           }
         },
         "Dex": {
@@ -29754,7 +29754,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Councillor"
+            "0": "Councillor Tirsa Anel"
           }
         },
         "fortbonus": {
@@ -29857,7 +29857,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -30130,7 +30130,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_council"
+          "value": "es_cmd_tirsa"
         },
         "VarTable": {
           "type": "list",
@@ -30397,7 +30397,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_zevi"
         },
         "CRAdjust": {
           "type": "int",
@@ -30418,7 +30418,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "This Echani councillor studies the bearing of each speaker as closely as her words."
+            "0": "Zevi leans forward as soon as a visitor begins to speak. She has folded one corner of the cloth beneath her wrist into a tiny peak."
           }
         },
         "Dex": {
@@ -30800,7 +30800,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Councillor"
+            "0": "Councillor Zevi Dor"
           }
         },
         "fortbonus": {
@@ -30903,7 +30903,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -31176,7 +31176,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_council"
+          "value": "es_cmd_zevi"
         },
         "VarTable": {
           "type": "list",
@@ -31443,7 +31443,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_cyrra"
         },
         "CRAdjust": {
           "type": "int",
@@ -31464,7 +31464,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "Cyrra tips her helm toward a memorial inscription. The edge of one glove bears a fine dusting of pale grit."
           }
         },
         "Dex": {
@@ -31979,7 +31979,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Cyrra Tov"
           }
         },
         "fortbonus": {
@@ -32082,7 +32082,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -32355,7 +32355,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_cyrra"
         },
         "VarTable": {
           "type": "list",
@@ -32622,7 +32622,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_deya"
         },
         "CRAdjust": {
           "type": "int",
@@ -32643,7 +32643,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani guard stands at the threshold in silver-grey plate."
+            "0": "Deya's silver-grey plate is worn smooth along one side. She steps aside with an easy half turn that leaves the whole aisle open."
           }
         },
         "Dex": {
@@ -33158,7 +33158,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Guard"
+            "0": "Guard Deya Irn"
           }
         },
         "fortbonus": {
@@ -33261,7 +33261,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -33534,7 +33534,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_guard"
+          "value": "es_cmd_deya"
         },
         "VarTable": {
           "type": "list",
@@ -33801,7 +33801,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_archivist"
         },
         "CRAdjust": {
           "type": "int",
@@ -33822,7 +33822,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The archivist keeps the records of the Echani war council."
+            "0": "Xeni holds her palm above a small projection and turns it a fraction at a time. She stops at the same bend in a river on each pass."
           }
         },
         "Dex": {
@@ -34204,7 +34204,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Archivist"
+            "0": "Archivist Xeni Rael"
           }
         },
         "fortbonus": {
@@ -34307,7 +34307,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -34847,7 +34847,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_sivi"
         },
         "CRAdjust": {
           "type": "int",
@@ -34868,7 +34868,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The aide carries dispatches between the watch and the council."
+            "0": "Sivi runs a fingertip down a column of names, then repeats the last one under her breath. She tries a different stress the second time."
           }
         },
         "Dex": {
@@ -35250,7 +35250,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Command Aide"
+            "0": "Command Aide Sivi Rusk"
           }
         },
         "fortbonus": {
@@ -35353,7 +35353,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -35626,7 +35626,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_aide"
+          "value": "es_cmd_sivi"
         },
         "VarTable": {
           "type": "list",
@@ -35893,7 +35893,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_miren"
         },
         "CRAdjust": {
           "type": "int",
@@ -35914,7 +35914,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "She pauses over a report from the outer settlements."
+            "0": "Miren traces a route across the chart with the blunt end of a stylus. A fine patch of blue ink stains the heel of her hand."
           }
         },
         "Dex": {
@@ -36296,7 +36296,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Tactician"
+            "0": "Tactician Miren Osa"
           }
         },
         "fortbonus": {
@@ -36399,7 +36399,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -36672,7 +36672,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_tactician"
+          "value": "es_cmd_miren"
         },
         "VarTable": {
           "type": "list",
@@ -36939,7 +36939,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_oda"
         },
         "CRAdjust": {
           "type": "int",
@@ -36960,7 +36960,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani officer keeps the duty roster for the watch."
+            "0": "Oda turns each datapad so the writing faces the chairs. A thin silver band slips down her finger as she reaches for the last one."
           }
         },
         "Dex": {
@@ -37342,7 +37342,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Officer"
+            "0": "Watch Officer Oda Relu"
           }
         },
         "fortbonus": {
@@ -37445,7 +37445,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -37718,7 +37718,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_officer"
+          "value": "es_cmd_oda"
         },
         "VarTable": {
           "type": "list",
@@ -37985,7 +37985,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_vanna"
         },
         "CRAdjust": {
           "type": "int",
@@ -38006,7 +38006,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The archivist keeps the records of the Echani war council."
+            "0": "Vanna follows a line of cramped script on the terminal with the blunt end of a stylus. Beside it she has opened a much larger copy."
           }
         },
         "Dex": {
@@ -38388,7 +38388,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Citadel Archivist"
+            "0": "Archivist Vanna Kell"
           }
         },
         "fortbonus": {
@@ -38491,7 +38491,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -38764,7 +38764,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_archivist"
+          "value": "es_cmd_vanna"
         },
         "VarTable": {
           "type": "list",
@@ -39031,7 +39031,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_wila"
         },
         "CRAdjust": {
           "type": "int",
@@ -39052,7 +39052,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "The aide carries dispatches between the watch and the council."
+            "0": "Wila scrolls through two copies of a document side by side. Every few lines she touches a finger to the screen to hold her place."
           }
         },
         "Dex": {
@@ -39434,7 +39434,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Command Aide"
+            "0": "Command Aide Wila Jor"
           }
         },
         "fortbonus": {
@@ -39537,7 +39537,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -39810,7 +39810,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_aide"
+          "value": "es_cmd_wila"
         },
         "VarTable": {
           "type": "list",
@@ -40077,7 +40077,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_evi"
         },
         "CRAdjust": {
           "type": "int",
@@ -40098,7 +40098,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "An Echani officer keeps the duty roster for the watch."
+            "0": "The watch officer has a faint crease between her brows. She waits several beats after a speaker falls silent before she touches the controls on her desk."
           }
         },
         "Dex": {
@@ -40480,7 +40480,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Watch Officer"
+            "0": "Watch Officer Evi Daal"
           }
         },
         "fortbonus": {
@@ -40583,7 +40583,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -40856,7 +40856,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_officer"
+          "value": "es_cmd_evi"
         },
         "VarTable": {
           "type": "list",
@@ -41123,7 +41123,7 @@
         },
         "Conversation": {
           "type": "resref",
-          "value": ""
+          "value": "es_cmd_ursa"
         },
         "CRAdjust": {
           "type": "int",
@@ -41144,7 +41144,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "She pauses over a report from the outer settlements."
+            "0": "Ursa reads a dispatch with her thumb over the time of arrival. She uncovers it, checks the time again and glances toward the briefing room."
           }
         },
         "Dex": {
@@ -41526,7 +41526,7 @@
         "FirstName": {
           "type": "cexolocstring",
           "value": {
-            "0": "Echani Tactician"
+            "0": "Tactician Ursa Taal"
           }
         },
         "fortbonus": {
@@ -41629,7 +41629,7 @@
         },
         "ScriptDialogue": {
           "type": "resref",
-          "value": ""
+          "value": "dialog_start"
         },
         "ScriptDisturbed": {
           "type": "resref",
@@ -41902,7 +41902,7 @@
         },
         "TemplateResRef": {
           "type": "resref",
-          "value": "es_cmd_tactician"
+          "value": "es_cmd_ursa"
         },
         "VarTable": {
           "type": "list",

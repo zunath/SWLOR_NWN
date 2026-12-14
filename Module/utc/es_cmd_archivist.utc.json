@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_archivist"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "The archivist keeps the records of the Echani war council."
+      "0": "Xeni holds her palm above a small projection and turns it a fraction at a time. She stops at the same bend in a river on each pass."
     }
   },
   "Dex": {
@@ -263,7 +263,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Citadel Archivist"
+      "0": "Archivist Xeni Rael"
     }
   },
   "fortbonus": {
@@ -366,7 +366,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

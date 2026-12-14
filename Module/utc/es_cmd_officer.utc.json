@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_officer"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "An Echani officer keeps the duty roster for the watch."
+      "0": "Three datapads sit within reach of the officer. She squares the nearest one with the edge of the desk each time she puts it down."
     }
   },
   "Dex": {
@@ -263,7 +263,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Watch Officer"
+      "0": "Watch Officer Gessa Ner"
     }
   },
   "fortbonus": {
@@ -366,7 +366,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

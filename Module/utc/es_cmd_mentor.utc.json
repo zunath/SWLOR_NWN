@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_mentor"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "The instructor follows her pupils in silence, attentive to each change of stance."
+      "0": "Senri stands where she can see both practice mats. A small movement of her hand draws four pairs of eyes at once."
     }
   },
   "Dex": {
@@ -263,7 +263,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Echani Instructor"
+      "0": "Instructor Senri Veth"
     }
   },
   "fortbonus": {
@@ -366,7 +366,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

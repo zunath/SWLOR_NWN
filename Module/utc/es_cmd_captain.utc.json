@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_captain"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Pearl-white shoulder plates mark the captain of the Echani guard."
+      "0": "Pearl plates cover the captain's shoulders. She turns fully toward each speaker, even when the voice comes from well below her eye level."
     }
   },
   "Dex": {
@@ -270,7 +270,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Guard Captain"
+      "0": "Captain Adra Thel"
     }
   },
   "fortbonus": {
@@ -373,7 +373,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_commander"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "The commander listens to each report before giving her orders."
+      "0": "The commander wears pearl-white plate, worn dull where her forearms rest against the table. She steps back a pace to give each new speaker room."
     }
   },
   "Dex": {
@@ -263,7 +263,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Echani Commander"
+      "0": "Commander Isen Orra"
     }
   },
   "fortbonus": {
@@ -366,7 +366,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

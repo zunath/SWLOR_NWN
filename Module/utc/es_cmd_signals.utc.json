@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_signals"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "This Echani officer keeps in contact with the outlying watch posts."
+      "0": "Nemi keeps one palm raised while she listens to a transmission. Her fingers relax one by one as the voice on the other end trails off."
     }
   },
   "Dex": {
@@ -263,7 +263,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Signals Officer"
+      "0": "Signals Officer Nemi Daur"
     }
   },
   "fortbonus": {
@@ -366,7 +366,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

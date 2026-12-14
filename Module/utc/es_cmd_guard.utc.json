@@ -130,7 +130,7 @@
   },
   "Conversation": {
     "type": "resref",
-    "value": ""
+    "value": "es_cmd_guard"
   },
   "CRAdjust": {
     "type": "int",
@@ -151,7 +151,7 @@
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "An Echani guard stands at the threshold in silver-grey plate."
+      "0": "The guard inclines her helm a fraction as each visitor comes through. She gives a child the same small bow she gives a passing officer."
     }
   },
   "Dex": {
@@ -270,7 +270,7 @@
   "FirstName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Citadel Guard"
+      "0": "Guard Aven Nar"
     }
   },
   "fortbonus": {
@@ -373,7 +373,7 @@
   },
   "ScriptDialogue": {
     "type": "resref",
-    "value": ""
+    "value": "dialog_start"
   },
   "ScriptDisturbed": {
     "type": "resref",

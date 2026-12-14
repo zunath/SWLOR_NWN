@@ -580,7 +580,7 @@ namespace SWLOR.Game.Server.Service
 
         public static void ReapplyFoodHP(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return;
 
             var playerId = GetObjectUUID(player);

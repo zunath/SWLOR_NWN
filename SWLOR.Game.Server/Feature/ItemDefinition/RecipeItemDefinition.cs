@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 .PlaysAnimation(Animation.LoopingGetMid)
                 .ValidationAction((user, item, target, location, itemPropertyIndex) =>
                 {
-                    if (!GetIsPC(user) || GetIsDM(user))
+                    if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
                     {
                         return "Only players may use this item.";
                     }

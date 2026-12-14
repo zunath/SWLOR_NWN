@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.Feature
             }
 
             // Give RP XP only to players
-            if (GetIsPC(target) && !GetIsDM(target))
+            if (GetIsPC(target) && !GetIsDM(target) && !GetIsDMPossessed(target))
             {
                 var playerId = GetObjectUUID(target);
                 var dbPlayer = DB.Get<Player>(playerId);

@@ -39,7 +39,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="type">The destination type to register</param>
         public static void RegisterTaxiDestination(uint player, TaxiDestinationType type)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
             {
                 SendMessageToPC(player, "Only players may register taxi destinations.");
                 return;

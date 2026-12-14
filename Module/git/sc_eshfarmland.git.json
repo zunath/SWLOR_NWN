@@ -227544,7 +227544,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -227678,7 +227678,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "x0_o2_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -227744,6 +227744,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -227769,7 +227789,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -227903,7 +227923,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "x0_o2_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -227969,6 +227989,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -227994,7 +228034,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -228128,7 +228168,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "x0_o2_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -228193,6 +228233,26 @@
         "Useable": {
           "type": "byte",
           "value": 1
+        },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
         },
         "Will": {
           "type": "byte",
@@ -229121,7 +229181,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -229255,7 +229315,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "x0_o2_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -229321,6 +229381,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -229346,7 +229426,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -229480,7 +229560,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "x0_o2_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -229545,6 +229625,26 @@
         "Useable": {
           "type": "byte",
           "value": 1
+        },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
         },
         "Will": {
           "type": "byte",

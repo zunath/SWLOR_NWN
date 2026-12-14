@@ -42,9 +42,7 @@ public class GatheringPerkRegressionTests
         foreach (var file in Directory.EnumerateFiles(serverRoot, "*.cs", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(serverRoot, file).Replace('\\', '/');
-            // The refund migration keeps the retired members by name; no other code may name them.
-            if (relative.StartsWith("obj/") || relative.StartsWith("bin/") ||
-                relative.EndsWith("_26_ConvertCraftingPerksToRanks.cs"))
+            if (relative.StartsWith("obj/") || relative.StartsWith("bin/"))
                 continue;
 
             foreach (Match match in pattern.Matches(File.ReadAllText(file)))

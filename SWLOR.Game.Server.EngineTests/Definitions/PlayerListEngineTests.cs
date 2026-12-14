@@ -708,7 +708,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         // Installs a real native DM identity on a headless fixture (as AppearanceEditorDmEngineTests does)
         // and returns the action that restores the original fields.
-        private static Action InstallNativeDM(EngineTestContext ctx, uint creature)
+        internal static Action InstallNativeDM(EngineTestContext ctx, uint creature)
         {
             var server = NWNXLib.g_pAppManager.m_pServerExoApp;
             var client = server.GetClientObjectByObjectId(creature);

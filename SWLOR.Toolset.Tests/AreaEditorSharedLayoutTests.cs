@@ -16,7 +16,7 @@ namespace SWLOR.Toolset.Tests;
 public sealed class AreaEditorSharedLayoutTests
 {
     [AvaloniaTest]
-    public void ExistingAreaViewUsesSharedTabsWithoutReplacingItsSceneOrProperties()
+    public void AreaViewShowsTheMapWithTheInspectorBesideIt()
     {
         var view = new AreaEditorView();
         var window = new Window { Width = 1200, Height = 850, Content = view };
@@ -25,28 +25,17 @@ public sealed class AreaEditorSharedLayoutTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            var layout = view.FindControl<AreaEditorLayout>("RootTabs")!;
             var scene = view.FindControl<AreaSceneView>("SceneView")!;
             var surface = scene.Surface;
-            var properties = view.FindControl<ScrollViewer>("PropertiesScroll")!;
+            var inspector = view.FindControl<Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorPanel>("Inspector")!;
             var camera = scene.CameraControls;
             camera.Viewport.Should().BeSameAs(surface.Viewport);
             camera.GetVisualDescendants().OfType<Button>().Should().HaveCount(11);
-            layout.Scene.Should().NotBeNull();
-            layout.Scene!.GetVisualDescendants().Should().Contain(scene,
-                "the Scene tab holds the map, with the Lighting panel beside it only when opened");
-            view.FindControl<Border>("LightingPanel")!.IsVisible.Should().BeFalse("the panel starts closed");
             scene.GetVisualDescendants().Should().Contain(surface);
-            surface.Bounds.Height.Should().BeGreaterThan(650);
-            layout.SelectedIndex = 1;
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            layout.Properties.Should().BeSameAs(properties);
-            layout.GetVisualDescendants().Should().Contain(properties);
-            layout.SelectedIndex = 0;
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            surface.Bounds.Height.Should().BeGreaterThan(650);
+            inspector.IsEffectivelyVisible.Should().BeTrue("the inspector is open beside the map by default");
+            inspector.Bounds.Width.Should().BeApproximately(AreaEditorViewModel.DefaultInspectorWidth, 2);
+            surface.Bounds.Height.Should().BeGreaterThan(650, "nothing docks under the map");
+            surface.Bounds.Width.Should().BeGreaterThan(700, "the map keeps the rest of the width");
         }
         finally
         {

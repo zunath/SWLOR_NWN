@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
@@ -160,7 +161,10 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
             FilterOptions(NeckAppearance.GetBodyModel(creature, true), part, options, DefaultPhenotype,
                 ModelResource.Exists);
 
+        private static readonly ConcurrentDictionary<int, int> DefaultPhenotypes = new();
+
         private static int DefaultPhenotype(int phenotype) =>
-            int.TryParse(Get2DAString("phenotype", "DefaultPhenoType", phenotype), out var value) ? value : 0;
+            DefaultPhenotypes.GetOrAdd(phenotype, static row =>
+                int.TryParse(Get2DAString("phenotype", "DefaultPhenoType", row), out var value) ? value : 0);
     }
 }

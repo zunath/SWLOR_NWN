@@ -180,6 +180,12 @@ namespace SWLOR.Toolset.Domain.GameData.Lookups
         public static readonly TwoDaLookupTable SkyBox = new("skyboxes", "LABEL", "STRING_REF");
 
         /// <summary>
+        /// lightcolor.2da - the tile light colours. A real colour declares its in-game RED, GREEN
+        /// and BLUE intensities; the optional TOOLSETRED/GREEN/BLUE columns colour its swatch.
+        /// </summary>
+        public static readonly TwoDaLookupTable LightColor = new("lightcolor", "LABEL", null, ["RED", "GREEN", "BLUE"]);
+
+        /// <summary>
         /// traps.2da - a usable trap must declare its runtime script, difficulty metadata, name,
         /// inventory blueprint, and icon.
         /// </summary>
@@ -263,6 +269,17 @@ namespace SWLOR.Toolset.Domain.GameData.Lookups
 
         /// <summary>portraits.2da - BaseResRef is both the identifier and resource stem.</summary>
         public static readonly TwoDaLookupTable Portrait = new("portraits", "BaseResRef", null);
+
+        /// <summary>
+        /// ambientmusic.2da - an area's day, night and battle music. Read by Resource so a row's label
+        /// is the playable BMU resref; Description names the track. Row 0 has no resource: no music.
+        /// </summary>
+        public static readonly TwoDaLookupTable AmbientMusic =
+            new("ambientmusic", "Resource", "Description");
+
+        /// <summary>soundeax.2da - the environment audio (EAX reverb) preset an area applies.</summary>
+        public static readonly TwoDaLookupTable EnvironmentAudio =
+            new("soundeax", "Label", "Description");
 
         /// <summary>ambientsound.2da - Resource is the playable sound resref.</summary>
         public static readonly TwoDaLookupTable AmbientSound =

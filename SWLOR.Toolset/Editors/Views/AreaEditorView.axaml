@@ -2,80 +2,46 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:editors="using:SWLOR.Toolset.Editors"
              xmlns:viewport="using:Nwn.Toolset.Avalonia.Areas"
-             xmlns:properties="using:Nwn.Toolset.Avalonia.Areas.Properties.Views"
-             xmlns:fieldviews="using:Nwn.Toolset.Avalonia.Fields.Views"
+             xmlns:inspector="using:Nwn.Toolset.Avalonia.Areas.Inspector"
              x:Class="SWLOR.Toolset.Editors.AreaEditorView"
              x:DataType="editors:AreaEditorViewModel">
 
-  <!-- The Properties tab hosts the shared area Properties page, which draws its own field editors
-       with the same shared field control App.axaml uses for blueprint editors. -->
   <!-- No per-document toolbar: File > Save (Ctrl+S) and Edit > Undo/Redo (Ctrl+Z/Ctrl+Y) act on the
        active document tab, so a row of buttons repeating them here only costs height. The shell's
        Undo prefers whichever of this editor's two histories (.git instances / .are properties) was
        touched most recently, falling back to the other. -->
-  <DockPanel>
-    <viewport:AreaEditorLayout x:Name="RootTabs" SelectedIndex="{Binding SelectedRootTabIndex, Mode=TwoWay}">
-      <viewport:AreaEditorLayout.Scene>
-        <!-- No toolbar at all now. Placement comes from the Palette panel, the scene rebuilds itself
-             after every edit, and the view options that were here either had no audience or are simply
-             the right default (ceilings hidden, placeables drawn as their models). The map gets the
-             whole tab. -->
-        <!-- One row: the map. Nothing docks under it, because anything that appears only while
-             something is selected resizes the viewport out from under the builder mid-edit - the
-             camera shifts, and whatever they were aiming at moves. What the old selection bar
-             offered lives on the right-click menu below instead. -->
-        <!-- The Lighting panel is the one thing beside the map, and only because the builder opened
-             it: lighting is judged by looking at the area, so its fields live where the map stays in
-             view instead of on the Properties tab. -->
-        <Grid ColumnDefinitions="*,Auto">
-          <Panel Grid.Column="0">
-            <viewport:AreaSceneView x:Name="SceneView">
-            </viewport:AreaSceneView>
-            <ToggleButton x:Name="LightingPanelToggle"
-                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
-                          Padding="10,4" FontSize="12"
-                          IsChecked="{Binding IsLightingPanelOpen, Mode=TwoWay}"
-                          Content="Lighting"
-                          ToolTip.Tip="Edit the area's lighting beside the map. While the panel is open the map shows the area's own light." />
-          </Panel>
-          <Border x:Name="LightingPanel" Grid.Column="1" Width="360" IsVisible="{Binding IsLightingPanelOpen, FallbackValue=False}"
-                  Background="{DynamicResource PanelBrush}"
-                  BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1,0,0,0">
-            <DockPanel>
-              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="12,8,8,4">
-                <TextBlock Text="Lighting" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Content="&#x2715;" Padding="8,2"
-                        Command="{Binding ToggleLightingPanelCommand}"
-                        ToolTip.Tip="Close the Lighting panel" />
-              </Grid>
-              <StackPanel DockPanel.Dock="Top" Margin="12,0,12,6" Spacing="4">
-                <TextBlock Classes="dim" FontSize="11" TextWrapping="Wrap"
-                           Text="Changes show in the map as you make them." />
-                <CheckBox x:Name="PreviewNightToggle" Content="Show the night colours"
-                          IsChecked="{Binding PreviewNightLighting, Mode=TwoWay}"
-                          IsVisible="{Binding CanPreviewNight, FallbackValue=False}"
-                          ToolTip.Tip="This area runs the day/night cycle. Light the map with its moon colours instead of its sun colours. Nothing is saved." />
-              </StackPanel>
-              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl x:Name="LightingFieldList" ItemsSource="{Binding LightingFields}" Margin="12,0,12,12">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <fieldviews:FieldView />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-            </DockPanel>
-          </Border>
-        </Grid>
-      </viewport:AreaEditorLayout.Scene>
-      <viewport:AreaEditorLayout.Properties>
-    <ScrollViewer x:Name="PropertiesScroll">
-      <!-- The shared Properties page: area property groups and one section per instance list. -->
-      <properties:AreaPropertiesPageView x:Name="PropertiesPage" DataContext="{Binding PropertiesPage}" />
-    </ScrollViewer>
-      </viewport:AreaEditorLayout.Properties>
+  <!-- The map and, beside it, the inspector: the selected object, the area's settings and the
+       selected tiles, each on its own tab. It replaced the Properties tab, which hid the map while a
+       builder edited what they were looking at. Nothing docks under the map, because anything that
+       appears only while something is selected resizes the viewport out from under the builder
+       mid-edit. The inspector's width only changes when the builder drags it or closes it. -->
+  <Grid x:Name="EditorGrid">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MinWidth="320" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="380" />
+    </Grid.ColumnDefinitions>
 
-    </viewport:AreaEditorLayout>
-  </DockPanel>
+    <Panel Grid.Column="0">
+      <viewport:AreaSceneView x:Name="SceneView" />
+      <ToggleButton x:Name="InspectorToggle"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                    Padding="10,4" FontSize="12"
+                    IsChecked="{Binding IsInspectorOpen, Mode=TwoWay}"
+                    Content="Inspector"
+                    ToolTip.Tip="Show or hide the inspector: the selected object, the area's settings and the selected tiles." />
+    </Panel>
+
+    <GridSplitter x:Name="InspectorSplitter" Grid.Column="1" Width="5" ResizeDirection="Columns"
+                  Background="Transparent" IsVisible="{Binding IsInspectorOpen, FallbackValue=True}"
+                  ToolTip.Tip="Drag to resize the inspector" />
+
+    <Border x:Name="InspectorHost" Grid.Column="2"
+            IsVisible="{Binding IsInspectorOpen, FallbackValue=True}"
+            BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1,0,0,0">
+      <inspector:AreaInspectorPanel x:Name="Inspector"
+                                    SelectedTab="{Binding InspectorTab, Mode=TwoWay}"
+                                    ShowTileTab="{Binding HasTileInspector, FallbackValue=False}" />
+    </Border>
+  </Grid>
 </UserControl>

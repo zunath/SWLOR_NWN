@@ -16,6 +16,11 @@ namespace SWLOR.Game.Server.Service.SpawnService
         public AIFlag AIFlags { get; set; }
         public AIProfileType AIProfile { get; set; }
 
+        /// <summary>
+        /// Respawn delay in minutes for this spawn object alone. Null uses the spawn table's respawn window.
+        /// </summary>
+        public int? RespawnDelayMinutes { get; set; }
+
         public List<DayOfWeek> RealWorldDayOfWeekRestriction { get; set; }
         public TimeSpan? RealWorldStartRestriction { get; set; }
         public TimeSpan? RealWorldEndRestriction { get; set; }

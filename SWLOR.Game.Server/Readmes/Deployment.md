@@ -126,6 +126,8 @@ Logging is handled by Serilog with multiple sinks. The configuration is defined 
 - `LogGroup.Ability` - Ability usage logs
 - `LogGroup.Quest` - Quest progression logs
 - `LogGroup.Error` - Error and exception logs
+- `LogGroup.ChatCommand` - Staff chat commands: who ran them and through which character (player character, DM avatar, or possessed creature), their area and position, and the target
+- `LogGroup.Loot` - Items players take from corpses, containers, creatures, and the ground, items staff (DMs, or authorized players on their characters) take out of player inventories, and loot table items created in a player's inventory, with who took them and where from
 
 ## Build and Deployment Process
 

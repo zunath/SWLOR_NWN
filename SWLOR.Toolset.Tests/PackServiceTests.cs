@@ -69,6 +69,28 @@ public class PackServiceTests
         }
     }
 
+    [Test]
+    public void AWorkspaceWithoutAServerBuildDeploysOnlyTheModule()
+    {
+        // A downloaded workspace packs with the bundled CLI and has no server build of its own.
+        var fixture = CreateDeploymentFixture();
+        try
+        {
+            Deploy(fixture.RepositoryRoot, fixture.ModuleRoot, fixture.ModuleFileName, withServer: false)
+                .Should().BeTrue();
+
+            File.ReadAllText(fixture.DeployedModule).Should().Be("new-module");
+            File.ReadAllText(Path.Combine(fixture.DeployedDotnet, "old-server.dll"))
+                .Should().Be("old-server", "the server the builder pointed at keeps its own build");
+            File.Exists(Path.Combine(fixture.DeployedDotnet, "new-server.dll")).Should().BeFalse();
+            DeploymentTransactions(fixture.RepositoryRoot).Should().BeEmpty();
+        }
+        finally
+        {
+            Directory.Delete(fixture.RepositoryRoot, recursive: true);
+        }
+    }
+
     private static DeploymentFixture CreateDeploymentFixture()
     {
         var repositoryRoot = Path.Combine(
@@ -97,14 +119,17 @@ public class PackServiceTests
             deployedDotnet);
     }
 
-    private static bool Deploy(string repositoryRoot, string moduleRoot, string moduleFileName)
+    private static bool Deploy(string repositoryRoot, string moduleRoot, string moduleFileName, bool withServer = true)
     {
         var method = typeof(PackService).GetMethod(
             "DeployToDebugServer", BindingFlags.Instance | BindingFlags.NonPublic);
         method.Should().NotBeNull();
+        var serverOutput = withServer
+            ? Path.Combine(repositoryRoot, "SWLOR.Game.Server", "bin", "Debug", "net10.0")
+            : null;
         return (bool)method!.Invoke(
             new PackService(new OutputLogService()),
-            new object[] { repositoryRoot, moduleRoot, moduleFileName })!;
+            new object?[] { Path.Combine(repositoryRoot, "debugserver"), moduleRoot, moduleFileName, serverOutput })!;
     }
 
     private static IReadOnlyList<string> DeploymentTransactions(string repositoryRoot) =>

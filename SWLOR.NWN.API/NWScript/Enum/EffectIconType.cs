@@ -519,6 +519,8 @@ namespace SWLOR.NWN.API.NWScript.Enum
         StripMiningStatusEffect = 519,
         CarefulHandsStatusEffect = 520,
         CloudedMindStatusEffect = 521,
+        UplinkedStatusEffect = 543,
+        ShieldWallChannelStatusEffect = 544,
         // End custom status effect icons
 
         // Retain the legacy name for the same icon row.

@@ -179,12 +179,12 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .AddSpawn(ObjectType.Creature, "vkorrdun1rifle")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(2)
+                .RespawnDelay(5)
 
                 .AddSpawn(ObjectType.Creature, "vkorrdun1sword")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(2);
+                .RespawnDelay(5);
 
             _builder.Create("KorribanDungeonWarform")
                 .AddSpawn(ObjectType.Creature, "vkorrdunwarform")
@@ -197,20 +197,19 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .RespawnDelay(20);
 
             _builder.Create("KorribanDungeonIndustrial")
+                .RespawnDelay(5)
                 .AddSpawn(ObjectType.Creature, "vkorrdundroidhvy")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(10)
+                .WithRespawnDelay(10)
 
                 .AddSpawn(ObjectType.Creature, "vkorrdunmarauder")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(5)
 
                 .AddSpawn(ObjectType.Creature, "vkorrdunsorc")
                 .RandomlyWalks()
-                .WithFrequency(1)
-                .RespawnDelay(5);
+                .WithFrequency(1);
         }
         private void SithTemples()
         {

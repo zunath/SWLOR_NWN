@@ -608,6 +608,11 @@ public class AppearanceEditorLayoutTests
         ReadProperty<string>(picker, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.IsCustomTintEditable));
         Width(picker).Should().Be(196f);
         picker.DeclaredHeight.Should().Be(partialName == AppearanceEditorViewModel.EditorArmorPartial ? 96f : 100f);
+        // The view model reads press positions against this layout to tell the square from the hue bar.
+        var pressLayout = partialName == AppearanceEditorViewModel.EditorArmorPartial
+            ? AppearanceTintPickerLayout.Equipment
+            : AppearanceTintPickerLayout.Body;
+        (Width(picker), picker.DeclaredHeight).Should().Be((pressLayout.Width, pressLayout.Height));
         picker.Events.Keys.Should().BeEquivalentTo("mousedown", "mouseup");
         AssertHandler(picker.Events["mousedown"], nameof(AppearanceEditorViewModel.OnMouseDownTintPicker));
         AssertHandler(picker.Events["mouseup"], nameof(AppearanceEditorViewModel.OnMouseUpTintPicker));

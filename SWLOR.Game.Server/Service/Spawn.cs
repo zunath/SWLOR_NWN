@@ -17,6 +17,7 @@ namespace SWLOR.Game.Server.Service
         public const int DespawnMinutes = 20;
         public const int DefaultRespawnMinutes = 5;
         public const int LeftoverResourceDespawnMinutes = 5;
+        private const string RespawnDelayVariable = "SPAWN_RESPAWN_DELAY_MINUTES";
 
         private class SpawnDetail
         {
@@ -468,7 +469,7 @@ namespace SWLOR.Game.Server.Service
 
             var spawnGuid = new Guid(spawnId);
             var detail = _spawns[spawnGuid];
-            var respawnTime = GetRespawnTime(detail);
+            var respawnTime = GetRespawnTime(detail, creature);
 
             CreateQueuedSpawn(spawnGuid, respawnTime);
             RemoveActiveSpawn(detail, creature);
@@ -495,7 +496,7 @@ namespace SWLOR.Game.Server.Service
             if (GetLocalInt(spawnObject, "RESPAWN_QUEUED") == 1)
                 return false;
 
-            CreateQueuedSpawn(spawnGuid, GetRespawnTime(detail));
+            CreateQueuedSpawn(spawnGuid, GetRespawnTime(detail, spawnObject));
             RemoveActiveSpawn(detail, spawnObject);
             SetLocalInt(spawnObject, "RESPAWN_QUEUED", 1);
             DestroySpawnObject(spawnObject);
@@ -521,8 +522,17 @@ namespace SWLOR.Game.Server.Service
             DestroyObject(spawnObject);
         }
 
-        private static DateTime GetRespawnTime(SpawnDetail detail)
+        /// <summary>
+        /// Picks when a spawn comes back. A spawn object with its own respawn delay
+        /// (stored on the spawned object) uses that; everything else uses its spawn
+        /// table's respawn window.
+        /// </summary>
+        private static DateTime GetRespawnTime(SpawnDetail detail, uint spawnObject)
         {
+            var objectDelay = GetLocalInt(spawnObject, RespawnDelayVariable);
+            if (objectDelay > 0)
+                return DateTime.UtcNow.AddMinutes(objectDelay);
+
             var maximum = Math.Max(detail.RespawnDelayMinutes, detail.RespawnDelayMaximumMinutes);
             var delay = maximum == detail.RespawnDelayMinutes
                 ? detail.RespawnDelayMinutes
@@ -699,12 +709,14 @@ namespace SWLOR.Game.Server.Service
                         _activeSpawnsByArea[spawnDetail.Area].RemoveAll(x => x.SpawnObject == resourceDespawn.ResourceObject);
                     }
 
+                    // Read the respawn delay before the resource is destroyed.
+                    var respawnTime = GetRespawnTime(spawnDetail, resourceDespawn.ResourceObject);
+
                     // Destroy the resource directly (avoids triggering death events which would queue duplicate respawns)
                     SetLocalInt(resourceDespawn.ResourceObject, "RESPAWN_QUEUED", 1);
                     DestroySpawnObject(resourceDespawn.ResourceObject);
 
                     // Queue for respawn
-                    var respawnTime = GetRespawnTime(spawnDetail);
                     CreateQueuedSpawn(resourceDespawn.SpawnDetailId, respawnTime);
 
                     _queuedResourceDespawns.RemoveAt(index);
@@ -942,6 +954,10 @@ namespace SWLOR.Game.Server.Service
 
                 var spawn = CreateObject(spawnObject.Type, spawnObject.Resref, location);
                 SetLocalString(spawn, "SPAWN_ID", spawnId.ToString());
+                if (spawnObject.RespawnDelayMinutes.HasValue)
+                {
+                    SetLocalInt(spawn, RespawnDelayVariable, spawnObject.RespawnDelayMinutes.Value);
+                }
 
                 AI.SetAIFlag(spawn, spawnObject.AIFlags);
                 if (spawnObject.AIProfile != AIProfileType.Invalid)

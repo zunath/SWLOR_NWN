@@ -29,8 +29,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private const int BaseSecondsBetweenStages = 129600; // 129600 = 36 hours
         private const int NumberOfStages = IncubationProjection.NumberOfStages;
-        private const int MaxStageIncrease = 100; // 10.0%
-        private const int MaxStat = 1000; // 100.0%
 
         private const string _blank = "Blank";
         private const string HeldElsewhereMessage = "Your inventory is full. Items you left in another incubator are still there; make room first.";
@@ -43,6 +41,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private static readonly GuiColor UnmetColor = new(225, 100, 100);
         private static readonly GuiColor HintColor = new(230, 180, 70);
         private static readonly GuiColor PenaltyColor = new(225, 100, 100);
+        public static readonly GuiColor OverCapColor = HintColor;
 
         private string _dnaItem;
         private string _hydrolaseItem;
@@ -97,6 +96,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> PurityTooltips { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<float> PurityValues { get => Get<GuiBindingList<float>>(); set => Set(value); }
         public GuiBindingList<string> PurityTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
+        public GuiBindingList<string> PurityOverCapTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
 
         public string MutationChanceText { get => Get<string>(); set => Set(value); }
         public GuiColor MutationChanceColor { get => Get<GuiColor>(); set => Set(value); }
@@ -380,41 +380,46 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var tooltips = new GuiBindingList<string>();
             var values = new GuiBindingList<float>();
             var texts = new GuiBindingList<string>();
+            var overCapTexts = new GuiBindingList<string>();
 
-            void AddRow(string name, string tooltip, float percent, float gain, GuiColor color)
+            void AddRow(string name, GuiColor color, float percent, (string Text, string OverCap, string Tooltip) row)
             {
                 names.Add(name);
-                tooltips.Add(tooltip);
+                tooltips.Add(row.Tooltip);
                 colors.Add(color);
                 values.Add(Math.Clamp(percent / 100f, 0f, 1f));
-                texts.Add(gain > 0f ? $"{percent:0.0}% (+{gain:0.0})" : $"{percent:0.0}%");
+                texts.Add(row.Text);
+                overCapTexts.Add(row.OverCap);
             }
 
             foreach (var stat in IncubationProjection.MainPurityStats)
             {
-                var (percent, gain) = GetProjectedPercent(stat, hasPendingStage);
-                var color = stat == IncubationStatType.XPPenalty ? PenaltyColor : GuiColor.White;
-                AddRow(IncubationProjection.GetStatName(stat), IncubationProjection.GetStatTooltip(stat), percent, gain, color);
+                var stage = GetProjectedStage(stat, hasPendingStage);
+                var isPenalty = stat == IncubationStatType.XPPenalty;
+                // Penalty past the cap is discarded, which helps the beast, so it is not flagged as lost.
+                if (isPenalty)
+                    stage.OverCap = 0;
+
+                AddRow(IncubationProjection.GetStatName(stat), isPenalty ? PenaltyColor : GuiColor.White, stage.Total / 10f,
+                    IncubationProjection.FormatPurityRow(IncubationProjection.GetStatTooltip(stat), stage));
             }
 
+            var resistances = IncubationProjection.ResistancePurityStats
+                .Select(stat => GetProjectedStage(stat, hasPendingStage))
+                .ToList();
             if (_showResistances)
             {
-                foreach (var stat in IncubationProjection.ResistancePurityStats)
+                for (var index = 0; index < resistances.Count; index++)
                 {
-                    var (percent, gain) = GetProjectedPercent(stat, hasPendingStage);
-                    AddRow(IncubationProjection.GetStatName(stat), IncubationProjection.GetStatTooltip(stat), percent, gain, GuiColor.White);
+                    var stat = IncubationProjection.ResistancePurityStats[index];
+                    AddRow(IncubationProjection.GetStatName(stat), GuiColor.White, resistances[index].Total / 10f,
+                        IncubationProjection.FormatPurityRow(IncubationProjection.GetStatTooltip(stat), resistances[index]));
                 }
             }
             else
             {
-                var projected = IncubationProjection.ResistancePurityStats
-                    .Select(stat => GetProjectedPercent(stat, hasPendingStage))
-                    .ToList();
-                AddRow($"Resistances ({projected.Count})",
-                    "Average of the eight resistance purities. Use Show resistances to see each one.",
-                    projected.Average(x => x.Percent),
-                    projected.Average(x => x.Gain),
-                    GuiColor.Grey);
+                AddRow($"Resistances ({resistances.Count})", GuiColor.Grey, (float)resistances.Average(x => x.Total) / 10f,
+                    IncubationProjection.FormatResistanceSummaryRow(resistances));
             }
 
             PurityHeader = hasPendingStage
@@ -427,32 +432,31 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             PurityTooltips = tooltips;
             PurityValues = values;
             PurityTexts = texts;
+            PurityOverCapTexts = overCapTexts;
         }
 
-        private (float Percent, float Gain) GetProjectedPercent(IncubationStatType stat, bool hasPendingStage)
+        /// <summary>A stat with the enzymes in the slots added, when a stage is waiting for them.</summary>
+        private (int Total, int Gain, int OverCap) GetProjectedStage(IncubationStatType stat, bool hasPendingStage)
         {
             _baseStats.TryGetValue(stat, out var baseValue);
             _stageStats.TryGetValue(stat, out var stageValue);
-            var gain = hasPendingStage ? Math.Clamp(stageValue, 0, MaxStageIncrease) : 0;
-            var total = Math.Min(baseValue + gain, MaxStat);
-            return (total / 10f, (total - Math.Min(baseValue, MaxStat)) / 10f);
+            return IncubationProjection.ApplyStage(baseValue, hasPendingStage ? stageValue : 0);
         }
 
-        private int GetProjectedMutationChance(IncubationJob job, bool hasPendingStage)
+        /// <summary>
+        /// The mutation chance with the enzymes in the slots added and, when a job is about to start with the box
+        /// checked, Erratic Genius's bonus.
+        /// </summary>
+        private (int Total, int Gain, int OverCap) GetProjectedMutation(IncubationJob job, bool hasPendingStage)
         {
             _baseStats.TryGetValue(IncubationStatType.MutationChance, out var baseValue);
             _stageStats.TryGetValue(IncubationStatType.MutationChance, out var stageValue);
-            var gain = hasPendingStage ? Math.Clamp(stageValue, 0, MaxStageIncrease) : 0;
             var erraticGenius = job == null && IsErraticGeniusChecked ? GetErraticGeniusBonus() * 10 : 0;
-            return Math.Min(baseValue + gain + erraticGenius, MaxStat);
+            return IncubationProjection.ApplyStage(baseValue, hasPendingStage ? stageValue : 0, erraticGenius);
         }
 
         private void RefreshMutation(IncubationJob job, bool hasPendingStage)
         {
-            var chance = GetProjectedMutationChance(job, hasPendingStage);
-            _baseStats.TryGetValue(IncubationStatType.MutationChance, out var baseValue);
-            var gain = (chance - baseValue) / 10f;
-
             if (!IsMutationAllowed)
             {
                 MutationChanceText = "Mutation off - beast type is kept";
@@ -460,10 +464,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            MutationChanceText = gain > 0f
-                ? $"Chance: {chance / 10f:0.0}% (+{gain:0.0} this stage)"
-                : $"Chance: {chance / 10f:0.0}%";
-            MutationChanceColor = GuiColor.White;
+            var mutation = GetProjectedMutation(job, hasPendingStage);
+            MutationChanceText = IncubationProjection.FormatMutationChance(mutation);
+            MutationChanceColor = mutation.OverCap > 0 ? OverCapColor : GuiColor.White;
         }
 
         private void RefreshRecipes(IncubationJob job, bool hasPendingStage)
@@ -486,7 +489,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 hasPendingStage && !string.IsNullOrWhiteSpace(_lyaseItem) ? _lyaseColor : EnzymeColorType.Invalid,
                 hasPendingStage && !string.IsNullOrWhiteSpace(_isomeraseItem) ? _isomeraseColor : EnzymeColorType.Invalid,
                 hasPendingStage && !string.IsNullOrWhiteSpace(_hydrolaseItem) ? _hydrolaseColor : EnzymeColorType.Invalid,
-                GetProjectedMutationChance(job, hasPendingStage),
+                GetProjectedMutation(job, hasPendingStage).Total,
                 hasPendingStage);
 
             var unknown = 0;
@@ -519,7 +522,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 lines.Add(beast.PossibleMutations.Count == 0
                     ? "This beast cannot mutate."
-                    : "You have no field notes for this beast.");
+                    : "No field notes for this beast.");
                 colors.Add(GuiColor.Grey);
             }
 
@@ -849,24 +852,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private static string DescribeEnzyme(uint item)
         {
-            var color = EnzymeColorType.Invalid;
-            var stats = new List<string>();
+            var stats = new List<(IncubationStatType Stat, int Value)>();
             for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
             {
-                var ipType = GetItemPropertyType(ip);
-                if (ipType == ItemPropertyType.EnzymeColor)
+                if (GetItemPropertyType(ip) == ItemPropertyType.Incubation)
                 {
-                    color = (EnzymeColorType)GetItemPropertySubType(ip);
-                }
-                else if (ipType == ItemPropertyType.Incubation)
-                {
-                    var stat = (IncubationStatType)GetItemPropertySubType(ip);
-                    var value = GetItemPropertyCostTableValue(ip) / 10f;
-                    stats.Add($"{IncubationProjection.GetShortStatName(stat)}+{value:0.0}");
+                    stats.Add(((IncubationStatType)GetItemPropertySubType(ip), GetItemPropertyCostTableValue(ip)));
                 }
             }
 
-            return stats.Count == 0 ? "No stats" : string.Join(" ", stats);
+            return IncubationProjection.FormatEnzymeStats(stats);
         }
 
         /// <summary>Names a filled enzyme slot by its color, for example "Blue hydrolase".</summary>
@@ -1026,9 +1021,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private int GetStageTotal(IncubationStatType stat)
         {
-            _baseStats.TryGetValue(stat, out var baseValue);
-            _stageStats.TryGetValue(stat, out var stageValue);
-            return Math.Min(baseValue + Math.Clamp(stageValue, 0, MaxStageIncrease), MaxStat);
+            return GetProjectedStage(stat, true).Total;
         }
 
         private void StartJob(IncubationJob job)
@@ -1040,7 +1033,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var validationError = ValidateCreateJob();
             if (string.IsNullOrWhiteSpace(validationError))
             {
-                job.MutationChance = GetProjectedMutationChance(job.CurrentStage <= 0 ? null : job, hasPendingStage);
+                job.MutationChance = GetProjectedMutation(job.CurrentStage <= 0 ? null : job, hasPendingStage).Total;
                 if (job.CurrentStage <= 0)
                     job.DNAIconResref = DNAItemResref;
                 job.CurrentStage++;

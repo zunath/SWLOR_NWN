@@ -11,6 +11,8 @@ public class NPCChaseTests
 {
     private MethodInfo _run = null!;
     private MethodInfo _runHidden = null!;
+    private MethodInfo _runHiddenProximity = null!;
+    private MethodInfo _rawAmount = null!;
 
     /// <summary>Runs production target selection and throttling with observable engine boundaries.</summary>
     [OneTimeSetUp]
@@ -23,7 +25,7 @@ public class NPCChaseTests
             "AttackHighestEnmityTarget", "GetHighestEnmityTarget", "GetEnmityTable",
             "RemoveProximityEnmity", "HasOnlyProximityEnmity", "GetRawEnmityAmount",
             "GetProximityEnmityAmount", "RemoveEnmityTableEntry",
-            "RemoveProximityEnmityTracking", "ShouldRemoveStaleProximityTarget",
+            "RemoveProximityEnmityTracking", "RemoveExpiredProximityEnmity", "ShouldExpireProximityEnmity",
             "ResumeAttackAfterActionsCleared", "AttackTargetIfNeeded",
             "ShouldIssueAttackCommand", "HasRecentAttackCommand",
             "GetHighestEnmityAttackTarget", "IsEligibleAttackTarget", "HoldForHiddenTargets");
@@ -125,6 +127,16 @@ public class NPCChaseTests
                     return result.Append(ClearCommands).ToArray();
                 }
 
+                public static int[] RunHiddenProximity(int[] targets, int[] amounts, int[] proximity, int[] hidden)
+                {
+                    Stealth.Hidden = hidden.Select(x => (uint)x).ToHashSet();
+                    var result = Run(targets, amounts, proximity, new int[0], 0, false, true, false, true, false);
+                    Stealth.Hidden.Clear();
+                    return result;
+                }
+
+                public static int RawAmount(int target) => GetRawEnmityAmount((uint)target, OBJECT_SELF);
+
                 public static int[] Run(int[] targets, int[] amounts, int[] proximity,
                     int[] inRange, int previousTarget, bool blockedEvent, bool enabled,
                     bool evading, bool creatureBlock, bool recentAttackCommand)
@@ -178,6 +190,8 @@ public class NPCChaseTests
         var enmity = Assembly.Load(stream.ToArray()).GetType("Enmity")!;
         _run = enmity.GetMethod("Run")!;
         _runHidden = enmity.GetMethod("RunHidden")!;
+        _runHiddenProximity = enmity.GetMethod("RunHiddenProximity")!;
+        _rawAmount = enmity.GetMethod("RawAmount")!;
     }
 
     /// <summary>Prevents the NWScript bridge from bypassing enmity to acquire fresh targets.</summary>
@@ -241,6 +255,23 @@ public class NPCChaseTests
     {
         Run([1, 2], [5, 3], [5, 0], [], previousTarget: 1)
             .Should().Equal(2, 1, 0, 1, 1);
+    }
+
+    /// <summary>A target that also dealt combat enmity loses only its expired proximity share and stays the target.</summary>
+    [Test]
+    public void ExpiredProximityShare_LeavesCombatEnmityOnTheTable()
+    {
+        Run([1], [5], [2], [], previousTarget: 1)
+            .Should().Equal(1, 1, 0, 1, 1);
+        ((int)_rawAmount.Invoke(null, [1])!).Should().Be(3);
+    }
+
+    /// <summary>A hidden proximity-only target that left range is forgotten, so the enemy can go home.</summary>
+    [Test]
+    public void HiddenProximityTargetOutOfRange_IsForgotten()
+    {
+        ((int[])_runHiddenProximity.Invoke(null, [new[] { 1 }, new[] { 1 }, new[] { 1 }, new[] { 1 }])!)
+            .Should().Equal(0, 0, 1, 0, 0);
     }
 
     /// <summary>Nearby targets retain ordinary proximity-driven engagement behavior.</summary>

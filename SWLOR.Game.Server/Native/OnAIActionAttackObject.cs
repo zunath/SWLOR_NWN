@@ -47,6 +47,7 @@ namespace SWLOR.Game.Server.Native
         // Side-steps a ranged attacker takes to clear a blocked shot before it walks the path to its target instead.
         // A side-step clears an ally or a pillar; a wall between the two needs the path around it.
         private const int RANGED_LINE_REPOSITION_ATTEMPTS = 2;
+        private const float RANGED_LINE_PATH_STEP = 2.0f;
 
         private const int CNWSCOMBATROUND_TYPE_INVALID = 0;
         private const int CNWSCOMBATROUND_TYPE_ATTACK = 1;
@@ -922,14 +923,18 @@ namespace SWLOR.Game.Server.Native
             }
 
             // Side-steps did not clear the shot, so something solid stands between the two: walk the path
-            // toward the target and fire once the line clears.
+            // toward the target one short leg at a time. Each leg ends closer to the target, and the attack
+            // action checks the line again, so the attacker fires as soon as the line clears.
             if (rangedRepositionAttempts >= RANGED_LINE_REPOSITION_ATTEMPTS)
             {
+                var offsetX = attackerX - targetX;
+                var offsetY = attackerY - targetY;
+                var distance = MathF.Sqrt(offsetX * offsetX + offsetY * offsetY);
                 return new BlockedLineMovementPlan(
                     targetX,
                     targetY,
                     targetZ,
-                    personalSpaceRange,
+                    MathF.Max(personalSpaceRange, distance - RANGED_LINE_PATH_STEP),
                     desiredAttackRange,
                     true);
             }

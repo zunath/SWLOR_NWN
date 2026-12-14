@@ -776,13 +776,8 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
+                removedProximityEnmity = RemoveExpiredProximityEnmity(creature);
                 target = GetHighestEnmityAttackTarget(creature);
-                while (GetIsObjectValid(target) && ShouldRemoveStaleProximityTarget(creature, target))
-                {
-                    RemoveProximityEnmity(target, creature);
-                    removedProximityEnmity = true;
-                    target = GetHighestEnmityAttackTarget(creature);
-                }
 
                 if (!GetIsObjectValid(target) && GetIsObjectValid(GetHighestEnmityTarget(creature)))
                 {
@@ -986,10 +981,34 @@ namespace SWLOR.Game.Server.Service
             return Combat.GetWeaponEngagementRange(skillType);
         }
 
-        private static bool ShouldRemoveStaleProximityTarget(uint enemy, uint target)
+        /// <summary>
+        /// Subtracts the proximity enmity of every target that has left the enemy's proximity threat range,
+        /// hidden targets and targets that also hold combat enmity included. Combat enmity stays.
+        /// </summary>
+        /// <param name="enemy">The enemy whose enmity table should be swept.</param>
+        /// <returns>true if a target left the enmity table.</returns>
+        private static bool RemoveExpiredProximityEnmity(uint enemy)
         {
-            return HasOnlyProximityEnmity(target, enemy) &&
-                   !AI.IsInProximityThreatRange(enemy, target);
+            if (!_proximityEnmityAmounts.TryGetValue(enemy, out var proximityTable))
+                return false;
+
+            var removedEntry = false;
+            foreach (var target in proximityTable.Keys.ToList())
+            {
+                if (!ShouldExpireProximityEnmity(enemy, target))
+                    continue;
+
+                var onlyProximity = HasOnlyProximityEnmity(target, enemy);
+                if (RemoveProximityEnmity(target, enemy) && onlyProximity)
+                    removedEntry = true;
+            }
+
+            return removedEntry;
+        }
+
+        private static bool ShouldExpireProximityEnmity(uint enemy, uint target)
+        {
+            return !AI.IsInProximityThreatRange(enemy, target);
         }
 
         private static bool HasOnlyProximityEnmity(uint creature, uint enemy)

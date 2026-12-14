@@ -793,8 +793,7 @@ public class AIModelTests
         processTriggerBody.IndexOf("AI.TryStartCombatLeashEvade(creature, context.CurrentEnmityTarget)", StringComparison.Ordinal)
             .Should()
             .BeLessThan(processTriggerBody.IndexOf("SelectAction(context)", StringComparison.Ordinal));
-        attackHighestBody.Should().Contain("ShouldRemoveStaleProximityTarget(creature, target)");
-        attackHighestBody.Should().Contain("RemoveProximityEnmity(target, creature);");
+        attackHighestBody.Should().Contain("RemoveExpiredProximityEnmity(creature)");
         attackHighestBody.Should().Contain("AI.TryStartCombatLeashEvade(creature, target)");
         attackHighestBody.Should().Contain("IssueAttackCommand(creature, target);");
         issueBody.Should().Contain("AI.TryStartCombatLeashEvade(creature, target)");
@@ -1117,7 +1116,7 @@ public class AIModelTests
         exitBody.Should().Contain("IsInProximityThreatRange(ally, exiting)");
 
         var enmitySource = ReadSource("SWLOR.Game.Server", "Service", "Enmity.cs").Replace("\r\n", "\n");
-        ExtractMethodBody(enmitySource, "private static bool ShouldRemoveStaleProximityTarget(uint enemy, uint target)")
+        ExtractMethodBody(enmitySource, "private static bool ShouldExpireProximityEnmity(uint enemy, uint target)")
             .Should().Contain("!AI.IsInProximityThreatRange(enemy, target)");
     }
 
@@ -1155,6 +1154,33 @@ public class AIModelTests
         ReadPlanProperty<float>(plan, "PathCompletionRange")
             .Should()
             .Be(expectedPathToTarget ? 1.5f : 0.25f);
+    }
+
+    [TestCase(9f, 7f)]
+    [TestCase(3f, 1.5f)]
+    public void NativeAttackAction_BlockedRangedPathWalk_StopsEachLegToCheckTheLine(
+        float attackerX,
+        float expectedCompletionRange)
+    {
+        // The path walk ends 2 m closer each leg (never inside personal space), so the attack action checks the
+        // line again and fires once it clears instead of walking all the way up to the target.
+        var plan = CreateBlockedLineMovementPlan(
+            attackerX,
+            0f,
+            0.4f,
+            0f,
+            0f,
+            0.4f,
+            9005,
+            10f,
+            1.5f,
+            false,
+            true,
+            2);
+
+        ReadPlanProperty<bool>(plan, "TrackAttackTarget").Should().BeTrue();
+        ReadPlanProperty<float>(plan, "PathCompletionRange").Should().Be(expectedCompletionRange);
+        ReadPlanProperty<float>(plan, "AttackCheckRange").Should().Be(10f);
     }
 
     [Test]

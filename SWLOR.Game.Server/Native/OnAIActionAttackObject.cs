@@ -41,6 +41,9 @@ namespace SWLOR.Game.Server.Native
         private const float RANGED_LINE_REPOSITION_ARC_LENGTH = 2.0f;
         private const float RANGED_LINE_REPOSITION_MAX_ANGLE = 0.7853982f;
         private const float RANGED_LINE_REPOSITION_COMPLETION_RANGE = 0.25f;
+        // Side-steps a ranged attacker takes to clear a blocked shot before it walks the path to its target instead.
+        // A side-step clears an ally or a pillar; a wall between the two needs the path around it.
+        private const int RANGED_LINE_REPOSITION_ATTEMPTS = 2;
 
         private const int CNWSCOMBATROUND_TYPE_INVALID = 0;
         private const int CNWSCOMBATROUND_TYPE_ATTACK = 1;
@@ -56,6 +59,7 @@ namespace SWLOR.Game.Server.Native
 
         private static readonly Dictionary<uint, DateTime> _creatureAttackDelays = new();
         private static readonly Dictionary<uint, float> _rangedRepositionDirections = new();
+        private static readonly Dictionary<uint, (uint Target, int Attempts)> _rangedRepositionAttempts = new();
         // The engine marks "no recorded attack position" with the zero vector, which is also a valid
         // position. Attackers that record exactly (0, 0, 0) are kept here with the target they were
         // closing on, so the can't-reach check still sees their recorded position.
@@ -102,7 +106,7 @@ namespace SWLOR.Game.Server.Native
                 if (_creatureAttackDelays.ContainsKey(pCreature.m_idSelf) && !GetIsObjectValid(pCreature.m_idSelf))
                 {
                     _creatureAttackDelays.Remove(pCreature.m_idSelf);
-                    _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    ForgetRangedReposition(pCreature.m_idSelf);
                     _originAttackPositionTargets.Remove(pCreature.m_idSelf);
                     Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
                 }
@@ -123,7 +127,7 @@ namespace SWLOR.Game.Server.Native
                         _creatureAttackDelays.Remove(pCreature.m_idSelf);
                     }
 
-                    _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    ForgetRangedReposition(pCreature.m_idSelf);
 
                     Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
 
@@ -135,7 +139,7 @@ namespace SWLOR.Game.Server.Native
                         GetItemInSlot(InventorySlot.RightHand, pCreature.m_idSelf), WeaponAttackPhase.Start))
                 {
                     _creatureAttackDelays.Remove(pCreature.m_idSelf);
-                    _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    ForgetRangedReposition(pCreature.m_idSelf);
                     Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
                     WeaponAttackCycle.CancelPendingHand(pCreature.m_idSelf);
                     pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
@@ -398,7 +402,11 @@ namespace SWLOR.Game.Server.Native
                                 fDesiredAttackRange,
                                 fPersonalSpaceRange,
                                 bOutsideAttackRange,
-                                usesRangedWeapon);
+                                usesRangedWeapon,
+                                GetRangedRepositionAttempts(pCreature.m_idSelf, oidAttackTarget));
+                            if (usesRangedWeapon && !movementPlan.TrackAttackTarget)
+                                RecordRangedRepositionAttempt(pCreature.m_idSelf, oidAttackTarget);
+
                             fMoveToTargetRange = movementPlan.AttackCheckRange;
                             fPathMoveRange = movementPlan.PathCompletionRange;
                             vMoveTargetPosition = new Vector(
@@ -461,7 +469,7 @@ namespace SWLOR.Game.Server.Native
                     }
                 }
 
-                _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                ForgetRangedReposition(pCreature.m_idSelf);
 
                 // Preserve the engine action's cleanup, target validation, leash, and pathing
                 // behavior before requiring a combat round. The active round is only needed once
@@ -851,7 +859,7 @@ namespace SWLOR.Game.Server.Native
 
                     if (bTargetActive == false)
                     {
-                        _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                        ForgetRangedReposition(pCreature.m_idSelf);
                         var newTarget = pCreature.GetNewCombatTarget(oidAttackTarget);
                         oidAttackTarget = OBJECT_INVALID;
 
@@ -884,7 +892,8 @@ namespace SWLOR.Game.Server.Native
             float desiredAttackRange,
             float personalSpaceRange,
             bool isOutsideAttackRange,
-            bool hasRangedWeapon)
+            bool hasRangedWeapon,
+            int rangedRepositionAttempts)
         {
             if (isOutsideAttackRange)
             {
@@ -905,6 +914,19 @@ namespace SWLOR.Game.Server.Native
                     targetZ,
                     personalSpaceRange,
                     personalSpaceRange,
+                    true);
+            }
+
+            // Side-steps did not clear the shot, so something solid stands between the two: walk the path
+            // toward the target and fire once the line clears.
+            if (rangedRepositionAttempts >= RANGED_LINE_REPOSITION_ATTEMPTS)
+            {
+                return new BlockedLineMovementPlan(
+                    targetX,
+                    targetY,
+                    targetZ,
+                    personalSpaceRange,
+                    desiredAttackRange,
                     true);
             }
 
@@ -974,6 +996,24 @@ namespace SWLOR.Game.Server.Native
         private static void AlternateRangedRepositionDirection(uint attackerId)
         {
             _rangedRepositionDirections[attackerId] = -GetRangedRepositionDirection(attackerId);
+        }
+
+        private static int GetRangedRepositionAttempts(uint attackerId, uint target)
+        {
+            return _rangedRepositionAttempts.TryGetValue(attackerId, out var record) && record.Target == target
+                ? record.Attempts
+                : 0;
+        }
+
+        private static void RecordRangedRepositionAttempt(uint attackerId, uint target)
+        {
+            _rangedRepositionAttempts[attackerId] = (target, GetRangedRepositionAttempts(attackerId, target) + 1);
+        }
+
+        private static void ForgetRangedReposition(uint attackerId)
+        {
+            _rangedRepositionDirections.Remove(attackerId);
+            _rangedRepositionAttempts.Remove(attackerId);
         }
 
         private readonly record struct BlockedLineMovementPlan(
@@ -1053,7 +1093,7 @@ namespace SWLOR.Game.Server.Native
                 return false;
 
             _creatureAttackDelays.Remove(pCreature.m_idSelf);
-            _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+            ForgetRangedReposition(pCreature.m_idSelf);
             Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
             pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
             return true;

@@ -1051,6 +1051,64 @@ public class AIModelTests
             .BeNegative();
     }
 
+    [TestCase(0, false)]
+    [TestCase(1, false)]
+    [TestCase(2, true)]
+    [TestCase(5, true)]
+    public void NativeAttackAction_BlockedRangedLine_WalksPathOnceSidestepsFail(
+        int rangedRepositionAttempts,
+        bool expectedPathToTarget)
+    {
+        // A rogue droid behind a wall 3 m from its target: side-steps around the target never clear the shot,
+        // so after two of them it must walk the path toward the target instead of side-stepping forever.
+        var plan = CreateBlockedLineMovementPlan(
+            3f,
+            0f,
+            0.4f,
+            0f,
+            0f,
+            0.4f,
+            9005,
+            10f,
+            1.5f,
+            false,
+            true,
+            rangedRepositionAttempts);
+
+        var destinationIsTarget =
+            ReadPlanProperty<float>(plan, "DestinationX") == 0f &&
+            ReadPlanProperty<float>(plan, "DestinationY") == 0f &&
+            ReadPlanProperty<float>(plan, "DestinationZ") == 0.4f;
+        destinationIsTarget.Should().Be(expectedPathToTarget);
+        ReadPlanProperty<bool>(plan, "TrackAttackTarget").Should().Be(expectedPathToTarget);
+        ReadPlanProperty<float>(plan, "AttackCheckRange").Should().Be(10f);
+        ReadPlanProperty<float>(plan, "PathCompletionRange")
+            .Should()
+            .Be(expectedPathToTarget ? 1.5f : 0.25f);
+    }
+
+    [Test]
+    public void NativeAttackAction_RangedRepositionAttempts_CountPerTargetUntilForgotten()
+    {
+        const uint attackerId = 9006;
+        const uint target = 9007;
+        const uint otherTarget = 9008;
+
+        InvokeAttackObjectHelper("ForgetRangedReposition", attackerId);
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, target);
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, target);
+
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, target)).Should().Be(2);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(0);
+
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, otherTarget);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(1);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, target)).Should().Be(0);
+
+        InvokeAttackObjectHelper("ForgetRangedReposition", attackerId);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(0);
+    }
+
     [Test]
     public void NativeAttackAction_AttackPositionRecordedAtOrigin_CountsAsRecorded()
     {
@@ -1513,7 +1571,8 @@ public class AIModelTests
         float desiredAttackRange,
         float personalSpaceRange,
         bool isOutsideAttackRange,
-        bool hasRangedWeapon)
+        bool hasRangedWeapon,
+        int rangedRepositionAttempts = 0)
     {
         var method = typeof(OnAIActionAttackObject).GetMethod(
             "CreateBlockedLineMovementPlan",
@@ -1532,7 +1591,8 @@ public class AIModelTests
             desiredAttackRange,
             personalSpaceRange,
             isOutsideAttackRange,
-            hasRangedWeapon
+            hasRangedWeapon,
+            rangedRepositionAttempts
         })!;
     }
 
@@ -1561,6 +1621,16 @@ public class AIModelTests
 
         method.Should().NotBeNull();
         method!.Invoke(null, new object[] { attackerId, target, x, y, z });
+    }
+
+    private static object InvokeAttackObjectHelper(string name, params object[] arguments)
+    {
+        var method = typeof(OnAIActionAttackObject).GetMethod(
+            name,
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        method.Should().NotBeNull();
+        return method!.Invoke(null, arguments)!;
     }
 
     private static void AlternateRangedRepositionDirection(uint attackerId)

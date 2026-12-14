@@ -172,6 +172,8 @@ namespace SWLOR.Game.Server.Feature
             var user = GetLastUsedBy();
             // Read the seat now: inside the assigned action OBJECT_SELF is the user, who would try to sit on itself.
             var seat = OBJECT_SELF;
+            if (GetIsObjectValid(GetSittingCreature(seat)))
+                return;
 
             AssignCommand(user, () => ActionSit(seat));
             SeatHeight.LiftWhenSeated(user, seat);

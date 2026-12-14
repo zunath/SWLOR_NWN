@@ -16,6 +16,7 @@ namespace SWLOR.Game.Server.Feature
         private const string Visit = "ES_CMD_VISIT";
         private const string Expected = "ES_CMD_BRIEFING";
         private const string Seat = "Night_InvisbileSit";
+        private const string Fera = "es_cmd_warri_005";
         private static readonly string[] Visitors = { "es_cmd_envoy", "es_cmd_farmer", "es_cmd_courier" };
 
         private readonly uint _area;
@@ -144,7 +145,13 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (i > 0 && !Visible(speakers)) yield break;
                     var listener = i == 0 ? speakers[1] : speakers[i - 1];
-                    Line(speakers[i], listener, lines[i].Text, i == 0 ? Animation.LoopingTalkNormal : Animation.LoopingTalkForceful);
+                    var gesture = i switch
+                    {
+                        0 => Animation.LoopingTalkNormal,
+                        1 when lines[i].Tag == Fera => Animation.Shrug,
+                        _ => Animation.LoopingTalkForceful
+                    };
+                    Line(speakers[i], listener, lines[i].Text, gesture);
                     yield return 4.5f;
                 }
                 yield break;
@@ -159,7 +166,7 @@ namespace SWLOR.Game.Server.Feature
                 Room.Forms => Practice(alternate),
                 Room.Entry when !alternate => ReceiveVisitor(false),
                 Room.Entry => Bow("es_cmd_guard_000", "es_cmd_guard_002"),
-                Room.Muster when !alternate => Rest("es_cmd_warri_005", new Vector3(10.31f, 4.505f, 0),
+                Room.Muster when !alternate => Rest(Fera, new Vector3(10.31f, 4.505f, 0),
                     new Vector3(11.8f, 3.38f, 0), new Vector3(10.31f, 3.38f, 0)),
                 Room.Muster => RestAfterWatch(),
                 Room.Map => Briefing(alternate),
@@ -429,7 +436,7 @@ namespace SWLOR.Game.Server.Feature
 
         private IEnumerable<float> RestAfterWatch()
         {
-            var fera = Find("es_cmd_warri_005");
+            var fera = Find(Fera);
             var ensa = Find("es_cmd_watch_004");
             if (!Visible(fera, ensa)) yield break;
             Gesture(fera, Animation.Flex, 3f);

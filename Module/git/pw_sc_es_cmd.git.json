@@ -59072,7 +59072,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 9.01
+          "value": 9.267
         },
         "Z": {
           "type": "float",
@@ -59299,7 +59299,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 29.02
+          "value": 29.267
         },
         "Z": {
           "type": "float",
@@ -59526,7 +59526,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 9.01
+          "value": 9.267
         },
         "Z": {
           "type": "float",
@@ -59753,7 +59753,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 29.02
+          "value": 29.267
         },
         "Z": {
           "type": "float",
@@ -59980,7 +59980,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -60207,7 +60207,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -60661,7 +60661,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 1.68
+          "value": 1.593
         },
         "Z": {
           "type": "float",
@@ -61115,7 +61115,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 1.68
+          "value": 1.593
         },
         "Z": {
           "type": "float",
@@ -65878,7 +65878,7 @@
         },
         "X": {
           "type": "float",
-          "value": 12.83
+          "value": 12.59
         },
         "Y": {
           "type": "float",
@@ -65886,7 +65886,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.738
+          "value": 0.73257
         }
       },
       {
@@ -66105,7 +66105,7 @@
         },
         "X": {
           "type": "float",
-          "value": 8.7
+          "value": 8.6
         },
         "Y": {
           "type": "float",
@@ -66563,11 +66563,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 5.43
+          "value": 5.598
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -66790,11 +66790,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 4.99
+          "value": 4.885
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -67017,11 +67017,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 5.43
+          "value": 5.598
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -69291,7 +69291,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -69745,7 +69745,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -70199,7 +70199,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -70653,7 +70653,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -71107,7 +71107,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -71561,7 +71561,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.915
+          "value": 0.912
         }
       },
       {
@@ -72234,7 +72234,7 @@
         },
         "X": {
           "type": "float",
-          "value": 16.58
+          "value": 16.13
         },
         "Y": {
           "type": "float",
@@ -72461,7 +72461,7 @@
         },
         "X": {
           "type": "float",
-          "value": 16.58
+          "value": 15.9
         },
         "Y": {
           "type": "float",
@@ -72688,7 +72688,7 @@
         },
         "X": {
           "type": "float",
-          "value": 16.58
+          "value": 15.9
         },
         "Y": {
           "type": "float",
@@ -72915,7 +72915,7 @@
         },
         "X": {
           "type": "float",
-          "value": 33.42
+          "value": 33.87
         },
         "Y": {
           "type": "float",
@@ -73142,7 +73142,7 @@
         },
         "X": {
           "type": "float",
-          "value": 33.42
+          "value": 34.1
         },
         "Y": {
           "type": "float",
@@ -73369,7 +73369,7 @@
         },
         "X": {
           "type": "float",
-          "value": 33.42
+          "value": 34.1
         },
         "Y": {
           "type": "float",
@@ -73604,7 +73604,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -74058,7 +74058,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -74966,7 +74966,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.034
+          "value": 0.028
         }
       },
       {
@@ -75420,7 +75420,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.034
+          "value": 0.028
         }
       },
       {
@@ -76774,7 +76774,7 @@
         },
         "X": {
           "type": "float",
-          "value": 1.68
+          "value": 1.434
         },
         "Y": {
           "type": "float",
@@ -77228,7 +77228,7 @@
         },
         "X": {
           "type": "float",
-          "value": 1.68
+          "value": 1.434
         },
         "Y": {
           "type": "float",
@@ -77682,7 +77682,7 @@
         },
         "X": {
           "type": "float",
-          "value": 1.68
+          "value": 1.434
         },
         "Y": {
           "type": "float",
@@ -78821,7 +78821,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 29.04
+          "value": 29.267
         },
         "Z": {
           "type": "float",
@@ -79275,7 +79275,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 29.04
+          "value": 29.267
         },
         "Z": {
           "type": "float",
@@ -79498,7 +79498,7 @@
         },
         "X": {
           "type": "float",
-          "value": 8.52
+          "value": 8.85
         },
         "Y": {
           "type": "float",
@@ -80633,7 +80633,7 @@
         },
         "X": {
           "type": "float",
-          "value": 36.21
+          "value": 35.9
         },
         "Y": {
           "type": "float",
@@ -80868,7 +80868,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -81095,7 +81095,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -81549,7 +81549,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -82003,7 +82003,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -82449,7 +82449,7 @@
         },
         "X": {
           "type": "float",
-          "value": 48.24
+          "value": 48.318
         },
         "Y": {
           "type": "float",
@@ -82903,7 +82903,7 @@
         },
         "X": {
           "type": "float",
-          "value": 48.24
+          "value": 48.318
         },
         "Y": {
           "type": "float",
@@ -83357,7 +83357,7 @@
         },
         "X": {
           "type": "float",
-          "value": 48.24
+          "value": 48.318
         },
         "Y": {
           "type": "float",
@@ -83811,7 +83811,7 @@
         },
         "X": {
           "type": "float",
-          "value": 48.24
+          "value": 48.318
         },
         "Y": {
           "type": "float",
@@ -84265,7 +84265,7 @@
         },
         "X": {
           "type": "float",
-          "value": 48.24
+          "value": 48.318
         },
         "Y": {
           "type": "float",
@@ -85200,7 +85200,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.14159265
+          "value": 0.0
         },
         "BodyBag": {
           "type": "byte",
@@ -85400,7 +85400,7 @@
         },
         "X": {
           "type": "float",
-          "value": 40.09
+          "value": 40.0
         },
         "Y": {
           "type": "float",
@@ -85408,7 +85408,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.0173
         }
       },
       {
@@ -85627,11 +85627,11 @@
         },
         "X": {
           "type": "float",
-          "value": 40.06
+          "value": 40.0
         },
         "Y": {
           "type": "float",
-          "value": 11.04
+          "value": 10.737
         },
         "Z": {
           "type": "float",
@@ -86543,7 +86543,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -86997,7 +86997,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -87224,7 +87224,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -87678,7 +87678,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -87905,7 +87905,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -88359,7 +88359,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.90943
+          "value": 0.90933
         }
       },
       {
@@ -88586,7 +88586,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.92
+          "value": 0.91112
         }
       },
       {
@@ -89040,7 +89040,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -89494,7 +89494,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -89948,7 +89948,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -91302,7 +91302,7 @@
         },
         "X": {
           "type": "float",
-          "value": 16.16
+          "value": 15.733
         },
         "Y": {
           "type": "float",
@@ -91529,7 +91529,7 @@
         },
         "X": {
           "type": "float",
-          "value": 16.16
+          "value": 15.733
         },
         "Y": {
           "type": "float",
@@ -91756,11 +91756,11 @@
         },
         "X": {
           "type": "float",
-          "value": 16.16
+          "value": 15.785
         },
         "Y": {
           "type": "float",
-          "value": 39.8
+          "value": 40.0
         },
         "Z": {
           "type": "float",
@@ -91983,11 +91983,11 @@
         },
         "X": {
           "type": "float",
-          "value": 16.16
+          "value": 15.733
         },
         "Y": {
           "type": "float",
-          "value": 42.3
+          "value": 42.1
         },
         "Z": {
           "type": "float",
@@ -93126,7 +93126,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -93580,7 +93580,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -94034,7 +94034,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.035
+          "value": 0.028
         }
       },
       {
@@ -95388,7 +95388,7 @@
         },
         "X": {
           "type": "float",
-          "value": 33.84
+          "value": 34.267
         },
         "Y": {
           "type": "float",
@@ -95615,7 +95615,7 @@
         },
         "X": {
           "type": "float",
-          "value": 33.84
+          "value": 34.267
         },
         "Y": {
           "type": "float",
@@ -95842,11 +95842,11 @@
         },
         "X": {
           "type": "float",
-          "value": 33.84
+          "value": 34.215
         },
         "Y": {
           "type": "float",
-          "value": 39.8
+          "value": 40.0
         },
         "Z": {
           "type": "float",
@@ -96069,11 +96069,11 @@
         },
         "X": {
           "type": "float",
-          "value": 33.84
+          "value": 34.267
         },
         "Y": {
           "type": "float",
-          "value": 42.3
+          "value": 42.1
         },
         "Z": {
           "type": "float",
@@ -97208,7 +97208,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -97435,7 +97435,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -97662,7 +97662,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -97889,7 +97889,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.12
+          "value": 48.566
         },
         "Z": {
           "type": "float",
@@ -98116,7 +98116,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.05
+          "value": 48.59
         },
         "Z": {
           "type": "float",
@@ -99247,11 +99247,11 @@
         },
         "X": {
           "type": "float",
-          "value": 3.34
+          "value": 3.69
         },
         "Y": {
           "type": "float",
-          "value": 47.91
+          "value": 47.8
         },
         "Z": {
           "type": "float",
@@ -99474,15 +99474,15 @@
         },
         "X": {
           "type": "float",
-          "value": 3.34
+          "value": 3.69
         },
         "Y": {
           "type": "float",
-          "value": 48.09
+          "value": 48.318
         },
         "Z": {
           "type": "float",
-          "value": 1.14
+          "value": 1.745
         }
       },
       {
@@ -99701,11 +99701,11 @@
         },
         "X": {
           "type": "float",
-          "value": 5.55
+          "value": 5.815
         },
         "Y": {
           "type": "float",
-          "value": 47.91
+          "value": 47.8
         },
         "Z": {
           "type": "float",
@@ -99928,15 +99928,15 @@
         },
         "X": {
           "type": "float",
-          "value": 5.55
+          "value": 5.815
         },
         "Y": {
           "type": "float",
-          "value": 48.09
+          "value": 48.318
         },
         "Z": {
           "type": "float",
-          "value": 1.14
+          "value": 1.745
         }
       },
       {
@@ -100155,11 +100155,11 @@
         },
         "X": {
           "type": "float",
-          "value": 7.76
+          "value": 7.94
         },
         "Y": {
           "type": "float",
-          "value": 47.91
+          "value": 47.8
         },
         "Z": {
           "type": "float",
@@ -100382,15 +100382,15 @@
         },
         "X": {
           "type": "float",
-          "value": 7.76
+          "value": 7.94
         },
         "Y": {
           "type": "float",
-          "value": 48.09
+          "value": 48.318
         },
         "Z": {
           "type": "float",
-          "value": 1.14
+          "value": 1.745
         }
       },
       {
@@ -100609,11 +100609,11 @@
         },
         "X": {
           "type": "float",
-          "value": 9.97
+          "value": 10.065
         },
         "Y": {
           "type": "float",
-          "value": 47.91
+          "value": 47.8
         },
         "Z": {
           "type": "float",
@@ -100836,15 +100836,15 @@
         },
         "X": {
           "type": "float",
-          "value": 9.97
+          "value": 10.065
         },
         "Y": {
           "type": "float",
-          "value": 48.09
+          "value": 48.318
         },
         "Z": {
           "type": "float",
-          "value": 1.14
+          "value": 1.745
         }
       },
       {
@@ -101063,11 +101063,11 @@
         },
         "X": {
           "type": "float",
-          "value": 12.18
+          "value": 12.19
         },
         "Y": {
           "type": "float",
-          "value": 47.91
+          "value": 47.8
         },
         "Z": {
           "type": "float",
@@ -101290,15 +101290,15 @@
         },
         "X": {
           "type": "float",
-          "value": 12.18
+          "value": 12.19
         },
         "Y": {
           "type": "float",
-          "value": 48.09
+          "value": 48.318
         },
         "Z": {
           "type": "float",
-          "value": 1.14
+          "value": 1.745
         }
       },
       {
@@ -102433,7 +102433,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.91031
+          "value": 0.91021
         }
       },
       {
@@ -102660,7 +102660,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.92
+          "value": 0.912
         }
       },
       {
@@ -102887,7 +102887,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.91031
+          "value": 0.91021
         }
       },
       {
@@ -103114,7 +103114,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.92
+          "value": 0.912
         }
       },
       {
@@ -103341,7 +103341,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.91031
+          "value": 0.91021
         }
       },
       {
@@ -103568,7 +103568,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.92
+          "value": 0.912
         }
       },
       {
@@ -104472,7 +104472,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.21
+          "value": 48.564
         },
         "Z": {
           "type": "float",
@@ -104699,7 +104699,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.11
+          "value": 48.398
         },
         "Z": {
           "type": "float",
@@ -104926,7 +104926,7 @@
         },
         "Y": {
           "type": "float",
-          "value": 48.11
+          "value": 48.398
         },
         "Z": {
           "type": "float",
@@ -105380,11 +105380,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 46.7
+          "value": 46.903
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -106061,11 +106061,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 46.26
+          "value": 46.155
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -106742,11 +106742,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 46.7
+          "value": 46.903
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -110597,11 +110597,11 @@
         },
         "X": {
           "type": "float",
-          "value": 37.71
+          "value": 40.85
         },
         "Y": {
           "type": "float",
-          "value": 41.0
+          "value": 40.735
         },
         "Z": {
           "type": "float",
@@ -110824,11 +110824,11 @@
         },
         "X": {
           "type": "float",
-          "value": 45.42
+          "value": 42.25
         },
         "Y": {
           "type": "float",
-          "value": 41.0
+          "value": 40.735
         },
         "Z": {
           "type": "float",
@@ -111305,7 +111305,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.14159265
+          "value": -1.57079633
         },
         "BodyBag": {
           "type": "byte",
@@ -111505,11 +111505,11 @@
         },
         "X": {
           "type": "float",
-          "value": 9.9
+          "value": 14.265
         },
         "Y": {
           "type": "float",
-          "value": 1.68
+          "value": 2.25
         },
         "Z": {
           "type": "float",
@@ -111532,7 +111532,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -3.14159265
+          "value": -1.57079633
         },
         "BodyBag": {
           "type": "byte",
@@ -111732,11 +111732,11 @@
         },
         "X": {
           "type": "float",
-          "value": 12.6
+          "value": 14.265
         },
         "Y": {
           "type": "float",
-          "value": 1.68
+          "value": 7.75
         },
         "Z": {
           "type": "float",
@@ -112867,11 +112867,11 @@
         },
         "X": {
           "type": "float",
-          "value": 8.2
+          "value": 8.77
         },
         "Y": {
           "type": "float",
-          "value": 41.02
+          "value": 40.737
         },
         "Z": {
           "type": "float",
@@ -113094,15 +113094,15 @@
         },
         "X": {
           "type": "float",
-          "value": 11.9
+          "value": 12.35
         },
         "Y": {
           "type": "float",
-          "value": 41.02
+          "value": 40.051
         },
         "Z": {
           "type": "float",
-          "value": 1.19
+          "value": 0.85
         }
       },
       {
@@ -115599,7 +115599,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -115826,7 +115826,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -116053,7 +116053,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -116280,7 +116280,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.032
+          "value": 0.02163
         }
       },
       {
@@ -116726,11 +116726,11 @@
         },
         "X": {
           "type": "float",
-          "value": 9.02
+          "value": 8.77
         },
         "Y": {
           "type": "float",
-          "value": 38.85
+          "value": 39.265
         },
         "Z": {
           "type": "float",
@@ -117638,11 +117638,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 36.31
+          "value": 36.4515
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -117865,11 +117865,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 35.87
+          "value": 35.765
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -118092,11 +118092,11 @@
         },
         "Y": {
           "type": "float",
-          "value": 36.31
+          "value": 36.4515
         },
         "Z": {
           "type": "float",
-          "value": 0.89339
+          "value": 0.89329
         }
       },
       {
@@ -120131,11 +120131,11 @@
         },
         "X": {
           "type": "float",
-          "value": 48.23
+          "value": 48.398
         },
         "Y": {
           "type": "float",
-          "value": 34.63
+          "value": 34.745
         },
         "Z": {
           "type": "float",
@@ -122174,11 +122174,11 @@
         },
         "X": {
           "type": "float",
-          "value": 17.54
+          "value": 17.93
         },
         "Y": {
           "type": "float",
-          "value": 7.58
+          "value": 7.15
         },
         "Z": {
           "type": "float",
@@ -122401,11 +122401,11 @@
         },
         "X": {
           "type": "float",
-          "value": 32.46
+          "value": 32.07
         },
         "Y": {
           "type": "float",
-          "value": 7.58
+          "value": 7.15
         },
         "Z": {
           "type": "float",
@@ -122628,11 +122628,11 @@
         },
         "X": {
           "type": "float",
-          "value": 14.0
+          "value": 14.265
         },
         "Y": {
           "type": "float",
-          "value": 12.79
+          "value": 12.1
         },
         "Z": {
           "type": "float",
@@ -122855,11 +122855,11 @@
         },
         "X": {
           "type": "float",
-          "value": 14.0
+          "value": 14.265
         },
         "Y": {
           "type": "float",
-          "value": 17.21
+          "value": 17.9
         },
         "Z": {
           "type": "float",
@@ -123082,11 +123082,11 @@
         },
         "X": {
           "type": "float",
-          "value": 36.0
+          "value": 35.735
         },
         "Y": {
           "type": "float",
-          "value": 12.79
+          "value": 12.1
         },
         "Z": {
           "type": "float",
@@ -123309,11 +123309,11 @@
         },
         "X": {
           "type": "float",
-          "value": 36.0
+          "value": 35.735
         },
         "Y": {
           "type": "float",
-          "value": 17.21
+          "value": 17.9
         },
         "Z": {
           "type": "float",
@@ -124217,11 +124217,11 @@
         },
         "X": {
           "type": "float",
-          "value": 3.06
+          "value": 3.2
         },
         "Y": {
           "type": "float",
-          "value": 38.65
+          "value": 38.16
         },
         "Z": {
           "type": "float",
@@ -124444,11 +124444,11 @@
         },
         "X": {
           "type": "float",
-          "value": 6.95
+          "value": 6.8
         },
         "Y": {
           "type": "float",
-          "value": 38.65
+          "value": 38.16
         },
         "Z": {
           "type": "float",
@@ -124671,11 +124671,11 @@
         },
         "X": {
           "type": "float",
-          "value": 47.02
+          "value": 47.8
         },
         "Y": {
           "type": "float",
-          "value": 41.06
+          "value": 40.735
         },
         "Z": {
           "type": "float",

@@ -382,6 +382,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayor);
+                    row.AddSpacer();
                     row.AddButton()
                         .SetText("Appoint")
                         .BindIsEnabled(model => model.CanAppoint)
@@ -400,6 +401,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .SetTooltip("Ends the picked officer's appointment.")
                         .BindOnClicked(model => model.OnClickRemoveOfficer())
                         .SetHeight(ButtonHeight);
+                    row.AddSpacer();
                 });
             });
         }

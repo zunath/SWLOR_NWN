@@ -65,6 +65,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsStepDownReplyVisible);
+                    row.AddSpacer();
                     row.AddButton()
                         .SetText("Accept")
                         .SetTooltip("Hold the seat. The mayor steps down and a snap election opens at once.")
@@ -75,6 +76,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .SetTooltip("Cancel the mayor's step-down.")
                         .BindOnClicked(model => model.DeclineStepDown())
                         .SetHeight(SuccessionButtonHeight);
+                    row.AddSpacer();
                 });
 
                 // The mayor's controls.
@@ -121,6 +123,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayorSuccessionVisible);
+                    row.AddSpacer();
                     row.AddButton()
                         .SetText("Name Acting Mayor")
                         .BindIsEnabled(model => model.CanNameActingMayor)
@@ -133,6 +136,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .SetTooltip("Ends the Acting Mayor's term now. Anything they did stays done.")
                         .BindOnClicked(model => model.EndActingMayor())
                         .SetHeight(SuccessionButtonHeight);
+                    row.AddSpacer();
                 });
 
                 content.AddRow(row =>
@@ -171,6 +175,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 content.AddRow(row =>
                 {
                     row.BindIsVisible(model => model.IsMayorSuccessionVisible);
+                    row.AddSpacer();
                     row.AddButton()
                         .SetText("Step Down")
                         .BindIsEnabled(model => model.CanStepDown)
@@ -183,6 +188,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .SetTooltip("Cancels a step-down the named player has not yet accepted.")
                         .BindOnClicked(model => model.CancelStepDown())
                         .SetHeight(SuccessionButtonHeight);
+                    row.AddSpacer();
                 });
             });
         }

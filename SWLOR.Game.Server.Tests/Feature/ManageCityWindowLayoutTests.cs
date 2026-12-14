@@ -98,6 +98,31 @@ public class ManageCityWindowLayoutTests
             .Should().OnlyContain(text => text.Length <= 40);
     }
 
+    [TestCaseSource(nameof(Tabs))]
+    public void EveryRowHasSomethingThatStretches_SoNoRowHoldsThePanelNarrow(Type definitionType, string partial)
+    {
+        // A scrolling panel gives its content no width to fill. A button without a width keeps its natural width, so a row of
+        // only buttons (or of fixed-width widgets) holds the whole tab to that row's width however wide the window is; a
+        // spacer, or a text, label, field or list without a width, lets the row stretch (verified in the client 2026-12).
+        var rows = Walk(Authored(definitionType)[partial])
+            .Where(widget => IsGeneric(widget, typeof(GuiRow<>)) && widget.Elements.Any())
+            .ToArray();
+
+        rows.Where(row => !row.Elements.Any(Stretches))
+            .Select(row => string.Join(", ", row.Elements.Select(Describe)))
+            .Should().Equal(Array.Empty<string>());
+    }
+
+    private static bool Stretches(IGuiWidget widget) =>
+        IsGeneric(widget, typeof(GuiSpacer<>)) ||
+        (DeclaredWidth(widget) <= 0f && !IsGeneric(widget, typeof(GuiButton<>)) && !IsGeneric(widget, typeof(GuiToggleButton<>)));
+
+    private static string Describe(IGuiWidget widget) =>
+        $"{widget.GetType().Name.Split('`')[0]}({FindProperty(widget, "Text")?.GetValue(widget) ?? FindProperty(widget, "TextBindName")?.GetValue(widget)})";
+
+    private static bool IsGeneric(IGuiWidget widget, Type definition) =>
+        widget.GetType().IsGenericType && widget.GetType().GetGenericTypeDefinition() == definition;
+
     [Test]
     public void BothWindowsOpenAtTheWidthTheyKeepAsTheirMinimum()
     {

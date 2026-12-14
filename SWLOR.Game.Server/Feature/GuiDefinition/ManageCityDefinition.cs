@@ -326,6 +326,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .BindOnClicked(model => model.Withdraw())
                                 .SetHeight(35f)
@@ -337,6 +338,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetHeight(35f)
                                 .SetText("Deposit")
                                 .BindIsEnabled(model => model.CanAccessTreasury);
+                            row.AddSpacer();
                         });
 
                         col.AddRow(row =>
@@ -346,6 +348,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .SetText("Save Changes")
                                 .BindOnClicked(model => model.SaveChanges())
@@ -355,6 +358,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .SetText("Reset")
                                 .BindOnClicked(model => model.ResetChanges())
                                 .SetHeight(35f);
+                            row.AddSpacer();
                         });
                     });
 
@@ -393,11 +397,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .BindText(model => model.UpkeepText)
                                 .BindOnClicked(model => model.PayUpkeep())
                                 .BindIsEnabled(model => model.CanManageUpkeep)
                                 .SetHeight(35f);
+                            row.AddSpacer();
                         });
 
                         col.AddRow(row =>
@@ -411,11 +417,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                         col.AddRow(row =>
                         {
+                            row.AddSpacer();
                             row.AddButton()
                                 .SetText("Open City Affairs")
                                 .SetTooltip("Decide the city's open situations and appoint officers.")
                                 .BindOnClicked(model => model.OpenCityAffairs())
                                 .SetHeight(35f);
+                            row.AddSpacer();
                         });
 
                         AddStreetLifeSection(col);

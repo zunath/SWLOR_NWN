@@ -101,8 +101,8 @@ public class ManageCityWindowLayoutTests
     [TestCaseSource(nameof(Tabs))]
     public void EveryRowHasSomethingThatStretches_SoNoRowHoldsThePanelNarrow(Type definitionType, string partial)
     {
-        // A scrolling panel gives its content no width to fill. A button without a width keeps its natural width, so a row of
-        // only buttons (or of fixed-width widgets) holds the whole tab to that row's width however wide the window is; a
+        // A scrolling panel gives its content no width to fill. A button or combo box without a width keeps its natural width, so a row
+        // of only buttons (or of fixed-width widgets) holds the whole tab to that row's width however wide the window is; a
         // spacer, or a text, label, field or list without a width, lets the row stretch (verified in the client 2026-12).
         var rows = Walk(Authored(definitionType)[partial])
             .Where(widget => IsGeneric(widget, typeof(GuiRow<>)) && widget.Elements.Any())
@@ -115,7 +115,8 @@ public class ManageCityWindowLayoutTests
 
     private static bool Stretches(IGuiWidget widget) =>
         IsGeneric(widget, typeof(GuiSpacer<>)) ||
-        (DeclaredWidth(widget) <= 0f && !IsGeneric(widget, typeof(GuiButton<>)) && !IsGeneric(widget, typeof(GuiToggleButton<>)));
+        (DeclaredWidth(widget) <= 0f && !IsGeneric(widget, typeof(GuiButton<>)) && !IsGeneric(widget, typeof(GuiToggleButton<>)) &&
+         !IsGeneric(widget, typeof(GuiComboBox<>)));
 
     private static string Describe(IGuiWidget widget) =>
         $"{widget.GetType().Name.Split('`')[0]}({FindProperty(widget, "Text")?.GetValue(widget) ?? FindProperty(widget, "TextBindName")?.GetValue(widget)})";

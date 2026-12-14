@@ -118,6 +118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         .BindIsEnabled(model => model.CanNameActingMayor)
                         .SetTooltip("How long the term lasts. The longest is 30 days.")
                         .SetHeight(SuccessionButtonHeight);
+                    row.AddSpacer();
                 });
 
                 content.AddRow(row =>

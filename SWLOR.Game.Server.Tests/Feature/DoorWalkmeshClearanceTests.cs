@@ -9,16 +9,7 @@ using SWLOR.NWN.Formats.TwoDA;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
-/// <summary>
-/// A placeable walkmesh (PWK) across a door's walking lane keeps players from reaching the door, and a
-/// transition door then traps them on one side. The Junix's Joint entrance arches did this to the street
-/// door once their model gained a walkmesh (#3751), the North District warehouse door was moved into a
-/// spot inside its building's walkmesh, and a wall's walkmesh covered the Smuggler's Moon station
-/// infected-room door. Every door's lane, half a metre either side of its centre and 1.8 m out on both
-/// faces at walking height, must stay clear of placeable walkmeshes, placed the way the engine places
-/// them: by position and Bearing only.
-/// The crossings below were checked and do not block the side players use.
-/// </summary>
+// Every door's walking lane must stay clear of placeable walkmeshes, which the engine places by position and Bearing only.
 public class DoorWalkmeshClearanceTests
 {
     private const float LaneHalfWidth = .5f;
@@ -26,20 +17,28 @@ public class DoorWalkmeshClearanceTests
     private const float WalkBandLow = .3f;
     private const float WalkBandHigh = 1.8f;
 
-    // area | door tag | door x,y | walkmesh models: why the crossing does not stop players.
+    // Crossings checked in the engine or client that do not stop players: area | door tag | door x,y | walkmesh models.
     private static readonly Dictionary<string, string> ReviewedCrossings = new()
     {
-        ["moseis_dow_can | por_metal001 | 95.00,156.00 | swc_bldg_b_tat03"] = "Facade door: it opens from the street, and behind it is the building's own walkmesh.",
+        ["moseis_dow_ca001 | por_rideau_005 | 86.13,98.50 | swc_bldg_b_tat09,swc_bldg_b_tat11"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 87.45,64.94 | swc_bldg_b_tat10"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 98.50,113.87 | swc_bldg_b_tat09"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 115.25,124.49 | swc_bldg_b_tat02"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 124.70,114.86 | swc_bldg_b_tat03"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 125.06,127.45 | swc_bldg_b_tat03"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 125.51,95.25 | swc_bldg_b_tat03,swc_bldg_b_tat08"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_ca001 | por_rideau_005 | 125.51,105.25 | swc_bldg_b_tat03"] = "Builder prefab chain (Mos Esper) that no player transition leads to.",
+        ["moseis_dow_can | por_metal001 | 95.00,156.00 | swc_bldg_b_tat03"] = "Facade door in the Mos Esper prefab chain: it opens from the street, and behind it is the building.",
         ["na_ka_pref_scene | CastleDoor | 164.83,2.26 | phod_facility13b"] = "Builder prefab area that no transition leads to.",
         ["na_ka_pref_scene | CastleDoor | 164.83,9.20 | phod_facility13b"] = "Builder prefab area that no transition leads to.",
         ["na_ka_pref_scene | CastleDoor | 164.83,30.90 | phod_facility13b"] = "Builder prefab area that no transition leads to.",
         ["na_ka_pref_scene | CastleDoor | 164.83,37.77 | phod_facility13b"] = "Builder prefab area that no transition leads to.",
         ["narshadaar_promi | areatag_to_areanote | 85.00,212.70 | phod_dwho05"] = "Builder prefab area reached only from its own prefab casino.",
-        ["ossustemp | TempleDoor | 55.00,75.44 | phod_aegyobpy01"] = "Unlinked facade door on the ruin; the temple interior is its own area, entered by a trigger.",
         ["prefabgridsnowy | CaveExit | 65.26,5.49 | swc_bld_bk_cor02"] = "Builder prefab area that no transition leads to.",
+        ["pw_ar_sc_arki001 | _mdrn_dt_ship6 | 70.00,135.00 | daf_sw233"] = "The engine opens it and walks through from both sides.",
         ["veles_tradecon | concourse_closed_lift | 5.00,30.00 | aswtor_012,daf_sw207"] = "Plot lift locked to a key no one holds; it is meant to stay shut.",
         ["veles_tradecon | concourse_warehouse_door | 25.00,30.00 | aswtor_012"] = "The engine opens it and walks through from both sides.",
-        ["vlegionbasemain | lsecondfloor | 95.00,110.00 | daf_sw214"] = "Transition door: the engine opens it and walks through from its south face.",
+        ["viscaranwswamp | pw_sc_repubeng_gate | 293.00,189.35 | bhp_dkft3d"] = "The engine opens it and walks through from both sides.",
     };
 
     [Test]
@@ -72,8 +71,9 @@ public class DoorWalkmeshClearanceTests
 
             foreach (var door in Value(doors).EnumerateArray())
             {
-                // A locked door with no key and no destination never opens for players: it is scenery.
-                if (Value(door, "Locked").GetByte() != 0 && string.IsNullOrEmpty(Text(door, "KeyName")) && string.IsNullOrEmpty(Text(door, "LinkedTo")))
+                // Scenery: locked, unbreakable, needing a key that does not exist, and leading nowhere.
+                if (Value(door, "Locked").GetByte() != 0 && Value(door, "KeyRequired").GetByte() != 0 && Value(door, "Plot").GetByte() != 0
+                    && string.IsNullOrEmpty(Text(door, "KeyName")) && string.IsNullOrEmpty(Text(door, "LinkedTo")))
                     continue;
                 var doorPosition = new Vector3(Number(door, "X"), Number(door, "Y"), Number(door, "Z"));
                 var bearing = Number(door, "Bearing");
@@ -95,7 +95,7 @@ public class DoorWalkmeshClearanceTests
                     if (inDoorFrame.Any(n => BlocksLane(n, -LaneDepth, 0f))) blockers[1].Add(model!.ToLowerInvariant());
                 }
 
-                // A face whose lane leads out of the area is never walked on; a transition door needs one usable face, any other door every face.
+                // Faces leading out of the area are never walked on; a transition needs one clear face, any other door all of them.
                 var faces = new[] { 1f, -1f }
                     .Select((side, i) => (Blockers: blockers[i], Point: new Vector2(doorPosition.X - MathF.Sin(bearing) * side, doorPosition.Y + MathF.Cos(bearing) * side)))
                     .Where(face => face.Point.X >= 0 && face.Point.Y >= 0 && face.Point.X <= size.X && face.Point.Y <= size.Y)
@@ -113,12 +113,10 @@ public class DoorWalkmeshClearanceTests
         string.Join(Environment.NewLine, ReviewedCrossings.Keys.Except(crossings)).Should().BeEmpty("a reviewed crossing that no longer exists should leave the list");
     }
 
-    // Nodes are in the door's frame: the door plane runs along X, players pass along Y.
-    // A node blocks the lane when one of its faces crosses it at walking height, or when the lane runs inside
-    // the closed solid the node encloses (a lane point with an odd number of faces above it and below it).
+    // In the door's frame (door along X, passage along Y): a face crosses the lane at walking height, or the lane lies inside the node's closed solid.
     private static bool BlocksLane(List<Vector3[]> node, float near, float far)
     {
-        if (node.Any(t => t.Max(v => v.Z) >= WalkBandLow && t.Min(v => v.Z) <= WalkBandHigh && CrossesLane(t, near, far)))
+        if (node.Any(t => CrossesLane(t, near, far)))
             return true;
         const float height = (WalkBandLow + WalkBandHigh) / 2f;
         for (var u = -LaneHalfWidth; u <= LaneHalfWidth + .001f; u += LaneHalfWidth / 2f)
@@ -148,35 +146,30 @@ public class DoorWalkmeshClearanceTests
         return t[0].Z + s * (t[1].Z - t[0].Z) + r * (t[2].Z - t[0].Z);
     }
 
+    // Clips the triangle to the lane's vertical prism, then checks the part inside it against the walking band.
     private static bool CrossesLane(Vector3[] triangle, float near, float far)
     {
-        var lane = new[]
+        IEnumerable<Vector3> polygon = triangle;
+        foreach (var (distance, edge) in new (Func<Vector3, float> Distance, float Edge)[]
+                 {
+                     (v => v.X, -LaneHalfWidth), (v => -v.X, -LaneHalfWidth), (v => v.Y, near), (v => -v.Y, -far),
+                 })
         {
-            new Vector2(-LaneHalfWidth, near), new Vector2(LaneHalfWidth, near),
-            new Vector2(LaneHalfWidth, far), new Vector2(-LaneHalfWidth, far),
-        };
-        var flat = triangle.Select(v => new Vector2(v.X, v.Y)).ToArray();
-        if (flat.Any(p => Math.Abs(p.X) <= LaneHalfWidth && p.Y >= near && p.Y <= far) || lane.Any(p => Inside(p, flat)))
-            return true;
-        for (var i = 0; i < 3; i++)
-        for (var j = 0; j < 4; j++)
-            if (Intersects(flat[i], flat[(i + 1) % 3], lane[j], lane[(j + 1) % 4]))
-                return true;
-        return false;
+            var points = polygon.ToList();
+            var kept = new List<Vector3>();
+            for (var i = 0; i < points.Count; i++)
+            {
+                var (a, b) = (points[i], points[(i + 1) % points.Count]);
+                var (da, db) = (distance(a) - edge, distance(b) - edge);
+                if (da >= 0) kept.Add(a);
+                if (da >= 0 != db >= 0) kept.Add(Vector3.Lerp(a, b, da / (da - db)));
+            }
+            polygon = kept;
+        }
+
+        var clipped = polygon.ToList();
+        return clipped.Count > 0 && clipped.Max(v => v.Z) >= WalkBandLow && clipped.Min(v => v.Z) <= WalkBandHigh;
     }
-
-    private static bool Inside(Vector2 p, Vector2[] t)
-    {
-        var d1 = Cross(t[0], t[1], p);
-        var d2 = Cross(t[1], t[2], p);
-        var d3 = Cross(t[2], t[0], p);
-        return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
-    }
-
-    private static bool Intersects(Vector2 a, Vector2 b, Vector2 c, Vector2 d) =>
-        Cross(c, d, a) * Cross(c, d, b) < 0 && Cross(a, b, c) * Cross(a, b, d) < 0;
-
-    private static float Cross(Vector2 o, Vector2 a, Vector2 b) => (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
 
     private static IEnumerable<Vector3[][]> ReadNodes(string file)
     {

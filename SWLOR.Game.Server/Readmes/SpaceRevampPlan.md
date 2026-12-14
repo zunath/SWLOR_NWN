@@ -2082,7 +2082,7 @@ Model and Launch skins are `appearance.2da` rows. Launch skins are Hull Designs 
 | 13 | Chela Bomber | Small | Bomber | Republic | Advanced | 10 | 10149 | 2005, 10237 | Torpedoes ignore 25% of the target's resistances. |
 | 14 | Sith Infiltrator | Small | Explorer | Sith | Standard | 0 | 10083 | 10084, 10085, 10064, 10065, 10066, 10067 | Sensor Sweep reveals ships 50% farther away. |
 | 15 | Chiss Hyperion | Small | Explorer | Chiss | Standard | 0 | 10230 | 10191, 10192 | +25% scan strength; signatures show their tier from 25%. |
-| 16 | Raider Prowler | Small | Explorer | Rift Raider | Advanced | 10 | 10215 | 10114, 10221, 10222 | Scans Wild Space 50% faster and ignores environment penalties. |
+| 16 | Raider Prowler | Small | Explorer | Rift Raider | Advanced | 10 | 10195 | 10114, 10222 | Scans Wild Space 50% faster and ignores environment penalties. |
 | 17 | Republic Gunship | Medium | Gunship | Republic | Standard | 10 | 10061 | 10062, 10063, 10148, 10056 | +10% shield resistances. |
 | 18 | Sith Gunship | Medium | Gunship | Sith | Standard | 10 | 10080 | 10081, 10082, 10163 | +10% threat generation and +5% damage. |
 | 19 | Hutt Gunship | Medium | Gunship | Hutt | Standard | 10 | 10107 | 10216 | +20% max hull, -10% speed. |
@@ -2100,7 +2100,7 @@ Model and Launch skins are `appearance.2da` rows. Launch skins are Hull Designs 
 | 31 | Republic Foray | Large | Frigate | Republic | Standard | 25 | 10075 | - | Point-Defense deals +20% damage. |
 | 32 | Sith Foray | Large | Frigate | Sith | Standard | 25 | 10137 | - | +5% Critical Rate. |
 | 33 | Mandalorian Raider | Large | Frigate | Mandalorian | Standard | 25 | 10121 | 10224 | +15% max hull and +10% missile damage. |
-| 34 | Raider Marauder | Large | Frigate | Rift Raider | Advanced | 35 | 10196 | 10195, 10133 | Shield regen doubles while no weapon is firing; +10% weapon damage. |
+| 34 | Raider Marauder | Large | Frigate | Rift Raider | Advanced | 35 | 10196 | 10221, 10133 | Shield regen doubles while no weapon is firing; +10% weapon damage. |
 | 35 | Heavy Lifter | Large | Industrial | Czerka | Standard | 25 | 10188 | 10132, 10229 | +20% strip-mining yield. |
 | 36 | Czerka Salvager | Large | Industrial | Czerka | Standard | 25 | 10197 | 10198, 10131 | +20% salvage yield. |
 | 37 | Freight Train | Large | Heavy Freighter | Czerka | Standard | 25 | 10189 | 2174, 10187 | +30% cargo. |

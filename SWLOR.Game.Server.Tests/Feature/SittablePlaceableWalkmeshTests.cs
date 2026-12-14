@@ -37,6 +37,31 @@ public class SittablePlaceableWalkmeshTests
     }
 
     [Test]
+    public void HyperDiveCantinaSeats_SitOnTheFloorUnderTheirStools()
+    {
+        static JsonElement Value(JsonElement placeable, string field) => placeable.GetProperty(field).GetProperty("value");
+
+        var path = Path.Combine(FindRoot(), "Module", "git", "pw_ar_nars_canhd.git.json");
+        using var area = JsonDocument.Parse(File.ReadAllText(path, System.Text.Encoding.Latin1));
+        var placeables = Value(area.RootElement, "Placeable List").EnumerateArray().ToArray();
+        var stools = placeables.Where(p => Value(p, "Appearance").GetInt32() == 31610).ToArray();
+        var seats = placeables.Where(p => Value(p, "TemplateResRef").GetString() == "night_invissit").ToArray();
+
+        seats.Should().HaveCount(26);
+        foreach (var seat in seats)
+        {
+            var x = Value(seat, "X").GetSingle();
+            var y = Value(seat, "Y").GetSingle();
+            var stool = stools.MinBy(s => MathF.Pow(Value(s, "X").GetSingle() - x, 2) + MathF.Pow(Value(s, "Y").GetSingle() - y, 2));
+
+            // The helper's use point is 0.35 m in front of it at floor level. Raised onto the stool top, the point drops
+            // more than 60 degrees below the helper, the engine discards it, and every sitter faces due east.
+            Value(seat, "Z").GetSingle().Should().BeApproximately(Value(stool, "Z").GetSingle(), 0.1f,
+                $"the seat at ({x:0.00}, {y:0.00}) must sit at floor level so the engine keeps its use point");
+        }
+    }
+
+    [Test]
     public void ChancellorChair_SeatsSittersFacingTheSeatFront()
     {
         var useNode = ReadEngineUseNodes(StructureWalkmesh(FindRoot(), StructureType.ChairChancellor)).Should().ContainSingle(

@@ -3518,6 +3518,13 @@
         "__struct_id": 6,
         "Area_Name": {
           "type": "resref",
+          "value": "pw_sc_es_cmd"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
           "value": "esh_cindernexus"
         }
       },

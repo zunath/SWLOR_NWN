@@ -9951,6 +9951,13 @@
           "type": "cexostring",
           "value": "The Moon Garden"
         }
+      },
+      {
+        "__struct_id": 1,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Echani Command"
+        }
       }
     ]
   },
@@ -10207,6 +10214,13 @@
         "Comment": {
           "type": "cexostring",
           "value": "Citadel schedule waypoint: browse3."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Echani Command"
         }
       }
     ]

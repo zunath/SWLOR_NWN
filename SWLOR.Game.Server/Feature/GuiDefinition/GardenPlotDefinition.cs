@@ -22,6 +22,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float FertilizerComboWidth = 320f;
         private const float FertilizerComboHeight = 32f;
 
+        /// <summary>The fertilizer picker's explanation, on its caption.</summary>
+        public const string FertilizerTooltip = "Fertilizer of the crop's tier or higher adds 1 item to the harvest. It is used up when you plant.";
+
         // Four actions share the panel's width, so the row never runs past the window.
         private const float ActionButtonWidth = 100f;
 
@@ -97,14 +100,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             {
                                 line.AddLabel()
                                     .SetText("Fertilizer:")
+                                    .SetTooltip(FertilizerTooltip)
                                     .SetWidth(FertilizerLabelWidth)
                                     .SetHeight(LabelHeight)
                                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                                // No tooltip on the combo: a combo with a tooltip never opens its list (NuiLayoutRules R9).
                                 line.AddComboBox()
                                     .BindOptions(model => model.FertilizerOptions)
                                     .BindSelectedIndex(model => model.SelectedFertilizerIndex)
                                     .BindIsEnabled(model => model.CanPickFertilizer)
-                                    .SetTooltip("Fertilizer of the crop's tier or higher adds 1 item to the harvest. It is used up when you plant.")
                                     .SetWidth(FertilizerComboWidth)
                                     .SetHeight(FertilizerComboHeight);
                             });

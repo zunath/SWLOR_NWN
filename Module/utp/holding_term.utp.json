@@ -174,11 +174,11 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "holding_office_term"
+    "value": "holding_term"
   },
   "TemplateResRef": {
     "type": "resref",
-    "value": "holding_office_term"
+    "value": "holding_term"
   },
   "TrapDetectable": {
     "type": "byte",

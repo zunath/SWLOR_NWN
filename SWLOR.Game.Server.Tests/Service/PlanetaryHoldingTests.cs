@@ -161,23 +161,24 @@ public class PlanetaryHoldingTests
     {
         // The site templates' exit is a door-shaped placeable (appearance 2760), so the office terminal stood in the
         // grass as a wooden door. The site swaps it for this console blueprint, which keeps the starport terminals' model.
-        using var terminal = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "Module", "utp", "holding_office_term.utp.json"), System.Text.Encoding.Latin1));
+        using var terminal = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "Module", "utp", "holding_term.utp.json"), System.Text.Encoding.Latin1));
         using var starport = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "Module", "utp", "flights_terminal.utp.json"), System.Text.Encoding.Latin1));
         int Number(System.Text.Json.JsonDocument root, string field) => root.RootElement.GetProperty(field).GetProperty("value").GetInt32();
 
+        "holding_term".Length.Should().BeLessThanOrEqualTo(16, "a resref over 16 characters is not found by CreateObject");
         Number(terminal, "Appearance").Should().Be(Number(starport, "Appearance"), "it reuses the starport terminals' console model");
         Number(terminal, "Appearance").Should().NotBe(2760, "2760 is the door model the template exit uses");
         Number(terminal, "Static").Should().Be(0, "a static placeable cannot be clicked");
         Number(terminal, "Useable").Should().Be(1);
-        terminal.RootElement.GetProperty("TemplateResRef").GetProperty("value").GetString().Should().Be("holding_office_term");
-        terminal.RootElement.GetProperty("Tag").GetProperty("value").GetString().Should().Be("holding_office_term");
+        terminal.RootElement.GetProperty("TemplateResRef").GetProperty("value").GetString().Should().Be("holding_term");
+        terminal.RootElement.GetProperty("Tag").GetProperty("value").GetString().Should().Be("holding_term");
 
         var source = Source(Path.Combine("Service", "PlanetaryHoldings.cs"));
-        source.Should().Contain("SiteTerminalResref = \"holding_office_term\"");
+        source.Should().Contain("SiteTerminalResref = \"holding_term\"");
         source.Should().Contain("CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit))", "every site type swaps its door for the terminal");
         source.Should().Contain("DestroyObject(exit)");
-        File.ReadAllText(Path.Combine(Root, "toolset", "categories.json")).Should().Contain("\"holding_office_term\"");
-        File.ReadAllText(Path.Combine(Root, "Module", "itp", "placeablepalcus.itp.json")).Should().Contain("\"holding_office_term\"");
+        File.ReadAllText(Path.Combine(Root, "toolset", "categories.json")).Should().Contain("\"holding_term\"");
+        File.ReadAllText(Path.Combine(Root, "Module", "itp", "placeablepalcus.itp.json")).Should().Contain("\"holding_term\"");
     }
 
     [Test]

@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.Service
         private const string QuestNpcGroupVariable = "QUEST_NPC_GROUP_ID";
         private const int RaiderPlacementTries = 12;
         private const string SiteConsoleTag = "building_exit";
-        private const string SiteTerminalResref = "holding_office_term";
+        private const string SiteTerminalResref = "holding_term";
         private const string SiteTerminalName = "Holding Office Terminal";
         private const string SiteEntranceTag = "PROPERTY_ENTRANCE";
         private const string SiteConversation = "HoldingSiteDialog";

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
@@ -35,8 +36,15 @@ namespace SWLOR.Game.Server.Service
         private const string QuestNpcGroupVariable = "QUEST_NPC_GROUP_ID";
         private const int RaiderPlacementTries = 12;
         private const string SiteConsoleTag = "building_exit";
+        private const string SiteTerminalResref = "holding_term";
+        private const string SiteTerminalName = "Holding Office Terminal";
         private const string SiteEntranceTag = "PROPERTY_ENTRANCE";
         private const string SiteConversation = "HoldingSiteDialog";
+        // Templates shared with the house and lab layouts: their exit is a real door, so it is kept and the terminal stands beside it.
+        private static readonly HashSet<string> SiteBuildingTemplates = new() { "house_int_4", "player_rnd" };
+        private static readonly float[] SiteTerminalDepths = { 1.5f, 2.0f, 1.0f };
+        private static readonly float[] SiteTerminalSides = { 1.5f, -1.5f, 1.0f, -1.0f, 2.0f, -2.0f };
+        private const int SiteTerminalPathDepth = 200;
 
         private static readonly Dictionary<string, uint> _sites = new();
 
@@ -993,18 +1001,100 @@ namespace SWLOR.Game.Server.Service
                 return OBJECT_INVALID;
 
             SetLocalString(site, SiteHoldingIdVariable, holding.Id);
+            var consoles = new List<uint>();
             for (var obj = GetFirstObjectInArea(site); GetIsObjectValid(obj); obj = GetNextObjectInArea(site))
             {
-                if (GetTag(obj) != SiteConsoleTag)
-                    continue;
+                if (GetTag(obj) == SiteConsoleTag)
+                    consoles.Add(obj);
+            }
 
-                SetName(obj, "Holding Office Terminal");
-                SetLocalString(obj, "CONVERSATION", SiteConversation);
-                SetLocalString(obj, SiteHoldingIdVariable, holding.Id);
+            var isBuilding = SiteBuildingTemplates.Contains(detail.SiteAreaResref);
+            foreach (var console in consoles)
+            {
+                if (isBuilding)
+                    AddOfficeTerminalBesideDoor(site, console, holding.Id);
+                else
+                    ReplaceExitWithOfficeTerminal(console, holding.Id);
             }
 
             _sites[holding.Id] = site;
             return site;
+        }
+
+        /// <summary>
+        /// The outdoor site templates use a door-shaped placeable as their exit, which stood in the open. The office
+        /// terminal takes its place with the starport terminals' console model, at the same spot and facing, so the
+        /// templates stay unchanged for the properties that share them.
+        /// </summary>
+        private static void ReplaceExitWithOfficeTerminal(uint exit, string holdingId)
+        {
+            var terminal = CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit));
+            if (!GetIsObjectValid(terminal))
+            {
+                Log.Write(LogGroup.Error, $"Holding office terminal '{SiteTerminalResref}' could not be created for holding {holdingId}.");
+                SetName(exit, SiteTerminalName);
+                SetLocalString(exit, "CONVERSATION", SiteConversation);
+                SetLocalString(exit, SiteHoldingIdVariable, holdingId);
+                return;
+            }
+
+            SetLocalString(terminal, "CONVERSATION", SiteConversation);
+            SetLocalString(terminal, SiteHoldingIdVariable, holdingId);
+            DestroyObject(exit);
+        }
+
+        /// <summary>
+        /// The building interiors (shared with the house and lab layouts) have a real door out, so it stays a door. The
+        /// office terminal stands on the floor just inside it, and the door keeps the dialogue so it still leads out.
+        /// </summary>
+        private static void AddOfficeTerminalBesideDoor(uint site, uint door, string holdingId)
+        {
+            SetLocalString(door, "CONVERSATION", SiteConversation);
+            SetLocalString(door, SiteHoldingIdVariable, holdingId);
+
+            var doorPosition = GetPosition(door);
+            var entrance = GetPositionFromLocation(GetSiteEntrance(site));
+            var inward = System.Numerics.Vector3.Normalize(Vector3(entrance.X - doorPosition.X, entrance.Y - doorPosition.Y, 0f));
+            var sideways = Vector3(-inward.Y, inward.X, 0f);
+
+            var spot = Vector3(entrance.X, entrance.Y, entrance.Z);
+            var found = false;
+            foreach (var depth in SiteTerminalDepths)
+            {
+                foreach (var side in SiteTerminalSides)
+                {
+                    var candidate = Vector3(
+                        doorPosition.X + inward.X * depth + sideways.X * side,
+                        doorPosition.Y + inward.Y * depth + sideways.Y * side,
+                        doorPosition.Z);
+                    candidate.Z = GetGroundHeight(Location(site, candidate, 0f));
+                    if (!AreaPlugin.GetPathExists(site, entrance, candidate, SiteTerminalPathDepth))
+                        continue;
+
+                    spot = candidate;
+                    found = true;
+                    break;
+                }
+
+                if (found)
+                    break;
+            }
+
+            if (!found)
+                Log.Write(LogGroup.Error, $"No clear floor beside the door of holding site '{GetResRef(site)}' for the office terminal of holding {holdingId}; using the entrance.");
+
+            // The console model's screen side is opposite its facing angle (the template doors and terminals share this),
+            // so facing back toward the door puts the screen toward the room. Checked in the client at both interiors.
+            var facing = (float)(Math.Atan2(-inward.Y, -inward.X) * 180.0 / Math.PI);
+            var terminal = CreateObject(ObjectType.Placeable, SiteTerminalResref, Location(site, spot, facing));
+            if (!GetIsObjectValid(terminal))
+            {
+                Log.Write(LogGroup.Error, $"Holding office terminal '{SiteTerminalResref}' could not be created for holding {holdingId}.");
+                return;
+            }
+
+            SetLocalString(terminal, "CONVERSATION", SiteConversation);
+            SetLocalString(terminal, SiteHoldingIdVariable, holdingId);
         }
 
         private static Location GetSiteEntrance(uint site)

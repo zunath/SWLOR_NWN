@@ -157,6 +157,39 @@ public class PlanetaryHoldingTests
     }
 
     [Test]
+    public void OfficeTerminal_IsAConsoleLikeTheStarportTerminalsNotADoor()
+    {
+        // The site templates' exit is a door-shaped placeable (appearance 2760), so the office terminal stood in the
+        // grass as a wooden door. The site swaps it for this console blueprint, which keeps the starport terminals' model.
+        using var terminal = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "Module", "utp", "holding_term.utp.json"), System.Text.Encoding.Latin1));
+        using var starport = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "Module", "utp", "flights_terminal.utp.json"), System.Text.Encoding.Latin1));
+        int Number(System.Text.Json.JsonDocument root, string field) => root.RootElement.GetProperty(field).GetProperty("value").GetInt32();
+
+        "holding_term".Length.Should().BeLessThanOrEqualTo(16, "a resref over 16 characters is not found by CreateObject");
+        Number(terminal, "Appearance").Should().Be(Number(starport, "Appearance"), "it reuses the starport terminals' console model");
+        Number(terminal, "Appearance").Should().NotBe(2760, "2760 is the door model the template exit uses");
+        Number(terminal, "Static").Should().Be(0, "a static placeable cannot be clicked");
+        Number(terminal, "Useable").Should().Be(1);
+        terminal.RootElement.GetProperty("TemplateResRef").GetProperty("value").GetString().Should().Be("holding_term");
+        terminal.RootElement.GetProperty("Tag").GetProperty("value").GetString().Should().Be("holding_term");
+
+        var source = Source(Path.Combine("Service", "PlanetaryHoldings.cs"));
+        source.Should().Contain("SiteTerminalResref = \"holding_term\"");
+        source.Should().Contain("CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit))", "the outdoor sites swap their door for the terminal");
+        source.Should().Contain("DestroyObject(exit)");
+        // The building interiors (shared with the house and lab layouts) have a real door out: it stays, and the terminal stands beside it.
+        source.Should().Contain("SiteBuildingTemplates = new() { \"house_int_4\", \"player_rnd\" }");
+        source.Should().Contain("AddOfficeTerminalBesideDoor(site, console, holding.Id)");
+        foreach (var detail in HoldingCatalog.Holdings)
+        {
+            var isBuilding = detail.SiteAreaResref is "house_int_4" or "player_rnd";
+            detail.SiteAreaResref.StartsWith("holding_").Should().Be(!isBuilding, $"{detail.Name} must be an outdoor template or a listed building interior");
+        }
+        File.ReadAllText(Path.Combine(Root, "toolset", "categories.json")).Should().Contain("\"holding_term\"");
+        File.ReadAllText(Path.Combine(Root, "Module", "itp", "placeablepalcus.itp.json")).Should().Contain("\"holding_term\"");
+    }
+
+    [Test]
     public void OutdoorSites_AreStrippedCopiesWithOneEntranceAndTheOfficeTerminal()
     {
         HoldingTuning.OutdoorSiteResrefs.Should().BeEquivalentTo("holding_plains", "holding_forest", "holding_desert", "holding_cave");

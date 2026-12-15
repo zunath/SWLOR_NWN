@@ -38725,6 +38725,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Holding Office Terminal"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "holding_term"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Starship 1 (Transport 1)"
                     },
                     "RESREF": {

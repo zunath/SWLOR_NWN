@@ -35,6 +35,8 @@ namespace SWLOR.Game.Server.Service
         private const string QuestNpcGroupVariable = "QUEST_NPC_GROUP_ID";
         private const int RaiderPlacementTries = 12;
         private const string SiteConsoleTag = "building_exit";
+        private const string SiteTerminalResref = "holding_office_term";
+        private const string SiteTerminalName = "Holding Office Terminal";
         private const string SiteEntranceTag = "PROPERTY_ENTRANCE";
         private const string SiteConversation = "HoldingSiteDialog";
 
@@ -993,18 +995,40 @@ namespace SWLOR.Game.Server.Service
                 return OBJECT_INVALID;
 
             SetLocalString(site, SiteHoldingIdVariable, holding.Id);
+            var consoles = new List<uint>();
             for (var obj = GetFirstObjectInArea(site); GetIsObjectValid(obj); obj = GetNextObjectInArea(site))
             {
-                if (GetTag(obj) != SiteConsoleTag)
-                    continue;
-
-                SetName(obj, "Holding Office Terminal");
-                SetLocalString(obj, "CONVERSATION", SiteConversation);
-                SetLocalString(obj, SiteHoldingIdVariable, holding.Id);
+                if (GetTag(obj) == SiteConsoleTag)
+                    consoles.Add(obj);
             }
+
+            foreach (var console in consoles)
+                ReplaceExitWithOfficeTerminal(console, holding.Id);
 
             _sites[holding.Id] = site;
             return site;
+        }
+
+        /// <summary>
+        /// The site templates are property interiors and outdoor copies whose exit is a door-shaped placeable. The office
+        /// terminal takes its place with the starport terminals' console model, at the same spot and facing, so the
+        /// templates stay unchanged for the properties that share them.
+        /// </summary>
+        private static void ReplaceExitWithOfficeTerminal(uint exit, string holdingId)
+        {
+            var terminal = CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit));
+            if (!GetIsObjectValid(terminal))
+            {
+                Log.Write(LogGroup.Error, $"Holding office terminal '{SiteTerminalResref}' could not be created for holding {holdingId}.");
+                SetName(exit, SiteTerminalName);
+                SetLocalString(exit, "CONVERSATION", SiteConversation);
+                SetLocalString(exit, SiteHoldingIdVariable, holdingId);
+                return;
+            }
+
+            SetLocalString(terminal, "CONVERSATION", SiteConversation);
+            SetLocalString(terminal, SiteHoldingIdVariable, holdingId);
+            DestroyObject(exit);
         }
 
         private static Location GetSiteEntrance(uint site)

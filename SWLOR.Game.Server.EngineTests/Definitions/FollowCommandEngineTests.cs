@@ -59,6 +59,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await StartFollowing(ctx, follower, target);
             await ctx.WaitUntilAsync(() => GetDistanceBetween(follower, target) < CaughtUpDistance, 15f,
                 "the follower catches up to the target");
+            // Let the catch-up move finish: a move toward a target that leaves the area never
+            // ends in the engine, with or without /follow.
+            await ctx.DelaySecondsAsync(1.5f);
 
             var arenaPosition = GetPositionFromLocation(ctx.GetArenaLocation());
             AssignCommand(target, () => ClearAllActions());

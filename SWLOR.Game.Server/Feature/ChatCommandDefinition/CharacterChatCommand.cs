@@ -587,25 +587,21 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                     // A newer /follow retires any chain still queued for an earlier target.
                     var token = GetLocalInt(user, FollowTokenVariable) + 1;
                     SetLocalInt(user, FollowTokenVariable, token);
-                    AssignCommand(user, () => QueueFollowStep(user, target, token));
+                    AssignCommand(user, () => ActionDoCommand(() => FollowStep(user, target, token, 0f)));
                 });
         }
 
         private const string FollowTokenVariable = "CHAT_FOLLOW_TOKEN";
-        private const float FollowCloseDistance = 2f;
-        private const float FollowCloseRecheckSeconds = 0.5f;
-        private const float FollowFarRecheckSeconds = 0.1f;
+        private const float FollowPauseSeconds = 0.25f;
+        private const float FollowSlack = 1f;
 
         // A single move ends once the follower reaches the target, so each step queues the
         // next one behind it. Any player input clears the queue and ends the follow, as with
-        // the engine's own follow. A plain move never jumps the follower to another area.
-        private static void QueueFollowStep(uint follower, uint target, int token)
-        {
-            ActionMoveToObject(target, true);
-            ActionDoCommand(() => ContinueFollowing(follower, target, token));
-        }
-
-        private static void ContinueFollowing(uint follower, uint target, int token)
+        // the engine's own follow, and a plain move never jumps the follower to another area.
+        // A move starts only once the target pulls away from where the last one ended: a move
+        // toward a target that leaves the area never finishes, and a move that cannot reach
+        // the target must not repeat every step.
+        private static void FollowStep(uint follower, uint target, int token, float settledDistance)
         {
             if (GetLocalInt(follower, FollowTokenVariable) != token ||
                 target == follower ||
@@ -613,10 +609,16 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 GetArea(target) != GetArea(follower))
                 return;
 
-            ActionWait(GetDistanceBetween(follower, target) > FollowCloseDistance
-                ? FollowFarRecheckSeconds
-                : FollowCloseRecheckSeconds);
-            QueueFollowStep(follower, target, token);
+            var distance = GetDistanceBetween(follower, target);
+            if (distance > settledDistance + FollowSlack)
+            {
+                ActionMoveToObject(target, true);
+                ActionDoCommand(() => FollowStep(follower, target, token, GetDistanceBetween(follower, target)));
+                return;
+            }
+
+            ActionWait(FollowPauseSeconds);
+            ActionDoCommand(() => FollowStep(follower, target, token, Math.Min(settledDistance, distance)));
         }
 
         private void Afk()

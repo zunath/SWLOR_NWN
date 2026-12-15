@@ -21,7 +21,7 @@ One line per guide. Rule guides are required reading before working in their are
 - [PlayerFeedback.md](PlayerFeedback.md): which player messages stay enabled in Production.
 - [ItemAppearanceRules.md](ItemAppearanceRules.md): choosing item models; reserved helmet model 223.
 - [GarmentModelRules.md](GarmentModelRules.md): wearable part/robe baselines, fit and motion preservation, generator ownership, regression guards and native acceptance.
-- [CreatureModels.md](CreatureModels.md): matching a creature model to its reference, keeping the original skeleton and clips, size and stride rows, client review of the model itself.
+- [CreatureModels.md](CreatureModels.md): matching a creature model to its reference, choosing its skeleton, the clips it must keep, size and stride rows, client review of the model itself.
 - [EconomyRestrictedItems.md](EconomyRestrictedItems.md): keeping NPC-only and unobtainable items out of player economy surfaces.
 - [NpcHitPoints.md](NpcHitPoints.md): creature HP, stat skins, and the 16-bit HP limit.
 - [NuiLayoutRules.md](NuiLayoutRules.md) and [GuiWindowAuthoring.md](GuiWindowAuthoring.md): NUI layout rules and building a window end to end.

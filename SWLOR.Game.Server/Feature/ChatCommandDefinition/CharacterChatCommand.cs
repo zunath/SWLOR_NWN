@@ -584,11 +584,39 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Action((user, target, location, args) =>
                 {
-                    AssignCommand(user, () =>
-                    {
-                        ActionMoveToObject(target, true);
-                    });
+                    // A newer /follow retires any chain still queued for an earlier target.
+                    var token = GetLocalInt(user, FollowTokenVariable) + 1;
+                    SetLocalInt(user, FollowTokenVariable, token);
+                    AssignCommand(user, () => QueueFollowStep(user, target, token));
                 });
+        }
+
+        private const string FollowTokenVariable = "CHAT_FOLLOW_TOKEN";
+        private const float FollowCloseDistance = 2f;
+        private const float FollowCloseRecheckSeconds = 0.5f;
+        private const float FollowFarRecheckSeconds = 0.1f;
+
+        // A single move ends once the follower reaches the target, so each step queues the
+        // next one behind it. Any player input clears the queue and ends the follow, as with
+        // the engine's own follow. A plain move never jumps the follower to another area.
+        private static void QueueFollowStep(uint follower, uint target, int token)
+        {
+            ActionMoveToObject(target, true);
+            ActionDoCommand(() => ContinueFollowing(follower, target, token));
+        }
+
+        private static void ContinueFollowing(uint follower, uint target, int token)
+        {
+            if (GetLocalInt(follower, FollowTokenVariable) != token ||
+                target == follower ||
+                !GetIsObjectValid(target) ||
+                GetArea(target) != GetArea(follower))
+                return;
+
+            ActionWait(GetDistanceBetween(follower, target) > FollowCloseDistance
+                ? FollowFarRecheckSeconds
+                : FollowCloseRecheckSeconds);
+            QueueFollowStep(follower, target, token);
         }
 
         private void Afk()

@@ -220,26 +220,6 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 }
             }
             ProgFxCoatRenderer.Apply(creature, selections, resetShaderOverrides);
-            HeadLodColorRefresh.Update(creature, selections);
-        }
-
-        internal static IReadOnlyList<(string Material, TintMapLayerType Layer, TintMapColorSelection Color)>
-            CaptureLodHeadColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
-        {
-            var colors = new List<(string, TintMapLayerType, TintMapColorSelection)>();
-            foreach (var selection in selections.Where(HeadTintChannels.IsHead))
-            {
-                foreach (var layer in selection.Material.Layers)
-                    colors.Add((selection.Material.Resref, layer, GetEffectiveColor(creature, selection, layer)));
-            }
-            return colors;
-        }
-
-        internal static void RefreshLodHeadColors(uint creature,
-            IReadOnlyList<(string Material, TintMapLayerType Layer, TintMapColorSelection Color)> colors, int sequence)
-        {
-            foreach (var color in colors)
-                WriteMaterialColor(creature, color.Material, color.Layer, color.Color, sequence);
         }
 
         private static void ProjectNativeRobeColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,
@@ -1888,8 +1868,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             uint creature,
             string materialResref,
             TintMapLayerType layer,
-            TintMapColorSelection color,
-            int refreshSequence = 0)
+            TintMapColorSelection color)
         {
             // Complete refreshes clear legacy parameters once, then only write rows. The native
             // material-name-null tweak replaces existing matching rows without needing a reset.
@@ -1902,13 +1881,11 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
 
             // Preserve the proven scalar MTR transport. RGB occupies a separate lossless
             // range; palette rows and the native robe fallback retain their existing values.
-            // The scalar MTR ignores Y; changing it replays the same color on a newly loaded LOD.
             SetMaterialShaderUniformVec4(
                 creature,
                 materialResref,
                 layerDefinition.UniformName,
-                shaderColor,
-                refreshSequence);
+                shaderColor);
         }
 
         private static Dictionary<string, int> GetItemTintOverrides(uint item)

@@ -1124,41 +1124,11 @@ cutout settings. Obsolete RGB and custom-mode parameters are removed when
 refreshing materials; declaring uniforms absent from the shader creates repeated
 link warnings during model loading.
 
-### Keep head LOD colors current
+### CU Heads distance models
 
-`HeadLodColorRefresh` replays only the named tint rows of normal-phenotype PCs
-whose distinct reduced models are registered in `headloddefs.2da`, generated
-from the authored `HeadLodAssets.json` catalog. Ordinary model redirects and NPCs
-do not start a scheduler. Each eligible PC's own connected client is an observer,
-including when that PC is alone; requiring another PC would leave that player's
-own distant head with stale colors. No NPC or empty-area replay runs.
-
-One half-second scheduler per eligible PC replays a captured color and coating
-snapshot. Normal color/appearance publications and coating refreshes replace
-that snapshot; ticks do not resolve inheritance, read dye locals, or scan effects.
-Materials also used by non-head parts are excluded so this refresh cannot take
-over equipment dye ownership. Area exit, visible helmets, head/species/gender
-changes, logout, destruction, and module reload cancel the old scheduler. The
-normal destination-area color publication starts a new eligible session.
-Helmet removal also publishes the eligible head's current tint rows in the
-post-unequip event and restores its head projection, before the normal deferred
-equipment refresh. The module unequip event is too early to inspect the changed
-head slot reliably. This removes an avoidable server-side delay, but the Windows
-helmet-removal check still shows initial head colors before replay corrects them.
-The timing change is not a complete visual fix.
-
-The first transport component retains the exact existing palette coordinate or
-encoded RGB scalar. A bounded positive counter in the unused second component
-makes an otherwise identical native override record change, so the client applies
-it to the active LOD. Keep the MTR declaration scalar: its GPU upload still uses
-only the first component. The periodic pass must not reset shaders, write a
-wildcard row, rebuild appearance, alter saved colors, or refresh outfit materials.
-Settled color matching does not establish transition latency; client checks must
-cover zooming, observers, all used layers, palette reset, and helmet/head changes.
-The initial appearance of an inactive LOD can still show a cached color until the
-next replay. A shorter replay interval alone cannot guarantee a correct first
-frame. Record this separately from sustained color divergence when reviewing
-client recordings, and do not mark transitions approved from settled screenshots.
+CU Heads use their close model at all distances under the maintainer-approved
+exception for this asset set. Their palette and RGB colors follow the standard
+appearance refresh path.
 
 The `Tint` native engine tests cover automatic civilian spawn, repeated complete
 refreshes, and individual color edits. They inspect the native parameter list,

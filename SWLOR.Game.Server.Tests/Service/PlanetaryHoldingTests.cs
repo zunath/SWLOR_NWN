@@ -175,8 +175,16 @@ public class PlanetaryHoldingTests
 
         var source = Source(Path.Combine("Service", "PlanetaryHoldings.cs"));
         source.Should().Contain("SiteTerminalResref = \"holding_term\"");
-        source.Should().Contain("CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit))", "every site type swaps its door for the terminal");
+        source.Should().Contain("CreateObject(ObjectType.Placeable, SiteTerminalResref, GetLocation(exit))", "the outdoor sites swap their door for the terminal");
         source.Should().Contain("DestroyObject(exit)");
+        // The building interiors (shared with the house and lab layouts) have a real door out: it stays, and the terminal stands beside it.
+        source.Should().Contain("SiteBuildingTemplates = new() { \"house_int_4\", \"player_rnd\" }");
+        source.Should().Contain("AddOfficeTerminalBesideDoor(site, console, holding.Id)");
+        foreach (var detail in HoldingCatalog.Holdings)
+        {
+            var isBuilding = detail.SiteAreaResref is "house_int_4" or "player_rnd";
+            detail.SiteAreaResref.StartsWith("holding_").Should().Be(!isBuilding, $"{detail.Name} must be an outdoor template or a listed building interior");
+        }
         File.ReadAllText(Path.Combine(Root, "toolset", "categories.json")).Should().Contain("\"holding_term\"");
         File.ReadAllText(Path.Combine(Root, "Module", "itp", "placeablepalcus.itp.json")).Should().Contain("\"holding_term\"");
     }

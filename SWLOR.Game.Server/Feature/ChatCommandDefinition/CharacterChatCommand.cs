@@ -584,11 +584,41 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Action((user, target, location, args) =>
                 {
-                    AssignCommand(user, () =>
-                    {
-                        ActionMoveToObject(target, true);
-                    });
+                    // A newer /follow retires any chain still queued for an earlier target.
+                    var token = GetLocalInt(user, FollowTokenVariable) + 1;
+                    SetLocalInt(user, FollowTokenVariable, token);
+                    AssignCommand(user, () => ActionDoCommand(() => FollowStep(user, target, token, 0f)));
                 });
+        }
+
+        private const string FollowTokenVariable = "CHAT_FOLLOW_TOKEN";
+        private const float FollowPauseSeconds = 0.25f;
+        private const float FollowSlack = 1f;
+
+        // A single move ends once the follower reaches the target, so each step queues the
+        // next one behind it. Any player input clears the queue and ends the follow, as with
+        // the engine's own follow, and a plain move never jumps the follower to another area.
+        // A move starts only once the target pulls away from where the last one ended: a move
+        // toward a target that leaves the area never finishes, and a move that cannot reach
+        // the target must not repeat every step.
+        private static void FollowStep(uint follower, uint target, int token, float settledDistance)
+        {
+            if (GetLocalInt(follower, FollowTokenVariable) != token ||
+                target == follower ||
+                !GetIsObjectValid(target) ||
+                GetArea(target) != GetArea(follower))
+                return;
+
+            var distance = GetDistanceBetween(follower, target);
+            if (distance > settledDistance + FollowSlack)
+            {
+                ActionMoveToObject(target, true);
+                ActionDoCommand(() => FollowStep(follower, target, token, GetDistanceBetween(follower, target)));
+                return;
+            }
+
+            ActionWait(FollowPauseSeconds);
+            ActionDoCommand(() => FollowStep(follower, target, token, Math.Min(settledDistance, distance)));
         }
 
         private void Afk()

@@ -200,9 +200,14 @@ public sealed class EshanAuthoringReviewTests
 
         var armor = EquippedItem(2);
         foreach (var part in new[] { "Torso", "Neck", "Pelvis", "Belt", "LShoul", "RShoul", "LBicep", "RBicep",
-                     "LFArm", "RFArm", "LThigh", "RThigh", "LShin", "RShin", "LFoot", "RFoot" })
+                     "LFArm", "RFArm", "LHand", "RHand", "LThigh", "RThigh", "LShin", "RShin", "LFoot", "RFoot", "Robe" })
         {
-            var expected = part == "RShoul" && guard != "hc_seris" ? 0 : style;
+            var expected = part switch
+            {
+                "RShoul" or "Robe" => 0,
+                "LHand" or "RHand" when style == 71 => 198,
+                _ => style
+            };
             var key = "ArmorPart_" + part;
             var extended = "x" + key;
             foreach (var field in new[] { key, extended[..Math.Min(16, extended.Length)] })

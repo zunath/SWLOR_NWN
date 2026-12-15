@@ -22,7 +22,7 @@
   },
   "ArmorPart_LHand": {
     "type": "byte",
-    "value": 198
+    "value": 96
   },
   "ArmorPart_LShin": {
     "type": "byte",
@@ -58,7 +58,7 @@
   },
   "ArmorPart_RHand": {
     "type": "byte",
-    "value": 198
+    "value": 96
   },
   "ArmorPart_Robe": {
     "type": "byte",
@@ -70,7 +70,7 @@
   },
   "ArmorPart_RShoul": {
     "type": "byte",
-    "value": 96
+    "value": 0
   },
   "ArmorPart_RThigh": {
     "type": "byte",
@@ -111,13 +111,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Gold fittings on the belt and a second shoulder guard mark the captain of Highcrest."
+      "0": "White plates and gold belt fittings mark the captain of Highcrest."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Gold fittings on the belt and a second shoulder guard mark the captain of Highcrest."
+      "0": "White plates and gold belt fittings mark the captain of Highcrest."
     }
   },
   "Identified": {
@@ -192,7 +192,7 @@
   },
   "xArmorPart_LHand": {
     "type": "word",
-    "value": 198
+    "value": 96
   },
   "xArmorPart_LShin": {
     "type": "word",
@@ -228,7 +228,7 @@
   },
   "xArmorPart_RHand": {
     "type": "word",
-    "value": 198
+    "value": 96
   },
   "xArmorPart_Robe": {
     "type": "word",
@@ -240,7 +240,7 @@
   },
   "xArmorPart_RShou": {
     "type": "word",
-    "value": 96
+    "value": 0
   },
   "xArmorPart_RThig": {
     "type": "word",

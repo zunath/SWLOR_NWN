@@ -56,8 +56,9 @@ public class ArmorPartCoverageTests
         CheckPicture(AppearancePreview.HelmetKey(helmet));
         foreach (var (part, model) in Slots)
         {
-            // Both uniforms reuse gloves 198 and leave the robe slot empty.
-            if (part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand or AppearanceArmor.Robe)
+            // Only the grey uniform reuses gloves 198.
+            var hand = part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand;
+            if (part == AppearanceArmor.Robe || (style == 71 && hand))
                 continue;
             Assert.That(ArmorAppearanceCatalog.GetStyles(catalog, part), Does.Contain(style), part.ToString());
             foreach (var gender in "mf")
@@ -129,7 +130,8 @@ public class ArmorPartCoverageTests
             {
                 if (part == AppearanceArmor.Robe)
                     continue;
-                var number = part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand ? 198 : style;
+                var hand = part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand;
+                var number = style == 71 && hand ? 198 : style;
                 CheckDyes($"p{gender}{body}0_{model}{number:D3}");
             }
             Assert.That(channels, Has.Count.EqualTo(6), $"{gender}{body} armor {style}");

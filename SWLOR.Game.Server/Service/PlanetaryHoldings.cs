@@ -1083,6 +1083,8 @@ namespace SWLOR.Game.Server.Service
             if (!found)
                 Log.Write(LogGroup.Error, $"No clear floor beside the door of holding site '{GetResRef(site)}' for the office terminal of holding {holdingId}; using the entrance.");
 
+            // The console model's screen side is opposite its facing angle (the template doors and terminals share this),
+            // so facing back toward the door puts the screen toward the room. Checked in the client at both interiors.
             var facing = (float)(Math.Atan2(-inward.Y, -inward.X) * 180.0 / Math.PI);
             var terminal = CreateObject(ObjectType.Placeable, SiteTerminalResref, Location(site, spot, facing));
             if (!GetIsObjectValid(terminal))

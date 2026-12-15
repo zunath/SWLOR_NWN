@@ -35,6 +35,7 @@ public class QuestLifecycleTests
                 {
                     public static bool GetIsPC(uint player) => true;
                     public static bool GetIsDM(uint player) => false;
+                    public static bool GetIsDMPossessed(uint player) => false;
                     public static bool GetIsDead(uint player) => false;
                     public static int GetCurrentHitPoints(uint player) => 100;
                     public static string GetObjectUUID(uint player) => "player";

@@ -35,6 +35,7 @@ SWLOR is a live Neverwinter Nights: Enhanced Edition persistent world. Server lo
 - **Dye colors:** never change how existing parts take dyes without the owner's approval and before/after client captures; dyed metal binds no specular or roughness map (except the grandfathered `legacyMetalSpecular` materials); `SWLOR_Haks/tools/CheckDyeAppearance.py` must pass (`Readmes/TintMapRendering.md`).
 - **Mobile shaders:** every shipped shader must compile as mobile GLSL ES 1.00 (one failure greys the mobile 3D view); `SWLOR_Haks/tools/CheckMobileShaders.py` must pass (`Readmes/TintMapRendering.md`).
 - **Creature animations:** feet stay on the ground in every standing, attack and combat-step clip and every attack starts and ends in the ready stance (`SWLOR_Haks/tools/CheckCreatureGroundContact.py` must pass and list every new or changed creature model), and recordings are judged frame by frame at full size, the whole idle and the whole fight (`Readmes/InEngineVisualVerification.md` Creature animation batches).
+- **Creature models:** a new or replaced creature model must read as its reference (the model it had before, or the owner's concept art): count limbs, digits, eyes, horns and tail against it, and compare both in one same-camera picture before filming. It may stand on a new skeleton with new animations; it keeps every clip the creature had, and its motion is judged on film (`Readmes/CreatureModels.md`).
 - **Game text encoding:** punctuation is ASCII (straight quotes, `-`, `...`), never curly quotes or dashes pasted from documents or AI chats. Keep accented letters, but in Module JSON store them as single Windows-1252 bytes, never UTF-8, or the game shows `Ã©` and `â€™` (`Readmes/CodingStandards.md`).
 - **Public repository:** keep secrets and RP XP OOC detection specifics out of commits, pull requests, and player-facing text.
 
@@ -53,6 +54,7 @@ Read the guide before working in its area. `Readmes/README.md` lists every guide
 - Active abilities and targeting: `Readmes/AbilityTargeting.md`. Icons: `Readmes/IconStandards.md` (check every new or changed icon upright in the client; key items: `Readmes/KeyItemIconStandards.md`). VFX: `Readmes/VisualEffectSelection.md`
 - Quests: `Readmes/QuestContentValidation.md`. Conversations: `Readmes/Conversations.md`. Player names: `Readmes/PlayerIdentity.md`. Player messages: `Readmes/PlayerFeedback.md`
 - Item models (helmet model 223 and armor torsos 240 and 341-348 are reserved): `Readmes/ItemAppearanceRules.md`. Held pistol and rifle seating per body and hand (never per weapon or player): `Readmes/WeaponHandFit.md`. Item blueprints and pickers: `Readmes/EconomyRestrictedItems.md`. Creature HP: `Readmes/NpcHitPoints.md`
+- Creature models (matching the reference, choosing the skeleton, the clips every creature keeps): `Readmes/CreatureModels.md`
 - Wearable parts, robes, skinning, clipping and motion regressions: `Readmes/GarmentModelRules.md`
 - Tint maps, the palette atlas, tint shaders, and dyed parts that glitter, fizz, or turn magenta: `Readmes/TintMapRendering.md`
 - NUI windows: `Readmes/NuiLayoutRules.md`, `Readmes/GuiWindowAuthoring.md`

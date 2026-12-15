@@ -61,6 +61,7 @@ Read source JSON in its actual encoding (the module IFO uses a legacy encoding),
 
 ## Creature animation batches
 
+- **Look at the model before the motion.** A new or replaced creature model is first compared with its reference part by part, from still frames at full size (`CreatureModels.md`). Clean animation does not make a wrong model right.
 - Watch each creature walk, run, attack, fall, and recover at normal speed in the client previews. Check a full stride and the transitions between actions for sliding, snapping, and misplaced limbs.
 - Review forward and backward knockdowns from ground level and from the opposite side. Follow the fall through impact, the held pose, and the first push off the ground. Check where the chest, hips, and supporting limbs meet the terrain. For a snake or worm, follow the underside along the body.
 - Exercise the ordinary knockdown effect, death, and recovery in the client as well as previewing the named animations. Compare the last frame of each transition with the pose the engine holds next. Preserve previously approved actions when fixing a specific state.

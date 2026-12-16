@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.Service.HostedEventService
                 return NoArrivalPoint;
             if (state.CurrentEventId == hostedEvent.Id)
                 return AlreadyAtEvent;
-            if (!string.IsNullOrEmpty(state.CurrentEventId))
+            if (!string.IsNullOrEmpty(state.CurrentEventId) && !state.IsCurrentEventOver)
                 return AtAnotherEvent;
             if (state.IsDead)
                 return DeadCannotJoin;

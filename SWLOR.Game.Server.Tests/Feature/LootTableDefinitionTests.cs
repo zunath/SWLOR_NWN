@@ -48,8 +48,9 @@ public class LootTableDefinitionTests
         var tables = new EshanLootTableDefinition().BuildLootTables();
         tables["ESHAN_CINDERHEART_WYRM"].Select(item => item.Resref)
             .Should().Equal("nx_basalt_belt");
-        tables["ESHAN_CINDERHEART_WYRM_MATERIALS"].Select(item => item.Resref)
-            .Should().BeEquivalentTo(new[] { "ref_keromber", "ref_jasioclase", "ref_arkoxit" });
+        var materials = tables["ESHAN_CINDERHEART_WYRM_MATERIALS"];
+        materials.Select(item => (item.Resref, item.Weight, item.MaxQuantity))
+            .Should().BeEquivalentTo(new[] { ("ref_keromber", 60, 2), ("ref_jasioclase", 35, 1), ("ref_arkoxit", 5, 1) });
 
         var lockboxes = tables["ESHAN_CINDERHEART_WYRM_LOCKBOX"];
         lockboxes.IsRare.Should().BeTrue();
@@ -67,7 +68,7 @@ public class LootTableDefinitionTests
             .ToDictionary(variable => variable.Name, variable => variable.Value.GetString());
 
         rolls.Should().Contain("LOOT_TABLE_1", "ESHAN_CINDERHEART_WYRM,100,1");
-        rolls.Should().Contain("LOOT_TABLE_2", "ESHAN_CINDERHEART_WYRM_MATERIALS,100,1");
+        rolls.Should().Contain("LOOT_TABLE_2", "ESHAN_CINDERHEART_WYRM_MATERIALS,100,2");
         rolls.Should().Contain("LOOT_TABLE_3", "ESHAN_CINDERHEART_WYRM_LOCKBOX,100,1");
     }
 

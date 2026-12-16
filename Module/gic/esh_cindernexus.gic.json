@@ -1935,6 +1935,13 @@
         "__struct_id": 5,
         "Comment": {
           "type": "cexostring",
+          "value": "Cinderheart Wyrm's hoard"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
           "value": "Encounter Boss"
         }
       },

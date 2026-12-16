@@ -2,6 +2,8 @@ using System.Text;
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.LootTableDefinition;
 using SWLOR.Game.Server.Feature.RecipeDefinition.SmitheryRecipeDefinition;
 using SWLOR.Game.Server.Service.CraftService;
@@ -10,6 +12,46 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public sealed class CinderheartRewardTests
 {
+    [Test]
+    public void HoardHasOneHiddenMarkerBeyondTheCraterAndUsesTheNormalLootContainer()
+    {
+        var nexus = Read("Module/git/esh_cindernexus.git.json");
+        var marker = nexus["WaypointList"]!["value"]!
+            .Where(w => Value(w, "Tag") == CinderheartHoard.Marker).Should().ContainSingle().Which;
+        marker["XPosition"]!["value"]!.Value<float>().Should().Be(100f);
+        marker["YPosition"]!["value"]!.Value<float>().Should().Be(150.5f);
+        marker["ZPosition"]!["value"]!.Value<float>().Should().Be(0f);
+        Value(marker, "MapNoteEnabled").Should().Be("0");
+        nexus["Placeable List"]!["value"]!.Should().NotContain(p => Value(p, "Appearance") == "478");
+
+        var container = Read("Module/utp/corpse.utp.json");
+        Value(container, "Tag").Should().Be("corpse");
+        Value(container, "HasInventory").Should().Be("1");
+        Value(container, "Useable").Should().Be("1");
+        Value(container, "OnClosed").Should().Be(ScriptName.OnCorpseClosed);
+        Value(container, "OnInvDisturbed").Should().Be(ScriptName.OnCorpseDisturbed);
+    }
+
+    [Test]
+    public void HoardUsesTheChirodactylGemRolls()
+    {
+        const string gems = "DATHOMIR_CHIRODACTYL_GEMS";
+        string[] GemRolls(string resref) => Read($"Module/utc/{resref}.utc.json")["VarTable"]!["value"]!
+            .Where(v => Value(v, "Name").StartsWith("LOOT_TABLE_", StringComparison.Ordinal))
+            .Select(v => Value(v, "Value"))
+            .Where(value => value.StartsWith(gems + ",", StringComparison.Ordinal))
+            .ToArray();
+
+        var rolls = GemRolls("esh_nx_wyrm");
+        rolls.Should().BeEquivalentTo(GemRolls("vdathchirodac"));
+        rolls.Should().BeEquivalentTo(new[] { $"{gems},100,1", $"{gems},30,1" });
+
+        var table = new DathomirLootTableDefinition().BuildLootTables()[gems];
+        table.IsRare.Should().BeFalse();
+        table.Select(item => (item.Resref, item.Weight, item.MaxQuantity, item.IsRare))
+            .Should().BeEquivalentTo(new[] { ("emerald", 100, 1, true), ("chiro_shard", 50, 1, true) });
+    }
+
     [TestCase(4, "ARKOXIT", 100, "raw_arkoxit", 2, false)]
     [TestCase(5, "BASALT", 100, "nx_basalt_ore", 1, false)]
     [TestCase(6, "BLUEPRINT", 25, "bp_basalt_gs", 1, true)]
@@ -18,9 +60,9 @@ public sealed class CinderheartRewardTests
         var locals = Read("Module/utc/esh_nx_wyrm.utc.json")["VarTable"]!["value"]!
             .Where(v => Value(v, "Name").StartsWith("LOOT_TABLE_", StringComparison.Ordinal))
             .ToDictionary(v => Value(v, "Name"), v => Value(v, "Value"));
-        locals.Keys.Should().BeEquivalentTo(Enumerable.Range(1, 6).Select(i => $"LOOT_TABLE_{i}"));
+        locals.Keys.Should().BeEquivalentTo(Enumerable.Range(1, 8).Select(i => $"LOOT_TABLE_{i}"));
         locals["LOOT_TABLE_1"].Should().Be("ESHAN_CINDERHEART_WYRM,100,1");
-        locals["LOOT_TABLE_2"].Should().Be("ESHAN_CINDERHEART_WYRM_MATERIALS,100,1");
+        locals["LOOT_TABLE_2"].Should().Be("ESHAN_CINDERHEART_WYRM_MATERIALS,100,2");
         locals["LOOT_TABLE_3"].Should().Be("ESHAN_CINDERHEART_WYRM_LOCKBOX,100,1");
 
         var table = "ESHAN_CINDERHEART_WYRM_" + suffix;

@@ -575,7 +575,7 @@
         },
         "Value": {
           "type": "cexostring",
-          "value": "ESHAN_CINDERHEART_WYRM_MATERIALS,100,1"
+          "value": "ESHAN_CINDERHEART_WYRM_MATERIALS,100,2"
         }
       },
       {
@@ -636,6 +636,36 @@
         "Value": {
           "type": "cexostring",
           "value": "ESHAN_CINDERHEART_WYRM_BLUEPRINT,25,1"
+        }
+      },
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "LOOT_TABLE_7"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 3
+        },
+        "Value": {
+          "type": "cexostring",
+          "value": "DATHOMIR_CHIRODACTYL_GEMS,100,1"
+        }
+      },
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "LOOT_TABLE_8"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 3
+        },
+        "Value": {
+          "type": "cexostring",
+          "value": "DATHOMIR_CHIRODACTYL_GEMS,30,1"
         }
       }
     ]

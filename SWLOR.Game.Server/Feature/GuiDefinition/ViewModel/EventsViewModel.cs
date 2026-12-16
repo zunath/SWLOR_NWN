@@ -179,7 +179,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             CurrentEventText = returnPoint == null
                 ? "You are not at an event."
                 : isCurrentEventOver
-                    ? $"{returnPoint.EventName} has ended. You can join another event."
+                    ? $"{returnPoint.EventName} has ended."
                     : $"You are at {returnPoint.EventName}.";
         }
     }

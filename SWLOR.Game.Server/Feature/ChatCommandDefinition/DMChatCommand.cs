@@ -758,7 +758,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 {
                     var amount = int.Parse(args[0]);
 
-                    if (GetIsPC(target) && !GetIsDM(target))
+                    if (GetIsPC(target) && !GetIsDM(target) && !GetIsDMPossessed(target))
                     {
                         var playerId = GetObjectUUID(target);
                         var dbPlayer = DB.Get<Player>(playerId);
@@ -792,7 +792,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(user, "Only players may be targeted with this command.");
                         return;
@@ -836,7 +836,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(target, "Only players may be targeted with this command.");
                         return;
@@ -895,7 +895,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 })
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(user, "Only players may be targeted with this command.");
                         return;
@@ -928,7 +928,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget()
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(user, "Only players may be targeted with this command.");
                         return;
@@ -1013,7 +1013,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 })
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(user, "Only players may be targeted with this command.");
                         return;
@@ -1040,7 +1040,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .RequiresTarget(ObjectType.Creature)
                 .Action((user, target, location, args) =>
                 {
-                    if (!GetIsPC(target) || GetIsDM(target))
+                    if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))
                     {
                         SendMessageToPC(user, "Only players may be targeted with this command.");
                         return;

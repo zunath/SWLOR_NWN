@@ -465,7 +465,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>Persists the actual ship position after launch completion or a later area change.</summary>
         private static void UpdateSpacePosition(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
             if (!IsPlayerInSpaceMode(player)) return;
 
             var playerId = GetObjectUUID(player);
@@ -1012,6 +1012,7 @@ namespace SWLOR.Game.Server.Service
             // The ship model leaves the previous visual transform behind; restore the character's own height.
             var scale = dbPlayer.AppearanceScale <= 0f ? 1.0f : dbPlayer.AppearanceScale;
             SetObjectVisualTransform(player, ObjectVisualTransform.Scale, scale);
+            ExecuteScript(ScriptName.OnObjectScaled, player);
             var headScale = dbPlayer.HeadAppearanceScale <= 0f ? 1.0f : dbPlayer.HeadAppearanceScale;
             HelmetModelRenderer.SetHeadScale(player, headScale);
             Feature.AppearanceDefinition.HeadPosition.ApplySaved(player, dbPlayer);
@@ -1416,7 +1417,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             // Update changes for players. No need to update NPCs as they are already stored in memory cache.
-            if (GetIsPC(activator))
+            if (GetIsPC(activator) && !GetIsDMPossessed(activator))
             {
                 var playerId = GetObjectUUID(activator);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1428,7 +1429,7 @@ namespace SWLOR.Game.Server.Service
                 ExecuteScript("pc_target_upd", activator);
             }
 
-            if (GetIsPC(target))
+            if (GetIsPC(target) && !GetIsDMPossessed(target))
             {
                 var playerId = GetObjectUUID(target);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1703,7 +1704,7 @@ namespace SWLOR.Game.Server.Service
             var stat = GetAbilityScore(attacker, AbilityType.Agility);
             int level;
 
-            if (GetIsPC(attacker) && !GetIsDM(attacker))
+            if (GetIsPC(attacker) && !GetIsDM(attacker) && !GetIsDMPossessed(attacker))
             {
                 var playerId = GetObjectUUID(attacker);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1731,7 +1732,7 @@ namespace SWLOR.Game.Server.Service
             var stat = GetAbilityScore(defender, AbilityType.Agility);
             int level;
 
-            if (GetIsPC(defender) && !GetIsDM(defender))
+            if (GetIsPC(defender) && !GetIsDM(defender) && !GetIsDMPossessed(defender))
             {
                 var playerId = GetObjectUUID(defender);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1758,7 +1759,7 @@ namespace SWLOR.Game.Server.Service
             var stat = GetAttackStat(attacker);
             int level;
 
-            if (GetIsPC(attacker) && !GetIsDM(attacker))
+            if (GetIsPC(attacker) && !GetIsDM(attacker) && !GetIsDMPossessed(attacker))
             {
                 var playerId = GetObjectUUID(attacker);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1786,7 +1787,7 @@ namespace SWLOR.Game.Server.Service
             var stat = GetAbilityScore(defender, AbilityType.Vitality);
             int level;
 
-            if (GetIsPC(defender) && !GetIsDM(defender))
+            if (GetIsPC(defender) && !GetIsDM(defender) && !GetIsDMPossessed(defender))
             {
                 var playerId = GetObjectUUID(defender);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1887,7 +1888,7 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
-                if (GetIsPC(target))
+                if (GetIsPC(target) && !GetIsDMPossessed(target))
                 {
                     var targetPlayerId = GetObjectUUID(target);
                     var dbTargetPlayer = DB.Get<Player>(targetPlayerId);
@@ -1959,7 +1960,7 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
-                if (GetIsPC(target))
+                if (GetIsPC(target) && !GetIsDMPossessed(target))
                 {
                     var targetPlayerId = GetObjectUUID(target);
                     var dbTargetPlayer = DB.Get<Player>(targetPlayerId);
@@ -2022,7 +2023,7 @@ namespace SWLOR.Game.Server.Service
             ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Fnf_Fireball), creature);
 
             // When a player dies, they have a chance to drop every module installed on their ship.
-            if (GetIsPC(creature))
+            if (GetIsPC(creature) && !GetIsDMPossessed(creature))
             {
                 const int ChanceToDropModule = 65;
                 var deathLocation = GetLocation(creature);

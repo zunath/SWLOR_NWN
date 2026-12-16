@@ -115,7 +115,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var taskNames = new GuiBindingList<string>();
             var taskToggles = new GuiBindingList<bool>();
             var taskColors = new GuiBindingList<GuiColor>();
-            var currentTasks = Guild.GetGuildTasksForPlayer(_guildType, dbPlayer.Quests);
+            var currentTasks = GetCurrentTasks(dbPlayer);
             var rankHasTasks = new Dictionary<int, bool> {{1,false}, {2,false}, {3,false}, {4,false}, {5,false}};
 
             foreach (var (questId, pcQuest) in dbPlayer.Quests)
@@ -216,7 +216,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var currentTasks = Guild.GetGuildTasksForPlayer(_guildType, dbPlayer.Quests);
+            var currentTasks = GetCurrentTasks(dbPlayer);
             var isExpired = pcQuest != null &&
                             pcQuest.DateLastCompleted == null &&
                             task.GuildType == _guildType &&
@@ -243,6 +243,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (pcQuest != null && pcQuest.DateLastCompleted == null)
                 IsGiveReportEnabled = true;
+        }
+
+        /// <summary>
+        /// The tasks the guild's board offers this player. A task whose targets are behind content the player has not unlocked yet
+        /// (its prerequisites, such as the key item for a locked door) stays off until they unlock it.
+        /// </summary>
+        private Dictionary<string, QuestDetail> GetCurrentTasks(Player dbPlayer)
+        {
+            return Guild.GetGuildTasksForPlayer(_guildType, dbPlayer.Quests,
+                task => Guild.IsTaskOfferedToPlayer(task, dbPlayer.Quests, prerequisite => prerequisite.MeetsPrerequisite(Player)));
         }
 
         private bool HasSelectedQuest()
@@ -352,10 +362,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void ReloadFromQuestEvent(string questId)
         {
-            if (_selectedQuestIndex >= 0 && _selectedQuestIndex < _questIds.Count && _questIds[_selectedQuestIndex] == questId)
-                _selectedQuestIndex = -1;
+            // Any quest event can change which tasks the board offers (a key item given or taken on accept or abandon),
+            // so keep the selected task by its ID rather than its position in the list.
+            var selectedQuestId = HasSelectedQuest() ? _questIds[_selectedQuestIndex] : null;
+            if (selectedQuestId == questId)
+                selectedQuestId = null;
 
             RefreshTasks();
+
+            _selectedQuestIndex = selectedQuestId == null ? -1 : _questIds.IndexOf(selectedQuestId);
+            if (_selectedQuestIndex >= 0)
+                TaskToggles[_selectedQuestIndex] = true;
+
             LoadSelectedTask();
         }
 

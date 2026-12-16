@@ -30,16 +30,16 @@ namespace SWLOR.Game.Server.Service.QuestService
 
     public class RequiredKeyItemPrerequisite : IQuestPrerequisite
     {
-        private readonly KeyItemType _keyItemType;
+        public KeyItemType KeyItemType { get; }
 
         public RequiredKeyItemPrerequisite(KeyItemType keyItemType)
         {
-            _keyItemType = keyItemType;
+            KeyItemType = keyItemType;
         }
 
         public bool MeetsPrerequisite(uint player)
         {
-            return KeyItem.HasKeyItem(player, _keyItemType);
+            return KeyItem.HasKeyItem(player, KeyItemType);
         }
     }
 

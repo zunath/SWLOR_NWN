@@ -4,6 +4,7 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.CombatService;
+using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum.Associate;
@@ -32,7 +33,7 @@ namespace SWLOR.Game.Server.Service
         public static void OnHitCastSpell()
         {
             var player = OBJECT_SELF;
-            if (!GetIsPC(player) || GetIsDM(player) || !GetIsObjectValid(player)) return;
+            if (!IsCombatPointPlayer(player)) return;
 
             var item = GetSpellCastItem();
             var target = GetSpellTargetObject();
@@ -51,7 +52,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>Records one landed logical weapon shot using its captured skill, through normal XP accounting.</summary>
         public static void RecordWeaponAttackPoint(uint actor, uint target, uint weapon, SkillType capturedSkill)
         {
-            if (!GetIsObjectValid(actor) || !GetIsPC(actor) || GetIsDM(actor) ||
+            if (!IsCombatPointPlayer(actor) ||
                 !GetIsObjectValid(target) || GetIsPC(target) || GetIsDM(target) ||
                 capturedSkill == SkillType.Invalid) return;
 
@@ -69,7 +70,7 @@ namespace SWLOR.Game.Server.Service
         public static void CaptureNativeWeaponAttackPoint(uint actor, uint target, uint weapon,
             SkillType capturedSkill, long rollId = 0, uint ammunition = OBJECT_INVALID, bool awardPoint = true)
         {
-            if (!GetIsObjectValid(actor) || !GetIsPC(actor) || GetIsDM(actor) ||
+            if (!IsCombatPointPlayer(actor) ||
                 !GetIsObjectValid(target) || GetIsPC(target) || GetIsDM(target) ||
                 capturedSkill == SkillType.Invalid) return;
             if (!_weaponAttackPoints.Capture(actor, target, weapon, ammunition, rollId, DateTime.UtcNow)) return;
@@ -81,8 +82,21 @@ namespace SWLOR.Game.Server.Service
         public static void ClearPendingWeaponAttackPoints() => _weaponAttackPoints.Clear(GetExitingObject());
 
         /// <summary>
+        /// Returns true for a player's own character, the only creature that earns combat points and skill XP.
+        /// A creature a DM possesses passes GetIsPC but has no player record, so it is excluded.
+        /// </summary>
+        /// <param name="creature">The creature to check.</param>
+        public static bool IsCombatPointPlayer(uint creature)
+        {
+            return GetIsObjectValid(creature) &&
+                   GetIsPC(creature) &&
+                   !GetIsDM(creature) &&
+                   !GetIsDMPossessed(creature);
+        }
+
+        /// <summary>
         /// When a creature dies, skill XP is given to all players who contributed during battle.
-        /// Then, those combat points are cleared out.
+        /// Then, those combat points are cleared out, even if an award fails.
         /// </summary>
         [NWNEventHandler(ScriptName.OnCreatureDeathAfter)]
         public static void OnCreatureDeath()
@@ -118,9 +132,7 @@ namespace SWLOR.Game.Server.Service
 
                 foreach (var (player, cpList) in combatPoints)
                 {
-                    if (!GetIsObjectValid(player) ||
-                        !GetIsPC(player) ||
-                        GetIsDM(player) ||
+                    if (!IsCombatPointPlayer(player) ||
                         GetIsDead(player) ||
                         GetCurrentHitPoints(player) <= 0 ||
                         GetDistanceBetween(player, npc) > 40.0f ||
@@ -129,6 +141,14 @@ namespace SWLOR.Game.Server.Service
 
                     var playerId = GetObjectUUID(player);
                     var dbPlayer = DB.Get<Player>(playerId);
+                    if (dbPlayer == null)
+                    {
+                        // Every player character has a record from creation, so a missing one is a defect to report.
+                        // Skip only this player so the rest of the party still receives XP for the kill.
+                        Log.Write(LogGroup.Error,
+                            $"Combat point XP skipped for '{GetName(player)}' ({playerId}): no player record. NPC='{GetTag(npc)}'.");
+                        continue;
+                    }
 
                     // Filter the skills list down to just those with combat points (CP)
                     var skillsWithCP = dbPlayer
@@ -195,8 +215,14 @@ namespace SWLOR.Game.Server.Service
                 }
             }
 
-            DistributeSkillXP();
-            CleanUpCombatPoints();
+            try
+            {
+                DistributeSkillXP();
+            }
+            finally
+            {
+                CleanUpCombatPoints();
+            }
         }
 
         /// <summary>
@@ -243,7 +269,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="amount">The number of points to add.</param>
         public static void AddCombatPoint(uint player, uint creature, SkillType skill, int amount = 1)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!IsCombatPointPlayer(player)) return;
             if (GetIsPC(creature) || GetIsDM(creature)) return;
 
             var tracker = _creatureCombatPointTracker.ContainsKey(creature) ?
@@ -385,7 +411,7 @@ namespace SWLOR.Game.Server.Service
             int amount = 1,
             ISet<uint> alreadyCredited = null)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!IsCombatPointPlayer(player)) return;
 
             var creatures = _playerToCreatureTracker.TryGetValue(player, out var tagged)
                 ? new HashSet<uint>(tagged)

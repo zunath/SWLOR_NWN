@@ -70,6 +70,8 @@ public class SkillXPAwardTests
                 private static bool IsSkillCapContributingSkill(SkillType skill) => GetSkillDetails(skill).ContributesToSkillCap;
                 private static bool GetIsPC(uint player) => true;
                 private static bool GetIsDM(uint player) => false;
+                public static bool Possessed;
+                private static bool GetIsDMPossessed(uint player) => Possessed;
                 private static bool GetIsDead(uint player) => false;
                 private static int GetCurrentHitPoints(uint player) => 100;
                 private static string GetObjectUUID(uint player) => "test-player";
@@ -108,6 +110,20 @@ public class SkillXPAwardTests
                 {
                     public static void SignalEvent(string name, uint player) {}
                     public static void PushEventData(string key, string value) {}
+                }
+                public static int AwardPossessedCreatureWithoutRecord(SkillType skill, int xp)
+                {
+                    Saved = null;
+                    QueuedXP.Clear(); Messages.Clear(); Saves = 0;
+                    Possessed = true;
+                    try
+                    {
+                        return GiveSkillXP(1, skill, xp);
+                    }
+                    finally
+                    {
+                        Possessed = false;
+                    }
                 }
                 public static void Relog() => ForgetLimitWarnings("test-player");
                 public static void Award(Player player, int xp, uint source) => AwardSkill(player, SkillType.Mimicry, xp, source);
@@ -198,6 +214,19 @@ public class SkillXPAwardTests
         player.Skills[SkillType.Mimicry].Rank.Should().Be(50);
         player.Skills[SkillType.Mimicry].XP.Should().Be(0);
         player.Skills.Values.Sum(skill => skill.Rank).Should().Be(400);
+    }
+
+    [Test]
+    public void DMPossessedCreature_EarnsNoXPWithoutReadingAPlayerRecord()
+    {
+        // A creature a DM possesses passes GetIsPC but has no player record to award XP to.
+        var awarded = (int)_harness.GetMethod("AwardPossessedCreatureWithoutRecord")!
+            .Invoke(null, new object[] { SkillType.Mimicry, 100 })!;
+
+        awarded.Should().Be(0);
+        Field<List<int>>("QueuedXP").Should().BeEmpty();
+        Messages.Should().BeEmpty();
+        Field<int>("Saves").Should().Be(0);
     }
 
     private static Player CreatePlayer(int mimicryRank, int totalRanks, bool locked)

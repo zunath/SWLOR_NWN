@@ -45,6 +45,7 @@ public class QuestKillCreditTests
                 public static bool GetIsObjectValid(uint o) => o != 0;
                 public static bool GetIsPC(uint o) => true;
                 public static bool GetIsDM(uint o) => false;
+                public static bool GetIsDMPossessed(uint o) => false;
                 public static bool GetIsDead(uint o) => false;
                 public static int GetCurrentHitPoints(uint o) => 100;
                 public static uint GetArea(uint o) => SameArea || o != 1 ? 10u : 11u;

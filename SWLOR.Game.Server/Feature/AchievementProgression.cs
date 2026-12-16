@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Feature
         public static void LogIn()
         {
             var player = GetEnteringObject();
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var dbAccount = DB.Get<Account>(cdKey) ?? new Account(cdKey);
@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.Feature
         public static void KillEnemy()
         {
             var killer = GetLastKiller();
-            if (!GetIsPC(killer) || GetIsDM(killer)) return;
+            if (!GetIsPC(killer) || GetIsDM(killer) || GetIsDMPossessed(killer)) return;
 
             var cdKey = GetPCPublicCDKey(killer);
             var dbAccount = DB.Get<Account>(cdKey);
@@ -89,7 +89,7 @@ namespace SWLOR.Game.Server.Feature
         public static void BuyPerk()
         {
             var player = OBJECT_SELF;
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var dbAccount = DB.Get<Account>(cdKey);
@@ -128,7 +128,7 @@ namespace SWLOR.Game.Server.Feature
         public static void GainSkillPoint()
         {
             var player = OBJECT_SELF;
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var dbAccount = DB.Get<Account>(cdKey);
@@ -171,7 +171,7 @@ namespace SWLOR.Game.Server.Feature
         public static void CompleteQuests()
         {
             var player = OBJECT_SELF;
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var dbAccount = DB.Get<Account>(cdKey);
@@ -230,7 +230,7 @@ namespace SWLOR.Game.Server.Feature
         public static void CompleteCraftSuccessfully()
         {
             var player = OBJECT_SELF;
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var dbAccount = DB.Get<Account>(cdKey);

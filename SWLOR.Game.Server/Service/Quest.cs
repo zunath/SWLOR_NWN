@@ -420,7 +420,7 @@ namespace SWLOR.Game.Server.Service
             // Every player who needs this NPCGroupType for a quest will have their objective advanced if they are within range and in the same area.
             for (var member = GetFirstFactionMember(killer); GetIsObjectValid(member); member = GetNextFactionMember(killer))
             {
-                if (!GetIsPC(member) ||
+                if (!GetIsPC(member) || GetIsDMPossessed(member) ||
                     GetIsDM(member) ||
                     GetIsDead(member) ||
                     GetCurrentHitPoints(member) <= 0)
@@ -717,7 +717,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="triggerOrPlaceable">The trigger or placeable</param>
         public static void TriggerAndPlaceableProgression(uint player, uint triggerOrPlaceable)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
             var questMessage = GetLocalString(triggerOrPlaceable, "QUEST_MESSAGE");
             var questId = GetLocalString(triggerOrPlaceable, "QUEST_ID");
             var questState = GetLocalInt(triggerOrPlaceable, "QUEST_STATE");

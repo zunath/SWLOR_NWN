@@ -120,6 +120,7 @@ public class PlayerAbilityRadialMenuTests
             var requiresManualTargetCursor =
                 ability.IsHostileAbility &&
                 ability.ActivationType != AbilityActivationType.Weapon &&
+                !ability.UsesSelectedShipTarget &&
                 (ability.RequiresTarget || ability.RequiresLocationTarget);
             if (requiresManualTargetCursor)
             {

@@ -229,6 +229,57 @@ public class GuiLayoutValidationTests
     }
 
     [Test]
+    public void Validator_ComboWithTooltip_IsFlagged()
+    {
+        // R9: a combo with a tooltip shows the tooltip on click and never opens its list.
+        var findings = ValidateCaptionedCombo((_, combo) => combo.SetTooltip("Pick a planet."));
+
+        findings.Should().ContainSingle(f => f.Contains("GuiComboBox") && f.Contains("R9"));
+    }
+
+    [Test]
+    public void Validator_ComboWithBoundTooltip_IsFlagged()
+    {
+        var findings = ValidateCaptionedCombo((_, combo) => combo.BindTooltip(model => model.ListNames));
+
+        findings.Should().ContainSingle(f => f.Contains("GuiComboBox") && f.Contains("R9"));
+    }
+
+    [Test]
+    public void Validator_ComboWithOnlyADisabledTooltip_IsAllowed()
+    {
+        // A disabled combo never opens, so its disabled tooltip costs nothing.
+        var findings = ValidateCaptionedCombo((_, combo) => combo.SetDisabledTooltip("Nothing to pick."));
+
+        findings.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Validator_ComboExplainedOnItsCaption_IsAllowed()
+    {
+        var findings = ValidateCaptionedCombo((caption, _) => caption.SetTooltip("Pick a planet."));
+
+        findings.Should().BeEmpty();
+    }
+
+    private static List<string> ValidateCaptionedCombo(
+        Action<GuiLabel<DebugNuiGalleryViewModel>, GuiComboBox<DebugNuiGalleryViewModel>> configure)
+    {
+        var partial = CreatePartialWrapper();
+        partial.AddColumn(col =>
+        {
+            col.AddRow(row =>
+            {
+                var caption = row.AddLabel().SetText("Planet").SetWidth(60f);
+                var combo = row.AddComboBox().SetWidth(200f);
+                configure(caption, combo);
+            });
+        });
+
+        return GuiLayoutValidator.Validate("test_window", Partials("TEST_PARTIAL", partial));
+    }
+
+    [Test]
     public void Validator_FixedRowWithEqualHeightMarginlessButton_IsAllowed()
     {
         var partial = CreatePartialWrapper();

@@ -4498,7 +4498,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 6.213389396667481
+          "value": 16.213389396667481
         },
         "ZPosition": {
           "type": "float",
@@ -4801,7 +4801,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 8.229999542236328
+          "value": 18.229999542236328
         },
         "ZPosition": {
           "type": "float",
@@ -4864,7 +4864,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 6.213389396667481
+          "value": 16.213389396667481
         },
         "ZPosition": {
           "type": "float",

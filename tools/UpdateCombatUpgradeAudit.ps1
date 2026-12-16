@@ -570,6 +570,8 @@ function Get-CanonicalManifestHeader {
         "crossskill" { return "CrossSkill" }
         "fp" { return "FP" }
         "stm" { return "STM" }
+        # The Piloting tab's abilities pay ship capacitor (CAP) in place of STM; it fills the same cost column.
+        "cap" { return "STM" }
         "castingtime" { return "CastingTime" }
         "cooldowntime" { return "CooldownTime" }
         "cooldown" { return "CooldownTime" }

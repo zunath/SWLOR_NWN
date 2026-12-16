@@ -6,4 +6,7 @@ namespace SWLOR.Game.Server.Service.CraftService.Minigame;
 /// the script that finished the craft ends.
 /// </param>
 /// <param name="Outcome">What the final quality produced.</param>
-public sealed record CraftSessionSuccess(uint Item, CraftOutcome Outcome);
+/// <param name="ConstructionStarted">
+/// True when the craft was a Capital hull deed's: the finished deed went into a construction job at the Shipyard instead of the inventory.
+/// </param>
+public sealed record CraftSessionSuccess(uint Item, CraftOutcome Outcome, bool ConstructionStarted = false);

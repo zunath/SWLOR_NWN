@@ -83,6 +83,15 @@ public class AbilityDescriptionTests
         Format(detail, "Effects.").Should().Be("Name: Example\nFP: 4\nSTM: 6\nRecast: 2.5s\nDescription: Effects.\n");
     }
 
+    [Test]
+    public void SpaceAbilitiesShowTheirCapacitorCostInsteadOfFpAndStm()
+    {
+        var detail = new SWLOR.Game.Server.Feature.AbilityDefinition.Piloting.DoubleShotAbilityDefinition()
+            .BuildAbilities()[FeatType.AceDoubleShot3];
+        using var culture = new CultureScope("fr-FR");
+        Format(detail, "Effects.").Should().Be("Name: Double Shot III\nCAP: 10\nRecast: 24s\nDescription: Effects.\n");
+    }
+
     private static string Format(AbilityDetail detail, string description) =>
         (string)typeof(TlkOverrides).GetMethod("BuildAbilityDescription", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { detail, description })!;

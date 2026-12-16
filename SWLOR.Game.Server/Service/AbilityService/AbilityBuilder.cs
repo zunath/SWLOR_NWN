@@ -551,6 +551,18 @@ namespace SWLOR.Game.Server.Service.AbilityService
             return this;
         }
 
+        /// <summary>
+        /// Indicates this space ability fires at the target its user selected in space, the way a ship module does,
+        /// so its feat presents no cursor. The selected target is still required.
+        /// </summary>
+        /// <returns>An ability builder with the configured options.</returns>
+        public AbilityBuilder UsesSelectedShipTarget()
+        {
+            _activeAbility.UsesSelectedShipTarget = true;
+
+            return this;
+        }
+
         /// <summary>Opts a self-legal support ability into the optional cursor-free self-cast command.</summary>
         public AbilityBuilder AllowsSelfQuickCast()
         {
@@ -651,6 +663,20 @@ namespace SWLOR.Game.Server.Service.AbilityService
         public AbilityBuilder RequirementStamina(int requiredSTM)
         {
             var requirement = new AbilityRequirementStamina(requiredSTM);
+            _activeAbility.Requirements.Add(requirement);
+
+            return this;
+        }
+
+        /// <summary>
+        /// Adds a ship capacitor cost: a space ability pays it from the ship that casts it
+        /// (<see cref="AbilityRequirementShipCapacitor"/>).
+        /// </summary>
+        /// <param name="requiredCapacitor">The capacitor the ship pays.</param>
+        /// <returns>An ability builder with the configured options.</returns>
+        public AbilityBuilder RequirementShipCapacitor(int requiredCapacitor)
+        {
+            var requirement = new AbilityRequirementShipCapacitor(requiredCapacitor);
             _activeAbility.Requirements.Add(requirement);
 
             return this;

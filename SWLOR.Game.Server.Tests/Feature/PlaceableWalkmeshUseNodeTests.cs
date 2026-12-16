@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Extension;
+using SWLOR.Game.Server.Service.FarmingService;
 using SWLOR.Game.Server.Service.PropertyService;
 using SWLOR.NWN.Formats.TwoDA;
 
@@ -55,6 +56,29 @@ public class PlaceableWalkmeshUseNodeTests
 
         useNode.X.Should().BeApproximately(0f, 0.01f);
         useNode.Y.Should().BeGreaterThan(0.25f, "the control panel faces model +Y, past the terminal's footprint");
+    }
+
+    // Without a use node a player stops about 0.85 m from a placeable's centre, which the corners of the 1.5 m garden bed keep them
+    // from reaching: walked up to from a corner the plot was never used. With a node in front and one behind, past the bed, the player
+    // walks to the nearer one from any side.
+    [TestCase(FarmingRules.EmptyPlotAppearance)]
+    [TestCase(FarmingRules.GrowingCropAppearance)]
+    [TestCase(FarmingRules.RipeCropAppearance)]
+    [TestCase(FarmingRules.WitheredCropAppearance)]
+    [TestCase(FarmingRules.SaplingAppearance)]
+    public void GardenPlotStages_AreUsedFromTheFrontOrBack_PastTheBed(int appearance)
+    {
+        var root = FindRoot();
+        var model = TwoDAReader.Read(Path.Combine(root, "SWLOR_Haks", "sw_2da", "placeables.2da")).GetValue(appearance, "ModelName");
+        model.Should().StartWith("swc_gplot_");
+        var path = PlaceableWalkmeshes(root).Single(p => Path.GetFileNameWithoutExtension(p).Equals(model, StringComparison.OrdinalIgnoreCase));
+
+        var nodes = ReadEngineUseNodes(path);
+
+        nodes.Should().HaveCount(2);
+        nodes.Should().OnlyContain(node => Math.Abs(node.X) < 0.01f && Math.Abs(node.Y) > 0.95f,
+            "each node stands on the plot's centre line, past the 0.75 m half-width of the bed");
+        nodes.Should().Contain(node => node.Y > 0).And.Contain(node => node.Y < 0);
     }
 
     // The engine matches these tokens at fixed offsets, so the name needs exactly a four-character prefix,

@@ -4,7 +4,8 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
 {
     /// <summary>
     /// Measures the FP and STM an ability's activation requirements actually took from the
-    /// caster and attributes resource changes inside it to the ability's cost. Inactive by default.
+    /// caster, and the capacitor a space ability took from the ship that pays for it, and attributes
+    /// resource changes inside it to the ability's cost. Inactive by default.
     /// </summary>
     public readonly struct CombatRecordAbilityCostScope : IDisposable
     {
@@ -14,11 +15,13 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
         internal readonly int Feat;
         internal readonly int FPBefore;
         internal readonly int StaminaBefore;
+        internal readonly uint CapacitorShip;
+        internal readonly int CapacitorBefore;
         internal readonly CombatRecordAttributionScope Attribution;
 
         internal CombatRecordAbilityCostScope(
             uint activator, AbilityDetail ability, int feat, int fpBefore, int staminaBefore,
-            CombatRecordAttributionScope attribution)
+            uint capacitorShip, int capacitorBefore, CombatRecordAttributionScope attribution)
         {
             IsActive = true;
             Activator = activator;
@@ -26,6 +29,8 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
             Feat = feat;
             FPBefore = fpBefore;
             StaminaBefore = staminaBefore;
+            CapacitorShip = capacitorShip;
+            CapacitorBefore = capacitorBefore;
             Attribution = attribution;
         }
 

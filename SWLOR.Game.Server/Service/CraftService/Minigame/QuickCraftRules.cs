@@ -18,9 +18,13 @@ public static class QuickCraftRules
     public static int GetRequiredRank(RecipeDetail recipe) =>
         Math.Max(recipe.Level + RankMargin, recipe.PracticeRankLimit ?? 0);
 
+    /// <summary>The reason a Shipyard recipe (a Capital hull deed) is never quick crafted.</summary>
+    public const string ShipyardRefusal =
+        "Capital hulls are built at a station Shipyard over several days, so they cannot be quick crafted.";
+
     /// <summary>
     /// Quick craft needs the skill rank to reach <see cref="GetRequiredRank"/> and one successful manual craft of the recipe on
-    /// record.
+    /// record. A Shipyard recipe (a Capital hull deed, built over several days) is never quick crafted.
     /// </summary>
     /// <param name="recipe">The recipe.</param>
     /// <param name="skillName">The crafting skill's name, for the reason shown.</param>
@@ -28,6 +32,9 @@ public static class QuickCraftRules
     /// <param name="craftedByHand">True when <c>Player.CraftedRecipes</c> holds the recipe.</param>
     public static QuickCraftEligibility Evaluate(RecipeDetail recipe, string skillName, int skillRank, bool craftedByHand)
     {
+        if (recipe.Requirements.OfType<RecipeShipyardRequirement>().Any())
+            return QuickCraftEligibility.Refused(ShipyardRefusal);
+
         var requiredRank = GetRequiredRank(recipe);
         if (skillRank < requiredRank)
             return QuickCraftEligibility.Refused($"Quick craft needs {skillName} rank {requiredRank}.");

@@ -189,15 +189,7 @@ namespace SWLOR.Game.Server.Service
                                 highestRank = req.RequiredRank;
                             }
 
-                            if (!_perksWithSkillRequirement.ContainsKey(req.Type))
-                            {
-                                _perksWithSkillRequirement[req.Type] = new List<PerkType>();
-                            }
-
-                            if (!_perksWithSkillRequirement[req.Type].Contains(perkType))
-                            {
-                                _perksWithSkillRequirement[req.Type].Add(perkType);
-                            }
+                            IndexSkillRequirement(perkType, req);
                         }
 
                         var tier = highestRank / 10 + 1;
@@ -1240,6 +1232,18 @@ namespace SWLOR.Game.Server.Service
         /// <returns>The effective level for a given player and perk</returns>
         private static int GetPlayerEffectivePerkLevel(uint player, Player dbPlayer, PerkType perkType)
         {
+            return GetEffectivePerkLevel(dbPlayer, perkType,
+                requirement => string.IsNullOrWhiteSpace(requirement.CheckRequirements(player)));
+        }
+
+        /// <summary>
+        /// The highest owned level of a perk whose requirements a character still meets, or zero.
+        /// </summary>
+        /// <param name="dbPlayer">The database entity</param>
+        /// <param name="perkType">The type of perk</param>
+        /// <param name="meetsRequirement">Whether the character meets one requirement</param>
+        public static int GetEffectivePerkLevel(Player dbPlayer, PerkType perkType, Func<IPerkRequirement, bool> meetsRequirement)
+        {
             var playerPerkLevel = dbPlayer.Perks.ContainsKey(perkType) ? dbPlayer.Perks[perkType] : 0;
 
             // Early exit if player doesn't have the perk at all.
@@ -1262,7 +1266,7 @@ namespace SWLOR.Game.Server.Service
                 var meetsRequirements = true;
                 foreach (var req in detail.Requirements)
                 {
-                    if (!string.IsNullOrWhiteSpace(req.CheckRequirements(player)))
+                    if (!meetsRequirement(req))
                     {
                         meetsRequirements = false;
                         break;
@@ -1351,6 +1355,59 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Files a perk under every skill whose rank can meet one of its skill requirements, so the decay of that
+        /// skill re-checks the perk: an Armor requirement is filed under Chassis too, because an astromech meets it
+        /// with Chassis.
+        /// </summary>
+        public static void IndexSkillRequirement(PerkType perkType, PerkRequirementSkill requirement)
+        {
+            foreach (var frame in Enum.GetValues<BodyFrame>())
+            {
+                var skill = requirement.GetSkillFor(frame);
+                if (!_perksWithSkillRequirement.TryGetValue(skill, out var perks))
+                    _perksWithSkillRequirement[skill] = perks = new List<PerkType>();
+
+                if (!perks.Contains(perkType))
+                    perks.Add(perkType);
+            }
+        }
+
+        /// <summary>
+        /// The perks with a skill requirement that a rank of the given skill can meet, on any body frame.
+        /// </summary>
+        public static IReadOnlyList<PerkType> GetPerksWithRequirementMetBy(SkillType skill)
+        {
+            return _perksWithSkillRequirement.TryGetValue(skill, out var perks)
+                ? perks
+                : Array.Empty<PerkType>();
+        }
+
+        /// <summary>
+        /// Drops a perk to the highest owned level whose requirements are still met and returns the SP of every
+        /// level above it. Returns the dropped levels, highest first; empty when nothing changed.
+        /// </summary>
+        public static List<int> RefundUnmetPerkLevels(Player dbPlayer, PerkType perkType, Func<IPerkRequirement, bool> meetsRequirement)
+        {
+            var refunded = new List<int>();
+            if (!dbPlayer.Perks.TryGetValue(perkType, out var currentLevel))
+                return refunded;
+
+            var effectiveLevel = GetEffectivePerkLevel(dbPlayer, perkType, meetsRequirement);
+            if (effectiveLevel == currentLevel)
+                return refunded;
+
+            var perkDetail = GetPerkDetails(perkType);
+            for (var level = currentLevel; level > effectiveLevel; level--)
+            {
+                dbPlayer.UnallocatedSP += perkDetail.PerkLevels[level].Price;
+                refunded.Add(level);
+            }
+
+            dbPlayer.Perks[perkType] = effectiveLevel;
+            return refunded;
+        }
+
+        /// <summary>
         /// When a skill receives decay, any perks tied to that skill should be checked.
         /// If the player no longer meets the requirements for those perks, they should be reduced in level.
         /// </summary>
@@ -1360,35 +1417,27 @@ namespace SWLOR.Game.Server.Service
             var skillType = (SkillType)Convert.ToInt32(EventsPlugin.GetEventData("SKILL_TYPE_ID"));
 
             // Early exit - if no perks are tied to this skill, then it doesn't matter. There's nothing to remove.
-            if (!_perksWithSkillRequirement.ContainsKey(skillType))
+            var possiblePerks = GetPerksWithRequirementMetBy(skillType);
+            if (possiblePerks.Count <= 0)
                 return;
 
             var player = OBJECT_SELF;
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
 
-            var possiblePerks = _perksWithSkillRequirement[skillType];
-
             foreach (var perkType in possiblePerks)
             {
-                // Player doesn't have this perk. Move to the next.
-                if (!dbPlayer.Perks.ContainsKey(perkType))
+                var refundedLevels = RefundUnmetPerkLevels(dbPlayer, perkType,
+                    requirement => string.IsNullOrWhiteSpace(requirement.CheckRequirements(player)));
+
+                // Player doesn't have this perk, or didn't suffer a reduction in effective level. Move to the next.
+                if (refundedLevels.Count <= 0)
                     continue;
 
                 var perkDetail = GetPerkDetails(perkType);
-                var effectiveLevel = GetPlayerEffectivePerkLevel(player, perkType);
-                var currentLevel = dbPlayer.Perks[perkType];
-
-                // Player didn't suffer a reduction in effective level. Move to the next.
-                if (effectiveLevel == currentLevel)
-                    continue;
-
-                // Found at least one perk level that needs to be removed.
-                for (var level = currentLevel; level > effectiveLevel; level--)
+                foreach (var level in refundedLevels)
                 {
                     var perkLevel = perkDetail.PerkLevels[level];
-                    dbPlayer.UnallocatedSP += perkLevel.Price;
-
                     foreach (var feat in perkLevel.GrantedFeats)
                     {
                         QuickCast.RemoveFeat(player, feat);
@@ -1398,7 +1447,7 @@ namespace SWLOR.Game.Server.Service
                     FloatingTextStringOnCreature($"Perk '{perkDetail.Name}' level {level} was refunded because your skill fell under the minimum requirements. You reclaimed {perkLevel.Price} SP.", player, false);
                 }
 
-                dbPlayer.Perks[perkType] = effectiveLevel;
+                var effectiveLevel = dbPlayer.Perks[perkType];
                 if (effectiveLevel > 0)
                 {
                     SyncGrantedFeats(player, perkType, effectiveLevel, true);

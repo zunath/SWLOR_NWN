@@ -28,20 +28,13 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
 
         public Dictionary<string, ChatCommandDetail> BuildChatCommands(ServerEnvironmentType environment, bool environmentIsExplicit)
         {
-            if (!IsAvailable(environment, environmentIsExplicit))
+            if (!TestServerCommandRules.IsAvailable(environment, environmentIsExplicit))
                 return new Dictionary<string, ChatCommandDetail>();
 
             FinishStage();
             SetDay();
 
             return _builder.Build();
-        }
-
-        /// <summary>Only an explicitly named test or development server gets these commands.</summary>
-        public static bool IsAvailable(ServerEnvironmentType environment, bool environmentIsExplicit)
-        {
-            return environmentIsExplicit &&
-                   environment is ServerEnvironmentType.Test or ServerEnvironmentType.Development;
         }
 
         private void FinishStage()

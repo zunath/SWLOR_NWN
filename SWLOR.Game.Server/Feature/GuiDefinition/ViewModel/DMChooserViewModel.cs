@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Service.DMToolService;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.Game.Server.Service.LogService;
+using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
@@ -475,9 +476,22 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 }
                 else
                 {
-                    Log.Write(LogGroup.DM,
-                        $"{DMPresence.DescribeDM(Player)} destroyed {result.Category} '{result.Name}' ({result.Resref}, tag '{result.Tag}') in {result.AreaName}.");
-                    DestroyObject(result.Object);
+                    // A custom area's save keeps everything but creatures and what they carry.
+                    var carrier = GetItemPossessor(result.Object);
+                    var holder = GetIsObjectValid(carrier) ? carrier : result.Object;
+                    var area = GetObjectType(holder) == ObjectType.Creature ? OBJECT_INVALID : GetArea(holder);
+                    var error = AreaEditor.CheckObjectEdit(Player, area);
+                    if (!string.IsNullOrEmpty(error))
+                    {
+                        DMPresence.SendMessage(Player, error);
+                    }
+                    else
+                    {
+                        Log.Write(LogGroup.DM,
+                            $"{DMPresence.DescribeDM(Player)} destroyed {result.Category} '{result.Name}' ({result.Resref}, tag '{result.Tag}') in {result.AreaName}.");
+                        DestroyObject(result.Object);
+                        AreaEditor.NoteObjectEdit(Player, area);
+                    }
                 }
 
                 // DestroyObject finishes at the end of the script, so search again on the next tick.

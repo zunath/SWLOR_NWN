@@ -16,7 +16,8 @@ public static class QuickCastPolicy
         if (ability == null ||
             ability.ActivationType != AbilityActivationType.Casted ||
             !ability.RequiresTarget ||
-            ability.UsesActiveAttackTarget)
+            ability.UsesActiveAttackTarget ||
+            ability.UsesSelectedShipTarget)
         {
             return false;
         }

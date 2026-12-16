@@ -1,6 +1,7 @@
 using System.Reflection;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PerkService;
+using SWLOR.Game.Server.Service.SkillService;
 
 namespace SWLOR.Game.Server.Tests;
 
@@ -11,13 +12,17 @@ internal sealed class DroidPerkCacheScope : IDisposable
     private readonly Dictionary<PerkType, Dictionary<int, int>> _tiers = GetCache<Dictionary<PerkType, Dictionary<int, int>>>("_perkLevelTiers");
     private readonly Dictionary<PerkType, PerkDetail> _original;
     private readonly Dictionary<PerkType, Dictionary<int, int>> _originalTiers;
+    private readonly Dictionary<SkillType, List<PerkType>> _bySkill = GetCache<Dictionary<SkillType, List<PerkType>>>("_perksWithSkillRequirement");
+    private readonly Dictionary<SkillType, List<PerkType>> _originalBySkill;
 
     public DroidPerkCacheScope()
     {
         _original = new(_cache);
         _originalTiers = new(_tiers);
+        _originalBySkill = _bySkill.ToDictionary(entry => entry.Key, entry => new List<PerkType>(entry.Value));
         _cache.Clear();
         _tiers.Clear();
+        _bySkill.Clear();
         try
         {
             foreach (var type in typeof(IPerkListDefinition).Assembly.GetTypes()
@@ -37,6 +42,8 @@ internal sealed class DroidPerkCacheScope : IDisposable
                     _tiers.Add(perk, detail.PerkLevels.ToDictionary(entry => entry.Key, entry => Math.Clamp(
                         entry.Value.Requirements.OfType<PerkRequirementSkill>().Select(requirement => requirement.RequiredRank)
                             .DefaultIfEmpty(0).Max() / 10 + 1, 1, 5)));
+                    foreach (var requirement in detail.PerkLevels.Values.SelectMany(level => level.Requirements).OfType<PerkRequirementSkill>())
+                        Perk.IndexSkillRequirement(perk, requirement);
                 }
             }
         }
@@ -55,6 +62,9 @@ internal sealed class DroidPerkCacheScope : IDisposable
         _tiers.Clear();
         foreach (var entry in _originalTiers)
             _tiers.Add(entry.Key, entry.Value);
+        _bySkill.Clear();
+        foreach (var entry in _originalBySkill)
+            _bySkill.Add(entry.Key, entry.Value);
     }
 
     private static T GetCache<T>(string name) => (T)typeof(Perk).GetField(name, BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;

@@ -35,6 +35,9 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             if (StatusEffect.HasStatusEffect(creature, GetType()))
                 return "Target is already dazed.";
 
+            if (Space.IsDazeImmuneShip(creature))
+                return "Target is immune to daze.";
+
             return Stat.GetStatAdjustment(creature, StatType.DazeImmunity) > 0 ||
                    Ability.HasHardCrowdControlImmunity(creature, ImmunityType.Dazed)
                 ? "Target is temporarily immune to daze."

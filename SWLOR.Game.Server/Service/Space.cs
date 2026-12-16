@@ -1015,6 +1015,7 @@ namespace SWLOR.Game.Server.Service
             ExecuteScript(ScriptName.OnObjectScaled, player);
             var headScale = dbPlayer.HeadAppearanceScale <= 0f ? 1.0f : dbPlayer.HeadAppearanceScale;
             HelmetModelRenderer.SetHeadScale(player, headScale);
+            Feature.AppearanceDefinition.HeadPosition.ApplySaved(player, dbPlayer);
 
             // Reapply material colors after the client rebuilds the character model.
             TintMapService.QueueRefresh(player);

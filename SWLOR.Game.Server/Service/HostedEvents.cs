@@ -276,7 +276,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Ends a running event or cancels a scheduled one. Players at the event stay where they are
-        /// and keep /leaveevent until they use it.
+        /// and keep /leaveevent until they use it or join another event.
         /// </summary>
         public static string End(uint dm, string eventId)
         {
@@ -365,6 +365,8 @@ namespace SWLOR.Game.Server.Service
 
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
+            // A player still holding the way back from an event that has ended gets a new one from where they stand now.
+            var endedEventName = dbPlayer.EventReturnPoint?.EventName;
             dbPlayer.EventReturnPoint = BuildReturnPoint(player, dbPlayer, hostedEvent);
             DB.Set(dbPlayer);
             SetLocalLocation(player, ReturnLocationVariable, GetLocation(player));
@@ -378,7 +380,9 @@ namespace SWLOR.Game.Server.Service
                 ClearAllActions();
                 JumpToLocation(landing);
             });
-            SendMessageToPC(player, ColorToken.Green($"Traveling to {hostedEvent.Name}. Use /leaveevent or the Events window to go back."));
+            SendMessageToPC(player, ColorToken.Green(endedEventName == null
+                ? $"Traveling to {hostedEvent.Name}. Use /leaveevent or the Events window to go back."
+                : $"Traveling to {hostedEvent.Name}. /leaveevent now brings you back here, not to where you joined {endedEventName} from."));
             return string.Empty;
         }
 
@@ -446,6 +450,7 @@ namespace SWLOR.Game.Server.Service
         public static HostedEventTravelState GetTravelState(uint player)
         {
             var isDM = GetIsDM(player) || GetIsDMPossessed(player) || !GetIsPC(player);
+            var currentEventId = isDM ? string.Empty : GetReturnPoint(player)?.EventId ?? string.Empty;
             return new HostedEventTravelState
             {
                 IsDM = isDM,
@@ -455,8 +460,18 @@ namespace SWLOR.Game.Server.Service
                 // A crew member's station keeps them with the ship, and its check would pull them back to the console.
                 IsAtCrewStation = !isDM && Space.IsAtCrewStation(player),
                 IsInOutOfCharacterArea = OutOfCharacterAreaResrefs.Contains(GetResRef(GetArea(player))),
-                CurrentEventId = isDM ? string.Empty : GetReturnPoint(player)?.EventId ?? string.Empty,
+                CurrentEventId = currentEventId,
+                IsCurrentEventOver = IsEventOver(currentEventId),
             };
+        }
+
+        /// <summary>
+        /// Whether a player's event has ended or been cancelled. Players keep their way back from it,
+        /// but it no longer stops them joining another event.
+        /// </summary>
+        public static bool IsEventOver(string eventId)
+        {
+            return !string.IsNullOrEmpty(eventId) && GetEvent(eventId) == null;
         }
 
         // A save that fails may have reached the database all the same. Until a later save of the event
@@ -623,7 +638,7 @@ namespace SWLOR.Game.Server.Service
         private static void TellParticipantsEnded(HostedEvent hostedEvent)
         {
             foreach (var player in GetOnlineParticipants(hostedEvent))
-                SendMessageToPC(player, ColorToken.Cyan($"{hostedEvent.Name} has ended. Use /leaveevent when you are ready to go back."));
+                SendMessageToPC(player, ColorToken.Cyan($"{hostedEvent.Name} has ended. Use /leaveevent when you are ready to go back, or stay and join another event."));
         }
 
         // Returned as a list: callers leave or refresh players, which walks the same native PC cursor.

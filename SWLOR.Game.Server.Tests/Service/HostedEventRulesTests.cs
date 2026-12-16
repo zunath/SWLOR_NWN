@@ -64,6 +64,16 @@ public class HostedEventRulesTests
     }
 
     [Test]
+    public void Join_AllowsAPlayerWhoseEventHasEnded()
+    {
+        var ended = new HostedEventTravelState { CurrentEventId = "ended", IsCurrentEventOver = true };
+
+        HostedEventRules.GetJoinRefusal(Running(), ended).Should().BeEmpty("an ended event must not force the trip back");
+        HostedEventRules.GetJoinRefusal(Running(), ended with { IsInCombat = true }).Should().Be(HostedEventRules.CombatCannotJoin);
+        HostedEventRules.GetLeaveRefusal(ended).Should().BeEmpty("the way back from an ended event stays");
+    }
+
+    [Test]
     public void OpenToJoin_IgnoresWhetherTheEventHasStarted()
     {
         var scheduled = Running();

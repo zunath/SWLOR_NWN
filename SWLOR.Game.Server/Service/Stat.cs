@@ -52,6 +52,7 @@ namespace SWLOR.Game.Server.Service
         public const float MinimumMovementSpeedMultiplier = 0f;
         public const float MaximumMovementSpeedMultiplier = 1.5f;
         private const string WalkToggleVariable = "WALK_TOGGLE";
+        private const string StealthWalkOverrideVariable = "WALK_STEALTH_OVERRIDE";
         private const string WalkRestoreMovementRateVariable = "WALK_RESTORE_MOVEMENT_RATE";
         private const string WalkRestoreBaseMovementRateVariable = "WALK_RESTORE_BASE_MOVEMENT_RATE";
         private const string WalkRestoreMaximumMovementRateVariable = "WALK_RESTORE_MAX_MOVEMENT_RATE";
@@ -204,18 +205,28 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static void ApplyNativeForcedWalk(uint player)
         {
-            PlayerPlugin.SetAlwaysWalk(player, IsWalkModeEnabled(player) || GetActionMode(player, ActionMode.Stealth));
+            var isWalking = IsWalkModeEnabled(player);
+            var keepsStealthWalk = !isWalking && GetActionMode(player, ActionMode.Stealth);
+            PlayerPlugin.SetAlwaysWalk(player, isWalking || keepsStealthWalk);
+            // A possessed creature can be released while stealthed; the mark lets the stealth exit
+            // clear the override after nobody controls the creature.
+            if (keepsStealthWalk)
+                SetLocalInt(player, StealthWalkOverrideVariable, 1);
+            else
+                DeleteLocalInt(player, StealthWalkOverrideVariable);
         }
 
         /// <summary>
         /// The always-walk override outlives the engine's own stealth walk, so leaving stealth hands
-        /// the native walk flag back to the player's walk choice.
+        /// the native walk flag back to the player's walk choice. A creature released from possession
+        /// while stealthed still holds the override, so it is cleared here as well.
         /// </summary>
         [NWNEventHandler(ScriptName.OnStealthExitAfter)]
         public static void RestoreWalkModeAfterStealth()
         {
             var creature = OBJECT_SELF;
-            if (!GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature))
+            if (!GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature) &&
+                GetLocalInt(creature, StealthWalkOverrideVariable) == 0)
                 return;
 
             ApplyNativeForcedWalk(creature);

@@ -368,6 +368,26 @@ public class WalkModeTests
         ((bool)Invoke("IsWalkModeEnabled")).Should().Be(walking);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ReleasingAStealthedPossessedCreatureClearsItsStealthWalkWhenStealthEnds(bool walkingAtRelease)
+    {
+        Set("IsPlayer", false);
+        Set("IsPossessed", true);
+        Toggle().Should().BeTrue();
+        Set("Stealthed", true);
+        if (!walkingAtRelease)
+            Toggle().Should().BeFalse();
+        Invoke("ClearWalkModeBeforeDMPossessionChange");
+        Get<bool>("AlwaysWalk").Should().BeTrue("the released creature is still stealthed");
+
+        Set("IsPossessed", false);
+        Set("Stealthed", false);
+        Invoke("RestoreWalkModeAfterStealth");
+        Get<bool>("AlwaysWalk").Should().BeFalse("nothing else would clear the override after release");
+        Get<Dictionary<string, int>>("Ints").Should().NotContainKey("WALK_STEALTH_OVERRIDE");
+    }
+
     [Test]
     public void LeavingStealthLeavesUncontrolledNpcsAlone()
     {

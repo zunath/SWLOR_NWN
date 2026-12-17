@@ -4,6 +4,7 @@ using NWN.Native.API;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Feature.ChatCommandDefinition;
 using SWLOR.Game.Server.Service.CombatService;
+using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -166,6 +167,71 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var nativeExpected = expectedNative ?? expected;
                 ctx.Assert(Math.Abs(nativeExpected - applied) < 0.001f,
                     $"{label}: native movement factor expected {nativeExpected}, got {applied}");
+            }
+        }
+
+        [EngineTest("Turning walk off while stealthed keeps the stealth walk until stealth ends", Category = "WalkMode",
+            TimeoutSeconds = 60f)]
+        public static async Task WalkToggleCannotLetAStealthedPlayerRun(EngineTestContext ctx)
+        {
+            using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
+            var player = fixture.Creature;
+            fixture.Update(record => record.Perks[PerkType.Stealth] = 1);
+            var command = new CharacterChatCommand().BuildChatCommands()["walk"];
+            // The fixture's civilian template is plot, and the engine refuses the stealth walk effect on plot
+            // creatures. Players are never plot.
+            var wasPlot = GetPlotFlag(player);
+            SetPlotFlag(player, false);
+
+            try
+            {
+                await SetStealthAsync(true);
+                ctx.Assert(IsNativeForcedWalkEnabled(player), "stealth forces the player to walk");
+                await SetStealthAsync(false);
+                ctx.Assert(!IsNativeForcedWalkEnabled(player), "leaving stealth lets a player who never toggled walk run");
+
+                foreach (var finalWalk in new[] { false, true })
+                {
+                    await ToggleAsync();
+                    ctx.Assert(Stat.IsWalkModeEnabled(player), "walk enabled");
+                    await SetStealthAsync(true);
+                    for (var cycle = 0; cycle < 2; cycle++)
+                    {
+                        await ToggleAsync();
+                        ctx.Assert(!Stat.IsWalkModeEnabled(player), "walk disabled while stealthed");
+                        ctx.Assert(IsNativeForcedWalkEnabled(player), "turning walk off cannot let a stealthed player run");
+                        await ToggleAsync();
+                        ctx.Assert(IsNativeForcedWalkEnabled(player), "walk enabled again while stealthed");
+                    }
+
+                    if (!finalWalk)
+                        await ToggleAsync();
+                    await SetStealthAsync(false);
+                    ctx.AssertEqual(finalWalk, Stat.IsWalkModeEnabled(player), "leaving stealth keeps the walk choice");
+                    ctx.AssertEqual(finalWalk, IsNativeForcedWalkEnabled(player),
+                        finalWalk ? "a walking player still walks after stealth" : "a running player runs again after stealth");
+                    if (finalWalk)
+                        await ToggleAsync();
+                    ctx.Assert(!IsNativeForcedWalkEnabled(player), "turning walk off outside stealth lets the player run");
+                }
+            }
+            finally
+            {
+                if (GetActionMode(player, ActionMode.Stealth))
+                    await SetStealthAsync(false);
+                if (Stat.IsWalkModeEnabled(player))
+                    Stat.ToggleWalkMode(player);
+                SetPlotFlag(player, wasPlot);
+            }
+
+            Task ToggleAsync() => ctx.ExecuteInCreatureContextAsync(player, () =>
+                command.DoAction(player, OBJECT_INVALID, null));
+
+            async Task SetStealthAsync(bool enabled)
+            {
+                await ctx.ExecuteInCreatureContextAsync(player, () => SetActionMode(player, ActionMode.Stealth, enabled));
+                await ctx.WaitUntilAsync(() => GetActionMode(player, ActionMode.Stealth) == enabled, 5f,
+                    enabled ? "the player to enter stealth" : "the player to leave stealth");
             }
         }
 

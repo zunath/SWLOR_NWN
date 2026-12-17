@@ -25,7 +25,8 @@ public class WalkModeTests
             "SWLOR.Game.Server", "Service", "Stat.cs"))).GetRoot();
         var methodNames = new HashSet<string>
         {
-            "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
+            "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyNativeForcedWalk",
+            "RestoreWalkModeAfterStealth", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
             "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -60,7 +61,7 @@ public class WalkModeTests
             public static class BeastMastery { public static bool IsPlayerBeast(uint creature) => false; }
             public static class World
             {
-                public static bool IsDM, IsPossessed, AlwaysWalk;
+                public static bool IsDM, IsPossessed, AlwaysWalk, Stealthed;
                 public static bool IsPlayer;
                 public const uint OBJECT_SELF = 1;
                 public static float NativeRate;
@@ -73,6 +74,7 @@ public class WalkModeTests
                 public static bool GetIsPC(uint creature) => IsPlayer && !IsPossessed;
                 public static bool GetIsDM(uint creature) => IsDM;
                 public static bool GetIsDMPossessed(uint creature) => IsPossessed;
+                public static bool GetActionMode(uint creature, ActionMode mode) => mode == ActionMode.Stealth && Stealthed;
                 public static int GetLocalInt(uint creature, string key) => Ints.GetValueOrDefault(key);
                 public static void SetLocalInt(uint creature, string key, int value) => Ints[key] = value;
                 public static void DeleteLocalInt(uint creature, string key) => Ints.Remove(key);
@@ -91,7 +93,7 @@ public class WalkModeTests
                 public static int GetEffectInteger(int effect, int index) => NativeSlow;
                 public static void Reset()
                 {
-                    IsDM = IsPossessed = AlwaysWalk = false;
+                    IsDM = IsPossessed = AlwaysWalk = Stealthed = false;
                     IsPlayer = true;
                     NativeRate = 1.25f;
                     Adjustment = Disabled = NativeSlow = BaseRateSets = OutOfCombatAdjustment = 0;
@@ -324,6 +326,54 @@ public class WalkModeTests
         Get<bool>("AlwaysWalk").Should().BeFalse();
         Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f);
         Toggle().Should().BeTrue("one toggle turns walk on");
+        Get<bool>("AlwaysWalk").Should().BeTrue();
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void TurningWalkOffWhileStealthedKeepsTheStealthWalk(int cycles)
+    {
+        Toggle().Should().BeTrue();
+        Set("Stealthed", true);
+        for (var cycle = 0; cycle < cycles; cycle++)
+        {
+            Toggle().Should().BeFalse();
+            Get<bool>("AlwaysWalk").Should().BeTrue("clearing the override would also clear the engine's stealth walk");
+            Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f, "the stealth walk keeps its normal factor");
+            Toggle().Should().BeTrue();
+            Get<bool>("AlwaysWalk").Should().BeTrue();
+            Get<float>("NativeRate").Should().Be(1f);
+        }
+
+        Toggle().Should().BeFalse();
+        Set("Stealthed", false);
+        Invoke("RestoreWalkModeAfterStealth");
+        Get<bool>("AlwaysWalk").Should().BeFalse("leaving stealth restores the player's choice to run");
+        Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void LeavingStealthRestoresTheWalkToggle(bool walking)
+    {
+        if (walking)
+            Toggle();
+        Set("Stealthed", true);
+        Invoke("RestoreWalkMode");
+        Get<bool>("AlwaysWalk").Should().BeTrue();
+
+        Set("Stealthed", false);
+        Invoke("RestoreWalkModeAfterStealth");
+        Get<bool>("AlwaysWalk").Should().Be(walking);
+        ((bool)Invoke("IsWalkModeEnabled")).Should().Be(walking);
+    }
+
+    [Test]
+    public void LeavingStealthLeavesUncontrolledNpcsAlone()
+    {
+        Set("IsPlayer", false);
+        Set("AlwaysWalk", true);
+        Invoke("RestoreWalkModeAfterStealth");
         Get<bool>("AlwaysWalk").Should().BeTrue();
     }
 

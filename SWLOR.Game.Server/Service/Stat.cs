@@ -193,8 +193,32 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void RestoreWalkMode(uint player)
         {
-            PlayerPlugin.SetAlwaysWalk(player, IsWalkModeEnabled(player));
+            ApplyNativeForcedWalk(player);
             ApplyCreatureMovementRate(player);
+        }
+
+        /// <summary>
+        /// Stealth mode makes the engine force walking through the same native flag the walk toggle
+        /// uses. Clearing the NWNX always-walk override rebuilds that flag from encumbrance alone,
+        /// which would let a stealthed player run, so the override stays on while stealthed.
+        /// </summary>
+        private static void ApplyNativeForcedWalk(uint player)
+        {
+            PlayerPlugin.SetAlwaysWalk(player, IsWalkModeEnabled(player) || GetActionMode(player, ActionMode.Stealth));
+        }
+
+        /// <summary>
+        /// The always-walk override outlives the engine's own stealth walk, so leaving stealth hands
+        /// the native walk flag back to the player's walk choice.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnStealthExitAfter)]
+        public static void RestoreWalkModeAfterStealth()
+        {
+            var creature = OBJECT_SELF;
+            if (!GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature))
+                return;
+
+            ApplyNativeForcedWalk(creature);
         }
 
         /// <summary>
@@ -973,7 +997,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             SetLocalInt(player, WalkToggleVariable, isWalking ? 1 : 0);
-            PlayerPlugin.SetAlwaysWalk(player, isWalking);
+            ApplyNativeForcedWalk(player);
             if (isWalking || !isStaff || GetLocalFloat(player, WalkRestoreMovementRateVariable) != 0f)
                 ApplyCreatureMovementRate(player);
             return isWalking;

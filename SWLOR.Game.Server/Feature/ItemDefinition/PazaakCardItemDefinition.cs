@@ -29,9 +29,6 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                     if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
                         return "Only player characters can collect Pazaak cards.";
 
-                    if (!GetIsObjectValid(item) || GetItemPossessor(item) != user)
-                        return "You must possess the Pazaak card to collect it.";
-
                     var type = (PazaakCardType)GetLocalInt(item, PazaakCards.CardTypeVariable);
                     if (!PazaakCards.IsValid(type))
                     {
@@ -45,19 +42,15 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
         }
 
         /// <summary>
-        /// Removes one card from the stack and then adds one copy to the player's collection.
+        /// Adds one copy of the card to the player's collection and removes one card from the stack.
         /// Cards stack, so only the last card of a stack is destroyed.
         /// </summary>
         private static void CollectCard(uint user, uint item)
         {
-            if (!GetIsObjectValid(item) || GetItemPossessor(item) != user)
-                return;
-
             var type = (PazaakCardType)GetLocalInt(item, PazaakCards.CardTypeVariable);
-            if (!Pazaak.TryCollectCard(user, item, type, out var owned))
-                return;
-
+            var owned = Pazaak.AddCardToCollection(user, type);
             var name = PazaakCards.Get(type).Name;
+            Item.ReduceItemStack(item, 1);
             SendMessageToPC(user, ColorToken.Green($"You add the {name} card to your Pazaak collection. You can now put {owned} in your side deck."));
         }
     }

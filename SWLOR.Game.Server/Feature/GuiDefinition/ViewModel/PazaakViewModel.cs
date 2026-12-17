@@ -516,12 +516,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickForfeit() => () =>
         {
-            var match = Pazaak.GetMatch(Player);
-            if (match == null || match.IsFinished)
-                return;
-
             _isModalOpen = true;
-            ShowModal("Forfeit this Pazaak match?", () => Pazaak.Forfeit(Player, match));
+            ShowModal("Forfeit this Pazaak match?", () => Pazaak.Forfeit(Player));
         };
 
         public Action OnClickChallenge() => () =>

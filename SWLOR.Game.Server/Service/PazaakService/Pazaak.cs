@@ -52,12 +52,19 @@ namespace SWLOR.Game.Server.Service.PazaakService
         }
 
         /// <summary>
-        /// Adds one copy of a side card to the player's collection and returns how many copies they now own.
+        /// Consumes one card from the player's inventory before crediting the collection.
         /// </summary>
-        public static int AddCardToCollection(uint player, PazaakCardType type)
+        public static bool TryCollectCard(uint player, uint item, PazaakCardType type, out int owned)
         {
+            owned = 0;
+            if (!GetIsObjectValid(item) || GetItemPossessor(item) != player || !PazaakCards.IsValid(type))
+                return false;
+
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
+            if (dbPlayer == null || !Item.ReduceItemStack(item, 1))
+                return false;
+
             dbPlayer.PazaakCardCollection.TryGetValue(type, out var count);
             dbPlayer.PazaakCardCollection[type] = count + 1;
             DB.Set(dbPlayer);
@@ -65,7 +72,8 @@ namespace SWLOR.Game.Server.Service.PazaakService
             if (Gui.IsWindowOpen(player, GuiWindowType.Pazaak))
                 Gui.PublishRefreshEvent(player, new PazaakRefreshEvent());
 
-            return PazaakCards.GetOwnedCopies(type, dbPlayer.PazaakCardCollection);
+            owned = PazaakCards.GetOwnedCopies(type, dbPlayer.PazaakCardCollection);
+            return true;
         }
 
         /// <summary>
@@ -190,6 +198,12 @@ namespace SWLOR.Game.Server.Service.PazaakService
             _matchesByPlayer[target] = match;
             match.Start(Random.Next(2));
 
+            // Neither participant's earlier outgoing challenges can start a later match.
+            foreach (var pendingTarget in _invitesByTarget
+                         .Where(pair => pair.Value.Challenger == challenger || pair.Value.Challenger == target)
+                         .Select(pair => pair.Key).ToList())
+                _invitesByTarget.Remove(pendingTarget);
+
             foreach (var seat in match.Seats)
             {
                 var opponent = match.Seats[PazaakMatch.GetOpponent(GetSeatIndex(match, seat.Player))].Player;
@@ -208,7 +222,8 @@ namespace SWLOR.Game.Server.Service.PazaakService
             if (match == null)
                 return "You are not playing a match.";
 
-            return AfterMove(match, match.PlaySideCard(GetSeatIndex(match, player), handIndex, negative, out var error), error);
+            var previousTurnNumber = match.TurnNumber;
+            return AfterMove(match, match.PlaySideCard(GetSeatIndex(match, player), handIndex, negative, out var error), error, previousTurnNumber);
         }
 
         public static string EndTurn(uint player)
@@ -217,7 +232,8 @@ namespace SWLOR.Game.Server.Service.PazaakService
             if (match == null)
                 return "You are not playing a match.";
 
-            return AfterMove(match, match.EndTurn(GetSeatIndex(match, player), out var error), error);
+            var previousTurnNumber = match.TurnNumber;
+            return AfterMove(match, match.EndTurn(GetSeatIndex(match, player), out var error), error, previousTurnNumber);
         }
 
         public static string Stand(uint player)
@@ -226,13 +242,14 @@ namespace SWLOR.Game.Server.Service.PazaakService
             if (match == null)
                 return "You are not playing a match.";
 
-            return AfterMove(match, match.Stand(GetSeatIndex(match, player), out var error), error);
+            var previousTurnNumber = match.TurnNumber;
+            return AfterMove(match, match.Stand(GetSeatIndex(match, player), out var error), error, previousTurnNumber);
         }
 
-        public static void Forfeit(uint player)
+        public static void Forfeit(uint player, PazaakMatch expectedMatch = null)
         {
             var match = GetMatch(player);
-            if (match == null || match.IsFinished)
+            if (match == null || match.IsFinished || (expectedMatch != null && !ReferenceEquals(match, expectedMatch)))
                 return;
 
             match.Forfeit(GetSeatIndex(match, player));
@@ -251,7 +268,7 @@ namespace SWLOR.Game.Server.Service.PazaakService
             _matchesByPlayer.Remove(player);
         }
 
-        private static string AfterMove(PazaakMatch match, bool succeeded, string error)
+        private static string AfterMove(PazaakMatch match, bool succeeded, string error, int previousTurnNumber)
         {
             if (!succeeded)
                 return error;
@@ -260,7 +277,7 @@ namespace SWLOR.Game.Server.Service.PazaakService
 
             if (match.IsFinished)
                 AnnounceMatchEnd(match);
-            else
+            else if (match.TurnNumber != previousTurnNumber)
                 ScheduleTurnTimeout(match);
 
             RefreshWindows(match);
@@ -348,7 +365,7 @@ namespace SWLOR.Game.Server.Service.PazaakService
                 var seatIndex = match.CurrentSeat;
                 var player = match.Seats[seatIndex].Player;
                 SendMessageToPC(player, ColorToken.Red("You took too long, so you stand."));
-                AfterMove(match, match.Stand(seatIndex, out var error), error);
+                AfterMove(match, match.Stand(seatIndex, out var error), error, turnNumber);
             }));
         }
 

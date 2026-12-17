@@ -5,6 +5,7 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.CombatRecorderService;
 using SWLOR.Game.Server.Service.CombatService;
@@ -193,8 +194,20 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void RestoreWalkMode(uint player)
         {
-            PlayerPlugin.SetAlwaysWalk(player, IsWalkModeEnabled(player));
+            ApplyNativeForcedWalk(player);
             ApplyCreatureMovementRate(player);
+        }
+
+        /// <summary>
+        /// Clearing the NWNX always-walk override drops the engine's own forced walk from stealth, so
+        /// the engine flag is restored from the applied effects. The engine clears it when stealth ends.
+        /// </summary>
+        private static void ApplyNativeForcedWalk(uint player)
+        {
+            var isWalking = IsWalkModeEnabled(player);
+            PlayerPlugin.SetAlwaysWalk(player, isWalking);
+            if (!isWalking)
+                EngineForcedWalk.RestoreFromAppliedEffects(player);
         }
 
         /// <summary>
@@ -973,7 +986,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             SetLocalInt(player, WalkToggleVariable, isWalking ? 1 : 0);
-            PlayerPlugin.SetAlwaysWalk(player, isWalking);
+            ApplyNativeForcedWalk(player);
             if (isWalking || !isStaff || GetLocalFloat(player, WalkRestoreMovementRateVariable) != 0f)
                 ApplyCreatureMovementRate(player);
             return isWalking;

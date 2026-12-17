@@ -5,6 +5,7 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.CombatRecorderService;
 using SWLOR.Game.Server.Service.CombatService;
@@ -52,7 +53,6 @@ namespace SWLOR.Game.Server.Service
         public const float MinimumMovementSpeedMultiplier = 0f;
         public const float MaximumMovementSpeedMultiplier = 1.5f;
         private const string WalkToggleVariable = "WALK_TOGGLE";
-        private const string StealthWalkOverrideVariable = "WALK_STEALTH_OVERRIDE";
         private const string WalkRestoreMovementRateVariable = "WALK_RESTORE_MOVEMENT_RATE";
         private const string WalkRestoreBaseMovementRateVariable = "WALK_RESTORE_BASE_MOVEMENT_RATE";
         private const string WalkRestoreMaximumMovementRateVariable = "WALK_RESTORE_MAX_MOVEMENT_RATE";
@@ -199,37 +199,15 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Stealth mode makes the engine force walking through the same native flag the walk toggle
-        /// uses. Clearing the NWNX always-walk override rebuilds that flag from encumbrance alone,
-        /// which would let a stealthed player run, so the override stays on while stealthed.
+        /// Clearing the NWNX always-walk override drops the engine's own forced walk from stealth, so
+        /// the engine flag is restored from the applied effects. The engine clears it when stealth ends.
         /// </summary>
         private static void ApplyNativeForcedWalk(uint player)
         {
             var isWalking = IsWalkModeEnabled(player);
-            var keepsStealthWalk = !isWalking && GetActionMode(player, ActionMode.Stealth);
-            PlayerPlugin.SetAlwaysWalk(player, isWalking || keepsStealthWalk);
-            // A possessed creature can be released while stealthed; the mark lets the stealth exit
-            // clear the override after nobody controls the creature.
-            if (keepsStealthWalk)
-                SetLocalInt(player, StealthWalkOverrideVariable, 1);
-            else
-                DeleteLocalInt(player, StealthWalkOverrideVariable);
-        }
-
-        /// <summary>
-        /// The always-walk override outlives the engine's own stealth walk, so leaving stealth hands
-        /// the native walk flag back to the player's walk choice. A creature released from possession
-        /// while stealthed still holds the override, so it is cleared here as well.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnStealthExitAfter)]
-        public static void RestoreWalkModeAfterStealth()
-        {
-            var creature = OBJECT_SELF;
-            if (!GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature) &&
-                GetLocalInt(creature, StealthWalkOverrideVariable) == 0)
-                return;
-
-            ApplyNativeForcedWalk(creature);
+            PlayerPlugin.SetAlwaysWalk(player, isWalking);
+            if (!isWalking)
+                EngineForcedWalk.RestoreFromAppliedEffects(player);
         }
 
         /// <summary>

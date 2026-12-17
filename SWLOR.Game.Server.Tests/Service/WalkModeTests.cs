@@ -26,7 +26,7 @@ public class WalkModeTests
         var methodNames = new HashSet<string>
         {
             "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyNativeForcedWalk",
-            "RestoreWalkModeAfterStealth", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
+            "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
             "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -55,13 +55,31 @@ public class WalkModeTests
             }
             public static class PlayerPlugin
             {
-                public static void SetAlwaysWalk(uint creature, bool value) => AlwaysWalk = value;
+                // Clearing the override rebuilds the engine flag without the stealth effect.
+                public static void SetAlwaysWalk(uint creature, bool value)
+                {
+                    AlwaysWalk = value;
+                    if (!value)
+                        EngineWalk = false;
+                }
+            }
+            public static class EngineForcedWalk
+            {
+                public static void RestoreFromAppliedEffects(uint creature)
+                {
+                    if (Stealthed)
+                        EngineWalk = true;
+                }
             }
             public static class Droid { public static bool IsDroid(uint creature) => false; }
             public static class BeastMastery { public static bool IsPlayerBeast(uint creature) => false; }
             public static class World
             {
-                public static bool IsDM, IsPossessed, AlwaysWalk, Stealthed;
+                public static bool IsDM, IsPossessed, AlwaysWalk, Stealthed, EngineWalk;
+                public static bool ForcedWalk => AlwaysWalk || EngineWalk;
+                public static void EnterStealth() { Stealthed = true; EngineWalk = true; }
+                // The engine's own effect removal keeps forced walk while the override is set.
+                public static void LeaveStealth() { Stealthed = false; EngineWalk = AlwaysWalk; }
                 public static bool IsPlayer;
                 public const uint OBJECT_SELF = 1;
                 public static float NativeRate;
@@ -93,7 +111,7 @@ public class WalkModeTests
                 public static int GetEffectInteger(int effect, int index) => NativeSlow;
                 public static void Reset()
                 {
-                    IsDM = IsPossessed = AlwaysWalk = Stealthed = false;
+                    IsDM = IsPossessed = AlwaysWalk = Stealthed = EngineWalk = false;
                     IsPlayer = true;
                     NativeRate = 1.25f;
                     Adjustment = Disabled = NativeSlow = BaseRateSets = OutOfCombatAdjustment = 0;
@@ -334,67 +352,56 @@ public class WalkModeTests
     public void TurningWalkOffWhileStealthedKeepsTheStealthWalk(int cycles)
     {
         Toggle().Should().BeTrue();
-        Set("Stealthed", true);
+        InvokeWorld("EnterStealth");
         for (var cycle = 0; cycle < cycles; cycle++)
         {
             Toggle().Should().BeFalse();
-            Get<bool>("AlwaysWalk").Should().BeTrue("clearing the override would also clear the engine's stealth walk");
+            Get<bool>("ForcedWalk").Should().BeTrue("clearing the override must not clear the engine's stealth walk");
+            Get<bool>("AlwaysWalk").Should().BeFalse();
             Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f, "the stealth walk keeps its normal factor");
             Toggle().Should().BeTrue();
-            Get<bool>("AlwaysWalk").Should().BeTrue();
+            Get<bool>("ForcedWalk").Should().BeTrue();
             Get<float>("NativeRate").Should().Be(1f);
         }
 
         Toggle().Should().BeFalse();
-        Set("Stealthed", false);
-        Invoke("RestoreWalkModeAfterStealth");
-        Get<bool>("AlwaysWalk").Should().BeFalse("leaving stealth restores the player's choice to run");
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().BeFalse("leaving stealth restores the player's choice to run");
         Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f);
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void LeavingStealthRestoresTheWalkToggle(bool walking)
+    public void LeavingStealthKeepsTheWalkToggle(bool walking)
     {
         if (walking)
             Toggle();
-        Set("Stealthed", true);
+        InvokeWorld("EnterStealth");
         Invoke("RestoreWalkMode");
-        Get<bool>("AlwaysWalk").Should().BeTrue();
+        Get<bool>("ForcedWalk").Should().BeTrue();
 
-        Set("Stealthed", false);
-        Invoke("RestoreWalkModeAfterStealth");
-        Get<bool>("AlwaysWalk").Should().Be(walking);
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().Be(walking);
         ((bool)Invoke("IsWalkModeEnabled")).Should().Be(walking);
     }
 
     [TestCase(true)]
     [TestCase(false)]
-    public void ReleasingAStealthedPossessedCreatureClearsItsStealthWalkWhenStealthEnds(bool walkingAtRelease)
+    public void ReleasingAStealthedPossessedCreatureLeavesNoWalkOverride(bool walkingAtRelease)
     {
         Set("IsPlayer", false);
         Set("IsPossessed", true);
         Toggle().Should().BeTrue();
-        Set("Stealthed", true);
+        InvokeWorld("EnterStealth");
         if (!walkingAtRelease)
             Toggle().Should().BeFalse();
         Invoke("ClearWalkModeBeforeDMPossessionChange");
-        Get<bool>("AlwaysWalk").Should().BeTrue("the released creature is still stealthed");
+        Get<bool>("AlwaysWalk").Should().BeFalse("NWNX cannot clear the override once nobody controls the creature");
+        Get<bool>("ForcedWalk").Should().BeTrue("the released creature is still stealthed");
 
         Set("IsPossessed", false);
-        Set("Stealthed", false);
-        Invoke("RestoreWalkModeAfterStealth");
-        Get<bool>("AlwaysWalk").Should().BeFalse("nothing else would clear the override after release");
-        Get<Dictionary<string, int>>("Ints").Should().NotContainKey("WALK_STEALTH_OVERRIDE");
-    }
-
-    [Test]
-    public void LeavingStealthLeavesUncontrolledNpcsAlone()
-    {
-        Set("IsPlayer", false);
-        Set("AlwaysWalk", true);
-        Invoke("RestoreWalkModeAfterStealth");
-        Get<bool>("AlwaysWalk").Should().BeTrue();
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().BeFalse();
     }
 
     [TestCase(1)]
@@ -445,6 +452,8 @@ public class WalkModeTests
         var target = _movement.GetMethod(method)!;
         return target.Invoke(null, target.GetParameters().Length == 0 ? [] : [1u]);
     }
+    private void InvokeWorld(string method) => _world.GetMethod(method)!.Invoke(null, []);
     private void Set(string field, object value) => _world.GetField(field)!.SetValue(null, value);
-    private T Get<T>(string field) => (T)_world.GetField(field)!.GetValue(null)!;
+    private T Get<T>(string field) =>
+        (T)(_world.GetField(field)?.GetValue(null) ?? _world.GetProperty(field)!.GetValue(null))!;
 }

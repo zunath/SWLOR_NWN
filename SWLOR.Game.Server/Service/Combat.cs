@@ -6249,7 +6249,7 @@ namespace SWLOR.Game.Server.Service
             var rechargeAttackDelays = Stat.GetStatAdjustment(
                 activator,
                 StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays);
-            var isArmed = HasTemporaryNextAutoAttackNoDelay(
+            var isArmed = HasStoredTemporaryNextAutoAttackNoDelay(
                 activator,
                 appliesToAllSkills ? SkillType.Invalid : autoAttackSkillType);
             if (rechargeAttackDelays > 0 &&
@@ -6258,7 +6258,7 @@ namespace SWLOR.Game.Server.Service
                     activator,
                     StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays,
                     CalculateNoDelayRecharge(
-                        CalculateEffectiveAttackDelay(CalculateAttackDelay(activator)),
+                        CalculateEffectiveAttackDelay(CalculateAutoAttackSwingDelay(activator)),
                         rechargeAttackDelays)))
             {
                 return;
@@ -6268,6 +6268,21 @@ namespace SWLOR.Game.Server.Service
                 GrantNextAutoAttackNoDelay(activator, duration);
             else
                 GrantNextAutoAttackNoDelay(activator, autoAttackSkillType, duration);
+        }
+
+        /// <summary>
+        /// The raw delay of the attacker's next auto-attack swing, with the same adjustments the attack loop
+        /// applies: target-conditional Haste against the current attack target and skill-scoped limited Haste
+        /// for the swing's timing skill.
+        /// </summary>
+        public static int CalculateAutoAttackSwingDelay(uint attacker)
+        {
+            var skillType = WeaponAttackTiming.GetTimingSkill(attacker);
+            var reduction = GetTargetAttackDelayReduction(attacker, GetAttackTarget(attacker), skillType);
+            if (StatusEffect.TryGetLimitedAttackDelayReduction(attacker, skillType, out var limitedReduction, out _))
+                reduction += limitedReduction;
+
+            return CalculateAttackDelay(attacker, reduction);
         }
 
         /// <summary>
@@ -9471,6 +9486,15 @@ namespace SWLOR.Game.Server.Service
             if (IsAttackDelayReductionSuppressed(creature))
                 return false;
 
+            return HasStoredTemporaryNextAutoAttackNoDelay(creature, skillType);
+        }
+
+        /// <summary>
+        /// Whether an unused temporary no-delay arm is stored for the skill, even while attack-delay
+        /// reduction is suppressed and the arm cannot fire.
+        /// </summary>
+        public static bool HasStoredTemporaryNextAutoAttackNoDelay(uint creature, SkillType skillType)
+        {
             var appliesToAllSkills = TemporaryStatModifier.GetStatAdjustment(
                 creature,
                 StatType.NextAutoAttackNoDelayAllSkills,

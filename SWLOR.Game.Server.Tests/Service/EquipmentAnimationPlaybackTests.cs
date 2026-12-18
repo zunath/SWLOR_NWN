@@ -133,8 +133,14 @@ public class EquipmentAnimationPlaybackTests
         AssertEquipmentPlayback(impact.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "trackedAbility.AnimationEquipmentRequirement");
         var playback = Read("SWLOR.Game.Server/Service/NamedAnimation.cs");
         var handler = playback.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "OnEquipmentChanging");
-        handler.AttributeLists.ToString().Should().Contain("OnSWLORItemEquipValidBefore").And.Contain("OnItemUnequipBefore");
+        handler.AttributeLists.ToString().Should().Contain("OnItemUnequipBefore").And.NotContain("OnSWLORItemEquipValidBefore");
         handler.Body!.ToString().Should().Contain("InvalidateEquipmentPlayback").And.Contain("PlayNativePreview");
+        var carry = Read("SWLOR.Game.Server/Feature/MeleeWeaponCarry.cs").DescendantNodes()
+            .OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "OnEquipBefore");
+        carry.AttributeLists.ToString().Should().Contain("OnSWLORItemEquipValidBefore");
+        var calls = carry.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Select(call => call.Expression.ToString()).ToList();
+        calls.Should().ContainInOrder("NamedAnimation.OnEquipmentChanging", "Apply");
     }
 
     [Test]

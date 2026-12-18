@@ -14,8 +14,10 @@ public static class AbilityAnimationEquipment
     {
         if (requirement == AnimationEquipmentRequirement.Unrestricted) return true;
         var size = (int)GetCreatureSize(creature);
-        return IsCompatible(requirement, ReadGrip(GetItemInSlot(InventorySlot.RightHand, creature), size),
-            ReadGrip(GetItemInSlot(InventorySlot.LeftHand, creature), size));
+        var mainHand = GetItemInSlot(InventorySlot.RightHand, creature);
+        var offHand = GetItemInSlot(InventorySlot.LeftHand, creature);
+        var mainHandType = GetIsObjectValid(mainHand) ? GetBaseItemType(mainHand) : BaseItem.Invalid;
+        return IsCompatible(requirement, ReadGrip(mainHand, size), ReadGrip(offHand, size), mainHandType);
     }
 
     public static AnimationWeaponHold ReadHold(uint creature)
@@ -66,7 +68,8 @@ public static class AbilityAnimationEquipment
         };
     }
 
-    public static bool IsCompatible(AnimationEquipmentRequirement requirement, AnimationWeaponGrip mainHand, AnimationWeaponGrip offHand) =>
+    public static bool IsCompatible(AnimationEquipmentRequirement requirement, AnimationWeaponGrip mainHand,
+        AnimationWeaponGrip offHand, BaseItem mainHandType = BaseItem.Invalid) =>
         requirement switch
         {
             AnimationEquipmentRequirement.Unrestricted => true,
@@ -75,6 +78,9 @@ public static class AbilityAnimationEquipment
                 offHand is AnimationWeaponGrip.Empty or AnimationWeaponGrip.OneHanded or AnimationWeaponGrip.Shield,
             AnimationEquipmentRequirement.WeaponAndShield => mainHand == AnimationWeaponGrip.OneHanded && offHand == AnimationWeaponGrip.Shield,
             AnimationEquipmentRequirement.TwoHanded => mainHand == AnimationWeaponGrip.TwoHanded && offHand == AnimationWeaponGrip.Empty,
+            AnimationEquipmentRequirement.HeavyBladeWithFreeOffHand => offHand == AnimationWeaponGrip.Empty &&
+                (mainHand == AnimationWeaponGrip.TwoHanded || mainHand == AnimationWeaponGrip.OneHanded &&
+                    IsSingleBladeForHeavyMotion(mainHandType)),
             AnimationEquipmentRequirement.Polearm => mainHand == AnimationWeaponGrip.Polearm && offHand == AnimationWeaponGrip.Empty,
             AnimationEquipmentRequirement.DualWield => mainHand == AnimationWeaponGrip.OneHanded && offHand == AnimationWeaponGrip.OneHanded,
             AnimationEquipmentRequirement.Unarmed => mainHand is AnimationWeaponGrip.Empty or AnimationWeaponGrip.Unarmed &&
@@ -87,4 +93,10 @@ public static class AbilityAnimationEquipment
             AnimationEquipmentRequirement.TwinPistol => mainHand == AnimationWeaponGrip.Pistol && offHand == AnimationWeaponGrip.CompanionPistol,
             _ => false
         };
+
+    // Mirrors the eligible one-handed Lightsaber and Vibroblade base-item families,
+    // without changing the weapon's native grip, skill, abilities, or Doublehand style.
+    private static bool IsSingleBladeForHeavyMotion(BaseItem type) =>
+        type is BaseItem.Lightsaber or BaseItem.Electroblade or BaseItem.BastardSword or
+            BaseItem.BattleAxe or BaseItem.Katana or BaseItem.Longsword or BaseItem.Scimitar;
 }

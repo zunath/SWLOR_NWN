@@ -108,6 +108,36 @@ public class AbilityAnimationEquipmentTests
     public void AuthoredMotionRequiresTheCorrectGripAndOffHand(Requirement requirement, Grip mainHand, Grip offHand, bool expected) =>
         AbilityAnimationEquipment.IsCompatible(requirement, mainHand, offHand).Should().Be(expected);
 
+    [TestCase(BaseItem.Lightsaber, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Electroblade, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.BastardSword, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.BattleAxe, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Katana, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Longsword, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Scimitar, Grip.OneHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.GreatSword, Grip.TwoHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Longsword, Grip.TwoHanded, Grip.Empty, true)]
+    [TestCase(BaseItem.Lightsaber, Grip.OneHanded, Grip.Shield, false)]
+    [TestCase(BaseItem.Electroblade, Grip.OneHanded, Grip.CompanionPistol, false)]
+    [TestCase(BaseItem.Longsword, Grip.OneHanded, Grip.OneHanded, false)]
+    [TestCase(BaseItem.GreatSword, Grip.TwoHanded, Grip.Shield, false)]
+    [TestCase(BaseItem.Longsword, Grip.Unknown, Grip.Empty, false)]
+    [TestCase(BaseItem.Dagger, Grip.OneHanded, Grip.Empty, false)]
+    [TestCase(BaseItem.LightMace, Grip.OneHanded, Grip.Empty, false)]
+    [TestCase(BaseItem.WarHammer, Grip.OneHanded, Grip.Empty, false)]
+    [TestCase(BaseItem.Saberstaff, Grip.Polearm, Grip.Empty, false)]
+    [TestCase(BaseItem.Pistol, Grip.Pistol, Grip.Empty, false)]
+    [TestCase(BaseItem.Invalid, Grip.Empty, Grip.Empty, false)]
+    public void HeavyBladeMotionsKeepAnEmptyOffHandAndOnlyAddEligibleOneHandedBlades(
+        BaseItem weapon, Grip mainHand, Grip offHand, bool expected) =>
+        AbilityAnimationEquipment.IsCompatible(Requirement.HeavyBladeWithFreeOffHand, mainHand, offHand, weapon)
+            .Should().Be(expected);
+
+    [Test]
+    public void GenericTwoHandedMotionStillRejectsASingleLightsaber() =>
+        AbilityAnimationEquipment.IsCompatible(Requirement.TwoHanded, Grip.OneHanded, Grip.Empty, BaseItem.Lightsaber)
+            .Should().BeFalse();
+
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(3)]
@@ -182,7 +212,9 @@ public class AbilityAnimationEquipmentTests
                 if (expected == Requirement.OneHanded)
                     catalog[id].EquipmentRequirement.Should().BeOneOf(Requirement.OneHanded, Requirement.OneHandedWithOffHand);
                 else if (expected.HasValue)
-                    catalog[id].EquipmentRequirement.Should().Be(expected.Value, id);
+                    catalog[id].EquipmentRequirement.Should().Be(
+                        expected == Requirement.TwoHanded && catalog[id].Category == "Heavy Vibroblade"
+                            ? Requirement.HeavyBladeWithFreeOffHand : expected.Value, id);
             }
         }
         using var recipe = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "design/animations/vibroblade/recipe.json")));

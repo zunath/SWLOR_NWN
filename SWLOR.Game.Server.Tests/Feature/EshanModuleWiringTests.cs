@@ -38,6 +38,30 @@ public class EshanModuleWiringTests
         AssertWaypoint(exterior.RootElement, exit);
     }
 
+    [TestCase("pw_sc_eshbattle", "esh_battle_to_base", "WP_esh_battle_base", "esh_nc_redoubt", "WP_esh_nc_base")]
+    [TestCase("esh_nc_redoubt", "esh_base_to_battle", "WP_esh_nc_base", "pw_sc_eshbattle", "WP_esh_battle_base")]
+    public void BattlegroundsGarrisonPass_HasGroundLevelGeometryAndPairedWaypoints(
+        string areaName, string triggerTag, string approachTag, string destinationArea, string destinationTag)
+    {
+        using var area = Read($"Module/git/{areaName}.git.json");
+        using var destination = Read($"Module/git/{destinationArea}.git.json");
+        var trigger = Value(area.RootElement, "TriggerList").EnumerateArray()
+            .Single(item => Value(item, "Tag").GetString() == triggerTag);
+        var approach = Value(area.RootElement, "WaypointList").EnumerateArray()
+            .Single(item => Value(item, "Tag").GetString() == approachTag);
+        Assert.That(Value(trigger, "LinkedTo").GetString(), Is.EqualTo(destinationTag));
+        Assert.That(Value(trigger, "LinkedToFlags").GetInt32(), Is.EqualTo(2));
+        AssertWaypoint(destination.RootElement, destinationTag);
+
+        // Trigger vertices are offsets from the trigger origin, not world-space coordinates.
+        var triggerZ = Value(trigger, "ZPosition").GetDouble();
+        var approachZ = Value(approach, "ZPosition").GetDouble();
+        var vertices = Value(trigger, "Geometry").EnumerateArray().ToArray();
+        Assert.That(vertices, Has.Length.EqualTo(4));
+        foreach (var vertex in vertices)
+            Assert.That(triggerZ + Value(vertex, "PointZ").GetDouble(), Is.EqualTo(approachZ).Within(0.25));
+    }
+
     [Test]
     public void HighcrestStores_AreNotBlackMarketsInBlueprintsOrPlacedCopies()
     {

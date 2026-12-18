@@ -30,10 +30,10 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
         {
             _builder.Create("eshan_starwort_hands", "Starwort for Strained Hands")
                 .AddState()
-                .SetStateJournalText("Kael Senn, the arms tutor in Eshan City's Highcrest Quarter, needs three Dantooine Starwort for compresses used by trainees and injured workers. Scavenge Dantooine Herbs in Dantooine's Crystal Fields (Scavenging rank 5), or obtain the herbs from another gatherer. Return the three herbs to Kael. No kills are required.")
+                .SetStateJournalText("Kael Senn needs 3 Dantooine Starwort for compresses for trainees and injured workers. Look for Dantooine Herbs in the Crystal Fields on Dantooine (Scavenging rank 5), or get the starwort from another gatherer. Bring it to Kael in Eshan City's Highcrest Quarter. No kills are required.")
                 .AddCollectItemObjective("dant_starwort", 3)
                 .AddState()
-                .SetStateJournalText("The three Dantooine Starwort have been delivered. Speak to Kael Senn in Eshan City's Highcrest Quarter for your payment.")
+                .SetStateJournalText("Kael Senn has the 3 Dantooine Starwort. Speak to him in Highcrest Quarter to collect your pay.")
                 .AddXPReward(2200)
                 .AddGoldReward(1500);
         }
@@ -42,11 +42,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
         {
             _builder.Create("eshan_fountain_parts", "A Quiet Fountain")
                 .AddState()
-                .SetStateJournalText("Tellis Vor, the maintenance hand in Eshan City's Highcrest Quarter, needs six Scrap Metal and four Good Quality Electronics to repair a fountain pump. Scrap Metal can be scavenged from junk piles on CZ-220; Good Quality Electronics can be found in tier-three supply crates on the Abandoned Station (Scavenging rank 3) or obtained through trade. Return the parts to Tellis. You need not defeat any hostiles for this order.")
+                .SetStateJournalText("Tellis Vor needs 6 Scrap Metal and 4 Good Quality Electronics to fix a fountain pump. Try the junk piles on CZ-220 for scrap and the Abandoned Station's tier-three supply crates for electronics (Scavenging rank 3). You can also trade for the parts. Bring them to Tellis in Highcrest Quarter. No kills are required.")
                 .AddCollectItemObjective("scrap_metal", 6)
                 .AddCollectItemObjective("elec_good", 4)
                 .AddState()
-                .SetStateJournalText("Tellis Vor has the replacement parts. Speak to him in Eshan City's Highcrest Quarter for your payment.")
+                .SetStateJournalText("Tellis Vor has the pump parts. Speak to him in Highcrest Quarter to collect your pay.")
                 .AddXPReward(2000)
                 .AddGoldReward(1400);
         }
@@ -55,11 +55,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
         {
             _builder.Create("eshan_service_meds", "The Service Table")
                 .AddState()
-                .SetStateJournalText("Lady Aelis Varo in Eshan City's Highcrest Quarter is stocking a treatment table for the household's service workers. Bring her four Kolto Injections and two Medi Syringes. These can be scavenged from Medical Piles in Dantooine's Abandoned Warehouse without a Scavenging perk, or obtained through trade. Deliver the supplies to Lady Aelis; this order requires no kills.")
+                .SetStateJournalText("Lady Aelis Varo is setting up a treatment table for her household's service workers. Bring her 4 Kolto Injections and 2 Medi Syringes in Highcrest Quarter. Look in the Medical Piles in Dantooine's Abandoned Warehouse (no Scavenging perk needed), or trade for the supplies. No kills are required.")
                 .AddCollectItemObjective("kolto_injection", 4)
                 .AddCollectItemObjective("medisyringes", 2)
                 .AddState()
-                .SetStateJournalText("The medical supplies are delivered. Speak to Lady Aelis Varo in Eshan City's Highcrest Quarter for your payment.")
+                .SetStateJournalText("Lady Aelis Varo has the medical supplies. Speak to her in Highcrest Quarter to collect your pay.")
                 .AddXPReward(1800)
                 .AddGoldReward(1200);
         }
@@ -69,10 +69,10 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_practice_sleeves", "Practice Sleeves")
                 .IsRepeatable()
                 .AddState()
-                .SetStateJournalText("Vesa Neral, the clothier in Eshan City's Highcrest Quarter, needs eight Good Quality Fiberplast for replacement practice sleeves. Scavenge fiberplast bushes in Eshan's Veylan Groves (Scavenging rank 3), or obtain the material through trade, then deliver it to Vesa. This supply order becomes available again 24 real-world hours after completion; abandoning a later order starts that wait again.")
+                .SetStateJournalText("Vesa Neral needs 8 units of Good Quality Fiberplast to replace worn practice sleeves. Scavenge fiberplast bushes in the Veylan Groves (Scavenging rank 3), or trade for it. Deliver the material to Vesa in Highcrest Quarter. You can take another order 24 real-world hours after completion. Abandoning a later order resets that wait.")
                 .AddCollectItemObjective("fiberp_good", 8)
                 .AddState()
-                .SetStateJournalText("The eight Good Quality Fiberplast are delivered. Speak to Vesa Neral in Eshan City's Highcrest Quarter for your payment. Another practice-sleeve order is available 24 real-world hours after completion.")
+                .SetStateJournalText("Vesa Neral has all 8 units of Good Quality Fiberplast. Speak to her in Highcrest Quarter to collect your pay. The next order opens 24 real-world hours after completion.")
                 .AddXPReward(650)
                 .AddGoldReward(400);
         }
@@ -82,11 +82,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_shift_greens", "Greens for the Late Shift")
                 .IsRepeatable()
                 .AddState()
-                .SetStateJournalText("Nema Tal, the provisioner in Eshan City's Highcrest Quarter, needs six Eshan Silverwood Greens and four Eshan Scallions for the workers' evening meal. Scavenge Veylan Greens Patches in Eshan's Veylan Groves (Scavenging rank 1), or obtain these ingredients through trade. Deliver them to Nema; no hunting is required. This supply order becomes available again 24 real-world hours after completion; abandoning a later order starts that wait again.")
+                .SetStateJournalText("Nema Tal needs 6 portions of Eshan Silverwood Greens and 4 Eshan Scallions for the late shift's meal. Gather them from Veylan Greens Patches in the Veylan Groves (Scavenging rank 1), or trade for them. Bring the ingredients to Nema in Highcrest Quarter. No hunting is required. You can take another order 24 real-world hours after completion. Abandoning a later order resets that wait.")
                 .AddCollectItemObjective("esh_greens", 6)
                 .AddCollectItemObjective("esh_scallion", 4)
                 .AddState()
-                .SetStateJournalText("The greens and scallions are delivered. Speak to Nema Tal in Eshan City's Highcrest Quarter for your payment. Another late-shift meal order is available 24 real-world hours after completion.")
+                .SetStateJournalText("Nema Tal has the greens and scallions. Speak to her in Highcrest Quarter to collect your pay. The next order opens 24 real-world hours after completion.")
                 .AddXPReward(600)
                 .AddGoldReward(400);
         }
@@ -96,11 +96,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_grove_seedlings", "Tomorrow's Silverwood")
                 .IsRepeatable()
                 .AddState()
-                .SetStateJournalText("Sivra Varo in Eshan City's Highcrest Quarter needs six Eshan Silverwood Seeds and four Good Quality Fiberplast for seedling wraps. Scavenge Silverwood Seed Bushes (Scavenging rank 1) and fiberplast bushes (Scavenging rank 3) in Eshan's Veylan Groves, or obtain the supplies through trade, then deliver them to Sivra. Leave the standing trees alone. This order becomes available again 24 real-world hours after completion; abandoning a later order starts that wait again.")
+                .SetStateJournalText("Sivra Varo needs 6 Eshan Silverwood Seeds and 4 units of Good Quality Fiberplast for seedling wraps. In the Veylan Groves, gather seeds from Silverwood Seed Bushes (Scavenging rank 1) and fiberplast from fiberplast bushes (Scavenging rank 3). Leave the standing trees alone. You can also trade for the supplies. Bring them to Sivra in Highcrest Quarter. You can take another order 24 real-world hours after completion. Abandoning a later order resets that wait.")
                 .AddCollectItemObjective("esh_seeds", 6)
                 .AddCollectItemObjective("fiberp_good", 4)
                 .AddState()
-                .SetStateJournalText("The seeds and seedling-wrap material are delivered. Speak to Sivra Varo in Eshan City's Highcrest Quarter for your payment. Another seedling order is available 24 real-world hours after completion.")
+                .SetStateJournalText("Sivra Varo has the seeds and wrapping material. Speak to her in Highcrest Quarter to collect your pay. The next order opens 24 real-world hours after completion.")
                 .AddXPReward(700)
                 .AddGoldReward(350);
         }

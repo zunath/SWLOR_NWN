@@ -14,11 +14,11 @@
   },
   "Cloth1Color": {
     "type": "byte",
-    "value": 134
+    "value": 165
   },
   "Cloth2Color": {
     "type": "byte",
-    "value": 37
+    "value": 135
   },
   "Comment": {
     "type": "cexostring",
@@ -35,7 +35,7 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "A heavy war helm crowned with a carved bone crest. It protects the head and marks the wearer as a leader of warriors."
+      "0": "A silver crescent crowns this Highcrest helm. Crimson cords lace together the overlapping plates at the nape."
     }
   },
   "Description": {
@@ -50,11 +50,11 @@
   },
   "Leather1Color": {
     "type": "byte",
-    "value": 71
+    "value": 37
   },
   "Leather2Color": {
     "type": "byte",
-    "value": 37
+    "value": 26
   },
   "LocalizedName": {
     "type": "cexolocstring",
@@ -64,15 +64,15 @@
   },
   "Metal1Color": {
     "type": "byte",
-    "value": 164
+    "value": 62
   },
   "Metal2Color": {
     "type": "byte",
-    "value": 0
+    "value": 93
   },
   "ModelPart1": {
     "type": "byte",
-    "value": 121
+    "value": 248
   },
   "PaletteID": {
     "type": "byte",
@@ -104,7 +104,7 @@
   },
   "xModelPart1": {
     "type": "word",
-    "value": 121
+    "value": 248
   },
   "VarTable": {
     "type": "list",

@@ -221,27 +221,27 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 25
+                "value": 5
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 4
+                "value": 127
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 4
+                "value": 154
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 3
+                "value": 0
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 85
+                "value": 128
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -249,39 +249,35 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 87
+                "value": 17
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 4
+                "value": 0
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 50
+                "value": 6
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 4
+                "value": 127
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 4
+                "value": 154
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_RHand": {
-                "type": "byte",
-                "value": 3
-              },
-              "ArmorPart_Robe": {
                 "type": "byte",
                 "value": 0
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 85
+                "value": 128
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -289,11 +285,15 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 87
+                "value": 17
+              },
+              "ArmorPart_Robe": {
+                "type": "byte",
+                "value": 0
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 27
+                "value": 255
               },
               "BaseItem": {
                 "type": "int",
@@ -305,11 +305,15 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 56
+                "value": 166
               },
               "Cloth2Color": {
                 "type": "byte",
                 "value": 142
+              },
+              "Comment": {
+                "type": "cexostring",
+                "value": "Eshan spa civilian clothing. NPC-only and non-droppable."
               },
               "Cost": {
                 "type": "dword",
@@ -331,6 +335,10 @@
                   "0": "A white Echani service coat, fitted at the wrists and edged in muted teal, with small silver fastenings."
                 }
               },
+              "Dropable": {
+                "type": "byte",
+                "value": 0
+              },
               "Identified": {
                 "type": "byte",
                 "value": 1
@@ -341,7 +349,7 @@
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 134
+                "value": 79
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -351,11 +359,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 0
+                "value": 164
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 4
+                "value": 12
               },
               "PaletteID": {
                 "type": "byte",
@@ -385,82 +393,6 @@
                 "type": "resref",
                 "value": "es_spa_uniform"
               },
-              "xArmorPart_Belt": {
-                "type": "word",
-                "value": 25
-              },
-              "xArmorPart_LBice": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_LFArm": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_LFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_LHand": {
-                "type": "word",
-                "value": 3
-              },
-              "xArmorPart_LShin": {
-                "type": "word",
-                "value": 85
-              },
-              "xArmorPart_LShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_LThig": {
-                "type": "word",
-                "value": 87
-              },
-              "xArmorPart_Neck": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_Pelvi": {
-                "type": "word",
-                "value": 50
-              },
-              "xArmorPart_RBice": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_RFArm": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_RFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_RHand": {
-                "type": "word",
-                "value": 3
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 85
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 87
-              },
-              "xArmorPart_Torso": {
-                "type": "word",
-                "value": 27
-              },
               "VarTable": {
                 "type": "list",
                 "value": [
@@ -481,9 +413,81 @@
                   }
                 ]
               },
-              "Dropable": {
-                "type": "byte",
+              "xArmorPart_Belt": {
+                "type": "word",
+                "value": 5
+              },
+              "xArmorPart_LBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_LFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_LFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_LHand": {
+                "type": "word",
                 "value": 0
+              },
+              "xArmorPart_LShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_LShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Neck": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Pelvi": {
+                "type": "word",
+                "value": 6
+              },
+              "xArmorPart_RBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_RFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_RFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_RHand": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Torso": {
+                "type": "word",
+                "value": 265
               }
             }
           ]
@@ -1263,27 +1267,27 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 25
+                "value": 0
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 4
+                "value": 127
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
-                "value": 4
+                "value": 154
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 3
+                "value": 0
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 85
+                "value": 128
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -1291,39 +1295,35 @@
               },
               "ArmorPart_LThigh": {
                 "type": "byte",
-                "value": 87
+                "value": 17
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 4
+                "value": 0
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 50
+                "value": 6
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 4
+                "value": 127
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
-                "value": 4
+                "value": 154
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_RHand": {
-                "type": "byte",
-                "value": 3
-              },
-              "ArmorPart_Robe": {
                 "type": "byte",
                 "value": 0
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 85
+                "value": 128
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -1331,11 +1331,15 @@
               },
               "ArmorPart_RThigh": {
                 "type": "byte",
-                "value": 87
+                "value": 17
+              },
+              "ArmorPart_Robe": {
+                "type": "byte",
+                "value": 0
               },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 27
+                "value": 181
               },
               "BaseItem": {
                 "type": "int",
@@ -1347,11 +1351,15 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 20
+                "value": 164
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 0
+                "value": 56
+              },
+              "Comment": {
+                "type": "cexostring",
+                "value": "Eshan spa civilian clothing. NPC-only and non-droppable."
               },
               "Cost": {
                 "type": "dword",
@@ -1373,17 +1381,21 @@
                   "0": "An unarmored silver travel coat worn over cream cloth, with soft white lining."
                 }
               },
+              "Dropable": {
+                "type": "byte",
+                "value": 0
+              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 56
+                "value": 128
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 20
+                "value": 79
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -1393,11 +1405,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 4
+                "value": 164
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 0
+                "value": 12
               },
               "PaletteID": {
                 "type": "byte",
@@ -1427,82 +1439,6 @@
                 "type": "resref",
                 "value": "es_spa_visitor"
               },
-              "xArmorPart_Belt": {
-                "type": "word",
-                "value": 25
-              },
-              "xArmorPart_LBice": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_LFArm": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_LFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_LHand": {
-                "type": "word",
-                "value": 3
-              },
-              "xArmorPart_LShin": {
-                "type": "word",
-                "value": 85
-              },
-              "xArmorPart_LShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_LThig": {
-                "type": "word",
-                "value": 87
-              },
-              "xArmorPart_Neck": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_Pelvi": {
-                "type": "word",
-                "value": 50
-              },
-              "xArmorPart_RBice": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_RFArm": {
-                "type": "word",
-                "value": 4
-              },
-              "xArmorPart_RFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_RHand": {
-                "type": "word",
-                "value": 3
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 85
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 87
-              },
-              "xArmorPart_Torso": {
-                "type": "word",
-                "value": 27
-              },
               "VarTable": {
                 "type": "list",
                 "value": [
@@ -1523,9 +1459,81 @@
                   }
                 ]
               },
-              "Dropable": {
-                "type": "byte",
+              "xArmorPart_Belt": {
+                "type": "word",
                 "value": 0
+              },
+              "xArmorPart_LBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_LFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_LFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_LHand": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_LShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Neck": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Pelvi": {
+                "type": "word",
+                "value": 6
+              },
+              "xArmorPart_RBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_RFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_RFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_RHand": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Torso": {
+                "type": "word",
+                "value": 181
               }
             }
           ]
@@ -2320,11 +2328,11 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 7
+                "value": 4
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 32
+                "value": 127
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
@@ -2332,15 +2340,15 @@
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 1
+                "value": 0
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 161
+                "value": 128
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -2352,15 +2360,15 @@
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 1
+                "value": 0
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 10
+                "value": 11
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 32
+                "value": 127
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
@@ -2368,19 +2376,15 @@
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 248
               },
               "ArmorPart_RHand": {
-                "type": "byte",
-                "value": 1
-              },
-              "ArmorPart_Robe": {
                 "type": "byte",
                 "value": 0
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 161
+                "value": 128
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -2390,9 +2394,13 @@
                 "type": "byte",
                 "value": 17
               },
+              "ArmorPart_Robe": {
+                "type": "byte",
+                "value": 0
+              },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 53
+                "value": 124
               },
               "BaseItem": {
                 "type": "int",
@@ -2404,11 +2412,15 @@
               },
               "Cloth1Color": {
                 "type": "byte",
-                "value": 56
+                "value": 166
               },
               "Cloth2Color": {
                 "type": "byte",
-                "value": 20
+                "value": 142
+              },
+              "Comment": {
+                "type": "cexostring",
+                "value": "Eshan spa civilian clothing. NPC-only and non-droppable."
               },
               "Cost": {
                 "type": "dword",
@@ -2430,17 +2442,21 @@
                   "0": "Practical white attendant clothes with silver cuffs, a cream belt and a muted teal service sash."
                 }
               },
+              "Dropable": {
+                "type": "byte",
+                "value": 0
+              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 0
+                "value": 20
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 142
+                "value": 79
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -2450,11 +2466,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 0
+                "value": 164
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 4
+                "value": 12
               },
               "PaletteID": {
                 "type": "byte",
@@ -2484,82 +2500,6 @@
                 "type": "resref",
                 "value": "es_spa_linen"
               },
-              "xArmorPart_Belt": {
-                "type": "word",
-                "value": 7
-              },
-              "xArmorPart_LBice": {
-                "type": "word",
-                "value": 32
-              },
-              "xArmorPart_LFArm": {
-                "type": "word",
-                "value": 154
-              },
-              "xArmorPart_LFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_LHand": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_LShin": {
-                "type": "word",
-                "value": 161
-              },
-              "xArmorPart_LShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_LThig": {
-                "type": "word",
-                "value": 17
-              },
-              "xArmorPart_Neck": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_Pelvi": {
-                "type": "word",
-                "value": 10
-              },
-              "xArmorPart_RBice": {
-                "type": "word",
-                "value": 32
-              },
-              "xArmorPart_RFArm": {
-                "type": "word",
-                "value": 154
-              },
-              "xArmorPart_RFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_RHand": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 161
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 17
-              },
-              "xArmorPart_Torso": {
-                "type": "word",
-                "value": 53
-              },
               "VarTable": {
                 "type": "list",
                 "value": [
@@ -2580,9 +2520,81 @@
                   }
                 ]
               },
-              "Dropable": {
-                "type": "byte",
+              "xArmorPart_Belt": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_LBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_LFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_LFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_LHand": {
+                "type": "word",
                 "value": 0
+              },
+              "xArmorPart_LShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_LShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Neck": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Pelvi": {
+                "type": "word",
+                "value": 11
+              },
+              "xArmorPart_RBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_RFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_RFoot": {
+                "type": "word",
+                "value": 248
+              },
+              "xArmorPart_RHand": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 128
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Torso": {
+                "type": "word",
+                "value": 124
               }
             }
           ]
@@ -3377,11 +3389,11 @@
               },
               "ArmorPart_Belt": {
                 "type": "byte",
-                "value": 7
+                "value": 4
               },
               "ArmorPart_LBicep": {
                 "type": "byte",
-                "value": 32
+                "value": 127
               },
               "ArmorPart_LFArm": {
                 "type": "byte",
@@ -3389,15 +3401,15 @@
               },
               "ArmorPart_LFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 82
               },
               "ArmorPart_LHand": {
                 "type": "byte",
-                "value": 1
+                "value": 0
               },
               "ArmorPart_LShin": {
                 "type": "byte",
-                "value": 161
+                "value": 154
               },
               "ArmorPart_LShoul": {
                 "type": "byte",
@@ -3409,15 +3421,15 @@
               },
               "ArmorPart_Neck": {
                 "type": "byte",
-                "value": 1
+                "value": 0
               },
               "ArmorPart_Pelvis": {
                 "type": "byte",
-                "value": 10
+                "value": 11
               },
               "ArmorPart_RBicep": {
                 "type": "byte",
-                "value": 32
+                "value": 127
               },
               "ArmorPart_RFArm": {
                 "type": "byte",
@@ -3425,19 +3437,15 @@
               },
               "ArmorPart_RFoot": {
                 "type": "byte",
-                "value": 52
+                "value": 82
               },
               "ArmorPart_RHand": {
-                "type": "byte",
-                "value": 1
-              },
-              "ArmorPart_Robe": {
                 "type": "byte",
                 "value": 0
               },
               "ArmorPart_RShin": {
                 "type": "byte",
-                "value": 161
+                "value": 154
               },
               "ArmorPart_RShoul": {
                 "type": "byte",
@@ -3447,9 +3455,13 @@
                 "type": "byte",
                 "value": 17
               },
+              "ArmorPart_Robe": {
+                "type": "byte",
+                "value": 0
+              },
               "ArmorPart_Torso": {
                 "type": "byte",
-                "value": 53
+                "value": 255
               },
               "BaseItem": {
                 "type": "int",
@@ -3466,6 +3478,10 @@
               "Cloth2Color": {
                 "type": "byte",
                 "value": 142
+              },
+              "Comment": {
+                "type": "cexostring",
+                "value": "Eshan spa civilian clothing. NPC-only and non-droppable."
               },
               "Cost": {
                 "type": "dword",
@@ -3487,17 +3503,21 @@
                   "0": "Loose cream exercise clothes with green-blue trim, soft silver shoes and white wraps."
                 }
               },
+              "Dropable": {
+                "type": "byte",
+                "value": 0
+              },
               "Identified": {
                 "type": "byte",
                 "value": 1
               },
               "Leather1Color": {
                 "type": "byte",
-                "value": 20
+                "value": 128
               },
               "Leather2Color": {
                 "type": "byte",
-                "value": 56
+                "value": 134
               },
               "LocalizedName": {
                 "type": "cexolocstring",
@@ -3507,11 +3527,11 @@
               },
               "Metal1Color": {
                 "type": "byte",
-                "value": 4
+                "value": 164
               },
               "Metal2Color": {
                 "type": "byte",
-                "value": 0
+                "value": 12
               },
               "PaletteID": {
                 "type": "byte",
@@ -3541,82 +3561,6 @@
                 "type": "resref",
                 "value": "es_spa_wraps"
               },
-              "xArmorPart_Belt": {
-                "type": "word",
-                "value": 7
-              },
-              "xArmorPart_LBice": {
-                "type": "word",
-                "value": 32
-              },
-              "xArmorPart_LFArm": {
-                "type": "word",
-                "value": 154
-              },
-              "xArmorPart_LFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_LHand": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_LShin": {
-                "type": "word",
-                "value": 161
-              },
-              "xArmorPart_LShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_LThig": {
-                "type": "word",
-                "value": 17
-              },
-              "xArmorPart_Neck": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_Pelvi": {
-                "type": "word",
-                "value": 10
-              },
-              "xArmorPart_RBice": {
-                "type": "word",
-                "value": 32
-              },
-              "xArmorPart_RFArm": {
-                "type": "word",
-                "value": 154
-              },
-              "xArmorPart_RFoot": {
-                "type": "word",
-                "value": 52
-              },
-              "xArmorPart_RHand": {
-                "type": "word",
-                "value": 1
-              },
-              "xArmorPart_Robe": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RShin": {
-                "type": "word",
-                "value": 161
-              },
-              "xArmorPart_RShou": {
-                "type": "word",
-                "value": 0
-              },
-              "xArmorPart_RThig": {
-                "type": "word",
-                "value": 17
-              },
-              "xArmorPart_Torso": {
-                "type": "word",
-                "value": 53
-              },
               "VarTable": {
                 "type": "list",
                 "value": [
@@ -3637,9 +3581,81 @@
                   }
                 ]
               },
-              "Dropable": {
-                "type": "byte",
+              "xArmorPart_Belt": {
+                "type": "word",
+                "value": 4
+              },
+              "xArmorPart_LBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_LFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_LFoot": {
+                "type": "word",
+                "value": 82
+              },
+              "xArmorPart_LHand": {
+                "type": "word",
                 "value": 0
+              },
+              "xArmorPart_LShin": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_LShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_LThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Neck": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Pelvi": {
+                "type": "word",
+                "value": 11
+              },
+              "xArmorPart_RBice": {
+                "type": "word",
+                "value": 127
+              },
+              "xArmorPart_RFArm": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_RFoot": {
+                "type": "word",
+                "value": 82
+              },
+              "xArmorPart_RHand": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RShin": {
+                "type": "word",
+                "value": 154
+              },
+              "xArmorPart_RShou": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_RThig": {
+                "type": "word",
+                "value": 17
+              },
+              "xArmorPart_Robe": {
+                "type": "word",
+                "value": 0
+              },
+              "xArmorPart_Torso": {
+                "type": "word",
+                "value": 259
               }
             }
           ]
@@ -155571,6 +155587,1595 @@
         "Z": {
           "type": "float",
           "value": 0.0
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 6767
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Poolside towel"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_towel01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 30.04
+        },
+        "Y": {
+          "type": "float",
+          "value": 38.04
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.59
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 6767
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.5707963
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Fresh towel"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_towel01"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 30.44
+        },
+        "Y": {
+          "type": "float",
+          "value": 38.46
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.59
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 20331
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Spa linen bench"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_table09"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 37.4
+        },
+        "Y": {
+          "type": "float",
+          "value": 31.62
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.024
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 20224
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.122173
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Folded pool towels"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_fabrics"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 37.77
+        },
+        "Y": {
+          "type": "float",
+          "value": 31.61
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.53
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 20224
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.2443461
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Folded pool towels"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_fabrics"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 37.795
+        },
+        "Y": {
+          "type": "float",
+          "value": 31.594
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.634
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 20224
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0698132
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Folded pool towels"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "_mdrn_pl_fabrics"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 37.82
+        },
+        "Y": {
+          "type": "float",
+          "value": 31.578
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.738
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 1967
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.2268928
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 3
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Towel hamper"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 0
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 1
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "zep_basket001"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 0
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 36.21
+        },
+        "Y": {
+          "type": "float",
+          "value": 31.67
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.024
         }
       }
     ]

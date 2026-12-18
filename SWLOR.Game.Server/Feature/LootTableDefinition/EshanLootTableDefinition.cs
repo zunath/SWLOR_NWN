@@ -63,6 +63,18 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
                 .AddItem("elec_good", 5, 1)
                 .AddGold(100, 5);
 
+            _builder.Create("ESHAN_SLUICE_HAULER")
+                .AddItem("elec_flawed", 5);
+            _builder.Create("ESHAN_SLUICE_SENTRY")
+                .AddItem("elec_flawed", 100);
+            _builder.Create("ESHAN_SLUICE_FARMLANDS")
+                .AddItem("bread_flour", 50)
+                .AddItem("esh_egg", 50, 3);
+            _builder.Create("ESHAN_VEILED_SALVAGE")
+                .AddItem("emerald", 100);
+            _builder.Create("ESHAN_PRISM_SURVEY")
+                .AddItem("ref_keromber", 60);
+
             _builder.Create("ESHAN_GORAK_VESH_RARES")
                 .IsRare()
                 .AddItem("bp_silverpelt", 1, 1, true)
@@ -90,6 +102,42 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
             _builder.Create("ESHAN_NEOCRUSADER_CAPTAIN_COMP")
                 .AddItem("esh_mando_salv", 1)
                 .AddItem("esh_sun_insignia", 1);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM")
+                .IsRare()
+                .AddItem("nx_basalt_belt", 1, 1, true);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM_MATERIALS")
+                .AddItem("ref_keromber", 60, 2)
+                .AddItem("ref_jasioclase", 35)
+                .AddItem("ref_arkoxit", 5);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM_LOCKBOX")
+                .IsRare()
+                .AddItem("lockbox_t4", 75, 1, true)
+                .AddItem("lockbox_t5", 25, 1, true);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM_ARKOXIT")
+                .AddItem("raw_arkoxit", 1, 2);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM_BASALT")
+                .AddItem("nx_basalt_ore", 1);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRM_BLUEPRINT")
+                .IsRare()
+                .AddItem("bp_basalt_gs", 1, 1, true);
+
+            _builder.Create("ESHAN_CINDERHEART_ASHVEIL")
+                .IsRare()
+                .AddItem("nx_ashstep_boot", 1, 1, true);
+
+            _builder.Create("ESHAN_CINDERHEART_EMBERCLAW")
+                .IsRare()
+                .AddItem("nx_kiln_gloves", 1, 1, true);
+
+            _builder.Create("ESHAN_CINDERHEART_WYRMLING_MATERIALS")
+                .AddItem("raw_keromber", 75)
+                .AddItem("raw_jasioclase", 25);
 
             _builder.Create("ESHAN_MAP_RARES")
                 .IsRare()

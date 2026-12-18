@@ -53,11 +53,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_wolf_line", "Thin the Silverwood Packs")
 
                 .AddState()
-                .SetStateJournalText("Cull eight Eshan Dire Wolves in the Silverwood Expanse, then report to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Cull eight Eshan Dire Wolves in the Silverwood Expanse, where the packs have been pressing closer to the city. Report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_DireWolf, 8)
 
                 .AddState()
-                .SetStateJournalText("Eight dire wolves are down. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Eight dire wolves are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(4000)
                 .AddGoldReward(4800);
@@ -68,11 +68,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_frost_line", "Break the Frost Pack")
 
                 .AddState()
-                .SetStateJournalText("Defeat six Eshan Frost Dire Wolves beyond Eshan City, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Hunt six Eshan Frost Dire Wolves in the Silverwood Expanse. Report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_FrostWolf, 6)
 
                 .AddState()
-                .SetStateJournalText("Six frost dire wolves have been defeated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The six Frost Dire Wolves are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(3000)
                 .AddGoldReward(3600);
@@ -83,11 +83,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_alpha_hunt", "The Alpha's Challenge")
 
                 .AddState()
-                .SetStateJournalText("Hunt the Eshan Dire Wolf Alpha threatening the city approaches, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Hunt an Eshan Dire Wolf Alpha in the Silverwood Expanse. Report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_DireWolfAlpha, 1)
 
                 .AddState()
-                .SetStateJournalText("The dire wolf alpha is dead. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The alpha is dead. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(8000)
                 .AddGoldReward(4500);
@@ -98,11 +98,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_icebound_hunt", "Hunt the Icebound")
 
                 .AddState()
-                .SetStateJournalText("Defeat Gorak Vesh, the Icebound, in the Silverwood Expanse, then report to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Track down Gorak Vesh, the Icebound, in the Silverwood Expanse. Once he's dead, report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_GorakVesh, 1)
 
                 .AddState()
-                .SetStateJournalText("Gorak Vesh, the Icebound, is dead. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Gorak Vesh is dead. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(8000)
                 .AddGoldReward(4500);
@@ -113,11 +113,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_scout_screen", "Eyes in the Snow")
 
                 .AddState()
-                .SetStateJournalText("Eliminate seven Neo-Crusader Scouts operating in the Winter Marches, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Take out seven Neo-Crusader Scouts in the Winter Marches before they can report on Eshan's defenses. Check in with Security Officer Talia Venn in the Silver Gate District afterward.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderScout, 7)
 
                 .AddState()
-                .SetStateJournalText("Seven Neo-Crusader scouts have been eliminated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Seven Neo-Crusader Scouts are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(3500)
                 .AddGoldReward(4200);
@@ -128,11 +128,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_hunter_trap", "Close the Hunter's Trail")
 
                 .AddState()
-                .SetStateJournalText("Eliminate six Neo-Crusader Hunters operating in the Winter Marches, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Take out six Neo-Crusader Hunters in the Winter Marches, then report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHunter, 6)
 
                 .AddState()
-                .SetStateJournalText("Six Neo-Crusader hunters have been eliminated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The six Neo-Crusader Hunters are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(3000)
                 .AddGoldReward(3600);
@@ -143,11 +143,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_vanguard_break", "Break the Vanguard")
 
                 .AddState()
-                .SetStateJournalText("Defeat eight Neo-Crusader Vanguards probing Eshan's defenses, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Defeat eight Neo-Crusader Vanguards. Look in the Winter Marches or the Ruined Garrison, then report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderVanguard, 8)
 
                 .AddState()
-                .SetStateJournalText("Eight Neo-Crusader vanguards have fallen. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Eight Neo-Crusader Vanguards are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(4000)
                 .AddGoldReward(4800);
@@ -158,11 +158,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_heavy_silence", "Silence the Heavy Guns")
 
                 .AddState()
-                .SetStateJournalText("Eliminate five Neo-Crusader Heavy Gunners threatening Eshan's routes, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Defeat five Neo-Crusader Heavy Gunners in the Battlegrounds or the Ruined Garrison. Report to Security Officer Talia Venn in the Silver Gate District afterward.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHeavy, 5)
 
                 .AddState()
-                .SetStateJournalText("Five Neo-Crusader Heavy Gunners have been eliminated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The five Heavy Gunners are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(2500)
                 .AddGoldReward(3000);
@@ -173,11 +173,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_medic_cutoff", "Cut the Lifeline")
 
                 .AddState()
-                .SetStateJournalText("Eliminate five Neo-Crusader Field Medics supporting enemy assault cells, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Defeat five Neo-Crusader Field Medics in the Battlegrounds or the Ruined Garrison. Report to Security Officer Talia Venn in the Silver Gate District afterward.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderMedic, 5)
 
                 .AddState()
-                .SetStateJournalText("Five Neo-Crusader medics have been eliminated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Five Field Medics are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(2500)
                 .AddGoldReward(3000);
@@ -188,11 +188,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_captain_fall", "Shatter Field Command")
 
                 .AddState()
-                .SetStateJournalText("Defeat three Neo-Crusader Captains directing attacks against Eshan, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Defeat three Neo-Crusader Captains in the Battlegrounds or the Ruined Garrison. Report to Security Officer Talia Venn in the Silver Gate District afterward.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderCaptain, 3)
 
                 .AddState()
-                .SetStateJournalText("Three Neo-Crusader captains have fallen. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Three Neo-Crusader Captains are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(1500)
                 .AddGoldReward(1800);
@@ -203,11 +203,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_sunguard_stand", "Thyrsian Incursion")
 
                 .AddState()
-                .SetStateJournalText("Defeat four former Revanite Thyrsian warriors fighting on Eshan, then report to Security Officer Talia Venn in the Silver Gate District.")
+                .SetStateJournalText("Defeat four former Revanite Thyrsian warriors in the Battlegrounds. These Thyrsian Exiles are fighting both the Neo-Crusaders and Eshan's defenders. Report to Security Officer Talia Venn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_SunGuard, 4)
 
                 .AddState()
-                .SetStateJournalText("Four Thyrsian exiles have been defeated. Return to Security Officer Talia Venn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Four Thyrsian Exiles are down. Report back to Talia Venn in the Silver Gate District.")
 
                 .AddXPReward(2000)
                 .AddGoldReward(2400);
@@ -218,11 +218,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("eshan_scrapyard_smugglers", "Scrap Without Questions")
 
                 .AddState()
-                .SetStateJournalText("Raalo Kes wants the rival smugglers occupying the caves in Eshan's Scraplands driven away. Enter the Scrapland Caves and defeat eight Scrapyard Smugglers, then return to Raalo near the smuggler landing point.")
+                .SetStateJournalText("Raalo Kes wants a rival crew driven out. Enter the Scraplands Caves and defeat eight Scrapyard Smugglers, then meet Raalo back at the smuggler landing point.")
                 .AddKillObjective(NPCGroupType.Eshan_ScrapyardSmuggler, 8)
 
                 .AddState()
-                .SetStateJournalText("Eight Scrapyard Smugglers have been defeated. Return to Raalo Kes near the smuggler landing point in Eshan's Scraplands.")
+                .SetStateJournalText("Eight Scrapyard Smugglers are down. Return to Raalo Kes near the smuggler landing point in the Scraplands.")
 
                 .AddXPReward(4000)
                 .AddGoldReward(4800);
@@ -235,11 +235,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_garrison_1", "Break the Garrison: The Line")
 
                 .AddState()
-                .SetStateJournalText("The Neo-Crusaders launch their raids on Eshan City from the Ruined Garrison outside its walls. Kill 10 Neo-Crusader Vanguards in the Ruined Garrison or the Winter Marches on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The Neo-Crusaders raid the city from the Ruined Garrison. Kill 10 Neo-Crusader Vanguards there or in the Winter Marches, then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderVanguard, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Neo-Crusader Vanguards. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("The Vanguard count is complete: 10 dead. Report to Captain Teral Voss in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(5000);
@@ -251,12 +251,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .PrerequisiteQuest("esh_garrison_1")
 
                 .AddState()
-                .SetStateJournalText("Neo-Crusader medics and gunners keep the Ruined Garrison in the fight. Kill 6 Neo-Crusader Field Medics and 6 Neo-Crusader Heavy Gunners in the Ruined Garrison or the Battlegrounds on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Voss wants the Ruined Garrison's gun crews and field hospital taken out. Kill 6 Neo-Crusader Heavy Gunners and 6 Neo-Crusader Field Medics. Both can be found in the Ruined Garrison and the Battlegrounds. Then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderMedic, 6)
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHeavy, 6)
 
                 .AddState()
-                .SetStateJournalText("You have killed 6 Neo-Crusader Field Medics and 6 Neo-Crusader Heavy Gunners. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Six Heavy Gunners and six Field Medics are down. Report to Captain Teral Voss in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(6000);
@@ -268,11 +268,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .PrerequisiteQuest("esh_garrison_2")
 
                 .AddState()
-                .SetStateJournalText("Five Neo-Crusader Captains command the soldiers of the Ruined Garrison. Kill 5 Neo-Crusader Captains in the Ruined Garrison or the Battlegrounds on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Kill 5 Neo-Crusader Captains to break the Ruined Garrison's field command. Look for them in the Ruined Garrison or the Battlegrounds, then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderCaptain, 5)
 
                 .AddState()
-                .SetStateJournalText("You have killed 5 Neo-Crusader Captains. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Five Neo-Crusader Captains are down. Report to Captain Teral Voss in the Silver Gate District.")
 
                 .AddGoldReward(4500)
                 .AddXPReward(8000)
@@ -287,11 +287,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_thyrsian", "The Exiles")
 
                 .AddState()
-                .SetStateJournalText("Thyrsian Exiles are fighting both the Neo-Crusaders and the city's defenders on the Battlegrounds of Eshan. Kill 8 Thyrsian Exiles in the Battlegrounds on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The Thyrsian Exiles are fighting both sides in the Battlegrounds. Kill 8 Thyrsian Exiles there, then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_SunGuard, 8)
 
                 .AddState()
-                .SetStateJournalText("You have killed 8 Thyrsian Exiles. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Eight Thyrsian Exiles are down. Report to Captain Teral Voss in the Silver Gate District.")
 
                 .AddGoldReward(4800)
                 .AddXPReward(4000);
@@ -303,12 +303,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .IsRepeatable()
 
                 .AddState()
-                .SetStateJournalText("The city's defense pays a standing rate for patrols that thin out the Neo-Crusaders in the Winter Marches. Kill 10 Neo-Crusader Scouts and 10 Neo-Crusader Hunters in the Winter Marches on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Eshan City pays for patrols in the Winter Marches. Kill 10 Neo-Crusader Scouts and 10 Neo-Crusader Hunters there, then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderScout, 10)
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHunter, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Neo-Crusader Scouts and 10 Neo-Crusader Hunters. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Scouts and ten Hunters are down. Report to Captain Teral Voss in the Silver Gate District for your patrol pay.")
 
                 .AddGoldReward(750)
                 .AddXPReward(1750);
@@ -321,12 +321,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .IsRepeatable()
 
                 .AddState()
-                .SetStateJournalText("The city's defense pays a standing rate to keep the Neo-Crusaders from holding the Ruined Garrison again. Kill 10 Neo-Crusader Vanguards and 10 Neo-Crusader Heavy Gunners in the Ruined Garrison on Eshan, then return to Captain Teral Voss in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Keep the Neo-Crusaders from securing the Ruined Garrison. Kill 10 Neo-Crusader Vanguards and 10 Neo-Crusader Heavy Gunners there, then report to Captain Teral Voss in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderVanguard, 10)
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHeavy, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Neo-Crusader Vanguards and 10 Neo-Crusader Heavy Gunners. Return to Captain Teral Voss in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Vanguards and ten Heavy Gunners are down. Report to Captain Teral Voss in the Silver Gate District for your patrol pay.")
 
                 .AddGoldReward(750)
                 .AddXPReward(1750);
@@ -337,10 +337,10 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_dispatches", "Dispatches")
 
                 .AddState()
-                .SetStateJournalText("Captain Teral Voss needs to know how many days of rations the wall has left. Ask Quartermaster Ysa Morn in Eshan City's Silver Gate District for the ration count, then return to Captain Teral Voss with her answer.")
+                .SetStateJournalText("Captain Teral Voss needs a count of the wall's remaining rations. Ask Quartermaster Ysa Morn in the Silver Gate District how many days are left, then take her answer back to Voss.")
 
                 .AddState()
-                .SetStateJournalText("Quartermaster Ysa Morn says the wall has exactly 9 days of rations. Return to Captain Teral Voss in Eshan City's Silver Gate District and tell him her answer.")
+                .SetStateJournalText("Ysa Morn counted exactly 9 days of rations for the wall. Give that answer to Captain Teral Voss in the Silver Gate District.")
 
                 .AddGoldReward(1500)
                 .AddXPReward(2000);
@@ -351,11 +351,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_deep_silverwood", "Deep Silverwood")
 
                 .AddState()
-                .SetStateJournalText("Dire Wolf packs breeding deep in the Silverwood Expanse are driving the city's foresters out of the wood. Kill 12 Eshan Dire Wolves in the Silverwood Expanse on Eshan, then return to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Dire wolves have driven the foresters out of their usual stands. Kill 12 Eshan Dire Wolves in the Silverwood Expanse, then report to Huntmaster Daven Ryl in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_DireWolf, 12)
 
                 .AddState()
-                .SetStateJournalText("You have killed 12 Eshan Dire Wolves. Return to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Twelve Eshan Dire Wolves are down. Report to Huntmaster Daven Ryl in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(6000);
@@ -366,11 +366,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_frost_fangs", "Frost Fangs")
 
                 .AddState()
-                .SetStateJournalText("A hard winter has pushed Frost Dire Wolves down from the high country into the Silverwood Expanse. Kill 10 Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, then return to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The hard winter drove Frost Dire Wolves down from the high country. Kill 10 Eshan Frost Dire Wolves in the Silverwood Expanse, then report to Huntmaster Daven Ryl in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_FrostWolf, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Eshan Frost Dire Wolves. Return to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Eshan Frost Dire Wolves are down. Report to Huntmaster Daven Ryl in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(5000);
@@ -382,11 +382,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .PrerequisiteQuest("esh_deep_silverwood")
 
                 .AddState()
-                .SetStateJournalText("Dire Wolf Alphas hold the large packs of the Silverwood Expanse together. Kill 3 Eshan Dire Wolf Alphas in the Silverwood Expanse on Eshan, then return to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Daven Ryl is targeting the alphas that hold the larger packs together. Kill 3 Eshan Dire Wolf Alphas in the Silverwood Expanse, then report to him in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_DireWolfAlpha, 3)
 
                 .AddState()
-                .SetStateJournalText("You have killed 3 Eshan Dire Wolf Alphas. Return to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Three Eshan Dire Wolf Alphas are down. Report to Huntmaster Daven Ryl in the Silver Gate District.")
 
                 .AddGoldReward(4500)
                 .AddXPReward(8000);
@@ -398,12 +398,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .IsRepeatable()
 
                 .AddState()
-                .SetStateJournalText("The huntmaster pays a standing rate for patrols that keep the Silverwood wolf packs in check. Kill 10 Eshan Dire Wolves and 10 Eshan Frost Dire Wolves in the Silverwood Expanse on Eshan, then return to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Daven Ryl pays for regular patrols to keep the packs in check. Kill 10 Eshan Dire Wolves and 10 Eshan Frost Dire Wolves in the Silverwood Expanse, then report to him in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_DireWolf, 10)
                 .AddKillObjective(NPCGroupType.Eshan_FrostWolf, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Eshan Dire Wolves and 10 Eshan Frost Dire Wolves. Return to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Dire Wolves and ten Frost Dire Wolves are down. Report to Huntmaster Daven Ryl in the Silver Gate District for your patrol pay.")
 
                 .AddGoldReward(750)
                 .AddXPReward(1750);
@@ -414,11 +414,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_wolf_meat", "Winter Stores")
 
                 .AddState()
-                .SetStateJournalText("The huntmaster is laying in winter stores of cured wolf meat for Eshan City. Collect 8 Eshan Dire Wolf Meat from the Dire Wolves of the Silverwood Expanse, then bring them to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Help stock the city's winter stores. Collect 8 portions of Eshan Dire Wolf Meat from the Dire Wolves in the Silverwood Expanse, then bring them to Huntmaster Daven Ryl in the Silver Gate District.")
                 .AddCollectItemObjective("esh_wolf_meat", 8)
 
                 .AddState()
-                .SetStateJournalText("You handed over 8 Eshan Dire Wolf Meat. Speak to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Daven Ryl has all 8 portions of Eshan Dire Wolf Meat. Speak to him in the Silver Gate District to settle up.")
 
                 .AddGoldReward(4800)
                 .AddXPReward(4000);
@@ -429,11 +429,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_ridged_hide", "The Icebound's Hide")
 
                 .AddState()
-                .SetStateJournalText("The huntmaster wants the hide of Gorak Vesh, the Icebound, to hang in the hunting lodge. Collect 1 Ridged Chiro Hide from Gorak Vesh, the Icebound, in the Silverwood Expanse, then bring it to Huntmaster Daven Ryl in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Huntmaster Daven Ryl wants the Icebound's hide for the hunting lodge. Take 1 Ridged Chiro Hide from Gorak Vesh, the Icebound, in the Silverwood Expanse and bring it to Daven in the Silver Gate District.")
                 .AddCollectItemObjective("esh_gorak_hide", 1)
 
                 .AddState()
-                .SetStateJournalText("You handed over 1 Ridged Chiro Hide. Speak to Huntmaster Daven Ryl in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Daven Ryl has the Ridged Chiro Hide. Speak to him in the Silver Gate District to collect your pay.")
 
                 .AddGoldReward(4500)
                 .AddXPReward(8000);
@@ -444,10 +444,10 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_hide_tally", "Hide Tally")
 
                 .AddState()
-                .SetStateJournalText("Huntmaster Daven Ryl needs to know how many hides the city wants this winter. Ask Quartermaster Ysa Morn in Eshan City's Silver Gate District for the figure, then return to Huntmaster Daven Ryl with her answer.")
+                .SetStateJournalText("Huntmaster Daven Ryl needs this winter's hide order. Ask Quartermaster Ysa Morn in the Silver Gate District how many hides the city needs, then take her answer back to Daven.")
 
                 .AddState()
-                .SetStateJournalText("Quartermaster Ysa Morn says the city wants 200 hides this winter, properly cured. Return to Huntmaster Daven Ryl in Eshan City's Silver Gate District and tell him her answer.")
+                .SetStateJournalText("Ysa Morn wants 200 properly cured hides this winter. Give that answer to Huntmaster Daven Ryl in the Silver Gate District.")
 
                 .AddGoldReward(1500)
                 .AddXPReward(2000);
@@ -458,12 +458,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_rations", "Captured Rations")
 
                 .AddState()
-                .SetStateJournalText("The Neo-Crusaders are eating food stolen from Eshan's farms. Collect 6 Eshan White Rice and 4 Eshan Farm Eggs from the Neo-Crusaders of the Winter Marches, the Battlegrounds or the Ruined Garrison, then bring them to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The Neo-Crusaders have been eating food stolen from Eshan's farms. Recover 6 servings of Eshan White Rice and 4 Eshan Farm Eggs from them in the Winter Marches, the Battlegrounds or the Ruined Garrison. Take the supplies to Quartermaster Ysa Morn in the Silver Gate District.")
                 .AddCollectItemObjective("esh_rice", 6)
                 .AddCollectItemObjective("esh_egg", 4)
 
                 .AddState()
-                .SetStateJournalText("You handed over 6 Eshan White Rice and 4 Eshan Farm Eggs. Speak to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ysa Morn has the 6 servings of Eshan White Rice and 4 Eshan Farm Eggs. Speak to her in the Silver Gate District to collect your pay.")
 
                 .AddGoldReward(4800)
                 .AddXPReward(4000);
@@ -474,12 +474,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_chili", "The Exiles' Larder")
 
                 .AddState()
-                .SetStateJournalText("The district kitchens want the chili oil and pickled greens the Thyrsian Exiles make. Collect 4 Eshan Red Chili Oil and 4 Eshan Pickled Greens from the Thyrsian Exiles of the Battlegrounds, then bring them to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("The district kitchens are after the chili oil and pickled greens made by the Thyrsian Exiles. Collect 4 portions of Eshan Red Chili Oil and 4 portions of Eshan Pickled Greens from the Exiles in the Battlegrounds. Bring them to Quartermaster Ysa Morn in the Silver Gate District.")
                 .AddCollectItemObjective("esh_chili_oil", 4)
                 .AddCollectItemObjective("esh_pickles", 4)
 
                 .AddState()
-                .SetStateJournalText("You handed over 4 Eshan Red Chili Oil and 4 Eshan Pickled Greens. Speak to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ysa Morn has all 4 portions of Eshan Red Chili Oil and all 4 portions of Eshan Pickled Greens. Speak to her in the Silver Gate District to collect your pay.")
 
                 .AddGoldReward(4800)
                 .AddXPReward(4000);
@@ -490,12 +490,12 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_fish", "Scrapland Trade")
 
                 .AddState()
-                .SetStateJournalText("Scrapyard Smugglers are shipping stolen Eshan food off-world. Collect 5 Eshan River-Fish Fillets and 5 Eshan Farm Poultry from the Scrapyard Smugglers of the Scraplands Caves, then bring them to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Scrapyard Smugglers are shipping stolen food off-world. Recover 5 Eshan River-Fish Fillets and 5 portions of Eshan Farm Poultry from the smugglers in the Scraplands' caves. Take the supplies to Quartermaster Ysa Morn in the Silver Gate District.")
                 .AddCollectItemObjective("esh_fish", 5)
                 .AddCollectItemObjective("esh_poultry", 5)
 
                 .AddState()
-                .SetStateJournalText("You handed over 5 Eshan River-Fish Fillets and 5 Eshan Farm Poultry. Speak to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ysa Morn has the 5 Eshan River-Fish Fillets and 5 portions of Eshan Farm Poultry. Speak to her in the Silver Gate District to collect your pay.")
 
                 .AddGoldReward(4800)
                 .AddXPReward(4000);
@@ -506,11 +506,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_scout_cache", "Eyes on the Convoys")
 
                 .AddState()
-                .SetStateJournalText("Neo-Crusader Scouts in the Winter Marches are tracking Eshan's supply convoys for the raiders. Kill 10 Neo-Crusader Scouts in the Winter Marches on Eshan, then return to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Neo-Crusader Scouts are watching the supply convoys. Kill 10 Neo-Crusader Scouts in the Winter Marches and report to Quartermaster Ysa Morn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderScout, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Neo-Crusader Scouts. Return to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Neo-Crusader Scouts are down. Report to Quartermaster Ysa Morn in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(5000);
@@ -521,11 +521,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             _builder.Create("esh_hunter_line", "The Raiders")
 
                 .AddState()
-                .SetStateJournalText("Neo-Crusader Hunters in the Winter Marches are raiding Eshan's supply convoys. Kill 10 Neo-Crusader Hunters in the Winter Marches on Eshan, then return to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Neo-Crusader Hunters have been hitting the supply convoys. Kill 10 Neo-Crusader Hunters in the Winter Marches, then report to Quartermaster Ysa Morn in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_NeoCrusaderHunter, 10)
 
                 .AddState()
-                .SetStateJournalText("You have killed 10 Neo-Crusader Hunters. Return to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Ten Neo-Crusader Hunters are down. Report to Quartermaster Ysa Morn in the Silver Gate District.")
 
                 .AddGoldReward(6000)
                 .AddXPReward(5000);
@@ -537,11 +537,11 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .IsRepeatable()
 
                 .AddState()
-                .SetStateJournalText("The quartermaster pays a fixed rate to keep smugglers out of the Scraplands Caves. Kill 20 Scrapyard Smugglers in the Scraplands Caves on Eshan, then return to Quartermaster Ysa Morn in Eshan City's Silver Gate District.")
+                .SetStateJournalText("Ysa Morn pays a fixed rate to clear the caves of smugglers. Kill 20 Scrapyard Smugglers in the Scraplands' caves, then report to her in the Silver Gate District.")
                 .AddKillObjective(NPCGroupType.Eshan_ScrapyardSmuggler, 20)
 
                 .AddState()
-                .SetStateJournalText("You have killed 20 Scrapyard Smugglers. Return to Quartermaster Ysa Morn in Eshan City's Silver Gate District for your reward.")
+                .SetStateJournalText("Twenty Scrapyard Smugglers are down. Report to Quartermaster Ysa Morn in the Silver Gate District for your pay.")
 
                 .AddGoldReward(750)
                 .AddXPReward(1750);

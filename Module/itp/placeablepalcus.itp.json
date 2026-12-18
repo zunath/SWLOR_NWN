@@ -9582,6 +9582,28 @@
                       "type": "resref",
                       "value": "_mdrn_pl_signw16"
                     }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Old North Road Waystone"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_eb_waystone"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Frostroot Kettle"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_frost_sign"
+                    }
                   }
                 ]
               },
@@ -26218,6 +26240,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Cinderheart Wardstone"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_wardstone"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Skin Pile"
                     },
                     "RESREF": {
@@ -30840,6 +30873,39 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "_mdrn_pl_walleto"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Three Tiers of the Echani Art"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_forms"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Highcrest Register"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_register"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Vigil of the First Snow"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_vigil"
                     }
                   }
                 ]

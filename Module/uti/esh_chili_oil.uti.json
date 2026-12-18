@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "A sealed jar of fragrant red chili oil recovered from Thyrsian exile or scrapyard smuggler supplies. Used in Echani spicy noodles and glazed poultry."
+      "0": "A sealed jar of fragrant red chili oil. A few drops brighten Echani noodles or give a poultry glaze some heat. Thyrsian exiles and scrapyard smugglers both keep it in their stores."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "A sealed jar of fragrant red chili oil recovered from Thyrsian exile or scrapyard smuggler supplies. Used in Echani spicy noodles and glazed poultry."
+      "0": "A sealed jar of fragrant red chili oil. A few drops brighten Echani noodles or give a poultry glaze some heat. Thyrsian exiles and scrapyard smugglers both keep it in their stores."
     }
   },
   "Identified": {

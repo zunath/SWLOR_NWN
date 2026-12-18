@@ -128,7 +128,7 @@
           "Color": null
         },
         {
-          "Text": "Repeat order: available 24 real-world hours after completion. Abandoning a repeat order restarts the 24-hour wait.",
+          "Text": "Repeat orders: the next one is available 24 real-world hours after completion. Abandoning one starts a new 24-hour wait.",
           "Style": 3,
           "Color": null
         }
@@ -212,7 +212,7 @@
           "Color": null
         },
         {
-          "Text": "Repeat order: available 24 real-world hours after completion. Abandoning a repeat order restarts the 24-hour wait.",
+          "Text": "Repeat orders: the next one is available 24 real-world hours after completion. Abandoning one starts a new 24-hour wait.",
           "Style": 3,
           "Color": null
         }
@@ -260,7 +260,7 @@
           "Color": null
         },
         {
-          "Text": "Repeat order: available 24 real-world hours after completion. Abandoning a repeat order restarts the 24-hour wait.",
+          "Text": "Repeat orders: the next one is available 24 real-world hours after completion. Abandoning one starts a new 24-hour wait.",
           "Style": 3,
           "Color": null
         }
@@ -308,7 +308,7 @@
           "Color": null
         },
         {
-          "Text": "Repeat order: available 24 real-world hours after completion. Abandoning a repeat order restarts the 24-hour wait.",
+          "Text": "Repeat orders: the next one is available 24 real-world hours after completion. Abandoning one starts a new 24-hour wait.",
           "Style": 3,
           "Color": null
         }
@@ -330,7 +330,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "I will leave you to your day.",
+        "Text": "I'll let you get back to it.",
         "Style": 4,
         "Color": null
       },
@@ -348,7 +348,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "There was something else I wanted to ask.",
+        "Text": "One more question.",
         "Style": 4,
         "Color": null
       },

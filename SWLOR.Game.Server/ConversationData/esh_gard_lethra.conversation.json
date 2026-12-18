@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The Verdant Crown earns its name one careful branch at a time.",
+          "Text": "Watch for fallen apples along the path. The children try to pick them up, but I always find one more with my boot.",
           "Style": 0,
           "Color": null
         }
@@ -35,6 +35,121 @@
         {
           "ChoiceId": "reply-00001",
           "Conditions": []
+        },
+        {
+          "ChoiceId": "warm-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_warmth_under_stone"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_warmth_under_stone"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "warm-bed-remind",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_warmth_under_stone",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "warm-yard-remind",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_warmth_under_stone",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "warm-report",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_warmth_under_stone",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "warm-after",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_warmth_under_stone"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "press-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_first_press"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_first_press"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "press-where",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_first_press",
+                "1",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "press-after",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_first_press"
+              ],
+              "IsNegated": false
+            }
+          ]
         },
         {
           "ChoiceId": "reply-99999",
@@ -93,6 +208,395 @@
           "Conditions": []
         }
       ]
+    },
+    "warm-brief": {
+      "Id": "warm-brief",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The soil under my youngest apple tree is frosting over. The next bed reads warm return flow and steady supply, which is what we want. Could you check the cold bed against that reading, then take the shuttle to check the main line at the yard? The orchard fund can pay for the work.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "warm-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_warmth_under_stone"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_warmth_under_stone"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "warm-why",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-why-answer": {
+      "Id": "warm-why-answer",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The vines share that main line. If I divert heat before we know where it stops, I may save one apple tree by freezing a whole row of vines.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "warm-continue",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-accepted": {
+      "Id": "warm-accepted",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Start at the Frosted Bed Plate on the public path just east of the orchard fence. Read that plate first so you have something to compare against the yard.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-bed-direction": {
+      "Id": "warm-bed-direction",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Look along the outside of the orchard fence on its east path. The Frosted Bed Plate sits across from the cold bed. You need not step into the soil.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-yard-direction": {
+      "Id": "warm-yard-direction",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Ride to the Shuttle Yard and look beside the public shuttle approach. The Heat Service Readout shows the main line without going into the generator enclosure. Leave the machinery alone.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-diagnosis": {
+      "Id": "warm-diagnosis",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Then I can leave the main line alone and send the maintenance hand to that branch. You saved the vines a cold night. Take this from the orchard fund.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "warm-payment",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_warmth_under_stone",
+                "3"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "warm-done": {
+      "Id": "warm-done",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The ground is beginning to give under my boots again. The young tree still looks miserable, but it is an apple tree in winter. It has a right.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "press-brief": {
+      "Id": "press-brief",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The children bring in plenty of apples with bruises. Those are sound enough once you cut the bruises away, but a stall will not buy them. Nali Rehn can press them at her noodle counter. Would you take her this basket?",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "press-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_first_press"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_first_press"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "press-accepted": {
+      "Id": "press-accepted",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "I set aside the sound ones for you. Nali is at the noodle counter north of the fenced orchard. Tell her these fell with the morning frost.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "press-directions": {
+      "Id": "press-directions",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Look for the Noodle Menu north of the orchard. Nali's behind that counter. Tell her I sent you. She'll want to know who should get the first pot.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
+    },
+    "press-done": {
+      "Id": "press-done",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "She sent word the apples had plenty of juice. I will tell the children there is a use for the fruit they drop, though I expect a few more will end up in their pockets.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "vc-return",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "vc-farewell",
+          "Conditions": []
+        }
+      ]
     }
   },
   "Choices": {
@@ -122,7 +626,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +667,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -194,6 +698,362 @@
       "Actions": [],
       "Next": [],
       "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "vc-return": {
+      "Id": "vc-return",
+      "Text": {
+        "Text": "One more question.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "entry-00000",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "vc-farewell": {
+      "Id": "vc-farewell",
+      "Text": {
+        "Text": "Goodbye.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "warm-offer": {
+      "Id": "warm-offer",
+      "Text": {
+        "Text": "Is there trouble with the heated channels?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-brief",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-bed-remind": {
+      "Id": "warm-bed-remind",
+      "Text": {
+        "Text": "Where should I take the first reading?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-bed-direction",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-yard-remind": {
+      "Id": "warm-yard-remind",
+      "Text": {
+        "Text": "Where is the yard readout?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-yard-direction",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-report": {
+      "Id": "warm-report",
+      "Text": {
+        "Text": "The main supply is steady. Only the orchard branch is cold.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-diagnosis",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-after": {
+      "Id": "warm-after",
+      "Text": {
+        "Text": "How is the bed holding up?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-done",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "press-offer": {
+      "Id": "press-offer",
+      "Text": {
+        "Text": "What happens to the windfalls you cannot sell?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "press-brief",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "press-where": {
+      "Id": "press-where",
+      "Text": {
+        "Text": "Remind me where to deliver the windfalls.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "press-directions",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "press-after": {
+      "Id": "press-after",
+      "Text": {
+        "Text": "Did Nali make use of the windfalls?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "press-done",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-accept": {
+      "Id": "warm-accept",
+      "Text": {
+        "Text": "I will compare the readings for you.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-accept-quest",
+          "Arguments": [
+            "eshan_warmth_under_stone"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "warm-accepted",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-why": {
+      "Id": "warm-why",
+      "Text": {
+        "Text": "Why not turn up the heat now?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-why-answer",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-continue": {
+      "Id": "warm-continue",
+      "Text": {
+        "Text": "Tell me where to start.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "warm-brief",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "warm-payment": {
+      "Id": "warm-payment",
+      "Text": {
+        "Text": "Thank you. I hope the tree pulls through.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-advance-quest",
+          "Arguments": [
+            "eshan_warmth_under_stone"
+          ]
+        }
+      ],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "press-accept": {
+      "Id": "press-accept",
+      "Text": {
+        "Text": "I can take the basket to Nali.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-accept-quest",
+          "Arguments": [
+            "eshan_first_press"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "press-accepted",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
       "IsAutomatic": false
     }
   },

@@ -32,6 +32,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
                     10f,
                     7f,
                     AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf)
+                .HasActivationAction((activator, _, _, _) =>
+                {
+                    CinderheartWardstones.WarnBreath(activator);
+                    return true;
+                })
                 .HasImpactAction((activator, target, level, location) =>
                 {
                     Ability.ApplyTelegraphedCombatImpact(

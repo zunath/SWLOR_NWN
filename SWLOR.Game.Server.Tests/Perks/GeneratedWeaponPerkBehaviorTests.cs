@@ -881,6 +881,7 @@ public class GeneratedWeaponPerkBehaviorTests
         AssertSourceStat("VibroknifePerkDefinition.cs", StatType.HostileAbilityUsedAttackPercentAdjustment, "5");
         AssertSourceStat("VibroknifePerkDefinition.cs", StatType.StatusAppliedTargetStaminaDrainRequiredCategory, "(int)StatusEffectCategory.StaminaDrainTrigger");
         AssertSourceStat("VibroknifePerkDefinition.cs", StatType.HostileAbilityHitNextAutoAttackNoDelayAllSkills, "1");
+        AssertSourceStat("VibroknifePerkDefinition.cs", StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays, "2");
 
         AssertSourceStat("HeavyVibrobladePerkDefinition.cs", StatType.HeavyVibrobladeOffenseEssenceHunter, "1");
         AssertSourceStat("HeavyVibrobladePerkDefinition.cs", StatType.HeavyVibrobladeDefenseDamageDealtHPPercentRestore, "1");
@@ -1509,6 +1510,8 @@ public class GeneratedWeaponPerkBehaviorTests
             .Should().Be(StatTypeCategory.NonBeneficial);
         Stat.GetStatTypeCategory(StatType.HostileAbilityHitNextAutoAttackNoDelayAllSkills)
             .Should().Be(StatTypeCategory.BeneficialWhenPositive);
+        Stat.GetStatTypeCategory(StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays)
+            .Should().Be(StatTypeCategory.NonBeneficial);
         Stat.GetStatTypeCategory(StatType.NextAutoAttackNoDelayAllSkills)
             .Should().Be(StatTypeCategory.NonBeneficial);
         Stat.GetStatTypeCategory(StatType.SourceStatusAutoAttackCycleDamage)
@@ -1652,6 +1655,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("ApplySourceStatusStackEffects(attacker, defender)");
         combatSource.Should().Contain("ApplyHostileAbilityHitNextAutoAttackNoDelay(activator, ability)");
         combatSource.Should().Contain("GrantNextAutoAttackNoDelay(activator, duration)");
+        combatSource.Should().Contain("StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays");
         combatSource.Should().Contain("StatType.NextAutoAttackNoDelayAllSkills");
         combatSource.Should().Contain("var appliesToSkill = skillType != SkillType.Invalid && storedSkillType == skillType");
         combatSource.Should().Contain("if (appliesToSkill)");

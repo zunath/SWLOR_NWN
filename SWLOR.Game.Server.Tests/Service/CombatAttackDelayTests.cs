@@ -323,6 +323,24 @@ public class CombatAttackDelayTests
         totalAttacks.Should().BeCloseTo((int)expectedAttacks, 2);
     }
 
+    [TestCase(300, 6500, TestName = "NoDelayRecharge_HeavyVibroblade")]
+    [TestCase(230, 4166, TestName = "NoDelayRecharge_Vibroblade")]
+    [TestCase(220, 3832, TestName = "NoDelayRecharge_Vibroknife")]
+    public void NoDelayRecharge_LastsTwoEffectiveAttackDelays(int weaponDelayUnits, int expectedMilliseconds)
+    {
+        var effectiveDelay = Combat.CalculateEffectiveAttackDelay(
+            Combat.CalculateAttackDelayMilliseconds(weaponDelayUnits, 0, 0, 0));
+
+        Combat.CalculateNoDelayRecharge(effectiveDelay, 2).TotalMilliseconds.Should().Be(expectedMilliseconds);
+    }
+
+    [TestCase(1916, 0)]
+    [TestCase(0, 2)]
+    public void NoDelayRecharge_IsZeroWithoutADelayOrMultiplier(int effectiveDelay, int attackDelays)
+    {
+        Combat.CalculateNoDelayRecharge(effectiveDelay, attackDelays).Should().Be(System.TimeSpan.Zero);
+    }
+
     // A no-delay buff (Venom Tempo, Fast Strikes, the Lightsaber critical no-delay, Last Word) is
     // applied by lowering the effective delay to MinimumAttackDelayMilliseconds. That is a no-op for
     // a build already at that floor, so ConsumeAttacksPerSwing guarantees the buff is worth an extra

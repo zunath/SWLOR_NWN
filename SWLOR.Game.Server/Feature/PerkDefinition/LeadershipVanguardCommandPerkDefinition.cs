@@ -65,7 +65,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .GrantsFeat(FeatType.PressTheAttack2)
 
                 .AddPerkLevel()
-                .Description("Party members within Leadership range (5m base) gain +10% damage and +5% physical and Force ability hit chance for 30 seconds. SOC scaling can raise these to +12% damage and +7% hit chance.")
+                .Description("Party members within Leadership range (5m base) deal +10% damage for 30 seconds. SOC scaling can raise this to +12%.")
                 .Price(4)
                 .RequirementSkill(SkillType.Leadership, 40)
                 .GrantsFeat(FeatType.PressTheAttack3);

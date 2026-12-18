@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature;
 
 /// <summary>
 /// Automatically maps eligible one-handed melee combat animations to the stock two-handed clips
-/// when Doublehand is owned and the offhand is empty. This is purely cosmetic: it does not
+/// when Doublehand III is owned and the offhand is empty. This is purely cosmetic: it does not
 /// change weapon classification, damage, equipment rules or perk behavior.
 /// </summary>
 public static class Grip
@@ -59,9 +59,9 @@ public static class Grip
         SetLocalInt(creature, ModeVariable, desired);
     }
 
-    /// <summary>Only Doublehand I-III with an eligible one-handed blade and empty offhand enables 2H.</summary>
+    /// <summary>Only Doublehand III with an eligible one-handed blade and empty offhand enables 2H.</summary>
     public static int GetMode(int doublehandLevel, BaseItem? rightHand, bool hasOffhand) =>
-        doublehandLevel <= 0 || hasOffhand ? 0 : rightHand switch
+        doublehandLevel < 3 || hasOffhand ? 0 : rightHand switch
         {
             BaseItem.Lightsaber or BaseItem.Electroblade or
             BaseItem.Longsword => 1,

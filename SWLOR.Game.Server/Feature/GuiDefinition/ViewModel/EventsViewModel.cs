@@ -137,11 +137,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : $"{running} running, {events.Count - running} upcoming. {DescribeZone()}";
 
             var returnPoint = HostedEvents.GetReturnPoint(Player);
-            LoadSelection(HostedEvents.GetEvent(_selectedEventId), returnPoint?.EventId ?? string.Empty, now);
-            LoadCurrentEvent(returnPoint);
+            var currentEventId = returnPoint?.EventId ?? string.Empty;
+            var isCurrentEventOver = HostedEvents.IsEventOver(currentEventId);
+            LoadSelection(HostedEvents.GetEvent(_selectedEventId), currentEventId, isCurrentEventOver, now);
+            LoadCurrentEvent(returnPoint, isCurrentEventOver);
         }
 
-        private void LoadSelection(HostedEvent hostedEvent, string currentEventId, DateTime now)
+        private void LoadSelection(HostedEvent hostedEvent, string currentEventId, bool isCurrentEventOver, DateTime now)
         {
             if (hostedEvent == null)
             {
@@ -159,7 +161,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SelectedHost = $"Hosted by {hostedEvent.HostName}";
             SelectedTiming = HostedEventRules.DescribeTiming(hostedEvent, now, _zone);
             SelectedDescription = hostedEvent.Description;
-            var refusal = HostedEventRules.GetJoinRefusal(hostedEvent, new HostedEventTravelState { CurrentEventId = currentEventId });
+            var refusal = HostedEventRules.GetJoinRefusal(hostedEvent, new HostedEventTravelState
+            {
+                CurrentEventId = currentEventId,
+                IsCurrentEventOver = isCurrentEventOver,
+            });
             IsJoinEnabled = string.IsNullOrEmpty(refusal);
             JoinTooltip = IsJoinEnabled
                 ? "Travel to the event. Leave Event or /leaveevent brings you back."
@@ -167,12 +173,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             JoinHintText = IsJoinEnabled ? "Open to join." : JoinTooltip;
         }
 
-        private void LoadCurrentEvent(HostedEventReturnPoint returnPoint)
+        private void LoadCurrentEvent(HostedEventReturnPoint returnPoint, bool isCurrentEventOver)
         {
             IsLeaveEnabled = returnPoint != null;
             CurrentEventText = returnPoint == null
                 ? "You are not at an event."
-                : $"You are at {returnPoint.EventName}.";
+                : isCurrentEventOver
+                    ? $"{returnPoint.EventName} has ended."
+                    : $"You are at {returnPoint.EventName}.";
         }
     }
 }

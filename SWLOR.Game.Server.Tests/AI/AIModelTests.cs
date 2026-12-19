@@ -793,8 +793,7 @@ public class AIModelTests
         processTriggerBody.IndexOf("AI.TryStartCombatLeashEvade(creature, context.CurrentEnmityTarget)", StringComparison.Ordinal)
             .Should()
             .BeLessThan(processTriggerBody.IndexOf("SelectAction(context)", StringComparison.Ordinal));
-        attackHighestBody.Should().Contain("ShouldRemoveStaleProximityTarget(creature, target)");
-        attackHighestBody.Should().Contain("RemoveProximityEnmity(target, creature);");
+        attackHighestBody.Should().Contain("RemoveExpiredProximityEnmity(creature)");
         attackHighestBody.Should().Contain("AI.TryStartCombatLeashEvade(creature, target)");
         attackHighestBody.Should().Contain("IssueAttackCommand(creature, target);");
         issueBody.Should().Contain("AI.TryStartCombatLeashEvade(creature, target)");
@@ -1049,6 +1048,161 @@ public class AIModelTests
          ReadPlanProperty<float>(secondPlan, "DestinationY"))
             .Should()
             .BeNegative();
+    }
+
+    [TestCase(true, 10f)]
+    [TestCase(false, 40f)]
+    public void NativeAttackAction_RangedNpcFollowsTargetPastEngagementRange(
+        bool followsAtEngagementRange,
+        float expectedMaximumRange)
+    {
+        // A rogue droid shooting a player who backs away: it closes to its 10 m engagement range again
+        // instead of firing from where it stands out to the weapon's 40 m reach. One that cannot move keeps
+        // the weapon's reach.
+        var maximum = (float)InvokeAttackObjectHelper(
+            "ResolveMaximumAttackRange",
+            10f,
+            40f,
+            true,
+            followsAtEngagementRange);
+
+        maximum.Should().Be(expectedMaximumRange);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void NativeAttackAction_MeleeReachIgnoresEngagementFollow(bool followsAtEngagementRange)
+    {
+        ((float)InvokeAttackObjectHelper("ResolveMaximumAttackRange", 1.5f, 2.5f, false, followsAtEngagementRange))
+            .Should()
+            .Be(2.5f);
+    }
+
+    [Test]
+    public void NativeAttackAction_OnlyEnemyGunnersThatCanMoveFollow()
+    {
+        var source = ReadSource("SWLOR.Game.Server", "Native", "OnAIActionAttackObject.cs").Replace("\r\n", "\n");
+        source.Should().Contain(
+            "!isPlayerCreature && usesRangedWeapon && FollowsAtEngagementRange(pCreature.m_idSelf)");
+
+        var followBody = ExtractMethodBody(source, "private static bool FollowsAtEngagementRange(uint creature)");
+        followBody.Should().Contain("GetIsObjectValid(GetMaster(creature))");
+        followBody.Should().Contain("MovementRate.Immobile");
+        followBody.Should().Contain("StatType.MovementSpeedDisabled");
+        followBody.Should().Contain("EffectTypeScript.CutsceneImmobilize");
+        followBody.Should().Contain("EffectTypeScript.Entangle");
+        followBody.Should().Contain("EffectTypeScript.CutsceneParalyze");
+    }
+
+    [Test]
+    public void ProximityThreat_RangedAttackerKeepsTargetOutToItsFiringSlack()
+    {
+        var radius = (float)typeof(SWLOR.Game.Server.Service.AI)
+            .GetField("RangedProximityThreatRadius", BindingFlags.Static | BindingFlags.NonPublic)!
+            .GetValue(null)!;
+
+        // 8.5 m aura plus the gap between a 10 m firing distance and a 1.5 m melee reach.
+        radius.Should().Be(17f);
+
+        var aiSource = ReadSource("SWLOR.Game.Server", "Service", "AI.cs").Replace("\r\n", "\n");
+        var threatBody = ExtractMethodBody(aiSource, "public static bool IsInProximityThreatRange(uint creature, uint target)");
+        threatBody.IndexOf("IsInAggroRange(creature, target)", StringComparison.Ordinal)
+            .Should().BeLessThan(threatBody.IndexOf("Combat.IsRangedWeaponSkill", StringComparison.Ordinal));
+        threatBody.Should().Contain("LineOfSightObject(target, creature)");
+        threatBody.Should().Contain("RangedProximityThreatRadius");
+
+        var exitBody = ExtractMethodBody(aiSource, "public static void CreatureAggroExit()");
+        exitBody.Should().Contain("if (!IsInProximityThreatRange(self, exiting))\n                RemoveProximityEnmity(exiting, self);");
+        exitBody.Should().Contain("IsInProximityThreatRange(ally, exiting)");
+
+        var enmitySource = ReadSource("SWLOR.Game.Server", "Service", "Enmity.cs").Replace("\r\n", "\n");
+        ExtractMethodBody(enmitySource, "private static bool ShouldExpireProximityEnmity(uint enemy, uint target)")
+            .Should().Contain("!AI.IsInProximityThreatRange(enemy, target)");
+    }
+
+    [TestCase(0, false)]
+    [TestCase(1, false)]
+    [TestCase(2, true)]
+    [TestCase(5, true)]
+    public void NativeAttackAction_BlockedRangedLine_WalksPathOnceSidestepsFail(
+        int rangedRepositionAttempts,
+        bool expectedPathToTarget)
+    {
+        // A rogue droid behind a wall 3 m from its target: side-steps around the target never clear the shot,
+        // so after two of them it must walk the path toward the target instead of side-stepping forever.
+        var plan = CreateBlockedLineMovementPlan(
+            3f,
+            0f,
+            0.4f,
+            0f,
+            0f,
+            0.4f,
+            9005,
+            10f,
+            1.5f,
+            false,
+            true,
+            rangedRepositionAttempts);
+
+        var destinationIsTarget =
+            ReadPlanProperty<float>(plan, "DestinationX") == 0f &&
+            ReadPlanProperty<float>(plan, "DestinationY") == 0f &&
+            ReadPlanProperty<float>(plan, "DestinationZ") == 0.4f;
+        destinationIsTarget.Should().Be(expectedPathToTarget);
+        ReadPlanProperty<bool>(plan, "TrackAttackTarget").Should().Be(expectedPathToTarget);
+        ReadPlanProperty<float>(plan, "AttackCheckRange").Should().Be(10f);
+        ReadPlanProperty<float>(plan, "PathCompletionRange")
+            .Should()
+            .Be(expectedPathToTarget ? 1.5f : 0.25f);
+    }
+
+    [TestCase(9f, 7f)]
+    [TestCase(3f, 1.5f)]
+    public void NativeAttackAction_BlockedRangedPathWalk_StopsEachLegToCheckTheLine(
+        float attackerX,
+        float expectedCompletionRange)
+    {
+        // The path walk ends 2 m closer each leg (never inside personal space), so the attack action checks the
+        // line again and fires once it clears instead of walking all the way up to the target.
+        var plan = CreateBlockedLineMovementPlan(
+            attackerX,
+            0f,
+            0.4f,
+            0f,
+            0f,
+            0.4f,
+            9005,
+            10f,
+            1.5f,
+            false,
+            true,
+            2);
+
+        ReadPlanProperty<bool>(plan, "TrackAttackTarget").Should().BeTrue();
+        ReadPlanProperty<float>(plan, "PathCompletionRange").Should().Be(expectedCompletionRange);
+        ReadPlanProperty<float>(plan, "AttackCheckRange").Should().Be(10f);
+    }
+
+    [Test]
+    public void NativeAttackAction_RangedRepositionAttempts_CountPerTargetUntilForgotten()
+    {
+        const uint attackerId = 9006;
+        const uint target = 9007;
+        const uint otherTarget = 9008;
+
+        InvokeAttackObjectHelper("ForgetRangedReposition", attackerId);
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, target);
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, target);
+
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, target)).Should().Be(2);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(0);
+
+        InvokeAttackObjectHelper("RecordRangedRepositionAttempt", attackerId, otherTarget);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(1);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, target)).Should().Be(0);
+
+        InvokeAttackObjectHelper("ForgetRangedReposition", attackerId);
+        ((int)InvokeAttackObjectHelper("GetRangedRepositionAttempts", attackerId, otherTarget)).Should().Be(0);
     }
 
     [Test]
@@ -1513,7 +1667,8 @@ public class AIModelTests
         float desiredAttackRange,
         float personalSpaceRange,
         bool isOutsideAttackRange,
-        bool hasRangedWeapon)
+        bool hasRangedWeapon,
+        int rangedRepositionAttempts = 0)
     {
         var method = typeof(OnAIActionAttackObject).GetMethod(
             "CreateBlockedLineMovementPlan",
@@ -1532,7 +1687,8 @@ public class AIModelTests
             desiredAttackRange,
             personalSpaceRange,
             isOutsideAttackRange,
-            hasRangedWeapon
+            hasRangedWeapon,
+            rangedRepositionAttempts
         })!;
     }
 
@@ -1561,6 +1717,16 @@ public class AIModelTests
 
         method.Should().NotBeNull();
         method!.Invoke(null, new object[] { attackerId, target, x, y, z });
+    }
+
+    private static object InvokeAttackObjectHelper(string name, params object[] arguments)
+    {
+        var method = typeof(OnAIActionAttackObject).GetMethod(
+            name,
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        method.Should().NotBeNull();
+        return method!.Invoke(null, arguments)!;
     }
 
     private static void AlternateRangedRepositionDirection(uint attackerId)

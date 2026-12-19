@@ -323,6 +323,55 @@ public class CombatAttackDelayTests
         totalAttacks.Should().BeCloseTo((int)expectedAttacks, 2);
     }
 
+    [TestCase(300, 6500, TestName = "NoDelayRecharge_HeavyVibroblade")]
+    [TestCase(230, 4166, TestName = "NoDelayRecharge_Vibroblade")]
+    [TestCase(220, 3832, TestName = "NoDelayRecharge_Vibroknife")]
+    public void NoDelayRecharge_LastsTwoEffectiveAttackDelays(int weaponDelayUnits, int expectedMilliseconds)
+    {
+        var effectiveDelay = Combat.CalculateEffectiveAttackDelay(
+            Combat.CalculateAttackDelayMilliseconds(weaponDelayUnits, 0, 0, 0));
+
+        Combat.CalculateNoDelayRecharge(effectiveDelay, 2).TotalMilliseconds.Should().Be(expectedMilliseconds);
+    }
+
+    [TestCase(1916, 0)]
+    [TestCase(0, 2)]
+    public void NoDelayRecharge_IsZeroWithoutADelayOrMultiplier(int effectiveDelay, int attackDelays)
+    {
+        Combat.CalculateNoDelayRecharge(effectiveDelay, attackDelays).Should().Be(System.TimeSpan.Zero);
+    }
+
+    [Test]
+    public void NoDelayRecharge_UsesTheSwingDelayAndIgnoresSuppressionWhenCheckingTheStoredArm()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Service",
+            "Combat.cs")).Replace("\r\n", "\n");
+        string Method(string signature)
+        {
+            var start = source.IndexOf(signature, System.StringComparison.Ordinal);
+            start.Should().BeGreaterThanOrEqualTo(0, signature);
+            var end = source.IndexOf("\n        }\n", start, System.StringComparison.Ordinal);
+            return source[start..end];
+        }
+
+        var apply = Method("private static void ApplyHostileAbilityHitNextAutoAttackNoDelay(");
+        apply.Should().Contain("HasStoredTemporaryNextAutoAttackNoDelay(",
+            "an unused arm held during Signal Jammer is refreshed, not charged a new recharge");
+        apply.Should().Contain("CalculateEffectiveAttackDelay(CalculateAutoAttackSwingDelay(activator))");
+
+        var swingDelay = Method("public static int CalculateAutoAttackSwingDelay(uint attacker)");
+        swingDelay.Should().Contain("GetTargetAttackDelayReduction(attacker, GetAttackTarget(attacker), skillType)");
+        swingDelay.Should().Contain("StatusEffect.TryGetLimitedAttackDelayReduction(attacker, skillType,");
+
+        Method("public static bool HasStoredTemporaryNextAutoAttackNoDelay(uint creature, SkillType skillType)")
+            .Should().NotContain("IsAttackDelayReductionSuppressed");
+        Method("public static bool HasTemporaryNextAutoAttackNoDelay(uint creature, SkillType skillType)")
+            .Should().Contain("if (IsAttackDelayReductionSuppressed(creature))");
+    }
+
     // A no-delay buff (Venom Tempo, Fast Strikes, the Lightsaber critical no-delay, Last Word) is
     // applied by lowering the effective delay to MinimumAttackDelayMilliseconds. That is a no-op for
     // a build already at that floor, so ConsumeAttacksPerSwing guarantees the buff is worth an extra

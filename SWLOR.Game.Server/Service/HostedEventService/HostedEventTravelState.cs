@@ -12,5 +12,7 @@ namespace SWLOR.Game.Server.Service.HostedEventService
         public bool IsInOutOfCharacterArea { get; init; }
         // The event the player is at, or empty when they are not at one.
         public string CurrentEventId { get; init; }
+        // The event the player is at has ended. It keeps their way back but no longer stops them joining another.
+        public bool IsCurrentEventOver { get; init; }
     }
 }

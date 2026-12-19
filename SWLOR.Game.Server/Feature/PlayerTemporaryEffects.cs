@@ -36,6 +36,7 @@ namespace SWLOR.Game.Server.Feature
             var dbPlayer = DB.Get<Player>(playerId);
 
             SetObjectVisualTransform(player, ObjectVisualTransform.Scale, dbPlayer.AppearanceScale);
+            ExecuteScript(ScriptName.OnObjectScaled, player);
         }
 
         private static void ApplyHeadScale(uint player)

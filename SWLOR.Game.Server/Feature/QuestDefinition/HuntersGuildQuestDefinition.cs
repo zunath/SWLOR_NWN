@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.KeyItemService;
 using SWLOR.Game.Server.Service.NPCService;
 using SWLOR.Game.Server.Service.QuestService;
 
@@ -37,7 +38,7 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
 
 
             // Tier 1 (Rank 0)
-            BuildKillTask("hun_tsk_001", NPCGroupType.CZ220_ColicoidExperiment, 3, 0);
+            BuildKillTask("hun_tsk_001", NPCGroupType.CZ220_ColicoidExperiment, 3, 0, KeyItemType.CZ220ExperimentRoomKey);
             BuildKillTask("hun_tsk_002", NPCGroupType.CZ220_MalfunctioningDroids, 10, 0);
             BuildKillTask("hun_tsk_003", NPCGroupType.CZ220_Mynocks, 10, 0);
             BuildItemTask("hun_tsk_004", "k_hound_fur", 6, 0);
@@ -61,13 +62,13 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             BuildItemTask("hun_tsk_201", "m_blast_parts", 6, 1);
             BuildItemTask("hun_tsk_202", "man_tags", 10, 1);
             BuildItemTask("hun_tsk_203", "m_lvibro_parts", 6, 1);
-            BuildKillTask("hun_tsk_204", NPCGroupType.Viscara_MandalorianLeader, 1, 1);
-            BuildItemTask("hun_tsk_205", "m_ls_parts", 6, 1);
+            BuildKillTask("hun_tsk_204", NPCGroupType.Viscara_MandalorianLeader, 1, 1, KeyItemType.MandalorianFacilityKey);
+            BuildItemTask("hun_tsk_205", "m_ls_parts", 6, 1, KeyItemType.MandalorianFacilityKey);
             BuildItemTask("hun_tsk_206", "m_plexiplate", 6, 1);
             BuildItemTask("hun_tsk_207", "m_polearm_parts", 6, 1);
             BuildKillTask("hun_tsk_208", NPCGroupType.Viscara_MandalorianRangers, 10, 1);
             BuildItemTask("hun_tsk_209", "m_vibro_parts", 6, 1);
-            BuildKillTask("hun_tsk_210", NPCGroupType.Viscara_MandalorianWarriors, 10, 1);
+            BuildKillTask("hun_tsk_210", NPCGroupType.Viscara_MandalorianWarriors, 10, 1, KeyItemType.MandalorianFacilityKey);
             BuildKillTask("hun_tsk_211", NPCGroupType.Viscara_ValleyCairnmogs, 10, 1);
             BuildKillTask("hun_tsk_212", NPCGroupType.Viscara_ValleyNashtah, 10, 1);
             BuildKillTask("hun_tsk_213", NPCGroupType.Viscara_DeepMountainRaivors, 10, 1);
@@ -92,7 +93,7 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             BuildKillTask("hun_tsk_403", NPCGroupType.MonCala_Aradile, 10, 2);
             BuildKillTask("hun_tsk_404", NPCGroupType.MonCala_Viper, 10, 2);
             BuildKillTask("hun_tsk_405", NPCGroupType.Viscara_VellenFlesheater, 10, 2);
-            BuildKillTask("hun_tsk_406", NPCGroupType.Viscara_VellenFleshleader, 1, 2);
+            BuildKillTask("hun_tsk_406", NPCGroupType.Viscara_VellenFleshleader, 1, 2, KeyItemType.CoxxionBaseKey);
             BuildKillTask("hun_tsk_407", NPCGroupType.Hutlar_Byysk, 10, 2);
             BuildKillTask("hun_tsk_408", NPCGroupType.Hutlar_QionSlugs, 10, 2);
             BuildKillTask("hun_tsk_409", NPCGroupType.Hutlar_QionTigers, 10, 2);
@@ -257,19 +258,33 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
                 .AddGPReward(GuildType.HuntersGuild, rewardDetails.GP);
         }
 
+        /// <summary>
+        /// Gates the task being built on a key item when its targets are only found behind a door or teleporter that needs that key,
+        /// so the guild board offers it only to players who can reach the targets.
+        /// </summary>
+        private void RequireKeyItem(KeyItemType requiredKeyItem)
+        {
+            if (requiredKeyItem != KeyItemType.Invalid)
+                _builder.PrerequisiteKeyItem(requiredKeyItem);
+        }
+
         private void BuildItemTask(
             string questId,
             string resref,
             int amount,
-            int guildRank)
+            int guildRank,
+            KeyItemType requiredKeyItem = KeyItemType.Invalid)
         {
             var itemName = Cache.GetItemNameByResref(resref);
             var rewardDetails = _rewardDetails[guildRank];
 
             _builder.Create(questId, $"{amount}x {itemName}")
                 .IsRepeatable()
-                .IsGuildTask(GuildType.HuntersGuild, guildRank)
+                .IsGuildTask(GuildType.HuntersGuild, guildRank);
 
+            RequireKeyItem(requiredKeyItem);
+
+            _builder
                 .AddState()
                 .SetStateJournalText($"Collect {amount}x {itemName} and return to the Hunter's Guildmaster")
                 .AddCollectItemObjective(resref, amount, CollectItemProducerRequirementType.None)
@@ -282,15 +297,19 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
             string questId,
             NPCGroupType group,
             int amount,
-            int guildRank)
+            int guildRank,
+            KeyItemType requiredKeyItem = KeyItemType.Invalid)
         {
             var groupDetail = NPCGroup.GetNPCGroup(group);
             var rewardDetails = _rewardDetails[guildRank];
 
             _builder.Create(questId, $"Kill {amount}x {groupDetail.Name}")
                 .IsRepeatable()
-                .IsGuildTask(GuildType.HuntersGuild, guildRank)
+                .IsGuildTask(GuildType.HuntersGuild, guildRank);
 
+            RequireKeyItem(requiredKeyItem);
+
+            _builder
                 .AddState()
                 .SetStateJournalText($"Kill {amount}x {groupDetail.Name} and return to the Hunter's Guildmaster")
                 .AddKillObjective(group, amount)

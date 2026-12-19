@@ -26,12 +26,14 @@
   },
   "DescIdentified": {
     "type": "cexolocstring",
-    "value": {}
+    "value": {
+      "0": "Two shards from the Cinderheart Wyrm's scales sit flush with the dark basalt spine of this heavy vibroblade. The spine damps vibration along the pale Arkoxit edge without changing the blade's rhythm.\n\nAccuracy Stat: PER\nDamage Stat: MGT"
+    }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "A broad, weighty vibroblade with a dark basalt spine and a pale Arkoxit cutting edge. The spine damps vibration without changing the blade rhythm."
+      "0": "Two shards from the Cinderheart Wyrm's scales sit flush with the dark basalt spine of this heavy vibroblade. The spine damps vibration along the pale Arkoxit edge without changing the blade's rhythm."
     }
   },
   "Identified": {

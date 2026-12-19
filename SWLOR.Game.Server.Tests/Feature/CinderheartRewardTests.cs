@@ -78,6 +78,17 @@ public sealed class CinderheartRewardTests
     }
 
     [Test]
+    public void IdentifiedBasaltGreatswordShowsWyrmLoreAndCombatStats()
+    {
+        var blade = Read("Module/uti/nx_basalt_gs.uti.json");
+        var lore = blade["Description"]!["value"]!["0"]!.Value<string>()!;
+        var identified = blade["DescIdentified"]!["value"]!["0"]!.Value<string>();
+
+        lore.Should().Contain("Cinderheart Wyrm's scales");
+        identified.Should().Be($"{lore}\n\nAccuracy Stat: PER\nDamage Stat: MGT");
+    }
+
+    [Test]
     public void BasaltGreatswordRequiresItsBlueprintAndMatchesItsTierBudget()
     {
         var recipeBook = Read("Module/uti/bp_basalt_gs.uti.json");

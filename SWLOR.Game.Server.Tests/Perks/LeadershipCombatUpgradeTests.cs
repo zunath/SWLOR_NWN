@@ -53,7 +53,7 @@ public class LeadershipCombatUpgradeTests
         AssertAppliedStat(new PressTheAttack1StatusEffect(), StatType.DamageDealtPercentAdjustment, 6);
         AssertAppliedStat(new PressTheAttack2StatusEffect(), StatType.DamageDealtPercentAdjustment, 8);
         AssertAppliedStat(new PressTheAttack3StatusEffect(), StatType.DamageDealtPercentAdjustment, 10);
-        AssertAppliedStat(new PressTheAttack3StatusEffect(), StatType.PhysicalAndForceAbilityHitChancePercentAdjustment, 5);
+        AssertAppliedStat(new PressTheAttack3StatusEffect(), StatType.PhysicalAndForceAbilityHitChancePercentAdjustment, 0);
         AssertAppliedStat(new PressTheAttack3StatusEffect(), StatType.AbilityHitChancePercentAdjustment, 0);
         AssertAppliedStat(new DecisiveCommand1StatusEffect(), StatType.DamageDealtPercentAdjustment, 12);
         AssertAppliedStat(new DecisiveCommand1StatusEffect(), StatType.PhysicalAndForceAbilityHitChancePercentAdjustment, 6);
@@ -114,6 +114,16 @@ public class LeadershipCombatUpgradeTests
         classifier.Invoke(null, new object[] { SkillType.Rifle }).Should().Be(true);
         classifier.Invoke(null, new object[] { SkillType.Mimicry }).Should().Be(false,
             "the physical/Force modifier deliberately does not affect player Mimicry techniques");
+    }
+
+    [Test]
+    public void PressTheAttack_RecastOutlastsItsThirtySecondBuff()
+    {
+        var abilities = new PressTheAttackAbilityDefinition().BuildAbilities();
+
+        abilities[FeatType.PressTheAttack1].RecastDelay(0).Should().Be(36f);
+        abilities[FeatType.PressTheAttack2].RecastDelay(0).Should().Be(36f);
+        abilities[FeatType.PressTheAttack3].RecastDelay(0).Should().Be(45f);
     }
 
     [Test]
@@ -523,7 +533,7 @@ public class LeadershipCombatUpgradeTests
             (FeatType.BreakMorale1, "Enemies within Leadership range (5m base) suffer Flash for 30 seconds, reducing Ability Accuracy by 10%. SOC scaling can raise the penalty to 12%. This command applies reliably to valid enemies within Leadership range (5m base)."),
             (FeatType.CoordinatedFocus2, "Aura: Party members within Leadership range (5m base) gain +4% critical hit chance and +5% critical damage. SOC scaling can raise these to +5% and +7%."),
             (FeatType.ChargeOrder2, "Aura: Party members within Leadership range (5m base) gain +15% movement speed and +50 Mobility Resistance. SOC scaling can raise these to +18% movement speed and +65 Mobility Resistance."),
-            (FeatType.PressTheAttack3, "Party members within Leadership range (5m base) gain +10% damage and +5% physical and Force ability hit chance for 30 seconds. SOC scaling can raise these to +12% damage and +7% hit chance."),
+            (FeatType.PressTheAttack3, "Party members within Leadership range (5m base) deal +10% damage for 30 seconds. SOC scaling can raise this to +12%."),
             (FeatType.BreakMorale2, "Enemies within Leadership range (5m base) suffer Flash, reducing Ability Accuracy by 15%, and Weakened, reducing Attack by 12%, for 30 seconds. SOC scaling can raise these penalties to 18% and 15%. This command applies reliably to valid enemies within Leadership range (5m base)."),
             (FeatType.CoordinatedFocus3, "Aura: Party members within Leadership range (5m base) gain +6% critical hit chance and +8% critical damage. SOC scaling can raise these to +7% and +10%."),
             (FeatType.DecisiveCommand1, "For 45 seconds, party members within Leadership range (5m base), including you, gain +12% damage, +6% physical and Force ability hit chance, +6% critical hit chance, and restore 1 STM every 3 seconds. SOC scaling can raise the bonuses to +15%, +8%, and +8%."),

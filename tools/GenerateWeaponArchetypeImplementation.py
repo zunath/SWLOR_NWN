@@ -1142,6 +1142,7 @@ def description_stat_entries(row, base):
     if base == "Venom Tempo":
         add_stat(stats, "HostileAbilityHitNextAutoAttackNoDelayAllSkills", 1)
         add_stat(stats, "HostileAbilityHitNextAutoAttackNoDelayDurationSeconds", parse_duration(description) or 30)
+        add_stat(stats, "HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays", 2)
     if base == "Propagation":
         add_stat(stats, "SourceStatusAutoAttackCycleRequiredCategory", status_category_expression("Venom"))
         add_stat(stats, "SourceStatusAutoAttackCycleSkillType", "(int)SkillType.Invalid")

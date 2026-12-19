@@ -26,7 +26,9 @@
   },
   "DescIdentified": {
     "type": "cexolocstring",
-    "value": {}
+    "value": {
+      "0": "Smithery plans for a heavy vibroblade. Set two Cinderheart Scale Shards into the Cindervein basalt spine before fitting the refined Arkoxit edge and Hyphae wood grip."
+    }
   },
   "Description": {
     "type": "cexolocstring",

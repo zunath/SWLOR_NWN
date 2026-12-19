@@ -77,6 +77,22 @@ public sealed class CinderheartRewardTests
         _ = Read($"Module/uti/{item}.uti.json");
     }
 
+    [TestCase("nx_basalt_belt")]
+    [TestCase("nx_ashstep_boot")]
+    [TestCase("nx_kiln_gloves")]
+    [TestCase("nx_basalt_ore")]
+    [TestCase("nx_wyrm_shard")]
+    [TestCase("bp_basalt_gs")]
+    public void IdentifiedCinderheartDropsRetainTheirLore(string resref)
+    {
+        var item = Read($"Module/uti/{resref}.uti.json");
+        var lore = item["Description"]!["value"]!["0"]!.Value<string>()!;
+        var identified = item["DescIdentified"]!["value"]!["0"]?.Value<string>();
+
+        lore.Should().NotBeNullOrWhiteSpace();
+        identified.Should().Contain(lore);
+    }
+
     [Test]
     public void IdentifiedBasaltGreatswordShowsWyrmLoreAndCombatStats()
     {

@@ -26,7 +26,9 @@
   },
   "DescIdentified": {
     "type": "cexolocstring",
-    "value": {}
+    "value": {
+      "0": "Rounded chunks of volcanic ore streaked with dark metallic veins. Smiths work it directly into the spine of a Basalt Edge Greatsword."
+    }
   },
   "Description": {
     "type": "cexolocstring",

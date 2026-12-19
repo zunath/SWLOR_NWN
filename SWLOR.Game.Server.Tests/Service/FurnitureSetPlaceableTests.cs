@@ -250,7 +250,7 @@ public class FurnitureSetPlaceableTests
 
         [StructureType.AshmarkFloorMat] = "zep_skin001",
         [StructureType.GuttermarkFloorMat] = "zep_throwrug050",
-        [StructureType.TrailmarkFloorMat] = "wookiee_rug",
+        [StructureType.TrailmarkFloorMat] = "zep_throwrug020",
         [StructureType.StonewakeFloorMat] = "zep_throwrug058",
         [StructureType.AegislineFloorMat] = "_mdrn_pl_matpurp",
         [StructureType.VeilcarvedFloorMat] = "zep_throwrug052",

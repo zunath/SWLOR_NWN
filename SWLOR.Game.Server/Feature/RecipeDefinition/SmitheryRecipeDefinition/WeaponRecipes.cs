@@ -469,10 +469,10 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.SmitheryRecipeDefinition
                 .Component("hyphae_wood", 20)
                 .Component("nx_basalt_ore", 2)
                 .Component("ref_veldite", 5)
-                .Component("ref_scordspar", 5)
+                .Component("nx_wyrm_shard", 2)
                 .Component("ref_plagionite", 5)
                 .Component("ref_keromber", 5)
-                .ForgeParameters(rangeCenter: 60, rangeWidth: 24, coolingRate: 4, startingThermal: 67, shapeShare: 34);
+                .ForgeParameters(rangeCenter: 60, rangeWidth: 24, coolingRate: 3, startingThermal: 66, shapeShare: 34);
         }
 
         private void Spears()

@@ -123,6 +123,9 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
             _builder.Create("ESHAN_CINDERHEART_WYRM_BASALT")
                 .AddItem("nx_basalt_ore", 1);
 
+            _builder.Create("ESHAN_CINDERHEART_WYRM_SCALE")
+                .AddItem("nx_wyrm_shard", 1);
+
             _builder.Create("ESHAN_CINDERHEART_WYRM_BLUEPRINT")
                 .IsRare()
                 .AddItem("bp_basalt_gs", 1, 1, true);

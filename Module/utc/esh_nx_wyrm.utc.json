@@ -667,6 +667,21 @@
           "type": "cexostring",
           "value": "DATHOMIR_CHIRODACTYL_GEMS,30,1"
         }
+      },
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "LOOT_TABLE_9"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 3
+        },
+        "Value": {
+          "type": "cexostring",
+          "value": "ESHAN_CINDERHEART_WYRM_SCALE,100,1"
+        }
       }
     ]
   },

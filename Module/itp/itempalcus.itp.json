@@ -52339,6 +52339,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Cinderheart Scale Shard"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "nx_wyrm_shard"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Raw Bisteiss"
                     },
                     "RESREF": {

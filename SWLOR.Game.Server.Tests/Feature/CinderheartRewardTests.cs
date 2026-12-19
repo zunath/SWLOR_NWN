@@ -55,12 +55,13 @@ public sealed class CinderheartRewardTests
     [TestCase(4, "ARKOXIT", 100, "raw_arkoxit", 2, false)]
     [TestCase(5, "BASALT", 100, "nx_basalt_ore", 1, false)]
     [TestCase(6, "BLUEPRINT", 25, "bp_basalt_gs", 1, true)]
+    [TestCase(9, "SCALE", 100, "nx_wyrm_shard", 1, false)]
     public void BossHasIndependentRewardRolls(int slot, string suffix, int chance, string item, int max, bool rare)
     {
         var locals = Read("Module/utc/esh_nx_wyrm.utc.json")["VarTable"]!["value"]!
             .Where(v => Value(v, "Name").StartsWith("LOOT_TABLE_", StringComparison.Ordinal))
             .ToDictionary(v => Value(v, "Name"), v => Value(v, "Value"));
-        locals.Keys.Should().BeEquivalentTo(Enumerable.Range(1, 8).Select(i => $"LOOT_TABLE_{i}"));
+        locals.Keys.Should().BeEquivalentTo(Enumerable.Range(1, 9).Select(i => $"LOOT_TABLE_{i}"));
         locals["LOOT_TABLE_1"].Should().Be("ESHAN_CINDERHEART_WYRM,100,1");
         locals["LOOT_TABLE_2"].Should().Be("ESHAN_CINDERHEART_WYRM_MATERIALS,100,2");
         locals["LOOT_TABLE_3"].Should().Be("ESHAN_CINDERHEART_WYRM_LOCKBOX,100,1");
@@ -98,6 +99,8 @@ public sealed class CinderheartRewardTests
         var components = new Dictionary<string, int>(standard.Components);
         components.Remove("chiro_shard", out var units).Should().BeTrue();
         components.Add("nx_basalt_ore", units);
+        components.Remove("ref_scordspar").Should().BeTrue();
+        components.Add("nx_wyrm_shard", 2);
         basalt.Components.Should().BeEquivalentTo(components);
 
         var blade = Read("Module/uti/nx_basalt_gs.uti.json");
@@ -108,7 +111,7 @@ public sealed class CinderheartRewardTests
 
         var palette = Read("Module/itp/itempalcus.itp.json");
         var entries = palette.Descendants().OfType<JProperty>().Where(p => p.Name == "RESREF");
-        foreach (var resref in new[] { "bp_basalt_gs", "nx_basalt_ore", "nx_basalt_gs" })
+        foreach (var resref in new[] { "bp_basalt_gs", "nx_basalt_ore", "nx_wyrm_shard", "nx_basalt_gs" })
             entries.Count(e => e.Value["value"]!.Value<string>() == resref).Should().Be(1);
     }
 

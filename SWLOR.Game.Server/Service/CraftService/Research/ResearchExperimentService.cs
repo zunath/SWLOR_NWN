@@ -15,6 +15,46 @@ namespace SWLOR.Game.Server.Service.CraftService.Research;
 public static class ResearchExperimentService
 {
     /// <summary>
+    /// Every saved research job on the terminal, dormant ones included (see <see cref="ResearchTerminalRules"/>). Paged to the
+    /// full count: dormant jobs can pile up beside live ones, and a search's default page would drop some.
+    /// </summary>
+    public static List<ResearchJob> GetTerminalJobs(string terminalPropertyId)
+    {
+        if (string.IsNullOrWhiteSpace(terminalPropertyId))
+            return new List<ResearchJob>();
+
+        return SearchAll(new DBQuery<ResearchJob>()
+            .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), terminalPropertyId, false));
+    }
+
+    /// <summary>Every saved research job of the player, dormant ones included, paged to the full count.</summary>
+    public static List<ResearchJob> GetPlayerJobs(string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+            return new List<ResearchJob>();
+
+        return SearchAll(new DBQuery<ResearchJob>()
+            .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false));
+    }
+
+    private static List<ResearchJob> SearchAll(DBQuery<ResearchJob> query)
+    {
+        var count = (int)DB.SearchCount(query);
+        return count <= 0
+            ? new List<ResearchJob>()
+            : DB.Search(query.AddPaging(count, 0)).ToList();
+    }
+
+    /// <summary>
+    /// The job the player reaches at the terminal: their own, else the one holding it, or null when it is free
+    /// (see <see cref="ResearchTerminalRules.SelectJobFor"/>).
+    /// </summary>
+    public static ResearchJob GetJobFor(string terminalPropertyId, string playerId)
+    {
+        return ResearchTerminalRules.SelectJobFor(GetTerminalJobs(terminalPropertyId), playerId, Craft.RecipeExists);
+    }
+
+    /// <summary>
     /// Settles every experiment of the player that is still open, with the evidence saved so far: a logout, a crash or a restart
     /// ends it the same way closing the window does. The XP they earned is given once the player opens the Research window for the job or completes it.
     /// Returns the number settled.
@@ -107,6 +147,10 @@ public static class ResearchExperimentService
         if (job?.Experiment == null || job.Experiment.Status != ResearchExperimentStatus.Settled)
             return 0;
 
+        // A dormant job's XP depends on its recipe's level, so it stays owed until a build that defines the recipe pays it.
+        if (!Craft.RecipeExists(job.Recipe))
+            return 0;
+
         var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
         return dbPlayer == null ? 0 : new ResearchExperimentPayout(new NwnPayoutWorld(player)).Pay(dbPlayer, job);
     }
@@ -143,7 +187,8 @@ public static class ResearchExperimentService
     public static int GrantCompletionXp(uint player, ResearchJob job, int level)
     {
         var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id))
+        var baseXp = BaseXp(player, job);
+        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id) || baseXp == null)
             return 0;
 
         dbPlayer.PaidExperimentJobs ??= new HashSet<string>();
@@ -154,7 +199,7 @@ public static class ResearchExperimentService
             return 0;
         }
 
-        var xp = ResearchXpRules.CompletionXp(BaseXp(player, job), level);
+        var xp = ResearchXpRules.CompletionXp(baseXp.Value, level);
         dbPlayer.PaidExperimentJobs.Add(key);
         if (xp > 0)
         {
@@ -167,7 +212,12 @@ public static class ResearchExperimentService
         return xp;
     }
 
-    /// <summary>The chart XP for the job's recipe level against the player's Fabrication rank.</summary>
-    public static int BaseXp(uint player, ResearchJob job) =>
-        ResearchXpRules.BaseXp(Craft.GetRecipe(job.Recipe).Level, Skill.GetCreatureSkillRank(player, SkillType.Fabrication));
+    /// <summary>
+    /// The chart XP for the job's recipe level against the player's Fabrication rank, or null when this build does not register the
+    /// recipe (the XP stays owed; see <see cref="ResearchExperimentPayout"/>).
+    /// </summary>
+    public static int? BaseXp(uint player, ResearchJob job) =>
+        Craft.TryGetRecipe(job.Recipe, out var recipe)
+            ? ResearchXpRules.BaseXp(recipe.Level, Skill.GetCreatureSkillRank(player, SkillType.Fabrication))
+            : null;
 }

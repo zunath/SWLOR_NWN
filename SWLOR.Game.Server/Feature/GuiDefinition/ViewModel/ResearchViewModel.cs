@@ -153,14 +153,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
+        /// <summary>
+        /// The player's own job on this terminal, else the one holding it. A job whose recipe this build does not define is
+        /// dormant and never returned (see <see cref="ResearchTerminalRules"/>), so the views and handlers below only see jobs
+        /// whose recipe exists.
+        /// </summary>
         private ResearchJob GetJob()
         {
-            var query = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), _researchTerminalPropertyId, false);
-            var dbJob = DB.Search(query)
-                .FirstOrDefault();
-
-            return dbJob;
+            return ResearchExperimentService.GetJobFor(_researchTerminalPropertyId, GetObjectUUID(Player));
         }
 
         private ResearchJobDetails BuildResearchJobDetails(RecipeType recipeType, uint blueprintItem)
@@ -204,6 +204,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var now = DateTime.UtcNow;
             var dbJob = GetJob();
+
+            // A new job for a recipe, or a blueprint's recipe, this build does not register is refused before anything is shown or
+            // taken; the blueprint item is left as it is.
+            var unavailable = dbJob == null ? Craft.GetUnavailableRecipeProblem(_recipeType, _blueprintItem) : string.Empty;
+            if (!string.IsNullOrEmpty(unavailable))
+            {
+                FloatingTextStringOnCreature(unavailable, Player, false);
+                var player = Player;
+                DelayCommand(0.0f, () => Gui.CloseWindow(player, GuiWindowType.Research, player));
+                return;
+            }
             ExperimentLines = new GuiBindingList<string>();
 
             // An experiment left open (a crash, or a window closed without being settled) ends with its saved evidence. Only its owner's
@@ -356,10 +367,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var playerId = GetObjectUUID(Player);
             var maxConcurrentJobs = CraftRankMilestones.GetMaxConcurrentResearchJobs(Player);
-            var dbQuery = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
-            var currentJobs = DB.Search(dbQuery).ToList();
-            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);
+            var currentJobs = ResearchExperimentService.GetPlayerJobs(playerId);
+            var currentJobCount = ResearchTerminalRules.CountTowardJobLimit(currentJobs, _researchTerminalPropertyId, Craft.RecipeExists);
 
             if (currentJobCount >= maxConcurrentJobs)
             {
@@ -502,7 +511,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var recipe = Craft.GetRecipe(dbJob.Recipe);
+            // GetJob passes over dormant jobs; this keeps the completion from ever granting or ending one.
+            if (!Craft.TryGetRecipe(dbJob.Recipe, out var recipe))
+            {
+                SendMessageToPC(Player, ResearchTerminalRules.DormantJobMessage);
+                return;
+            }
 
             if (ResearchExperimentLifecycle.IsOpen(dbJob))
             {

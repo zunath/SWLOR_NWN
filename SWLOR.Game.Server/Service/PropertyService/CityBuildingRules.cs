@@ -1,3 +1,4 @@
+using System;
 using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Service.StationService;
 
@@ -15,6 +16,10 @@ namespace SWLOR.Game.Server.Service.PropertyService
         /// </summary>
         public static bool CountsAsBuilding(StructureType structureType)
         {
+            // A saved type this build does not define (kept through a rollback) counts as nothing.
+            if (!Enum.IsDefined(structureType))
+                return false;
+
             var detail = structureType.GetAttribute<StructureType, StructureAttribute>();
             if (detail == null || detail.RestrictedPropertyTypes != PropertyType.City)
                 return false;

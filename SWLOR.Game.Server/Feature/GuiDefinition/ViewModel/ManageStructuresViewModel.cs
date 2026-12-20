@@ -167,7 +167,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         // Returns null when nothing is selected or the selection no longer matches the list,
         // such as a click the client sent for a row from a page that has since been replaced.
+        // Also null for a structure whose type this build does not define (kept through a rollback): it is not
+        // in the world, so it cannot be moved, renamed or retrieved, and its saved record stays as it is.
         private WorldProperty GetStructure()
+        {
+            var structure = GetSelectedRecord();
+            return structure != null && Property.TryGetStructureByType(structure.StructureType, out _)
+                ? structure
+                : null;
+        }
+
+        private const string UnavailableStructureMessage = "Not available on this server version.";
+
+        private WorldProperty GetSelectedRecord()
         {
             if (!HasValidSelection)
                 return null;
@@ -307,10 +319,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var structure = GetStructure();
             if (structure == null)
             {
-                if (HasValidSelection)
-                    StructureToggles[SelectedStructureIndex] = false;
+                if (GetSelectedRecord() != null)
+                {
+                    // An unavailable structure stays selected, so its row shows which structure the warning is about.
+                    // Edit and retrieve stay off: GetStructure returns null for it.
+                    Instructions = UnavailableStructureMessage;
+                    InstructionColor = GuiColor.Red;
+                }
+                else
+                {
+                    if (Instructions == UnavailableStructureMessage)
+                    {
+                        // Nothing selected (a page change or search clears the selection): the warning no longer applies.
+                        Instructions = string.Empty;
+                        InstructionColor = GuiColor.Green;
+                    }
 
-                SelectedStructureIndex = -1;
+                    if (HasValidSelection)
+                        StructureToggles[SelectedStructureIndex] = false;
+
+                    SelectedStructureIndex = -1;
+                }
+
                 StructureName = string.Empty;
                 IsEditStructureEnabled = false;
                 IsRetrieveStructureEnabled = false;
@@ -328,6 +358,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 _currentFacing = GetFacing(placeable);
 
                 StructureName = structure.CustomName;
+                if (Instructions == UnavailableStructureMessage)
+                {
+                    Instructions = string.Empty;
+                    InstructionColor = GuiColor.Green;
+                }
+
                 IsEditStructureEnabled = permission.Permissions[PropertyPermissionType.EditStructures];
                 IsRetrieveStructureEnabled = permission.Permissions[PropertyPermissionType.RetrieveStructures] && structureDetail.CanBeRetrieved;
             }
@@ -340,6 +376,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var propertyId = _structurePropertyIds[SelectedStructureIndex];
             var placeable = Property.GetPlaceableByPropertyId(propertyId);
+            // An unavailable structure that stays selected has no placeable to clear.
+            if (!GetIsObjectValid(placeable))
+                return;
+
             Highlight(placeable, VisualEffect.None);
         }
 

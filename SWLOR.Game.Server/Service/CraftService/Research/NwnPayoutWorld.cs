@@ -16,7 +16,7 @@ internal sealed class NwnPayoutWorld : IResearchPayoutWorld
 
     public bool CanReceiveXp() => !GetIsDead(_player) && GetCurrentHitPoints(_player) > 0;
 
-    public int BaseXp(ResearchJob job) => ResearchExperimentService.BaseXp(_player, job);
+    public int? BaseXp(ResearchJob job) => ResearchExperimentService.BaseXp(_player, job);
 
     public void SavePlayer(Player dbPlayer) => DB.Set(dbPlayer);
 

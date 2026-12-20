@@ -321,20 +321,26 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 if (GetSelectedRecord() != null)
                 {
+                    // An unavailable structure stays selected, so its row shows which structure the warning is about.
+                    // Edit and retrieve stay off: GetStructure returns null for it.
                     Instructions = UnavailableStructureMessage;
                     InstructionColor = GuiColor.Red;
                 }
-                else if (Instructions == UnavailableStructureMessage)
+                else
                 {
-                    // Nothing selected (a page change or search clears the selection): the warning no longer applies.
-                    Instructions = string.Empty;
-                    InstructionColor = GuiColor.Green;
+                    if (Instructions == UnavailableStructureMessage)
+                    {
+                        // Nothing selected (a page change or search clears the selection): the warning no longer applies.
+                        Instructions = string.Empty;
+                        InstructionColor = GuiColor.Green;
+                    }
+
+                    if (HasValidSelection)
+                        StructureToggles[SelectedStructureIndex] = false;
+
+                    SelectedStructureIndex = -1;
                 }
 
-                if (HasValidSelection)
-                    StructureToggles[SelectedStructureIndex] = false;
-
-                SelectedStructureIndex = -1;
                 StructureName = string.Empty;
                 IsEditStructureEnabled = false;
                 IsRetrieveStructureEnabled = false;
@@ -370,6 +376,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var propertyId = _structurePropertyIds[SelectedStructureIndex];
             var placeable = Property.GetPlaceableByPropertyId(propertyId);
+            // An unavailable structure that stays selected has no placeable to clear.
+            if (!GetIsObjectValid(placeable))
+                return;
+
             Highlight(placeable, VisualEffect.None);
         }
 

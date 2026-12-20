@@ -181,7 +181,13 @@ public class UndefinedStructureRulesTests
         load.Should().Contain("Instructions = UnavailableStructureMessage;");
         load.Should().Contain("if (Instructions == UnavailableStructureMessage)");
         // A page change or search clears the selection, and with it the warning.
-        load.Should().Contain("else if (Instructions == UnavailableStructureMessage)");
+        load.Should().Contain("Nothing selected (a page change or search clears the selection)");
+        // The unavailable row stays selected while its warning shows: only an empty selection is reset.
+        var warning = load.IndexOf("Instructions = UnavailableStructureMessage;", StringComparison.Ordinal);
+        var reset = load.IndexOf("SelectedStructureIndex = -1;", StringComparison.Ordinal);
+        var otherwise = load.IndexOf("else", warning, StringComparison.Ordinal);
+        otherwise.Should().BeGreaterThan(warning).And.BeLessThan(reset, "the reset sits in the branch with no saved record");
+        ExtractMethod(source, "private void ClearStructureHighlight()").Should().Contain("if (!GetIsObjectValid(placeable))");
     }
 
     internal static string ReadSource(params string[] parts) =>

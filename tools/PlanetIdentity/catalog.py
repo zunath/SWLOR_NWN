@@ -1,9 +1,11 @@
 """Planet identity content for the Player City Revamp (slice 5g): the one place the names, descriptions and copied numbers live.
 
-The owner approved every name and description below, and every recipe level, bill and tier, on 2026-11-02. Edit this
-file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is hand-copied elsewhere.
+The owner approved every name and description below, and every recipe level, bill and tier, on 2026-11-02, except the Smuggler's
+Moon set: the moon's area open to cities (smug_housings) was missed then, and its set, added on 2026-12-19, awaits the owner's
+approval. Edit this file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is
+hand-copied elsewhere.
 
-Each of the seven planets with areas open to cities, and the player stations, has an identity set:
+Each of the eight planets with areas open to cities, and the player stations, has an identity set:
 
 * one signature dish and one signature drink, Agriculture recipes cooked at a Cookpot (Kitchen minigame) that only work inside a city
   on that planet (or on a station). A dish or drink takes the stats, level, slots and item shape of an existing dish or drink of the
@@ -12,12 +14,15 @@ Each of the seven planets with areas open to cities, and the player stations, ha
   category, level, enhancement slots and bill of the existing furniture recipe named in `copies`, so no number is new.
 
 Tier. A planet's content level is the mean level of its regular spawns on the Design Bible's World NPCs tab, rounded up to the
-recipe tier bands (1-10, 11-20, 21-30, 31-40, 41-50): Viscara 18 (tier 2), Mon Cala 28 (tier 3), Korriban 36 (tier 4), and Hutlar 44,
-Tatooine 44, Dantooine 46 and Dathomir 47 (tier 5). A station is tier 5, because a Station Core is a level 50 recipe.
+recipe tier bands (1-10, 11-20, 21-30, 31-40, 41-50): Viscara 18 (tier 2), Mon Cala 28 (tier 3), Korriban 36 and Smuggler's Moon 36
+(tier 4; the tab's "Nar Shaddaa" rows, not the level 50 Fight Club elites), and Hutlar 44, Tatooine 44, Dantooine 46 and Dathomir 47
+(tier 5). A station is tier 5, because a Station Core is a level 50 recipe.
 """
 
 # Structure ids: one block of 8 for each set, inside the City Revamp's 5130-5189 (5190-5199 belong to the city-exclusive store decor). Recipe ids: dish and drink pairs from 8100, decor from
 # 8120, so a decor piece's RecipeType is its StructureType - 5130 + 8120. Both ranges are inside the City Revamp's 8100-8199.
+# Each set uses only the first four ids of its block. The eight blocks fill 5130-5193, which runs into the store decor, so a later set
+# names a free half block with `structure_start` (Smuggler's Moon: 5134-5137, the unused half of Viscara's block, and recipes 8124-8127).
 STRUCTURE_START = 5130
 STRUCTURE_BLOCK = 8
 SIGNATURE_RECIPE_START = 8100
@@ -188,11 +193,33 @@ SETS = [
             dict(enum="SpacerCrewLocker", name="Crew Locker", placeable="swlor_0733", copies="LockerMetalTrapezoid",
                  text="A steel locker, standard issue for a station crew."),
         ]),
+    # Added 2026-12-19 for the owner's approval: Smuggler's Moon (smug_housings) was missed in the 2026-11-02 sets.
+    dict(
+        key="smug", prefix="SmugglersMoon", planet="SmugglersMoon", tier=4, structure_start=5134,
+        dish=dict(
+            enum="SmugglersMoonBanquetMeatballs", name="Hutt Banquet Meatballs", copies="TuskenMeatBall",
+            text="Womp rat meatballs rolled with walnut and cornucopia, heaped on the trays of a Hutt's court.",
+            components=[("wompratmeat", 3), ("walnut", 2), ("cornucopia", 1), ("distilled_water", 1)]),
+        drink=dict(
+            enum="SmugglersMoonRunnersJuice", name="Spice Runner's Juice", copies="MelonJuice",
+            text="Melon and cornucopia pressed over ice, poured in every cantina on the Promenade. The only spice in it is the name.",
+            components=[("melon", 3), ("cornucopia", 1), ("distilled_water", 2)]),
+        decor=[
+            dict(enum="SmugglersMoonHuttThrone", name="Hutt Throne", placeable="swd_huttr01", copies="ChaiseLoungeRed",
+                 text="A broad, cushioned dais of the kind a Hutt lord holds court from, built for a Hutt's bulk."),
+            dict(enum="SmugglersMoonHuttStatue", name="Hutt Clan Statue", placeable="swd_hutst01", copies="StatueHuge",
+                 text="A statue of a Hutt lord, raised to remind every tenant whose moon this is."),
+            dict(enum="SmugglersMoonSlotMachine", name="Promenade Slot Machine", placeable="swd_smach05", copies="ConsoleTallwScreenOrange",
+                 text="A slot machine from the Promenade casinos, rigged like all of them in the house's favor."),
+            dict(enum="SmugglersMoonCarboniteTrophy", name="Carbonite Trophy", placeable="swlor_0662", copies="StatueCyric",
+                 text="A smuggler frozen in carbonite and hung on display, a warning to anyone who owes a Hutt money."),
+        ]),
 ]
 
 
 def structure_id(set_index, piece_index):
-    return STRUCTURE_START + set_index * STRUCTURE_BLOCK + piece_index
+    start = SETS[set_index].get("structure_start", STRUCTURE_START + set_index * STRUCTURE_BLOCK)
+    return start + piece_index
 
 
 def decor_recipe_id(set_index, piece_index):
@@ -206,4 +233,4 @@ def signature_recipe_ids(set_index):
 
 def place_name(entry):
     """The place's name in player text."""
-    return {"MonCala": "Mon Cala"}.get(entry["planet"], entry["planet"]) if entry["planet"] else "a player station"
+    return {"MonCala": "Mon Cala", "SmugglersMoon": "Smuggler's Moon"}.get(entry["planet"], entry["planet"]) if entry["planet"] else "a player station"

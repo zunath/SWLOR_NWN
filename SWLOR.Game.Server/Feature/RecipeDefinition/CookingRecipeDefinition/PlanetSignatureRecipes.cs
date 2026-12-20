@@ -11,10 +11,10 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.CookingRecipeDefinition
 {
     /// <summary>
     /// Planet and station identity food (Player City Revamp, "Planet identity"): a signature dish and a signature drink for each of
-    /// the seven planets with areas open to cities and one pair for player stations. They are ordinary Cookpot recipes cooked in the
+    /// the eight planets with areas open to cities and one pair for player stations. They are ordinary Cookpot recipes cooked in the
     /// Kitchen minigame, with one extra requirement: the Cookpot must stand in a city on the planet (or on a station). Each takes the
     /// level, slots and stats of an existing dish or drink of the same tier, and its bill is farm crops and livestock meat.
-    /// The owner approved everything here on 2026-11-02 (tools/PlanetIdentity/catalog.py).
+    /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.
     /// </summary>
     public class PlanetSignatureRecipes : IRecipeListDefinition
     {
@@ -246,6 +246,34 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.CookingRecipeDefinition
                 .Component("s_pineapple", 1)
                 .Component("distilled_water", 2)
                 .KitchenParameters(dish: KitchenDish.Sweet, targetSavory: 5, targetSweet: 30, targetSpice: 0, innerRadius: 5, outerRadius: 18, freshness: 87);
+
+            // Smuggler's Moon (tier 4)
+            // Hutt Banquet Meatballs: the level, slots and stats of TuskenMeatBall
+            _builder.Create(RecipeType.SmugglersMoonBanquetMeatballs, SkillType.Agriculture)
+                .Category(RecipeCategoryType.Food)
+                .Resref("sig_smug_dish")
+                .Level(35)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Food, 2)
+                .Component("wompratmeat", 3)
+                .Component("walnut", 2)
+                .Component("cornucopia", 1)
+                .Component("distilled_water", 1)
+                .KitchenParameters(dish: KitchenDish.Roast, targetSavory: 43, targetSweet: 12, targetSpice: 10, innerRadius: 5, outerRadius: 27, freshness: 90);
+
+            // Spice Runner's Juice: the level, slots and stats of MelonJuice
+            _builder.Create(RecipeType.SmugglersMoonRunnersJuice, SkillType.Agriculture)
+                .Category(RecipeCategoryType.Food)
+                .Resref("sig_smug_drink")
+                .Level(33)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Food, 2)
+                .Component("melon", 3)
+                .Component("cornucopia", 1)
+                .Component("distilled_water", 2)
+                .KitchenParameters(dish: KitchenDish.Sweet, targetSavory: 7, targetSweet: 33, targetSpice: 5, innerRadius: 4, outerRadius: 18, freshness: 90);
 
             return _builder.Build();
         }

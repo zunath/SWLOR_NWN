@@ -11,9 +11,9 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
 {
     /// <summary>
     /// Planet and station identity decor (Player City Revamp, "Planet identity"): four Fabrication furniture pieces for each of the
-    /// seven planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
+    /// eight planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
     /// city on its planet (or on a station), and takes the category, level, enhancement slots and bill of an existing furniture recipe.
-    /// The owner approved everything here on 2026-11-02 (tools/PlanetIdentity/catalog.py).
+    /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.
     /// </summary>
     public class PlanetDecorRecipes : IRecipeListDefinition
     {
@@ -412,6 +412,55 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
                 .Component("ref_jasioclase", 6)
                 .Component("hyphae_wood", 3)
                 .FabricatorParameters(frameSizePercent: 39, shellSizePercent: 38, frameQualityPercent: 34, shellQualityPercent: 30, wearRate: 7);
+
+            // Smuggler's Moon
+            // Hutt Throne: the category, level, slots and bill of ChaiseLoungeRed
+            _builder.Create(RecipeType.SmugglersMoonHuttThrone, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Seating)
+                .Resref("structure_5134")
+                .Level(36)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("lth_good", 4)
+                .Component("ref_plagionite", 2)
+                .FabricatorParameters(frameSizePercent: 44, shellSizePercent: 35, frameQualityPercent: 43, shellQualityPercent: 39, wearRate: 6);
+
+            // Hutt Clan Statue: the category, level, slots and bill of StatueHuge
+            _builder.Create(RecipeType.SmugglersMoonHuttStatue, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5135")
+                .Level(35)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_keromber", 3)
+                .Component("aracia_wood", 2)
+                .FabricatorParameters(frameSizePercent: 26, shellSizePercent: 54, frameQualityPercent: 24, shellQualityPercent: 57, wearRate: 8);
+
+            // Promenade Slot Machine: the category, level, slots and bill of ConsoleTallwScreenOrange
+            _builder.Create(RecipeType.SmugglersMoonSlotMachine, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Electronics)
+                .Resref("structure_5136")
+                .Level(35)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_keromber", 3)
+                .Component("elec_imperfect", 3)
+                .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 26, frameQualityPercent: 24, shellQualityPercent: 29, wearRate: 7);
+
+            // Carbonite Trophy: the category, level, slots and bill of StatueCyric
+            _builder.Create(RecipeType.SmugglersMoonCarboniteTrophy, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5137")
+                .Level(40)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_keromber", 6)
+                .Component("aracia_wood", 3)
+                .FabricatorParameters(frameSizePercent: 30, shellSizePercent: 55, frameQualityPercent: 29, shellQualityPercent: 56, wearRate: 7);
 
             return _builder.Build();
         }

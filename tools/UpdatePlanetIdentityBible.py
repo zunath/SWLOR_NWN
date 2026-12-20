@@ -2,7 +2,7 @@
 
 usage: python tools/UpdatePlanetIdentityBible.py [--check] [--workbook PATH]
 
-The rows come from tools/PlanetIdentity/catalog.py (the 18 signature dishes and drinks, then the 36 decor pieces). A dish row is laid
+The rows come from tools/PlanetIdentity/catalog.py (the 20 signature dishes and drinks, then the 40 decor pieces). A dish row is laid
 out like the tab's other dishes, with the Stats text of the dish it copies; a decor row like the tab's furniture rows, with the
 Furniture Blueprints perk at the tier of its level. Each is appended after its tab's last row with a value. Re-running leaves a row that
 is already current exactly as it is, parameter columns included, and replaces one that differs. A workbook that took another branch's

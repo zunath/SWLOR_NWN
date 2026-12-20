@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
 {
     /// <summary>
     /// Planet and station identity decor (Player City Revamp, "Planet identity"): four Fabrication furniture pieces for each of the
-    /// eight planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
+    /// nine planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
     /// city on its planet (or on a station), and takes the category, level, enhancement slots and bill of an existing furniture recipe.
     /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.
     /// </summary>
@@ -461,6 +461,56 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
                 .Component("elec_imperfect", 6)
                 .Component("ref_keromber", 3)
                 .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 24, frameQualityPercent: 16, shellQualityPercent: 25, wearRate: 6);
+
+            // Eshan
+            // Hearth Ward Blossom Tree: the category, level, slots and bill of Painting2
+            _builder.Create(RecipeType.EshanBlossomTree, SkillType.Fabrication)
+                .Category(RecipeCategoryType.MiscellaneousFurniture)
+                .Resref("structure_5142")
+                .Level(43)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("hyphae_wood", 2)
+                .Component("ref_jasioclase", 1)
+                .FabricatorParameters(frameSizePercent: 32, shellSizePercent: 35, frameQualityPercent: 31, shellQualityPercent: 38, wearRate: 7);
+
+            // Keshan Pagoda Shrine: the category, level, slots and bill of ShrineOfUmberlee
+            _builder.Create(RecipeType.EshanPagodaShrine, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5143")
+                .Level(46)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_jasioclase", 4)
+                .Component("hyphae_wood", 2)
+                .FabricatorParameters(frameSizePercent: 30, shellSizePercent: 52, frameQualityPercent: 21, shellQualityPercent: 56, wearRate: 9);
+
+            // Highcrest Folding Screen: the category, level, slots and bill of BannerJediOrder
+            _builder.Create(RecipeType.EshanFoldingScreen, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Fixtures)
+                .Resref("structure_5144")
+                .Level(44)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("hyphae_wood", 5)
+                .Component("lth_high", 5)
+                .Component("fiberp_high", 5)
+                .FabricatorParameters(frameSizePercent: 31, shellSizePercent: 21, frameQualityPercent: 28, shellQualityPercent: 20, wearRate: 6);
+
+            // Temple Gong: the category, level, slots and bill of StatueRobedFigureWithStaff
+            _builder.Create(RecipeType.EshanTempleGong, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5145")
+                .Level(43)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_jasioclase", 2)
+                .Component("hyphae_wood", 1)
+                .FabricatorParameters(frameSizePercent: 27, shellSizePercent: 56, frameQualityPercent: 24, shellQualityPercent: 60, wearRate: 7);
 
             return _builder.Build();
         }

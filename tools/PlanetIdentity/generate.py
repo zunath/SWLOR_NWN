@@ -189,7 +189,7 @@ def structure_block():
     lines = [STRUCTURE_BEGIN,
              "        // Player City Revamp: planet and station decor (slice 5g). One block of 8 ids for each set, in the order",
              "        // Viscara, Mon Cala, Korriban, Hutlar, Tatooine, Dantooine, Dathomir, station, inside the reserved 5130-5189;",
-             "        // Smuggler's Moon takes the unused half of Viscara's block (5134-5137)."]
+             "        // Smuggler's Moon and Eshan take the unused halves of Viscara's and Mon Cala's blocks (5134-5137, 5142-5145)."]
     for si, entry in enumerate(c.SETS):
         for pi, piece in enumerate(entry["decor"]):
             lines += [f"        [Structure({cs_string(piece['name'])},",
@@ -231,7 +231,7 @@ def decor_recipes_cs():
            "namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition\n{\n"
            "    /// <summary>\n"
            "    /// Planet and station identity decor (Player City Revamp, \"Planet identity\"): four Fabrication furniture pieces for each of the\n"
-           "    /// eight planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a\n"
+           "    /// nine planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a\n"
            "    /// city on its planet (or on a station), and takes the category, level, enhancement slots and bill of an existing furniture recipe.\n"
            "    /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.\n"
            "    /// </summary>\n"
@@ -267,7 +267,7 @@ def signature_recipes_cs():
            "namespace SWLOR.Game.Server.Feature.RecipeDefinition.CookingRecipeDefinition\n{\n"
            "    /// <summary>\n"
            "    /// Planet and station identity food (Player City Revamp, \"Planet identity\"): a signature dish and a signature drink for each of\n"
-           "    /// the eight planets with areas open to cities and one pair for player stations. They are ordinary Cookpot recipes cooked in the\n"
+           "    /// the nine planets with areas open to cities and one pair for player stations. They are ordinary Cookpot recipes cooked in the\n"
            "    /// Kitchen minigame, with one extra requirement: the Cookpot must stand in a city on the planet (or on a station). Each takes the\n"
            "    /// level, slots and stats of an existing dish or drink of the same tier, and its bill is farm crops and livestock meat.\n"
            "    /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.\n"

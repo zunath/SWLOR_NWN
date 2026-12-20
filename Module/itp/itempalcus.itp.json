@@ -24049,6 +24049,50 @@
               "__struct_id": 0,
               "NAME": {
                 "type": "cexostring",
+                "value": "Hearth Ward Blossom Tree"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5142"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Keshan Pagoda Shrine"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5143"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Highcrest Folding Screen"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5144"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Temple Gong"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5145"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
                 "value": "City Banner, Blue"
               },
               "RESREF": {
@@ -64420,6 +64464,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Silver Gate Ginger Milk"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_esha_drink"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Sliced Sardine"
                     },
                     "RESREF": {
@@ -65140,6 +65195,17 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "wild_sushi"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Winter Marches Stew"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_esha_dish"
                     }
                   },
                   {

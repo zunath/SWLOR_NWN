@@ -1,11 +1,11 @@
 """Planet identity content for the Player City Revamp (slice 5g): the one place the names, descriptions and copied numbers live.
 
 The owner approved every name and description below, and every recipe level, bill and tier, on 2026-11-02, except the Smuggler's
-Moon set: the moon's area open to cities (smug_housings) was missed then, and its set, added on 2026-12-19, awaits the owner's
-approval. Edit this file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is
+Moon and Eshan sets: their areas open to cities (smug_housings, pw_sc_eshhouse) were missed then, and their sets, added on
+2026-12-19, await the owner's approval. Edit this file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is
 hand-copied elsewhere.
 
-Each of the eight planets with areas open to cities, and the player stations, has an identity set:
+Each of the nine planets with areas open to cities, and the player stations, has an identity set:
 
 * one signature dish and one signature drink, Agriculture recipes cooked at a Cookpot (Kitchen minigame) that only work inside a city
   on that planet (or on a station). A dish or drink takes the stats, level, slots and item shape of an existing dish or drink of the
@@ -15,14 +15,15 @@ Each of the eight planets with areas open to cities, and the player stations, ha
 
 Tier. A planet's content level is the mean level of its regular spawns on the Design Bible's World NPCs tab, rounded up to the
 recipe tier bands (1-10, 11-20, 21-30, 31-40, 41-50): Viscara 18 (tier 2), Mon Cala 28 (tier 3), Korriban 36 and Smuggler's Moon 36
-(tier 4; the tab's "Nar Shaddaa" rows, not the level 50 Fight Club elites), and Hutlar 44, Tatooine 44, Dantooine 46 and Dathomir 47
+(tier 4; the tab's "Nar Shaddaa" rows, not the level 50 Fight Club elites), and Hutlar 44, Tatooine 44, Dantooine 46, Dathomir 47 and Eshan 48
 (tier 5). A station is tier 5, because a Station Core is a level 50 recipe.
 """
 
 # Structure ids: one block of 8 for each set, inside the City Revamp's 5130-5189 (5190-5199 belong to the city-exclusive store decor). Recipe ids: dish and drink pairs from 8100, decor from
 # 8120, so a decor piece's RecipeType is its StructureType - 5130 + 8120. Both ranges are inside the City Revamp's 8100-8199.
-# Each set uses only the first four ids of its block. The eight blocks fill 5130-5193, which runs into the store decor, so a later set
-# names a free half block with `structure_start` (Smuggler's Moon: 5134-5137, the unused half of Viscara's block, and recipes 8124-8127).
+# Each set uses only the first four ids of its block. Blocks for more than eight sets would run into the store decor, so a later set
+# names a free half block with `structure_start` (Smuggler's Moon: 5134-5137, the unused half of Viscara's block, and recipes 8124-8127;
+# Eshan: 5142-5145, the unused half of Mon Cala's block, and recipes 8132-8135).
 STRUCTURE_START = 5130
 STRUCTURE_BLOCK = 8
 SIGNATURE_RECIPE_START = 8100
@@ -213,6 +214,27 @@ SETS = [
                  text="A slot machine from the Promenade casinos, rigged like all of them in the house's favor."),
             dict(enum="SmugglersMoonBountyBoard", name="Bounty Board", placeable="swd3_bhbrd01", copies="HoloDisplay",
                  text="A holo board of open bounties and wanted notices, like the ones in every cantina on the Promenade."),
+        ]),
+    # Added 2026-12-19 for the owner's approval: Eshan (pw_sc_eshhouse) was missed in the 2026-11-02 sets.
+    dict(
+        key="esha", prefix="Eshan", planet="Eshan", tier=5, structure_start=5142,
+        dish=dict(
+            enum="EshanMarchesStew", name="Winter Marches Stew", copies="WildStew",
+            text="Warocas simmered with turnip and thyme, the stew Eshan City's patrols carry out into the Winter Marches.",
+            components=[("warocas_meat", 2), ("turnip", 2), ("herb_m", 1), ("distilled_water", 1)]),
+        drink=dict(
+            enum="EshanGingerAuLait", name="Silver Gate Ginger Milk", copies="TomatoAuLait",
+            text="Warm milk steeped with ginger, sold from braziers along the Silver Gate on winter nights.",
+            components=[("milk", 2), ("ginger", 2), ("distilled_water", 2)]),
+        decor=[
+            dict(enum="EshanBlossomTree", name="Hearth Ward Blossom Tree", placeable="zep_blssmtree002", copies="Painting2",
+                 text="A flowering tree of the kind planted along the lanes of the Hearth Ward, said to bloom even in an Eshan winter."),
+            dict(enum="EshanPagodaShrine", name="Keshan Pagoda Shrine", placeable="zep_shrine01", copies="ShrineOfUmberlee",
+                 text="A tiered stone shrine like the ones pilgrims leave along the path to the Keshan Peaks."),
+            dict(enum="EshanFoldingScreen", name="Highcrest Folding Screen", placeable="zep_screen001", copies="BannerJediOrder",
+                 text="A painted folding screen of the kind that divides the halls of the Highcrest Quarter."),
+            dict(enum="EshanTempleGong", name="Temple Gong", placeable="swlor_0809", copies="StatueRobedFigureWithStaff",
+                 text="A bronze gong like the one that calls the hours at the Eshan Temple."),
         ]),
 ]
 

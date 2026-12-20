@@ -11,7 +11,7 @@ public class PlanetIdentityRulesTests
 {
     private static readonly PlanetType[] CityPlanets =
     {
-        PlanetType.Dantooine, PlanetType.Dathomir, PlanetType.Hutlar, PlanetType.Korriban,
+        PlanetType.Dantooine, PlanetType.Dathomir, PlanetType.Eshan, PlanetType.Hutlar, PlanetType.Korriban,
         PlanetType.MonCala, PlanetType.SmugglersMoon, PlanetType.Tatooine, PlanetType.Viscara
     };
 

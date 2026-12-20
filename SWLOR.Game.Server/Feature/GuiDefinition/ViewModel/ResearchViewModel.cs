@@ -356,9 +356,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var playerId = GetObjectUUID(Player);
             var maxConcurrentJobs = CraftRankMilestones.GetMaxConcurrentResearchJobs(Player);
-            var dbQuery = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
-            var currentJobs = DB.Search(dbQuery).ToList();
+            var currentJobs = ResearchExperimentService.GetPlayerJobs(playerId);
             var currentJobCount = ResearchTerminalRules.CountTowardJobLimit(currentJobs, _researchTerminalPropertyId, Craft.RecipeExists);
 
             if (currentJobCount >= maxConcurrentJobs)

@@ -14,15 +14,35 @@ namespace SWLOR.Game.Server.Service.CraftService.Research;
 /// </summary>
 public static class ResearchExperimentService
 {
-    /// <summary>Every saved research job on the terminal, dormant ones included (see <see cref="ResearchTerminalRules"/>).</summary>
+    /// <summary>
+    /// Every saved research job on the terminal, dormant ones included (see <see cref="ResearchTerminalRules"/>). Paged to the
+    /// full count: dormant jobs can pile up beside live ones, and a search's default page would drop some.
+    /// </summary>
     public static List<ResearchJob> GetTerminalJobs(string terminalPropertyId)
     {
         if (string.IsNullOrWhiteSpace(terminalPropertyId))
             return new List<ResearchJob>();
 
-        var query = new DBQuery<ResearchJob>()
-            .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), terminalPropertyId, false);
-        return DB.Search(query).ToList();
+        return SearchAll(new DBQuery<ResearchJob>()
+            .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), terminalPropertyId, false));
+    }
+
+    /// <summary>Every saved research job of the player, dormant ones included, paged to the full count.</summary>
+    public static List<ResearchJob> GetPlayerJobs(string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+            return new List<ResearchJob>();
+
+        return SearchAll(new DBQuery<ResearchJob>()
+            .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false));
+    }
+
+    private static List<ResearchJob> SearchAll(DBQuery<ResearchJob> query)
+    {
+        var count = (int)DB.SearchCount(query);
+        return count <= 0
+            ? new List<ResearchJob>()
+            : DB.Search(query.AddPaging(count, 0)).ToList();
     }
 
     /// <summary>

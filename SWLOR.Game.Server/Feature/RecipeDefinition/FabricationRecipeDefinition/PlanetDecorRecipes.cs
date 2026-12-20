@@ -11,9 +11,9 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
 {
     /// <summary>
     /// Planet and station identity decor (Player City Revamp, "Planet identity"): four Fabrication furniture pieces for each of the
-    /// seven planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
+    /// nine planets with areas open to cities and one set for player stations. Each is crafted only at a crafting station inside a
     /// city on its planet (or on a station), and takes the category, level, enhancement slots and bill of an existing furniture recipe.
-    /// The owner approved everything here on 2026-11-02 (tools/PlanetIdentity/catalog.py).
+    /// tools/PlanetIdentity/catalog.py records the owner's approval of each set.
     /// </summary>
     public class PlanetDecorRecipes : IRecipeListDefinition
     {
@@ -412,6 +412,105 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
                 .Component("ref_jasioclase", 6)
                 .Component("hyphae_wood", 3)
                 .FabricatorParameters(frameSizePercent: 39, shellSizePercent: 38, frameQualityPercent: 34, shellQualityPercent: 30, wearRate: 7);
+
+            // Smuggler's Moon
+            // Hutt Throne: the category, level, slots and bill of ChaiseLoungeRed
+            _builder.Create(RecipeType.SmugglersMoonHuttThrone, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Seating)
+                .Resref("structure_5134")
+                .Level(36)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("lth_good", 4)
+                .Component("ref_plagionite", 2)
+                .FabricatorParameters(frameSizePercent: 44, shellSizePercent: 35, frameQualityPercent: 43, shellQualityPercent: 39, wearRate: 6);
+
+            // Hutt Clan Statue: the category, level, slots and bill of StatueHuge
+            _builder.Create(RecipeType.SmugglersMoonHuttStatue, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5135")
+                .Level(35)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_keromber", 3)
+                .Component("aracia_wood", 2)
+                .FabricatorParameters(frameSizePercent: 26, shellSizePercent: 54, frameQualityPercent: 24, shellQualityPercent: 57, wearRate: 8);
+
+            // Promenade Slot Machine: the category, level, slots and bill of ConsoleTallwScreenOrange
+            _builder.Create(RecipeType.SmugglersMoonSlotMachine, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Electronics)
+                .Resref("structure_5136")
+                .Level(35)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_keromber", 3)
+                .Component("elec_imperfect", 3)
+                .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 26, frameQualityPercent: 24, shellQualityPercent: 29, wearRate: 7);
+
+            // Bounty Board: the category, level, slots and bill of HoloDisplay
+            _builder.Create(RecipeType.SmugglersMoonBountyBoard, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Electronics)
+                .Resref("structure_5137")
+                .Level(40)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.SmugglersMoon)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("elec_imperfect", 6)
+                .Component("ref_keromber", 3)
+                .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 24, frameQualityPercent: 16, shellQualityPercent: 25, wearRate: 6);
+
+            // Eshan
+            // Hearth Ward Blossom Tree: the category, level, slots and bill of Painting2
+            _builder.Create(RecipeType.EshanBlossomTree, SkillType.Fabrication)
+                .Category(RecipeCategoryType.MiscellaneousFurniture)
+                .Resref("structure_5142")
+                .Level(43)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("hyphae_wood", 2)
+                .Component("ref_jasioclase", 1)
+                .FabricatorParameters(frameSizePercent: 32, shellSizePercent: 35, frameQualityPercent: 31, shellQualityPercent: 38, wearRate: 7);
+
+            // Keshan Pagoda Shrine: the category, level, slots and bill of ShrineOfUmberlee
+            _builder.Create(RecipeType.EshanPagodaShrine, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5143")
+                .Level(46)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_jasioclase", 4)
+                .Component("hyphae_wood", 2)
+                .FabricatorParameters(frameSizePercent: 30, shellSizePercent: 52, frameQualityPercent: 21, shellQualityPercent: 56, wearRate: 9);
+
+            // Highcrest Folding Screen: the category, level, slots and bill of BannerJediOrder
+            _builder.Create(RecipeType.EshanFoldingScreen, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Fixtures)
+                .Resref("structure_5144")
+                .Level(44)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("hyphae_wood", 5)
+                .Component("lth_high", 5)
+                .Component("fiberp_high", 5)
+                .FabricatorParameters(frameSizePercent: 31, shellSizePercent: 21, frameQualityPercent: 28, shellQualityPercent: 20, wearRate: 6);
+
+            // Temple Gong: the category, level, slots and bill of StatueRobedFigureWithStaff
+            _builder.Create(RecipeType.EshanTempleGong, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Statues)
+                .Resref("structure_5145")
+                .Level(43)
+                .Quantity(1)
+                .RequirementPlanet(PlanetType.Eshan)
+                .EnhancementSlots(RecipeEnhancementType.Structure, 2)
+                .Component("ref_jasioclase", 2)
+                .Component("hyphae_wood", 1)
+                .FabricatorParameters(frameSizePercent: 27, shellSizePercent: 56, frameQualityPercent: 24, shellQualityPercent: 60, wearRate: 7);
 
             return _builder.Build();
         }

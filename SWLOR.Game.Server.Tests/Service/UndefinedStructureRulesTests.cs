@@ -9,7 +9,8 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
 /// A property whose saved structures include a StructureType the running build does not define (as after a rollback that kept the
-/// database) loads its other structures, counts the undefined one toward no limit, and keeps its record exactly as saved.
+/// database) loads its other structures, keeps a place for the undefined one under every placement limit (so bringing it back never
+/// takes the property over one), counts it apart in the load diagnostics, and keeps its record exactly as saved.
 /// </summary>
 [TestFixture]
 public class UndefinedStructureRulesTests
@@ -92,29 +93,33 @@ public class UndefinedStructureRulesTests
     }
 
     [Test]
-    public void CountFixtures_CountsTheUndefinedStructureAsNothing()
+    public void CountFixtures_KeepsAPlaceForTheUndefinedStructureUnderEveryLimit()
     {
+        // Its category is unknown on this build, so it holds a place under both limits; restoring it never exceeds either.
         var saved = SavedStructures();
 
-        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.Structure).Should().Be(2);
-        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.ResearchDevice).Should().Be(1);
+        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.Structure).Should().Be(3);
+        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.ResearchDevice).Should().Be(2);
     }
 
     [Test]
-    public void CountFixtures_OnlyUndefinedStructures_IsZero()
+    public void CountFixtures_OnlyUndefinedStructures_CountsEachOnce()
     {
         var saved = new List<WorldProperty> { Structure("a", Undefined), Structure("b", (StructureType)999998) };
 
-        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.Structure).Should().Be(0);
+        UndefinedStructureRules.CountFixtures(saved, Catalog, StructureCategoryType.Structure).Should().Be(2);
         UndefinedStructureRules.SplitDefined(saved, Catalog, out var undefined).Should().BeEmpty();
         undefined.Should().HaveCount(2);
     }
 
     [Test]
-    public void CityBuildingLimit_CountsTheUndefinedStructureAsNothing()
+    public void CityBuildingLimit_KeepsAPlaceForTheUndefinedStructure()
     {
         CityBuildingRules.CountsAsBuilding(Undefined).Should().BeFalse();
-        SavedStructures().Count(x => CityBuildingRules.CountsAsBuilding(x.StructureType)).Should().Be(0);
+        var saved = SavedStructures();
+        saved.Add(Structure("city-hall", StructureType.CityHall));
+
+        UndefinedStructureRules.CountCityBuildings(saved, Catalog).Should().Be(2);
     }
 
     [Test]
@@ -135,8 +140,8 @@ public class UndefinedStructureRulesTests
 
         // The instanced loader spawns only defined structures and logs the rest once per load.
         ExtractMethod(source, "private static int ProcessPropertyLoadJob(PropertyLoadJob job, int budget)")
-            .Should().Contain("job.Structures = GetSpawnableStructures(job.PropertyId);");
-        ExtractMethod(source, "private static List<WorldProperty> GetSpawnableStructures(string propertyId)")
+            .Should().Contain("job.Structures = GetSpawnableStructures(job.PropertyId, out var skipped);");
+        ExtractMethod(source, "private static List<WorldProperty> GetSpawnableStructures(string propertyId, out int skipped)")
             .Should().Contain("UndefinedStructureRules.SplitDefined(").And.Contain("UndefinedStructureRules.DescribeSkipped(");
 
         // Every world spawn (instance, outdoor queue, area properties) skips an undefined type instead of throwing.
@@ -150,7 +155,14 @@ public class UndefinedStructureRulesTests
         place.Should().Contain("if (!TryGetStructureByType(structureType, out var structureDetail))");
         place.Should().Contain("UndefinedStructureRules.CountFixtures(structures, _activeStructures, StructureCategoryType.Structure)");
         place.Should().Contain("UndefinedStructureRules.CountFixtures(structures, _activeStructures, StructureCategoryType.ResearchDevice)");
+        place.Should().Contain("UndefinedStructureRules.CountCityBuildings(structures, _activeStructures)");
         place.Should().NotContain("GetStructureByType(x.StructureType)");
+
+        // The load diagnostics count skipped children apart from the ones the load spawns.
+        var diagnostics = ExtractMethod(source, "public static List<PropertyLoadDiagnostic> GetPropertyLoadDiagnostics()");
+        diagnostics.Should().Contain("skippedChildCount = job.SkippedStructureCount;");
+        diagnostics.Should().Contain("UndefinedStructureRules.SplitDefined(");
+        diagnostics.Should().Contain("SkippedChildCount = skippedChildCount");
 
         ExtractMethod(source, "public static void ApplyStructureWorldName(uint placeable, WorldProperty structure)")
             .Should().Contain("TryGetStructureByType(structure.StructureType, out var detail)");
@@ -163,6 +175,11 @@ public class UndefinedStructureRulesTests
 
         ExtractMethod(source, "private WorldProperty GetStructure()")
             .Should().Contain("Property.TryGetStructureByType(structure.StructureType, out _)");
+
+        // Selecting an available structure after an unavailable one clears the warning.
+        var load = ExtractMethod(source, "private void LoadStructure()");
+        load.Should().Contain("Instructions = UnavailableStructureMessage;");
+        load.Should().Contain("if (Instructions == UnavailableStructureMessage)");
     }
 
     internal static string ReadSource(params string[] parts) =>

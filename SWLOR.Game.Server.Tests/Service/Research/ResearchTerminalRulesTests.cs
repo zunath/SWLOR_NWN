@@ -78,6 +78,32 @@ public class ResearchTerminalRulesTests
     }
 
     [Test]
+    public void SelectJobFor_EachOwnerReachesTheirOwnJob()
+    {
+        // After the recipe returns, the visitor's job (started while the owner's was dormant) is not stuck behind the owner's.
+        var jobs = new[]
+        {
+            Job("visitor-job", "visitor", Defined, 10, -5),
+            Job("restored", "owner", Defined, 120, 30),
+        };
+
+        ResearchTerminalRules.SelectJobFor(jobs, "visitor", IsDefined)!.Id.Should().Be("visitor-job");
+        ResearchTerminalRules.SelectJobFor(jobs, "owner", IsDefined)!.Id.Should().Be("restored");
+        ResearchTerminalRules.SelectJobFor(jobs, "third", IsDefined)!.Id.Should().Be("restored");
+    }
+
+    [Test]
+    public void SelectJobFor_PassesOverTheOwnersDormantJob()
+    {
+        var jobs = new[] { Job("dormant", "owner", Undefined, 120, 60) };
+        ResearchTerminalRules.SelectJobFor(jobs, "owner", IsDefined).Should().BeNull();
+        ResearchTerminalRules.SelectJobFor(jobs, "visitor", IsDefined).Should().BeNull();
+
+        var withOther = new[] { Job("dormant", "owner", Undefined, 120, 60), Job("other", "visitor", Defined, 10, 30) };
+        ResearchTerminalRules.SelectJobFor(withOther, "owner", IsDefined)!.Id.Should().Be("other");
+    }
+
+    [Test]
     public void DormantJobsOwnedBy_FindsOnlyThePlayersOwnDormantJobs()
     {
         var jobs = new[]
@@ -118,14 +144,14 @@ public class ResearchTerminalRulesTests
     {
         var craft = UndefinedStructureRulesTests.ReadSource("SWLOR.Game.Server", "Service", "Craft.cs");
         var terminal = UndefinedStructureRulesTests.ExtractMethod(craft, "public static void UseResearchTerminal()");
-        terminal.Should().Contain("ResearchTerminalRules.SelectActiveJob(jobs, RecipeExists)");
+        terminal.Should().Contain("ResearchTerminalRules.SelectJobFor(jobs, playerId, RecipeExists)");
         terminal.Should().Contain("ResearchTerminalRules.DormantJobsOwnedBy(jobs, playerId, RecipeExists)");
         terminal.Should().Contain("ResearchTerminalRules.DormantJobMessage");
         terminal.Should().NotContain("FirstOrDefault()");
 
         var view = UndefinedStructureRulesTests.ReadSource("SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "ResearchViewModel.cs");
         UndefinedStructureRulesTests.ExtractMethod(view, "private ResearchJob GetJob()")
-            .Should().Contain("ResearchExperimentService.GetActiveJob(_researchTerminalPropertyId)");
+            .Should().Contain("ResearchExperimentService.GetJobFor(_researchTerminalPropertyId, GetObjectUUID(Player))");
         UndefinedStructureRulesTests.ExtractMethod(view, "public Action ClickCompleteJob()")
             .Should().Contain("if (!Craft.TryGetRecipe(dbJob.Recipe, out var recipe))");
 
@@ -138,7 +164,11 @@ public class ResearchTerminalRulesTests
             .Should().Contain("if (!Craft.RecipeExists(job.Recipe))");
         UndefinedStructureRulesTests.ExtractMethod(service, "public static int GrantCompletionXp(uint player, ResearchJob job, int level)")
             .Should().Contain("!Craft.RecipeExists(job.Recipe)");
-        UndefinedStructureRulesTests.ExtractMethod(service, "public static ResearchJob GetActiveJob(string terminalPropertyId)")
-            .Should().Contain("ResearchTerminalRules.SelectActiveJob(");
+        UndefinedStructureRulesTests.ExtractMethod(service, "public static ResearchJob GetJobFor(string terminalPropertyId, string playerId)")
+            .Should().Contain("ResearchTerminalRules.SelectJobFor(");
+
+        // Dormant jobs keep their concurrent-job slot, so a restored job never puts its owner over the limit.
+        UndefinedStructureRulesTests.ExtractMethod(view, "private string ValidateJob()")
+            .Should().Contain("currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);");
     }
 }

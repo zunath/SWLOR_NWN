@@ -25,10 +25,13 @@ public static class ResearchExperimentService
         return DB.Search(query).ToList();
     }
 
-    /// <summary>The job that holds the terminal, or null when it is free (see <see cref="ResearchTerminalRules.SelectActiveJob"/>).</summary>
-    public static ResearchJob GetActiveJob(string terminalPropertyId)
+    /// <summary>
+    /// The job the player reaches at the terminal: their own, else the one holding it, or null when it is free
+    /// (see <see cref="ResearchTerminalRules.SelectJobFor"/>).
+    /// </summary>
+    public static ResearchJob GetJobFor(string terminalPropertyId, string playerId)
     {
-        return ResearchTerminalRules.SelectActiveJob(GetTerminalJobs(terminalPropertyId), Craft.RecipeExists);
+        return ResearchTerminalRules.SelectJobFor(GetTerminalJobs(terminalPropertyId), playerId, Craft.RecipeExists);
     }
 
     /// <summary>

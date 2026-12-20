@@ -6,8 +6,9 @@ namespace SWLOR.Game.Server.Service.PropertyService
 {
     /// <summary>
     /// Saved structures whose <see cref="StructureType"/> the running build does not define, as after a rollback that keeps the
-    /// database. Such a structure is left alone: it is not spawned and counts toward no limit, and its saved record is never changed,
-    /// so a build that defines the type again brings it back where it was.
+    /// database. Such a structure is left alone: it is not spawned and its saved record is never changed, so a build that defines the
+    /// type again brings it back where it was. Its category is unknown here, so it keeps a place under every placement limit, and
+    /// bringing it back never takes a property over one.
     /// </summary>
     public static class UndefinedStructureRules
     {
@@ -38,7 +39,7 @@ namespace SWLOR.Game.Server.Service.PropertyService
 
         /// <summary>
         /// How many of the saved structures count against a limit of the given category: placed fixtures (no interior) of that
-        /// category. Structures the catalog does not define count as nothing.
+        /// category, plus every structure the catalog does not define, whose category is unknown here.
         /// </summary>
         public static int CountFixtures(
             IEnumerable<WorldProperty> structures,
@@ -47,9 +48,21 @@ namespace SWLOR.Game.Server.Service.PropertyService
         {
             return (structures ?? Enumerable.Empty<WorldProperty>()).Count(x =>
                 x != null &&
-                catalog.TryGetValue(x.StructureType, out var detail) &&
-                detail.LayoutType == PropertyLayoutType.Invalid &&
-                detail.Category == category);
+                (!catalog.TryGetValue(x.StructureType, out var detail) ||
+                 detail.LayoutType == PropertyLayoutType.Invalid && detail.Category == category));
+        }
+
+        /// <summary>
+        /// How many of a city's saved structures count against its building limit: its buildings
+        /// (<see cref="CityBuildingRules.CountsAsBuilding"/>), plus every structure the catalog does not define.
+        /// </summary>
+        public static int CountCityBuildings(
+            IEnumerable<WorldProperty> structures,
+            IReadOnlyDictionary<StructureType, StructureAttribute> catalog)
+        {
+            return (structures ?? Enumerable.Empty<WorldProperty>()).Count(x =>
+                x != null &&
+                (!catalog.ContainsKey(x.StructureType) || CityBuildingRules.CountsAsBuilding(x.StructureType)));
         }
 
         /// <summary>The one log line for a property load that skipped structures the build does not define.</summary>

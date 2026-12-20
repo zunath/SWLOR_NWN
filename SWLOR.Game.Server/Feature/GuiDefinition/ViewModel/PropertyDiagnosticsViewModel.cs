@@ -122,6 +122,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 $"Queued: {queueText}\n" +
                 $"Priority: {diagnostic.QueuePriority}\n" +
                 $"Children: {diagnostic.SpawnedChildCount} / {diagnostic.ExpectedChildCount}\n" +
+                $"Skipped Children (type not on this build): {diagnostic.SkippedChildCount}\n" +
                 $"Area Valid: {diagnostic.IsLoadedAreaValid}\n" +
                 $"Phase: {diagnostic.LastPhase}\n" +
                 $"Waiters: {diagnostic.WaiterCount}\n" +

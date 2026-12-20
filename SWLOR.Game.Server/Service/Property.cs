@@ -96,11 +96,13 @@ namespace SWLOR.Game.Server.Service
             public uint Area { get; set; }
             public List<WorldProperty> Structures { get; set; } = new();
             public int StructureIndex { get; set; }
+            public int SkippedStructureCount { get; set; }
         }
 
-        private static List<WorldProperty> GetSpawnableStructures(string propertyId)
+        private static List<WorldProperty> GetSpawnableStructures(string propertyId, out int skipped)
         {
             var structures = UndefinedStructureRules.SplitDefined(GetPropertyStructures(propertyId), _activeStructures, out var undefined);
+            skipped = undefined.Count;
             if (undefined.Count > 0)
                 Log.Write(LogGroup.Property, UndefinedStructureRules.DescribeSkipped(propertyId, undefined));
 
@@ -609,9 +611,21 @@ namespace SWLOR.Game.Server.Service
                 var detail = _propertyTypes[property.PropertyType];
                 var job = _propertyLoadJobs.FirstOrDefault(x => x.PropertyId == property.Id);
                 var state = GetPropertyLoadState(property.Id);
-                var expectedChildCount = job?.Structures.Count > 0
-                    ? job.Structures.Count
-                    : GetPropertyStructures(property.Id).Count;
+                // Saved children whose type this build does not define are never spawned, so they are counted apart.
+                int expectedChildCount;
+                int skippedChildCount;
+                if (job?.Structures.Count > 0)
+                {
+                    expectedChildCount = job.Structures.Count;
+                    skippedChildCount = job.SkippedStructureCount;
+                }
+                else
+                {
+                    expectedChildCount = UndefinedStructureRules.SplitDefined(
+                        GetPropertyStructures(property.Id), _activeStructures, out var undefinedChildren).Count;
+                    skippedChildCount = undefinedChildren.Count;
+                }
+
                 var spawnedChildCount = job != null
                     ? job.StructureIndex
                     : state == PropertyLoadState.Loaded
@@ -630,6 +644,7 @@ namespace SWLOR.Game.Server.Service
                     QueuePriority = job?.Priority.ToString() ?? string.Empty,
                     SpawnedChildCount = spawnedChildCount,
                     ExpectedChildCount = expectedChildCount,
+                    SkippedChildCount = skippedChildCount,
                     IsLoadedAreaValid = isLoadedAreaValid,
                     LastPhase = job?.Phase.ToString() ?? state.ToString(),
                     Failure = GetPropertyLoadFailure(property.Id),
@@ -1147,7 +1162,8 @@ namespace SWLOR.Game.Server.Service
 
                     job.Area = _propertyInstances[job.PropertyId].Area;
                     // Saved structures this build does not define are skipped and logged once; their records stay as saved.
-                    job.Structures = GetSpawnableStructures(job.PropertyId);
+                    job.Structures = GetSpawnableStructures(job.PropertyId, out var skipped);
+                    job.SkippedStructureCount = skipped;
                     job.Phase = PropertyLoadJobPhase.SpawnStructures;
                     return Math.Max(budget, 1);
                 }
@@ -3838,7 +3854,7 @@ namespace SWLOR.Game.Server.Service
             if (property.PropertyType == PropertyType.City &&
                 CityBuildingRules.CountsAsBuilding(structureType))
             {
-                structureCount = structures.Count(x => CityBuildingRules.CountsAsBuilding(x.StructureType));
+                structureCount = UndefinedStructureRules.CountCityBuildings(structures, _activeStructures);
                 structureLimit = layout.BuildingLimit;
                 fixtureName = "Building";
             }

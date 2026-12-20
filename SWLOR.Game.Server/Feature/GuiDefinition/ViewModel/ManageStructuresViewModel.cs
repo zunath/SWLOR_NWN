@@ -177,6 +177,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : null;
         }
 
+        private const string UnavailableStructureMessage = "This structure is not available on this server version.";
+
         private WorldProperty GetSelectedRecord()
         {
             if (!HasValidSelection)
@@ -319,7 +321,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 if (GetSelectedRecord() != null)
                 {
-                    Instructions = "This structure is not available on this server version.";
+                    Instructions = UnavailableStructureMessage;
                     InstructionColor = GuiColor.Red;
                 }
 
@@ -344,6 +346,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 _currentFacing = GetFacing(placeable);
 
                 StructureName = structure.CustomName;
+                if (Instructions == UnavailableStructureMessage)
+                {
+                    Instructions = string.Empty;
+                    InstructionColor = GuiColor.Green;
+                }
+
                 IsEditStructureEnabled = permission.Permissions[PropertyPermissionType.EditStructures];
                 IsRetrieveStructureEnabled = permission.Permissions[PropertyPermissionType.RetrieveStructures] && structureDetail.CanBeRetrieved;
             }

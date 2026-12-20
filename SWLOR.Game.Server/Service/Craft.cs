@@ -1147,7 +1147,7 @@ namespace SWLOR.Game.Server.Service
             if (CraftService.Research.ResearchTerminalRules.DormantJobsOwnedBy(jobs, playerId, RecipeExists).Count > 0)
                 SendMessageToPC(player, CraftService.Research.ResearchTerminalRules.DormantJobMessage);
 
-            var dbJob = CraftService.Research.ResearchTerminalRules.SelectActiveJob(jobs, RecipeExists);
+            var dbJob = CraftService.Research.ResearchTerminalRules.SelectJobFor(jobs, playerId, RecipeExists);
 
             if (dbJob == null)
             {

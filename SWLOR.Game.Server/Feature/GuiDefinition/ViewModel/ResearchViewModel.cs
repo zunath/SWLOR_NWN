@@ -154,12 +154,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>
-        /// The job that holds this terminal. A job whose recipe this build does not define is dormant and never returned
-        /// (see <see cref="ResearchTerminalRules"/>), so the views and handlers below only see jobs whose recipe exists.
+        /// The player's own job on this terminal, else the one holding it. A job whose recipe this build does not define is
+        /// dormant and never returned (see <see cref="ResearchTerminalRules"/>), so the views and handlers below only see jobs
+        /// whose recipe exists.
         /// </summary>
         private ResearchJob GetJob()
         {
-            return ResearchExperimentService.GetActiveJob(_researchTerminalPropertyId);
+            return ResearchExperimentService.GetJobFor(_researchTerminalPropertyId, GetObjectUUID(Player));
         }
 
         private ResearchJobDetails BuildResearchJobDetails(RecipeType recipeType, uint blueprintItem)
@@ -358,8 +359,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var dbQuery = new DBQuery<ResearchJob>()
                 .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
             var currentJobs = DB.Search(dbQuery).ToList();
-            // Dormant jobs (recipe not defined on this build) cannot be resumed or cancelled here, so they take no job slot.
-            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId && Craft.RecipeExists(x.Recipe));
+            // Dormant jobs (recipe not defined on this build) still take their slot: a build that defines the recipe again
+            // serves them, and the player must never be over the limit then.
+            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);
 
             if (currentJobCount >= maxConcurrentJobs)
             {

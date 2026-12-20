@@ -14,7 +14,7 @@ public static class ResearchTerminalRules
     /// <summary>The message a dormant job's owner gets at its terminal.</summary>
     public const string DormantJobMessage =
         "Your research job on this terminal uses a recipe this server version does not have, so it cannot be resumed here. " +
-        "It stays saved, with its blueprint and the credits you paid, and can be finished once the recipe returns.";
+        "It stays saved, with everything you put into it, and can be finished once the recipe returns.";
 
     /// <summary>
     /// The job that holds the terminal: the oldest job whose recipe the build defines, or null when there is none and the

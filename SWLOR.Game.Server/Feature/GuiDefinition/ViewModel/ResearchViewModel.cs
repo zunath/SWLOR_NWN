@@ -359,9 +359,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var dbQuery = new DBQuery<ResearchJob>()
                 .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
             var currentJobs = DB.Search(dbQuery).ToList();
-            // Dormant jobs (recipe not defined on this build) still take their slot: a build that defines the recipe again
-            // serves them, and the player must never be over the limit then.
-            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);
+            var currentJobCount = ResearchTerminalRules.CountTowardJobLimit(currentJobs, _researchTerminalPropertyId, Craft.RecipeExists);
 
             if (currentJobCount >= maxConcurrentJobs)
             {

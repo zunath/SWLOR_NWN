@@ -42,6 +42,18 @@ public static class ResearchTerminalRules
         .ThenBy(job => job.Id, StringComparer.Ordinal)
         .ToList();
 
+    /// <summary>
+    /// The player's jobs that count toward their concurrent-job limit when starting a job at this terminal: every job on another
+    /// terminal, and a dormant job (recipe not defined on this build) on this one too, since a build that defines the recipe
+    /// again serves it and the player must never be over the limit then.
+    /// </summary>
+    public static int CountTowardJobLimit(
+        IEnumerable<ResearchJob> playerJobs,
+        string terminalPropertyId,
+        Func<RecipeType, bool> isRecipeDefined) =>
+        (playerJobs ?? Enumerable.Empty<ResearchJob>())
+        .Count(job => job != null && (job.ParentPropertyId != terminalPropertyId || !isRecipeDefined(job.Recipe)));
+
     /// <summary>The player's dormant jobs among the terminal's jobs: the ones whose recipe the build does not define.</summary>
     public static IReadOnlyList<ResearchJob> DormantJobsOwnedBy(
         IEnumerable<ResearchJob> jobs,

@@ -21,10 +21,13 @@ public class ResearchTerminalRulesTests
 
     private static bool IsDefined(RecipeType recipe) => recipe != RecipeType.Invalid && Enum.IsDefined(recipe);
 
-    private static ResearchJob Job(string id, string playerId, RecipeType recipe, int startedMinutesAgo, int completesInMinutes) => new()
+    private const string Terminal = "terminal-1";
+
+    private static ResearchJob Job(string id, string playerId, RecipeType recipe, int startedMinutesAgo, int completesInMinutes,
+        string terminal = Terminal) => new()
     {
         Id = id,
-        ParentPropertyId = "terminal-1",
+        ParentPropertyId = terminal,
         PlayerId = playerId,
         Recipe = recipe,
         Level = 2,
@@ -104,6 +107,23 @@ public class ResearchTerminalRulesTests
     }
 
     [Test]
+    public void CountTowardJobLimit_CountsOtherTerminalsAndDormantJobsHere()
+    {
+        var jobs = new[]
+        {
+            Job("elsewhere", "owner", Defined, 120, 30, "other-terminal"),
+            Job("dormant-here", "owner", Undefined, 120, 30),
+        };
+
+        // A one-job player with a dormant job here cannot start a second one here: both would run once the recipe returns.
+        ResearchTerminalRules.CountTowardJobLimit(jobs, Terminal, IsDefined).Should().Be(2);
+        ResearchTerminalRules.CountTowardJobLimit(new[] { Job("dormant-here", "owner", Undefined, 120, 30) }, Terminal, IsDefined)
+            .Should().Be(1);
+        ResearchTerminalRules.CountTowardJobLimit(new[] { Job("live-here", "owner", Defined, 120, 30) }, Terminal, IsDefined)
+            .Should().Be(0);
+    }
+
+    [Test]
     public void DormantJobsOwnedBy_FindsOnlyThePlayersOwnDormantJobs()
     {
         var jobs = new[]
@@ -167,8 +187,9 @@ public class ResearchTerminalRulesTests
         UndefinedStructureRulesTests.ExtractMethod(service, "public static ResearchJob GetJobFor(string terminalPropertyId, string playerId)")
             .Should().Contain("ResearchTerminalRules.SelectJobFor(");
 
-        // Dormant jobs keep their concurrent-job slot, so a restored job never puts its owner over the limit.
+        // Dormant jobs keep their concurrent-job slot, a dormant job on this terminal included, so a restored job never puts
+        // its owner over the limit.
         UndefinedStructureRulesTests.ExtractMethod(view, "private string ValidateJob()")
-            .Should().Contain("currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);");
+            .Should().Contain("ResearchTerminalRules.CountTowardJobLimit(currentJobs, _researchTerminalPropertyId, Craft.RecipeExists);");
     }
 }

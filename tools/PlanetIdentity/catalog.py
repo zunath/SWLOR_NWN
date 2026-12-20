@@ -1,8 +1,7 @@
 """Planet identity content for the Player City Revamp (slice 5g): the one place the names, descriptions and copied numbers live.
 
-The owner approved every name and description below, and every recipe level, bill and tier, on 2026-11-02, except the Smuggler's
-Moon and Eshan sets: their areas open to cities (smug_housings, pw_sc_eshhouse) were missed then, and their sets, added on
-2026-12-19, await the owner's approval. Edit this file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is
+The owner approved every name and description below, and every recipe level, bill and tier, on 2026-11-02, and the Smuggler's
+Moon and Eshan sets on 2026-12-19: their areas open to cities (smug_housings, pw_sc_eshhouse) were missed in the first sets. Edit this file, run `python tools/PlanetIdentity/generate.py`, then the steps in generate.py's docstring; nothing here is
 hand-copied elsewhere.
 
 Each of the nine planets with areas open to cities, and the player stations, has an identity set:
@@ -194,7 +193,7 @@ SETS = [
             dict(enum="SpacerCrewLocker", name="Crew Locker", placeable="swlor_0733", copies="LockerMetalTrapezoid",
                  text="A steel locker, standard issue for a station crew."),
         ]),
-    # Added 2026-12-19 for the owner's approval: Smuggler's Moon (smug_housings) was missed in the 2026-11-02 sets.
+    # Approved 2026-12-19: Smuggler's Moon (smug_housings) was missed in the 2026-11-02 sets.
     dict(
         key="smug", prefix="SmugglersMoon", planet="SmugglersMoon", tier=4, structure_start=5134,
         dish=dict(
@@ -215,7 +214,7 @@ SETS = [
             dict(enum="SmugglersMoonBountyBoard", name="Bounty Board", placeable="swd3_bhbrd01", copies="HoloDisplay",
                  text="A holo board of open bounties and wanted notices, like the ones in every cantina on the Promenade."),
         ]),
-    # Added 2026-12-19 for the owner's approval: Eshan (pw_sc_eshhouse) was missed in the 2026-11-02 sets.
+    # Approved 2026-12-19: Eshan (pw_sc_eshhouse) was missed in the 2026-11-02 sets.
     dict(
         key="esha", prefix="Eshan", planet="Eshan", tier=5, structure_start=5142,
         dish=dict(

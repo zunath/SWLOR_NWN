@@ -167,7 +167,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         // Returns null when nothing is selected or the selection no longer matches the list,
         // such as a click the client sent for a row from a page that has since been replaced.
+        // Also null for a structure whose type this build does not define (kept through a rollback): it is not
+        // in the world, so it cannot be moved, renamed or retrieved, and its saved record stays as it is.
         private WorldProperty GetStructure()
+        {
+            var structure = GetSelectedRecord();
+            return structure != null && Property.TryGetStructureByType(structure.StructureType, out _)
+                ? structure
+                : null;
+        }
+
+        private WorldProperty GetSelectedRecord()
         {
             if (!HasValidSelection)
                 return null;
@@ -307,6 +317,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var structure = GetStructure();
             if (structure == null)
             {
+                if (GetSelectedRecord() != null)
+                {
+                    Instructions = "This structure is not available on this server version.";
+                    InstructionColor = GuiColor.Red;
+                }
+
                 if (HasValidSelection)
                     StructureToggles[SelectedStructureIndex] = false;
 

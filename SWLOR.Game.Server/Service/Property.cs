@@ -98,6 +98,15 @@ namespace SWLOR.Game.Server.Service
             public int StructureIndex { get; set; }
         }
 
+        private static List<WorldProperty> GetSpawnableStructures(string propertyId)
+        {
+            var structures = UndefinedStructureRules.SplitDefined(GetPropertyStructures(propertyId), _activeStructures, out var undefined);
+            if (undefined.Count > 0)
+                Log.Write(LogGroup.Property, UndefinedStructureRules.DescribeSkipped(propertyId, undefined));
+
+            return structures;
+        }
+
         /// <summary>
         /// Determines the number of hours before the city will be destroyed due to
         /// lack of citizens. This starts at the time of city hall placement for the initial check.
@@ -1137,7 +1146,8 @@ namespace SWLOR.Game.Server.Service
                     }
 
                     job.Area = _propertyInstances[job.PropertyId].Area;
-                    job.Structures = GetPropertyStructures(job.PropertyId);
+                    // Saved structures this build does not define are skipped and logged once; their records stay as saved.
+                    job.Structures = GetSpawnableStructures(job.PropertyId);
                     job.Phase = PropertyLoadJobPhase.SpawnStructures;
                     return Math.Max(budget, 1);
                 }
@@ -3255,12 +3265,7 @@ namespace SWLOR.Game.Server.Service
             var count = (int)DB.SearchCount(query);
             var furniture = count <= 0
                 ? 0
-                : DB.Search(query.AddPaging(count, 0)).Count(x =>
-                {
-                    var detail = x == null ? null : GetStructureByType(x.StructureType);
-                    return detail != null && detail.LayoutType == PropertyLayoutType.Invalid &&
-                           detail.Category == StructureCategoryType.Structure;
-                });
+                : UndefinedStructureRules.CountFixtures(DB.Search(query.AddPaging(count, 0)), _activeStructures, StructureCategoryType.Structure);
             return FurnitureStorageRules.DescribeFurniture(furniture, layout.StructureLimit);
         }
 
@@ -3303,6 +3308,15 @@ namespace SWLOR.Game.Server.Service
         public static StructureAttribute GetStructureByType(StructureType structure)
         {
             return _activeStructures[structure];
+        }
+
+        /// <summary>
+        /// Looks up a structure detail by its type. False for a saved type this build does not define or has retired,
+        /// such as one left by a rollback that kept the database.
+        /// </summary>
+        public static bool TryGetStructureByType(StructureType structure, out StructureAttribute detail)
+        {
+            return _activeStructures.TryGetValue(structure, out detail);
         }
 
         /// <summary>
@@ -3540,7 +3554,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void ApplyStructureWorldName(uint placeable, WorldProperty structure)
         {
-            var catalogName = GetStructureByType(structure.StructureType).Name;
+            var catalogName = TryGetStructureByType(structure.StructureType, out var detail) ? detail.Name : string.Empty;
             SetName(placeable, StructureWorldName.Resolve(structure.CustomName, catalogName));
         }
 
@@ -3772,6 +3786,13 @@ namespace SWLOR.Game.Server.Service
 
             if (structureType == StructureType.Invalid) return;
 
+            // An item for a structure this build does not define (one kept through a rollback) stays as it is.
+            if (!TryGetStructureByType(structureType, out var structureDetail))
+            {
+                FloatingTextStringOnCreature("This structure cannot be placed on this server version.", player, false);
+                return;
+            }
+
             // Must be in a player property.
             if (string.IsNullOrWhiteSpace(propertyId))
             {
@@ -3802,7 +3823,6 @@ namespace SWLOR.Game.Server.Service
             var property = DB.Get<WorldProperty>(propertyId);
             var layout = GetLayoutByType(property.Layout);
             int structureLimit;
-            var structureDetail = GetStructureByType(structureType);
             var structureQuery = new DBQuery<WorldProperty>()
                 .AddFieldSearch(nameof(WorldProperty.ParentPropertyId), propertyId, false)
                 .AddFieldSearch(nameof(WorldProperty.PropertyType), (int)PropertyType.Structure);
@@ -3826,23 +3846,13 @@ namespace SWLOR.Game.Server.Service
             {
                 if (structureDetail.Category == StructureCategoryType.Structure)
                 {
-                    structureCount = structures.Count(x =>
-                    {
-                        var structureByType = GetStructureByType(x.StructureType);
-                        return structureByType.LayoutType == PropertyLayoutType.Invalid &&
-                               structureByType.Category == StructureCategoryType.Structure;
-                    });
+                    structureCount = UndefinedStructureRules.CountFixtures(structures, _activeStructures, StructureCategoryType.Structure);
                     structureLimit = layout.StructureLimit;
                     fixtureName = "Structure";
                 }
                 else if (structureDetail.Category == StructureCategoryType.ResearchDevice)
                 {
-                    structureCount = structures.Count(x =>
-                    {
-                        var structureByType = GetStructureByType(x.StructureType);
-                        return structureByType.LayoutType == PropertyLayoutType.Invalid &&
-                               structureByType.Category == StructureCategoryType.ResearchDevice;
-                    });
+                    structureCount = UndefinedStructureRules.CountFixtures(structures, _activeStructures, StructureCategoryType.ResearchDevice);
                     structureLimit = layout.ResearchDeviceLimit;
                     fixtureName = "Research Device";
                 }
@@ -3996,7 +4006,12 @@ namespace SWLOR.Game.Server.Service
                     return;
                 }
 
-                var furniture = GetStructureByType(property.StructureType);
+                // A saved structure this build does not define is not spawned; its record stays as saved for a build that defines it.
+                if (!TryGetStructureByType(property.StructureType, out var furniture))
+                {
+                    Log.Write(LogGroup.Property, $"Structure {property.Id} (StructureType {(int)property.StructureType}) was not spawned: this build does not define its type. Its saved record is kept unchanged.");
+                    return;
+                }
 
                 var staticPosition = property.Positions[PropertyLocationType.StaticPosition];
                 var position = Vector3(staticPosition.X, staticPosition.Y, staticPosition.Z);

@@ -169,7 +169,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var recipe = Craft.GetRecipe(job.Recipe);
+            // A job whose recipe this build does not define stays as saved: its experiment is neither played nor settled here.
+            if (!Craft.TryGetRecipe(job.Recipe, out var recipe))
+            {
+                _over = true;
+                SetStatus(ResearchTerminalRules.DormantJobMessage, GuiColor.Grey);
+                OpenHelpOnFirstUse();
+                return;
+            }
+
             var dbPlayer = DB.Get<Player>(GetObjectUUID(Player));
             var gearCp = dbPlayer != null && dbPlayer.CPBonus != null && dbPlayer.CPBonus.TryGetValue(SkillType.Fabrication, out var cp) ? cp : 0;
             // The saved trials hold the perks' and the ones Craftsmanship added when the job started. The setup adds Craftsmanship's

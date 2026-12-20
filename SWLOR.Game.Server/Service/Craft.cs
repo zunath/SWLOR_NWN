@@ -208,6 +208,15 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Looks up the details about a recipe. False for a saved recipe type this build does not register, such as one
+        /// left by a rollback that kept the database.
+        /// </summary>
+        public static bool TryGetRecipe(RecipeType recipeType, out RecipeDetail recipe)
+        {
+            return _recipes.TryGetValue(recipeType, out recipe);
+        }
+
+        /// <summary>
         /// Returns true if a recipe has been registered for this type.
         /// </summary>
         /// <param name="recipeType">The type of recipe to look for.</param>
@@ -1133,10 +1142,12 @@ namespace SWLOR.Game.Server.Service
                 return;
             }
 
-            var query = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), propertyId, false);
-            var dbJob = DB.Search(query)
-                .FirstOrDefault();
+            // A job whose recipe this build does not define holds no terminal; its owner is told it cannot be resumed here.
+            var jobs = CraftService.Research.ResearchExperimentService.GetTerminalJobs(propertyId);
+            if (CraftService.Research.ResearchTerminalRules.DormantJobsOwnedBy(jobs, playerId, RecipeExists).Count > 0)
+                SendMessageToPC(player, CraftService.Research.ResearchTerminalRules.DormantJobMessage);
+
+            var dbJob = CraftService.Research.ResearchTerminalRules.SelectActiveJob(jobs, RecipeExists);
 
             if (dbJob == null)
             {

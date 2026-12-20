@@ -14,6 +14,23 @@ namespace SWLOR.Game.Server.Service.CraftService.Research;
 /// </summary>
 public static class ResearchExperimentService
 {
+    /// <summary>Every saved research job on the terminal, dormant ones included (see <see cref="ResearchTerminalRules"/>).</summary>
+    public static List<ResearchJob> GetTerminalJobs(string terminalPropertyId)
+    {
+        if (string.IsNullOrWhiteSpace(terminalPropertyId))
+            return new List<ResearchJob>();
+
+        var query = new DBQuery<ResearchJob>()
+            .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), terminalPropertyId, false);
+        return DB.Search(query).ToList();
+    }
+
+    /// <summary>The job that holds the terminal, or null when it is free (see <see cref="ResearchTerminalRules.SelectActiveJob"/>).</summary>
+    public static ResearchJob GetActiveJob(string terminalPropertyId)
+    {
+        return ResearchTerminalRules.SelectActiveJob(GetTerminalJobs(terminalPropertyId), Craft.RecipeExists);
+    }
+
     /// <summary>
     /// Settles every experiment of the player that is still open, with the evidence saved so far: a logout, a crash or a restart
     /// ends it the same way closing the window does. The XP they earned is given once the player opens the Research window for the job or completes it.
@@ -107,6 +124,10 @@ public static class ResearchExperimentService
         if (job?.Experiment == null || job.Experiment.Status != ResearchExperimentStatus.Settled)
             return 0;
 
+        // A dormant job's XP depends on its recipe's level, so it stays owed until a build that defines the recipe pays it.
+        if (!Craft.RecipeExists(job.Recipe))
+            return 0;
+
         var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
         return dbPlayer == null ? 0 : new ResearchExperimentPayout(new NwnPayoutWorld(player)).Pay(dbPlayer, job);
     }
@@ -143,7 +164,7 @@ public static class ResearchExperimentService
     public static int GrantCompletionXp(uint player, ResearchJob job, int level)
     {
         var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id))
+        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id) || !Craft.RecipeExists(job.Recipe))
             return 0;
 
         dbPlayer.PaidExperimentJobs ??= new HashSet<string>();

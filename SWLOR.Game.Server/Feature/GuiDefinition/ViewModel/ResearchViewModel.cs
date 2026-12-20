@@ -153,14 +153,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
+        /// <summary>
+        /// The job that holds this terminal. A job whose recipe this build does not define is dormant and never returned
+        /// (see <see cref="ResearchTerminalRules"/>), so the views and handlers below only see jobs whose recipe exists.
+        /// </summary>
         private ResearchJob GetJob()
         {
-            var query = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), _researchTerminalPropertyId, false);
-            var dbJob = DB.Search(query)
-                .FirstOrDefault();
-
-            return dbJob;
+            return ResearchExperimentService.GetActiveJob(_researchTerminalPropertyId);
         }
 
         private ResearchJobDetails BuildResearchJobDetails(RecipeType recipeType, uint blueprintItem)
@@ -359,7 +358,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var dbQuery = new DBQuery<ResearchJob>()
                 .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
             var currentJobs = DB.Search(dbQuery).ToList();
-            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId);
+            // Dormant jobs (recipe not defined on this build) cannot be resumed or cancelled here, so they take no job slot.
+            var currentJobCount = currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId && Craft.RecipeExists(x.Recipe));
 
             if (currentJobCount >= maxConcurrentJobs)
             {
@@ -502,7 +502,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var recipe = Craft.GetRecipe(dbJob.Recipe);
+            // GetJob passes over dormant jobs; this keeps the completion from ever granting or ending one.
+            if (!Craft.TryGetRecipe(dbJob.Recipe, out var recipe))
+            {
+                SendMessageToPC(Player, ResearchTerminalRules.DormantJobMessage);
+                return;
+            }
 
             if (ResearchExperimentLifecycle.IsOpen(dbJob))
             {

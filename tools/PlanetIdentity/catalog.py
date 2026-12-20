@@ -211,8 +211,8 @@ SETS = [
                  text="A statue of a Hutt lord, raised to remind every tenant whose moon this is."),
             dict(enum="SmugglersMoonSlotMachine", name="Promenade Slot Machine", placeable="swd_smach05", copies="ConsoleTallwScreenOrange",
                  text="A slot machine from the Promenade casinos, rigged like all of them in the house's favor."),
-            dict(enum="SmugglersMoonCarboniteTrophy", name="Carbonite Trophy", placeable="swlor_0662", copies="StatueCyric",
-                 text="A smuggler frozen in carbonite and hung on display, a warning to anyone who owes a Hutt money."),
+            dict(enum="SmugglersMoonBountyBoard", name="Bounty Board", placeable="swd3_bhbrd01", copies="HoloDisplay",
+                 text="A holo board of open bounties and wanted notices, like the ones in every cantina on the Promenade."),
         ]),
 ]
 

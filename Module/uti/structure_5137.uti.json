@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "A smuggler frozen in carbonite and hung on display, a warning to anyone who owes a Hutt money."
+      "0": "A holo board of open bounties and wanted notices, like the ones in every cantina on the Promenade."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "A smuggler frozen in carbonite and hung on display, a warning to anyone who owes a Hutt money."
+      "0": "A holo board of open bounties and wanted notices, like the ones in every cantina on the Promenade."
     }
   },
   "Identified": {
@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Carbonite Trophy"
+      "0": "Bounty Board"
     }
   },
   "ModelPart1": {

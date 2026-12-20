@@ -4504,7 +4504,7 @@ namespace SWLOR.Game.Server.Service.CraftService
         SmugglersMoonHuttThrone = 8124,
         SmugglersMoonHuttStatue = 8125,
         SmugglersMoonSlotMachine = 8126,
-        SmugglersMoonCarboniteTrophy = 8127,
+        SmugglersMoonBountyBoard = 8127,
         // END planet identity
 
         // Starship Enhancement - Cargo I-V (the space revamp's cargo enhancement)

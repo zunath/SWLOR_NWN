@@ -450,17 +450,17 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.FabricationRecipeDefinition
                 .Component("elec_imperfect", 3)
                 .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 26, frameQualityPercent: 24, shellQualityPercent: 29, wearRate: 7);
 
-            // Carbonite Trophy: the category, level, slots and bill of StatueCyric
-            _builder.Create(RecipeType.SmugglersMoonCarboniteTrophy, SkillType.Fabrication)
-                .Category(RecipeCategoryType.Statues)
+            // Bounty Board: the category, level, slots and bill of HoloDisplay
+            _builder.Create(RecipeType.SmugglersMoonBountyBoard, SkillType.Fabrication)
+                .Category(RecipeCategoryType.Electronics)
                 .Resref("structure_5137")
                 .Level(40)
                 .Quantity(1)
                 .RequirementPlanet(PlanetType.SmugglersMoon)
                 .EnhancementSlots(RecipeEnhancementType.Structure, 2)
-                .Component("ref_keromber", 6)
-                .Component("aracia_wood", 3)
-                .FabricatorParameters(frameSizePercent: 30, shellSizePercent: 55, frameQualityPercent: 29, shellQualityPercent: 56, wearRate: 7);
+                .Component("elec_imperfect", 6)
+                .Component("ref_keromber", 3)
+                .FabricatorParameters(frameSizePercent: 21, shellSizePercent: 24, frameQualityPercent: 16, shellQualityPercent: 25, wearRate: 6);
 
             return _builder.Build();
         }

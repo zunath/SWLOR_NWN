@@ -180,6 +180,8 @@ public class UndefinedStructureRulesTests
         var load = ExtractMethod(source, "private void LoadStructure()");
         load.Should().Contain("Instructions = UnavailableStructureMessage;");
         load.Should().Contain("if (Instructions == UnavailableStructureMessage)");
+        // A page change or search clears the selection, and with it the warning.
+        load.Should().Contain("else if (Instructions == UnavailableStructureMessage)");
     }
 
     internal static string ReadSource(params string[] parts) =>

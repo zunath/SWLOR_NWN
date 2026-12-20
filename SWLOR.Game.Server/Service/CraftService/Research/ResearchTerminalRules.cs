@@ -26,13 +26,22 @@ public static class ResearchTerminalRules
         Live(jobs, isRecipeDefined).FirstOrDefault();
 
     /// <summary>
-    /// The job the player reaches at the terminal: their own oldest job whose recipe the build defines, else the terminal's
+    /// The job the player reaches at the terminal: of their own jobs whose recipe the build defines, the one that finishes first,
+    /// else the terminal's
     /// active job (<see cref="SelectActiveJob"/>), which may be another player's, or null when the terminal is free.
     /// </summary>
     public static ResearchJob SelectJobFor(IEnumerable<ResearchJob> jobs, string playerId, Func<RecipeType, bool> isRecipeDefined)
     {
         var live = Live(jobs, isRecipeDefined);
-        return live.FirstOrDefault(job => job.PlayerId == playerId) ?? live.FirstOrDefault();
+        // Of the player's own jobs, the one that finishes first: a job that is ready to collect is never held behind an older,
+        // slower one of theirs that became live again.
+        var own = live
+            .Where(job => job.PlayerId == playerId)
+            .OrderBy(job => job.DateCompleted)
+            .ThenBy(job => job.DateStarted)
+            .ThenBy(job => job.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        return own ?? live.FirstOrDefault();
     }
 
     private static List<ResearchJob> Live(IEnumerable<ResearchJob> jobs, Func<RecipeType, bool> isRecipeDefined) =>

@@ -324,6 +324,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     Instructions = UnavailableStructureMessage;
                     InstructionColor = GuiColor.Red;
                 }
+                else if (Instructions == UnavailableStructureMessage)
+                {
+                    // Nothing selected (a page change or search clears the selection): the warning no longer applies.
+                    Instructions = string.Empty;
+                    InstructionColor = GuiColor.Green;
+                }
 
                 if (HasValidSelection)
                     StructureToggles[SelectedStructureIndex] = false;

@@ -96,6 +96,21 @@ public class ResearchTerminalRulesTests
     }
 
     [Test]
+    public void SelectJobFor_OffersThePlayersJobThatFinishesFirst()
+    {
+        // The older job became live again after the player's newer one, which is already done: the ready one is offered first.
+        var jobs = new[]
+        {
+            Job("older-slow", "owner", Defined, 300, 120),
+            Job("newer-ready", "owner", Defined, 60, -5),
+        };
+
+        ResearchTerminalRules.SelectJobFor(jobs, "owner", IsDefined)!.Id.Should().Be("newer-ready");
+        // Another player still meets the terminal's oldest job.
+        ResearchTerminalRules.SelectJobFor(jobs, "visitor", IsDefined)!.Id.Should().Be("older-slow");
+    }
+
+    [Test]
     public void SelectJobFor_PassesOverTheOwnersDormantJob()
     {
         var jobs = new[] { Job("dormant", "owner", Undefined, 120, 60) };

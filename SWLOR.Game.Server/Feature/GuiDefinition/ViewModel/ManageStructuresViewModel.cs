@@ -177,7 +177,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : null;
         }
 
-        private const string UnavailableStructureMessage = "This structure is not available on this server version.";
+        private const string UnavailableStructureMessage = "Not available on this server version.";
 
         private WorldProperty GetSelectedRecord()
         {

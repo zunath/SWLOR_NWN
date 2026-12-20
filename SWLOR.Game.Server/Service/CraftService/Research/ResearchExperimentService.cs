@@ -187,7 +187,8 @@ public static class ResearchExperimentService
     public static int GrantCompletionXp(uint player, ResearchJob job, int level)
     {
         var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id) || !Craft.RecipeExists(job.Recipe))
+        var baseXp = BaseXp(player, job);
+        if (dbPlayer == null || !ResearchExperimentLifecycle.IsOwnedBy(job, dbPlayer.Id) || baseXp == null)
             return 0;
 
         dbPlayer.PaidExperimentJobs ??= new HashSet<string>();
@@ -198,7 +199,7 @@ public static class ResearchExperimentService
             return 0;
         }
 
-        var xp = ResearchXpRules.CompletionXp(BaseXp(player, job), level);
+        var xp = ResearchXpRules.CompletionXp(baseXp.Value, level);
         dbPlayer.PaidExperimentJobs.Add(key);
         if (xp > 0)
         {
@@ -211,7 +212,12 @@ public static class ResearchExperimentService
         return xp;
     }
 
-    /// <summary>The chart XP for the job's recipe level against the player's Fabrication rank.</summary>
-    public static int BaseXp(uint player, ResearchJob job) =>
-        ResearchXpRules.BaseXp(Craft.GetRecipe(job.Recipe).Level, Skill.GetCreatureSkillRank(player, SkillType.Fabrication));
+    /// <summary>
+    /// The chart XP for the job's recipe level against the player's Fabrication rank, or null when this build does not register the
+    /// recipe (the XP stays owed; see <see cref="ResearchExperimentPayout"/>).
+    /// </summary>
+    public static int? BaseXp(uint player, ResearchJob job) =>
+        Craft.TryGetRecipe(job.Recipe, out var recipe)
+            ? ResearchXpRules.BaseXp(recipe.Level, Skill.GetCreatureSkillRank(player, SkillType.Fabrication))
+            : null;
 }

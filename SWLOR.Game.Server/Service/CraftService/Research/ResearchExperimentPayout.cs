@@ -84,7 +84,12 @@ public sealed class ResearchExperimentPayout
         if (!_world.CanReceiveXp())
             return 0;
 
-        var xp = ResearchExperimentLifecycle.PendingExperimentXp(job, _world.BaseXp(job));
+        // A recipe this build does not register has no level to pay from: nothing is marked, so the XP stays owed.
+        var baseXp = _world.BaseXp(job);
+        if (baseXp == null)
+            return 0;
+
+        var xp = ResearchExperimentLifecycle.PendingExperimentXp(job, baseXp.Value);
 
         // One save makes the payout real: the id and the XP together.
         dbPlayer.PaidExperimentJobs.Add(job.Id);

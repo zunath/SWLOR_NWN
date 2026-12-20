@@ -87,6 +87,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _session = null;
             _engine = null;
             _settling = false;
+            if (RefuseUnavailableRecipe(_recipe, _blueprintItem))
+                return;
 
             var recipe = Craft.GetRecipe(_recipe);
             var blueprint = Craft.GetBlueprintDetails(_blueprintItem);

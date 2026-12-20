@@ -98,6 +98,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             KeepMinimumWidth();
             _recipe = initialPayload.Recipe;
             _blueprintItem = initialPayload.BlueprintItem;
+            if (RefuseUnavailableRecipe(_recipe, _blueprintItem))
+            {
+                _engine = null;
+                _session = null;
+                return;
+            }
             _recipeDetail = Craft.GetRecipe(_recipe);
             var blueprint = Craft.GetBlueprintDetails(_blueprintItem);
             _hasBlueprint = blueprint.Recipe != RecipeType.Invalid;

@@ -8,8 +8,11 @@ public interface IResearchPayoutWorld
     /// <summary>True while the player can be given XP: alive, with hit points.</summary>
     bool CanReceiveXp();
 
-    /// <summary>The chart XP for the job's recipe level against the player's Fabrication rank.</summary>
-    int BaseXp(ResearchJob job);
+    /// <summary>
+    /// The chart XP for the job's recipe level against the player's Fabrication rank, or null when this build does not register the
+    /// job's recipe, so the XP stays owed for a build that does.
+    /// </summary>
+    int? BaseXp(ResearchJob job);
 
     /// <summary>Saves the player's record.</summary>
     void SavePlayer(Player dbPlayer);

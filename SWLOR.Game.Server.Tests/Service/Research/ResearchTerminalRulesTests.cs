@@ -198,7 +198,7 @@ public class ResearchTerminalRulesTests
         UndefinedStructureRulesTests.ExtractMethod(service, "public static int GrantExperimentXp(uint player, ResearchJob job)")
             .Should().Contain("if (!Craft.RecipeExists(job.Recipe))");
         UndefinedStructureRulesTests.ExtractMethod(service, "public static int GrantCompletionXp(uint player, ResearchJob job, int level)")
-            .Should().Contain("!Craft.RecipeExists(job.Recipe)");
+            .Should().Contain("baseXp == null");
         // Both job lists are paged to their full count, so no saved job falls off a search's default page.
         UndefinedStructureRulesTests.ExtractMethod(service, "public static List<ResearchJob> GetTerminalJobs(string terminalPropertyId)")
             .Should().Contain("SearchAll(");

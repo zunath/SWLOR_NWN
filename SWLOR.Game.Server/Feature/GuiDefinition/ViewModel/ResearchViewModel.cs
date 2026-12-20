@@ -204,6 +204,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var now = DateTime.UtcNow;
             var dbJob = GetJob();
+
+            // A new job for a recipe, or a blueprint's recipe, this build does not register is refused before anything is shown or
+            // taken; the blueprint item is left as it is.
+            var unavailable = dbJob == null ? Craft.GetUnavailableRecipeProblem(_recipeType, _blueprintItem) : string.Empty;
+            if (!string.IsNullOrEmpty(unavailable))
+            {
+                FloatingTextStringOnCreature(unavailable, Player, false);
+                var player = Player;
+                DelayCommand(0.0f, () => Gui.CloseWindow(player, GuiWindowType.Research, player));
+                return;
+            }
             ExperimentLines = new GuiBindingList<string>();
 
             // An experiment left open (a crash, or a window closed without being settled) ends with its saved evidence. Only its owner's

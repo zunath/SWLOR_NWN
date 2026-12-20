@@ -15,6 +15,12 @@ public interface ICraftSessionWorld
 
     RecipeDetail GetRecipe(RecipeType recipe);
 
+    /// <summary>
+    /// False for a recipe id this build does not register, such as one a craft saved before a rollback that kept the database
+    /// (<see cref="UnavailableRecipeRules"/>). <see cref="GetRecipe"/> is only called for a registered one.
+    /// </summary>
+    bool RecipeExists(RecipeType recipe);
+
     /// <summary>True when the player meets the recipe's skill and other requirements. It does not check materials.</summary>
     bool CanCraft(uint player, RecipeType recipe);
 

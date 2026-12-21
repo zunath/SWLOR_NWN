@@ -69,7 +69,7 @@
         },
         "CostValue": {
           "type": "word",
-          "value": 118
+          "value": 103
         },
         "Param1": {
           "type": "byte",

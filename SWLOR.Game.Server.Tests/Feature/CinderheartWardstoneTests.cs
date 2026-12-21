@@ -8,15 +8,15 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class CinderheartWardstoneTests
 {
-    [TestCase(0, 4353, false)]
-    [TestCase(0, 4352, true)]
-    [TestCase(1, 2009, false)]
-    [TestCase(1, 2008, true)]
+    [TestCase(0, 3373, false)]
+    [TestCase(0, 3372, true)]
+    [TestCase(1, 1557, false)]
+    [TestCase(1, 1556, true)]
     [TestCase(2, 1, false)]
     [TestCase(0, 0, false)]
     public void WardPhases_UseTheActualMaxHpAndDoNotRepeat(int completed, int hp, bool links)
     {
-        CinderheartWardstones.ShouldLink(completed, hp, 6696).Should().Be(links);
+        CinderheartWardstones.ShouldLink(completed, hp, 5189).Should().Be(links);
     }
 
     private const int Ready = 1;

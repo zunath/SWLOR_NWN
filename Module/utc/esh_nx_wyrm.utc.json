@@ -50,7 +50,7 @@
   },
   "CurrentHitPoints": {
     "type": "short",
-    "value": 6696
+    "value": 5189
   },
   "DecayTime": {
     "type": "dword",
@@ -171,7 +171,7 @@
   },
   "HitPoints": {
     "type": "short",
-    "value": 6296
+    "value": 4789
   },
   "Int": {
     "type": "byte",
@@ -203,7 +203,7 @@
   },
   "MaxHitPoints": {
     "type": "short",
-    "value": 6696
+    "value": 5189
   },
   "NaturalAC": {
     "type": "byte",

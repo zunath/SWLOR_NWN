@@ -60,6 +60,45 @@ namespace SWLOR.Game.Server.Service.ScavengeService
 
         private static readonly HashSet<string> Returning = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Queue a dumpster reward in the same save as its cooldown.</summary>
+        public static void QueueFind(Player character, ScavengeFind find)
+        {
+            // Validate before increasing the balance. More of the same item could make an oversized receipt appear valid.
+            if (!TryReadReceipt(character, out _, out _))
+            {
+                HoldClaim(character);
+                character.ScavengeReturnId = null;
+                character.ScavengeFindsAwaitingRoom = new Dictionary<string, int>();
+            }
+
+            var waiting = character.ScavengeFindsAwaitingRoom ??= new Dictionary<string, int>();
+            waiting[find.Resref] = waiting.GetValueOrDefault(find.Resref) + find.Quantity;
+        }
+
+        private static bool TryReadReceipt(Player character, out ScavengeReceipt receipt, out bool loaded)
+        {
+            if (ScavengeReceipt.TryRead(character.Id, character.ScavengeReturnId, character.ScavengeFindsAwaitingRoom,
+                    out receipt, out loaded))
+                return true;
+
+            Log.WriteError(new InvalidDataException("Invalid Search receipt"),
+                "Holding Search return {Claim} for character {CharacterId}", character.ScavengeReturnId, character.Id);
+            return false;
+        }
+
+        private static void HoldClaim(Player character)
+        {
+            var held = new HeldScavengeReturn
+            {
+                ReturnId = character.ScavengeReturnId,
+                Receipt = ScavengeReceipt.ForExport(character.Id),
+                Finds = character.ScavengeFindsAwaitingRoom == null ? new() : new(character.ScavengeFindsAwaitingRoom)
+            };
+            var holds = character.HeldScavengeReturns?.ToList() ?? new List<HeldScavengeReturn>();
+            holds.Add(held);
+            character.HeldScavengeReturns = holds;
+        }
+
         /// <summary>Reserve finds before delivery. Only a receipt read back from the character file settles the claim.</summary>
         public static ScavengeReturnSplit ReturnFinds(Player character, Func<string, int> count, Action<string, int> give,
             Action<Player> save, Action export, ScavengeFind only = null)
@@ -85,15 +124,12 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                 only.Quantity <= 0))
                 return null;
 
-            if (!ScavengeReceipt.TryRead(character.Id, character.ScavengeReturnId, character.ScavengeFindsAwaitingRoom,
-                    out var receipt, out var loaded))
-            {
-                Log.WriteError(new InvalidDataException("Invalid Search receipt"),
-                    "Holding Search return {Claim} for character {CharacterId}", character.ScavengeReturnId, character.Id);
+            var hold = !TryReadReceipt(character, out var receipt, out var loaded);
+            if (hold && (only != null || character.PendingScavengeFinds?.Count is not > 0))
                 return null;
-            }
 
-            var waiting = Merge(character.PendingScavengeFinds, character.ScavengeFindsAwaitingRoom);
+            // A new board overwrites PendingScavengeFinds. Recover those independent finds even if an older claim is held.
+            var waiting = Merge(character.PendingScavengeFinds, hold ? null : character.ScavengeFindsAwaitingRoom);
             var unpaid = new Dictionary<string, int>(waiting);
             if (receipt != null)
                 Subtract(unpaid, receipt.Received);
@@ -105,7 +141,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             if (receipt == null || loaded)
             {
                 if (unpaid.Count > 0 || character.ScavengeReturnId != null)
-                    SaveWaiting(character, unpaid, unpaid.Count > 0 ? Guid.NewGuid().ToString("N") : null, save);
+                    SaveWaiting(character, unpaid, unpaid.Count > 0 ? Guid.NewGuid().ToString("N") : null, save, hold);
 
                 ScavengeReceipt.Clear(character.Id);
                 if (unpaid.Count == 0)
@@ -171,13 +207,18 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             }
         }
 
-        private static void SaveWaiting(Player character, Dictionary<string, int> waiting, string claim, Action<Player> save)
+        private static void SaveWaiting(Player character, Dictionary<string, int> waiting, string claim, Action<Player> save,
+            bool hold = false)
         {
             // DB.Get can return this same object again in the current frame if the write throws.
             var pending = character.PendingScavengeFinds;
             var sequence = character.PendingScavengeReturnSequence;
             var original = character.ScavengeFindsAwaitingRoom;
             var originalClaim = character.ScavengeReturnId;
+            var originalHolds = character.HeldScavengeReturns;
+            if (hold)
+                HoldClaim(character);
+
             character.PendingScavengeFinds = new Dictionary<string, int>();
             character.PendingScavengeReturnSequence = 0;
             character.ScavengeFindsAwaitingRoom = waiting;
@@ -192,6 +233,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                 character.PendingScavengeReturnSequence = sequence;
                 character.ScavengeFindsAwaitingRoom = original;
                 character.ScavengeReturnId = originalClaim;
+                character.HeldScavengeReturns = originalHolds;
                 throw;
             }
         }

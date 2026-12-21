@@ -67,10 +67,7 @@ namespace SWLOR.Game.Server.Feature
             var attempt = ScavengeQuickSearch.Resolve(random, hardLookLevel: 0, deltaXp: 0);
             var find = attempt.Successes == 0 ? null : ScavengeLoot.Roll(table, 0, 0, false, random);
             if (find != null)
-            {
-                var waiting = character.ScavengeFindsAwaitingRoom ??= new Dictionary<string, int>();
-                waiting[find.Resref] = waiting.GetValueOrDefault(find.Resref) + find.Quantity;
-            }
+                ScavengeReturn.QueueFind(character, find);
 
             return (TimeSpan.Zero, find);
         }

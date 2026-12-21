@@ -120,6 +120,58 @@ public class NarShaddaaDumpsterTests
             .Should().Be(0);
     }
 
+    [TestCase(21)]
+    [TestCase(35)]
+    [TestCase(40)]
+    [TestCase(null)]
+    public void HeldReceiptCannotConsumeAnotherBinsCredits(int? recorded)
+    {
+        var player = new Player("first");
+        var credits = ScavengeLoot.GoldResref;
+        var balance = 0;
+        string file = null;
+        string saved = null;
+        void Save(Player row) => saved = Newtonsoft.Json.JsonConvert.SerializeObject(row);
+        void Login()
+        {
+            player = Newtonsoft.Json.JsonConvert.DeserializeObject<Player>(saved)!;
+            ScavengeReceipt.Load(player.Id, file);
+        }
+
+        ScavengeReturnSplit Collect(ScavengeFind find = null) =>
+            ScavengeReturn.ReturnFinds(player, _ => balance, (_, n) => balance += n, Save,
+                () => file = ScavengeReceipt.ForExport(player.Id), find);
+
+        var first = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll(40)).Find;
+        Collect(first);
+        balance.Should().Be(20);
+        var claim = player.ScavengeReturnId;
+        var damaged = recorded.HasValue
+            ? JsonSerializer.Serialize(new ScavengeReceipt(claim, new() { [credits] = recorded.Value }))
+            : "{";
+        file = damaged;
+        Login();
+        Collect().Should().BeNull();
+
+        const string secondBin = "ns_dumpster_02";
+        var second = NarShaddaaDumpster.Search(player, secondBin, Now, Salvage, SuccessfulRoll(40)).Find;
+        Save(player);
+        Login();
+        player.ScavengeFindsAwaitingRoom[credits].Should().Be(20);
+        Collect(second).Delivered[credits].Should().Be(20);
+        Collect().Should().BeNull();
+        Login();
+        Collect().Should().BeNull();
+        balance.Should().Be(40);
+        player.ScavengeFindsAwaitingRoom.Should().BeEmpty();
+        var held = player.HeldScavengeReturns.Should().ContainSingle().Which;
+        held.ReturnId.Should().Be(claim);
+        held.Receipt.Should().Be(damaged);
+        held.Finds.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(credits, 20));
+        NarShaddaaDumpster.Search(player, secondBin, Now.AddMinutes(1), Salvage, new ScriptedMinigameRandom())
+            .RetryAfter.Should().Be(TimeSpan.FromMinutes(59));
+    }
+
     [TestCase(0)]
     [TestCase(6)]
     [TestCase(20)]

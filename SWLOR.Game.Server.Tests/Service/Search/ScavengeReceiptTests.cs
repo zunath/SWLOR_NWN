@@ -271,6 +271,89 @@ public class ScavengeReceiptTests
         Count(Credits).Should().Be(20);
     }
 
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public void PendingBoardLootSurvivesAReplacementBoardWhileAnotherClaimIsDamaged(int room)
+    {
+        const string electronics = "elec_imperfect";
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        var claim = _player.ScavengeReturnId;
+        _file = "{";
+        _player.PendingScavengeFinds[electronics] = 2;
+        Save(_player);
+        Login();
+
+        var first = Collect((key, amount) =>
+        {
+            key.Should().Be(electronics);
+            amount.Should().Be(2);
+            Give(key, room);
+        });
+        first.Remainder.GetValueOrDefault(electronics).Should().Be(2 - room);
+        _player.PendingScavengeFinds.Should().BeEmpty();
+        _player.ScavengeReturnId.Should().NotBe(claim);
+        _player.PendingScavengeFinds = new() { [Scrap] = 1 };
+        Save(_player);
+        Collect();
+        Login();
+        Collect(Unexpected).Should().BeNull();
+        Count(electronics).Should().Be(2);
+        Count(Scrap).Should().Be(1);
+        Count(Credits).Should().Be(20);
+        var held = _player.HeldScavengeReturns.Should().ContainSingle().Which;
+        held.ReturnId.Should().Be(claim);
+        held.Receipt.Should().Be("{");
+        held.Finds.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(Credits, 20));
+    }
+
+    [Test]
+    public void SuccessiveDamagedClaimsStaySeparateAcrossLogins()
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        var first = _player.ScavengeReturnId;
+        _file = "{";
+        Login();
+        _player.PendingScavengeFinds[Credits] = 3;
+        Collect();
+        var second = _player.ScavengeReturnId;
+        _file = "{";
+        Login();
+
+        Collect(Unexpected).Should().BeNull();
+        _player.PendingScavengeFinds[Credits] = 7;
+        Collect().Delivered[Credits].Should().Be(7);
+        Login();
+        Collect(Unexpected).Should().BeNull();
+        _player.HeldScavengeReturns.Select(held => held.ReturnId).Should().Equal(first, second);
+        _player.HeldScavengeReturns.Select(held => held.Finds[Credits]).Should().Equal(20, 3);
+        Count(Credits).Should().Be(30);
+    }
+
+    [Test]
+    public void FailedHoldSaveRestoresBothClaimsAndRetryPaysOnlyTheBoard()
+    {
+        _player.ScavengeFindsAwaitingRoom[Scrap] = 1;
+        Collect();
+        var claim = _player.ScavengeReturnId;
+        _player.PendingScavengeFinds[Scrap] = 2;
+        ScavengeReceipt.Load(_player.Id, "{");
+        Assert.Throws<IOException>(() => Collect(Unexpected, _ => throw new IOException()));
+        _player.ScavengeReturnId.Should().Be(claim);
+        _player.ScavengeFindsAwaitingRoom[Scrap].Should().Be(1);
+        _player.PendingScavengeFinds[Scrap].Should().Be(2);
+        _player.HeldScavengeReturns.Should().BeNullOrEmpty();
+        ScavengeReceipt.ForExport(_player.Id).Should().Be("{");
+
+        Collect().Delivered[Scrap].Should().Be(2);
+        Login();
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(3);
+        _player.HeldScavengeReturns.Should().ContainSingle().Which.Finds[Scrap].Should().Be(1);
+    }
+
     [Test]
     public void AnUnrelatedReceiptCannotSuppressAnotherCharactersFind()
     {

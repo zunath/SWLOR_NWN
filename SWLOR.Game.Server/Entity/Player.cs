@@ -262,6 +262,8 @@ namespace SWLOR.Game.Server.Entity
         public string ScavengeReturnId { get; set; }
         // Includes unconfirmed grants until the next login reconciles the character-file receipt. A new board cannot overwrite it.
         public Dictionary<string, int> ScavengeFindsAwaitingRoom { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<HeldScavengeReturn> HeldScavengeReturns { get; set; }
         // Prospecting harvest units paid out that the character file may not hold yet, each with the file sequence it needs.
         // See HarvestReturnJournal for how a login settles them.
         public List<PendingHarvestReturn> PendingHarvestReturns { get; set; }

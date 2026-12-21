@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.Feature
                 return;
             }
 
-            // Save the search before awarding anything, even when the bin was empty.
+            // Persist the reward and cooldown together before touching the inventory.
             DB.Set(character);
             var result = find == null ? "You turn up nothing but soggy wrappers." : Deliver(player, dumpster, character, find);
             FloatingTextStringOnCreature(result, player, false);
@@ -66,40 +66,27 @@ namespace SWLOR.Game.Server.Feature
             character.EncounterCooldowns[tag] = now.AddHours(1);
             var attempt = ScavengeQuickSearch.Resolve(random, hardLookLevel: 0, deltaXp: 0);
             var find = attempt.Successes == 0 ? null : ScavengeLoot.Roll(table, 0, 0, false, random);
+            if (find != null)
+            {
+                var waiting = character.ScavengeFindsAwaitingRoom ??= new Dictionary<string, int>();
+                waiting[find.Resref] = waiting.GetValueOrDefault(find.Resref) + find.Quantity;
+            }
+
             return (TimeSpan.Zero, find);
         }
 
         private static string Deliver(uint player, uint dumpster, Player character, ScavengeFind find)
         {
             var credits = find.Resref == ScavengeLoot.GoldResref;
-            var before = credits ? GetGold(player) : NwnQuickCraftWorld.CountComponent(player, find.Resref);
-            var item = OBJECT_INVALID;
-            if (credits)
-                GiveGoldToCreature(player, find.Quantity);
-            else
-                item = CreateItemOnObject(find.Resref, player, find.Quantity);
-
-            // A stack merge can invalidate the new item. A full pack can leave it on the ground.
-            if (GetIsObjectValid(item) && GetItemPossessor(item) != player)
-                DestroyObject(item);
-
-            var after = credits ? GetGold(player) : NwnQuickCraftWorld.CountComponent(player, find.Resref);
-            var received = Math.Clamp(after - before, 0, find.Quantity);
+            var received = NwnScavengeWorld.ReturnWaitingFind(player, character, find);
             if (received > 0)
             {
-                if (!credits && !GetIsObjectValid(item))
-                    item = GetItemPossessedBy(player, find.Resref);
-
+                var item = credits ? OBJECT_INVALID : GetItemPossessedBy(player, find.Resref);
                 LootAudit.RecordLootTableItem(dumpster, player, LootTableName, item, find.Resref, received);
             }
 
             if (received < find.Quantity)
-            {
-                var waiting = character.ScavengeFindsAwaitingRoom ??= new Dictionary<string, int>();
-                waiting[find.Resref] = waiting.GetValueOrDefault(find.Resref) + find.Quantity - received;
-                DB.Set(character);
                 return "Your find is saved. Make room and open a scavenge site or log in again to collect it.";
-            }
 
             if (credits)
                 return received == 1 ? "You find 1 credit." : $"You find {received} credits.";

@@ -60,6 +60,7 @@ public class NarShaddaaDumpsterTests
             new ScriptedMinigameRandom(100, ScavengeQuickSearch.BaseDc - 1, 1));
         empty.RetryAfter.Should().Be(TimeSpan.Zero);
         empty.Find.Should().BeNull();
+        player.ScavengeFindsAwaitingRoom.Should().BeEmpty();
 
         var reloaded = new Player("scavenger")
         {
@@ -98,6 +99,60 @@ public class NarShaddaaDumpsterTests
     {
         var result = NarShaddaaDumpster.Search(new Player("first"), Bin, Now, Salvage, SuccessfulRoll(roll));
         result.Find.Should().Be(new ScavengeFind(resref, maximum, false));
+    }
+
+    [TestCase(0)]
+    [TestCase(30)]
+    [TestCase(40)]
+    public void SavedSearchSurvivesRestartBeforeDeliveryAndCannotBeRolledAgain(int roll)
+    {
+        var player = new Player("first") { ScavengeFindsAwaitingRoom = null };
+        var find = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll(roll)).Find;
+        var saved = Newtonsoft.Json.JsonConvert.SerializeObject(player);
+        var reloaded = Newtonsoft.Json.JsonConvert.DeserializeObject<Player>(saved)!;
+
+        NarShaddaaDumpster.Search(reloaded, Bin, Now.AddMinutes(1), Salvage, new ScriptedMinigameRandom())
+            .RetryAfter.Should().Be(TimeSpan.FromMinutes(59));
+        var recovery = ScavengeReturn.Merge(reloaded.PendingScavengeFinds, reloaded.ScavengeFindsAwaitingRoom);
+        recovery.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(find.Resref, find.Quantity));
+        ScavengeReturn.DeliverWaitingFind(reloaded, find, (_, quantity) => quantity).Should().Be(find.Quantity);
+        reloaded.ScavengeFindsAwaitingRoom.Should().BeEmpty();
+        ScavengeReturn.DeliverWaitingFind(reloaded, find, (_, _) => throw new AssertionException("duplicate award"))
+            .Should().Be(0);
+    }
+
+    [TestCase(0)]
+    [TestCase(6)]
+    [TestCase(20)]
+    public void OnlyNewlyReceivedQuantityLeavesTheWaitingList(int received)
+    {
+        var player = new Player("first");
+        player.ScavengeFindsAwaitingRoom[ScavengeLoot.GoldResref] = 7;
+        player.ScavengeFindsAwaitingRoom["scrap_metal"] = 2;
+        var find = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll(40)).Find;
+
+        ScavengeReturn.DeliverWaitingFind(player, find, (_, quantity) =>
+        {
+            quantity.Should().Be(20);
+            return received;
+        }).Should().Be(received);
+        player.ScavengeFindsAwaitingRoom[ScavengeLoot.GoldResref].Should().Be(27 - received);
+        player.ScavengeFindsAwaitingRoom["scrap_metal"].Should().Be(2);
+    }
+
+    [TestCase(0)]
+    [TestCase(9)]
+    public void BoardFindsAndPendingExportsAreNeverOverwritten(int sequence)
+    {
+        var player = new Player("first") { PendingScavengeReturnSequence = sequence };
+        player.PendingScavengeFinds["scrap_metal"] = 3;
+        var find = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll()).Find;
+
+        ScavengeReturn.DeliverWaitingFind(player, find, (_, _) => throw new AssertionException("pending slot in use"))
+            .Should().Be(0);
+        player.PendingScavengeReturnSequence.Should().Be(sequence);
+        player.PendingScavengeFinds["scrap_metal"].Should().Be(3);
+        player.ScavengeFindsAwaitingRoom["scrap_metal"].Should().Be(1);
     }
 
     private static ScriptedMinigameRandom SuccessfulRoll(int roll = 0) =>

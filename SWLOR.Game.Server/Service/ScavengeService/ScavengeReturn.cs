@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Entity;
 
 namespace SWLOR.Game.Server.Service.ScavengeService
 {
@@ -55,6 +56,25 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             }
 
             return new ScavengeReturnSplit(delivered, remainder);
+        }
+
+        public static int DeliverWaitingFind(Player character, ScavengeFind find, Func<string, int, int> deliver)
+        {
+            // A board or an unexported return owns the pending slot until it settles.
+            if (character.PendingScavengeReturnSequence > 0 || character.PendingScavengeFinds?.Count > 0)
+                return 0;
+
+            var waiting = character.ScavengeFindsAwaitingRoom;
+            if (waiting == null || !waiting.TryGetValue(find.Resref, out var saved) ||
+                find.Quantity <= 0 || saved < find.Quantity)
+                return 0;
+
+            var received = Math.Clamp(deliver(find.Resref, find.Quantity), 0, find.Quantity);
+            if (received == saved)
+                waiting.Remove(find.Resref);
+            else
+                waiting[find.Resref] = saved - received;
+            return received;
         }
 
         /// <summary>Lists quantities for a message, such as <c>3x Ruined Fiberp, 1x Ruby</c>, using the given names where there are any.</summary>

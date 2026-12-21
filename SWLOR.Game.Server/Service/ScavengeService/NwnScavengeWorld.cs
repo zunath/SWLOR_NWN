@@ -137,18 +137,33 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             // The remainder is saved with the stamp (or alone when nothing was delivered) as plain waiting finds.
             dbPlayer.ScavengeFindsAwaitingRoom = split.Remainder.ToDictionary(find => find.Key, find => find.Value);
 
+            CommitReturn(player, dbPlayer, split.Delivered);
+            SendMessageToPC(player, ReturnMessage(split, names));
+        }
+
+        internal static int ReturnWaitingFind(uint player, Player dbPlayer, ScavengeFind find)
+        {
+            var received = ScavengeReturn.DeliverWaitingFind(dbPlayer, find,
+                (resref, quantity) => Deliver(player, resref, quantity, new Dictionary<string, string>()));
+            if (received > 0)
+                CommitReturn(player, dbPlayer, new Dictionary<string, int> { [find.Resref] = received });
+
+            return received;
+        }
+
+        private static void CommitReturn(uint player, Player dbPlayer, IReadOnlyDictionary<string, int> delivered)
+        {
             var exportable = GetIsPC(player) && !GetIsDM(player) && !GetIsDMPossessed(player);
-            if (split.Delivered.Count > 0 && exportable)
+            if (delivered.Count > 0 && exportable)
             {
                 var sequence = NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
-                dbPlayer.PendingScavengeFinds = split.Delivered.ToDictionary(find => find.Key, find => find.Value);
+                dbPlayer.PendingScavengeFinds = delivered.ToDictionary(find => find.Key, find => find.Value);
                 dbPlayer.PendingScavengeReturnSequence = sequence;
                 DB.Set(dbPlayer);
                 NwnCraftSessionWorld.Instance.FlushCharacter(player);
             }
 
             ClearDeliveredFinds(dbPlayer);
-            SendMessageToPC(player, ReturnMessage(split, names));
         }
 
         private static void ClearDeliveredFinds(Player dbPlayer)

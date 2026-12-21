@@ -149,6 +149,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return;
                 }
 
+                // NUI keeps the previous list offsets when only the bindings change. Recreate both
+                // lists on a new page so shorter dialogue and replies cannot start out of view.
+                ChangePartialView("_window_", "%%WINDOW_MAIN%%");
                 RefreshConversation();
             }
             catch (Exception ex)

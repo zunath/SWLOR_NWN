@@ -97,6 +97,9 @@ namespace SWLOR.Game.Server.Feature
                 new HighcrestLibraryPupil("hc_pupil_neris", endpoints[0], street, endpoints[2]),
                 new HighcrestLibraryPupil("hc_pupil_davin", endpoints[1], street, endpoints[3])
             };
+            var library = GetArea(endpoints[2]);
+            var approach = street.Concat(endpoints).Select(point => GetArea(point)).Distinct()
+                .Where(area => area != library).ToArray();
             var beat = 0;
             var attackerIndex = 0;
             var meditationTicks = 0;
@@ -111,6 +114,16 @@ namespace SWLOR.Game.Server.Feature
 
             _schedule = Scheduler.ScheduleRepeating(() =>
             {
+                var inLibrary = Area.GetPlayersInArea(library).Count > 0;
+                if (!inLibrary)
+                {
+                    beat = meditationTicks = 0;
+                    lastSparringDate = null;
+                    farewellSecond = -1;
+                    if (!approach.Any(area => Area.GetPlayersInArea(area).Count > 0))
+                        return;
+                }
+
                 var hour = GetTimeHour();
                 if (hour != DuskHour)
                     farewellSecond = -1;
@@ -128,7 +141,7 @@ namespace SWLOR.Game.Server.Feature
                 if (meditationTicks > 0)
                     meditationTicks--;
 
-                if (!bothReady)
+                if (!inLibrary || !bothReady)
                 {
                     beat = 0;
                     return;

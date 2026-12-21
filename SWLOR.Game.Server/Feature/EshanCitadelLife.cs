@@ -179,6 +179,10 @@ namespace SWLOR.Game.Server.Feature
                 return new EshanCitadelResident(SpawnAt(tag, anchor), anchor);
             }
 
+            var citadel = GetArea(hallCaptain);
+            var garden = GetArea(points["ta_home"]);
+            var otherAreas = links.Keys.Select(point => GetArea(point)).Distinct()
+                .Where(area => area != citadel && area != garden).ToArray();
             var dispatched = new int[patrols.Length];
             Array.Fill(dispatched, -1);
             var date = (0, 0, 0);
@@ -188,6 +192,12 @@ namespace SWLOR.Game.Server.Feature
             var lastBow = -1;
             _schedule = Scheduler.ScheduleRepeating(() =>
             {
+                var inCitadel = Area.GetPlayersInArea(citadel).Count > 0;
+                var inGarden = Area.GetPlayersInArea(garden).Count > 0;
+                // Venn also crosses the Old Quarter to reach the clothier.
+                if (!inCitadel && !inGarden && !otherAreas.Any(area => Area.GetPlayersInArea(area).Count > 0))
+                    return;
+
                 var minute = GetScheduleMinute(GetTimeHour(), GetTimeMinute(), GetTimeSecond(), minutesPerHour);
                 var today = (GetCalendarYear(), GetCalendarMonth(), GetCalendarDay());
                 if (date != today)
@@ -215,7 +225,7 @@ namespace SWLOR.Game.Server.Feature
                 var keshDestination = GetKeshStop(minute);
                 var ivaraReady = Go(ivara, ivaraDestination);
                 var keshReady = Go(kesh, keshDestination);
-                var atPracticeMats = ivaraDestination == "iv_mat" && keshDestination == "ks_mat" &&
+                var atPracticeMats = inCitadel && ivaraDestination == "iv_mat" && keshDestination == "ks_mat" &&
                     ivara.IsAt(points["iv_mat"]) && kesh.IsAt(points["ks_mat"]);
                 var sparringTurn = AdvanceSparring(ref sparringTick, atPracticeMats, ivaraReady && keshReady);
                 if (sparringTurn >= 0)
@@ -241,9 +251,9 @@ namespace SWLOR.Game.Server.Feature
                 var taliReady = Go(tali, taliDestination);
                 if (++beat % 8 == 0)
                 {
-                    if (ivaraReady && ivaraDestination == "iv_dummy")
+                    if (inCitadel && ivaraReady && ivaraDestination == "iv_dummy")
                         NamedAnimation.Play(ivara.Creature, AuthoredAnimation.Jab);
-                    if (taliReady && taliDestination != "ta_home")
+                    if (inGarden && taliReady && taliDestination != "ta_home")
                     {
                         var lamp = taliDestination switch
                         {
@@ -264,7 +274,7 @@ namespace SWLOR.Game.Server.Feature
                 }
 
                 var watchHour = minute / 60;
-                if ((watchHour == 6 || watchHour == 18) && lastBow != watchHour &&
+                if (inCitadel && (watchHour == 6 || watchHour == 18) && lastBow != watchHour &&
                     minute % 60 < 5 && EshanCitadelResident.CanAct(watch) && EshanCitadelResident.CanAct(sentry))
                 {
                     lastBow = watchHour;

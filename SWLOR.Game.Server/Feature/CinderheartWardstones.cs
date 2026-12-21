@@ -328,10 +328,8 @@ namespace SWLOR.Game.Server.Feature
         private static bool HasFighters(uint boss)
         {
             var area = GetArea(boss);
-            var home = GetObjectByTag("eu_nx_boss");
             return Area.GetPlayersInArea(area).Any(player => IsFighter(player, area) &&
-                GetIsEnemy(player, boss) && GetIsObjectValid(home) && GetArea(home) == area &&
-                GetDistanceBetween(player, home) <= 35f);
+                GetIsEnemy(player, boss) && AI.IsWithinCombatLeash(boss, player));
         }
 
         private static void Announce(uint boss, string message) =>

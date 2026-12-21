@@ -1298,7 +1298,7 @@
     "reply-00007": {
       "Id": "reply-00007",
       "Text": {
-        "Text": "What trouble are the shopkeepers having?",
+        "Text": "Are the shopkeepers having any trouble?",
         "Style": 4,
         "Color": null
       },
@@ -1476,7 +1476,7 @@
     "reply-00015": {
       "Id": "reply-00015",
       "Text": {
-        "Text": "Who is stealing from the freight captains?",
+        "Text": "Is everything well at the docks?",
         "Style": 4,
         "Color": null
       },
@@ -1654,7 +1654,7 @@
     "reply-00023": {
       "Id": "reply-00023",
       "Text": {
-        "Text": "Which gang is causing you problems?",
+        "Text": "Are the gangs staying in line?",
         "Style": 4,
         "Color": null
       },
@@ -1832,7 +1832,7 @@
     "reply-00031": {
       "Id": "reply-00031",
       "Text": {
-        "Text": "Who does the fighting for the gangs?",
+        "Text": "Any particular clients I can help with?",
         "Style": 4,
         "Color": null
       },

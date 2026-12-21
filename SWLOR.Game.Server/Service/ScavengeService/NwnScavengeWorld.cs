@@ -124,12 +124,13 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         private static ScavengeReturnSplit ReturnFinds(uint player, Player dbPlayer, Dictionary<string, string> names,
             ScavengeFind only = null)
         {
-            return ScavengeReturn.ReturnFinds(dbPlayer, (resref, quantity) => Deliver(player, resref, quantity, names),
-                DB.Set, () =>
-                {
-                    if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
-                        return;
+            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
+                return null;
 
+            return ScavengeReturn.ReturnFinds(dbPlayer,
+                resref => resref == ScavengeLoot.GoldResref ? GetGold(player) : CountInInventory(player, resref),
+                (resref, quantity) => Deliver(player, resref, quantity, names), DB.Set, () =>
+                {
                     NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
                     NwnCraftSessionWorld.Instance.FlushCharacter(player);
                 }, only);
@@ -142,31 +143,24 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             DB.Set(dbPlayer);
         }
 
-        /// <summary>
-        /// Creates the item in the player's inventory and returns how many the inventory gained. A created item that is not in the
-        /// player's inventory (a full inventory leaves it on the ground) is destroyed, so it cannot be looted while its quantity stays
-        /// waiting. Credits are added to the player's gold, never as an inventory item, so their delivery is what the gold gained.
-        /// </summary>
-        private static int Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)
+        private static void Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)
         {
             if (resref == ScavengeLoot.GoldResref)
             {
-                var goldBefore = GetGold(player);
-                GiveGoldToCreature(player, quantity);
                 names[resref] = "Credits";
-                return Math.Clamp(GetGold(player) - goldBefore, 0, quantity);
+                GiveGoldToCreature(player, quantity);
+                return;
             }
 
-            var before = CountInInventory(player, resref);
             var item = CreateItemOnObject(resref, player, quantity);
-            if (GetIsObjectValid(item))
-            {
-                names[resref] = GetName(item);
-                if (GetItemPossessor(item) != player)
-                    DestroyObject(item);
-            }
+            if (!GetIsObjectValid(item))
+                return;
 
-            return CountInInventory(player, resref) - before;
+            // A full inventory leaves the item on the ground while the reward is still owed.
+            if (GetItemPossessor(item) != player)
+                DestroyObject(item);
+            else
+                names[resref] = GetName(item);
         }
 
         private static int CountInInventory(uint player, string resref)

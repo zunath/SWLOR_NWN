@@ -116,7 +116,6 @@ public class NarShaddaaDumpsterTests
         var recovery = ScavengeReturn.Merge(reloaded.PendingScavengeFinds, reloaded.ScavengeFindsAwaitingRoom);
         recovery.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(find.Resref, find.Quantity));
         DeliverWaitingFind(reloaded, find, (_, quantity) => quantity).Should().Be(find.Quantity);
-        reloaded.ScavengeFindsAwaitingRoom.Should().BeEmpty();
         DeliverWaitingFind(reloaded, find, (_, _) => throw new AssertionException("duplicate award"))
             .Should().Be(0);
     }
@@ -136,8 +135,9 @@ public class NarShaddaaDumpsterTests
             quantity.Should().Be(20);
             return received;
         }).Should().Be(received);
-        player.ScavengeFindsAwaitingRoom[ScavengeLoot.GoldResref].Should().Be(27 - received);
-        player.ScavengeFindsAwaitingRoom["scrap_metal"].Should().Be(2);
+        var retry = ScavengeReturn.ReturnFinds(player, _ => 0, (_, _) => { }, _ => { }, () => { });
+        retry.Remainder[ScavengeLoot.GoldResref].Should().Be(27 - received);
+        retry.Remainder["scrap_metal"].Should().Be(2);
     }
 
     [TestCase(0)]
@@ -158,6 +158,14 @@ public class NarShaddaaDumpsterTests
     private static ScriptedMinigameRandom SuccessfulRoll(int roll = 0) =>
         new(100, ScavengeQuickSearch.BaseDc, 1, roll, 20);
 
-    private static int DeliverWaitingFind(Player player, ScavengeFind find, Func<string, int, int> deliver) =>
-        ScavengeReturn.ReturnFinds(player, deliver, _ => { }, () => { }, find)?.Delivered.GetValueOrDefault(find.Resref) ?? 0;
+    private static int DeliverWaitingFind(Player player, ScavengeFind find, Func<string, int, int> deliver)
+    {
+        var count = 0;
+        var split = ScavengeReturn.ReturnFinds(player, _ => count, (key, n) => count += deliver(key, n),
+            _ => { }, () => { }, find);
+        return split?.Delivered.GetValueOrDefault(find.Resref) ?? 0;
+    }
+
+    [TearDown]
+    public void ClearReceipt() => ScavengeReceipt.Load("first", null);
 }

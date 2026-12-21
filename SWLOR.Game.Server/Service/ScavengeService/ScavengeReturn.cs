@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
 
@@ -57,45 +58,96 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             return new ScavengeReturnSplit(delivered, remainder);
         }
 
-        /// <summary>Save the claim before delivery. Its receipt is exported with the inventory before the claim is cleared.</summary>
-        public static ScavengeReturnSplit ReturnFinds(Player character, Func<string, int, int> deliver,
+        private static readonly HashSet<string> Returning = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Reserve finds before delivery. Only a receipt read back from the character file settles the claim.</summary>
+        public static ScavengeReturnSplit ReturnFinds(Player character, Func<string, int> count, Action<string, int> give,
             Action<Player> save, Action export, ScavengeFind only = null)
         {
-            var waiting = Merge(character.PendingScavengeFinds, character.ScavengeFindsAwaitingRoom);
-            // An immediate dumpster payout must leave an active board or interrupted return alone.
+            // Giving an item can run another game script before we have measured the gain.
+            if (!Returning.Add(character.Id))
+                return null;
+
+            try
+            {
+                return DeliverFinds(character, count, give, save, export, only);
+            }
+            finally
+            {
+                Returning.Remove(character.Id);
+            }
+        }
+
+        private static ScavengeReturnSplit DeliverFinds(Player character, Func<string, int> count, Action<string, int> give,
+            Action<Player> save, Action export, ScavengeFind only)
+        {
             if (only != null && (character.PendingScavengeReturnSequence > 0 || character.PendingScavengeFinds?.Count > 0 ||
-                character.ScavengeReturnId != null || only.Quantity <= 0 || waiting.GetValueOrDefault(only.Resref) < only.Quantity))
+                only.Quantity <= 0))
                 return null;
 
-            var previous = character.ScavengeReturnId == null ? null : ScavengeReceipt.Get(character.Id);
-            if (previous != null && previous.ReturnId == character.ScavengeReturnId)
+            if (!ScavengeReceipt.TryRead(character.Id, character.ScavengeReturnId, character.ScavengeFindsAwaitingRoom,
+                    out var receipt, out var loaded))
             {
-                // A previous attempt may have stopped between two grants, before its first export.
-                export();
-                Subtract(waiting, previous.Received);
+                Log.WriteError(new InvalidDataException("Invalid Search receipt"),
+                    "Holding Search return {Claim} for character {CharacterId}", character.ScavengeReturnId, character.Id);
+                return null;
             }
 
-            if (waiting.Count == 0 && character.ScavengeReturnId == null)
+            var waiting = Merge(character.PendingScavengeFinds, character.ScavengeFindsAwaitingRoom);
+            var unpaid = new Dictionary<string, int>(waiting);
+            if (receipt != null)
+                Subtract(unpaid, receipt.Received);
+
+            if (only != null && unpaid.GetValueOrDefault(only.Resref) < only.Quantity)
+                return null;
+
+            // A live receipt covers grants in this session, even if the engine skipped or delayed an export.
+            if (receipt == null || loaded)
             {
+                if (unpaid.Count > 0 || character.ScavengeReturnId != null)
+                    SaveWaiting(character, unpaid, unpaid.Count > 0 ? Guid.NewGuid().ToString("N") : null, save);
+
                 ScavengeReceipt.Clear(character.Id);
-                return null;
+                if (unpaid.Count == 0)
+                    return null;
+
+                receipt = new ScavengeReceipt(character.ScavengeReturnId, new Dictionary<string, int>());
+            }
+            else
+            {
+                if (unpaid.Count == 0)
+                    return null;
+
+                SaveWaiting(character, waiting, receipt.ReturnId, save);
             }
 
-            var claim = waiting.Count > 0 ? Guid.NewGuid().ToString("N") : null;
-            SaveWaiting(character, waiting, claim, save);
-            ScavengeReceipt.Clear(character.Id);
-            if (waiting.Count == 0)
-                return null;
-
-            var wanted = only == null ? waiting : new Dictionary<string, int> { [only.Resref] = only.Quantity };
-            var receipt = new ScavengeReceipt(character.ScavengeReturnId, new Dictionary<string, int>());
+            var wanted = only == null ? unpaid : new Dictionary<string, int> { [only.Resref] = only.Quantity };
             var split = Divide(wanted, (resref, quantity) =>
             {
-                var received = Math.Clamp(deliver(resref, quantity), 0, quantity);
-                if (received > 0)
+                var before = count(resref);
+                int received;
+                try
                 {
-                    receipt.Received[resref] = received;
-                    ScavengeReceipt.Record(character.Id, receipt);
+                    give(resref, quantity);
+                }
+                finally
+                {
+                    // The engine can grant the item before a later operation in the same call throws.
+                    try
+                    {
+                        received = Math.Clamp(count(resref) - before, 0, quantity);
+                    }
+                    catch
+                    {
+                        // If even the inventory cannot be read, hold this claim for review instead of guessing.
+                        ScavengeReceipt.Record(character.Id, receipt with { Received = null });
+                        throw;
+                    }
+                    if (received > 0)
+                    {
+                        receipt.Received[resref] = receipt.Received.GetValueOrDefault(resref) + received;
+                        ScavengeReceipt.Record(character.Id, receipt);
+                    }
                 }
 
                 return received;
@@ -104,10 +156,6 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             if (split.Delivered.Count > 0)
                 export();
 
-            var remainder = new Dictionary<string, int>(waiting);
-            Subtract(remainder, split.Delivered);
-            SaveWaiting(character, remainder, null, save);
-            ScavengeReceipt.Clear(character.Id);
             return split;
         }
 

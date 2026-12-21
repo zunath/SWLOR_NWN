@@ -260,9 +260,7 @@ namespace SWLOR.Game.Server.Entity
         public int PendingScavengeReturnSequence { get; set; }
         // The in-flight Search return. Its character-file receipt covers only quantities the inventory gained.
         public string ScavengeReturnId { get; set; }
-        // Search finds that could not be given to the player because their inventory had no room, by item resref and quantity. They are
-        // kept apart from PendingScavengeFinds (which a board in progress overwrites and which carries the return stamp) and are tried
-        // again at a respawn, a login and the start of the next visit. Records saved before this existed hold null, which means none.
+        // Includes unconfirmed grants until the next login reconciles the character-file receipt. A new board cannot overwrite it.
         public Dictionary<string, int> ScavengeFindsAwaitingRoom { get; set; }
         // Prospecting harvest units paid out that the character file may not hold yet, each with the file sequence it needs.
         // See HarvestReturnJournal for how a login settles them.

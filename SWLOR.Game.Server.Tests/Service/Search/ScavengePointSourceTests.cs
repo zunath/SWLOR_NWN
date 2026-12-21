@@ -32,15 +32,13 @@ public class ScavengePointSourceTests
     [Test]
     public void RecoveredCredits_CountAsDeliveredByTheGoldTheyAdd_SoTheyArePaidOnce()
     {
-        var deliver = Method(
-            Source("Service", "ScavengeService", "NwnScavengeWorld.cs"),
-            "private static int Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)");
-        var gold = deliver[..deliver.IndexOf("var before = CountInInventory(player, resref);", StringComparison.Ordinal)];
+        var world = Source("Service", "ScavengeService", "NwnScavengeWorld.cs");
+        var delivery = Method(world, "private static void Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)");
+        var returns = Method(world, "private static ScavengeReturnSplit ReturnFinds(");
 
-        gold.Should().Contain("if (resref == ScavengeLoot.GoldResref)",
-            "credits never sit in the inventory, so counting the inventory would report none delivered and keep them waiting to pay again");
-        gold.Should().Contain("var goldBefore = GetGold(player);");
-        gold.Should().Contain("return Math.Clamp(GetGold(player) - goldBefore, 0, quantity);");
+        delivery.Should().Contain("if (resref == ScavengeLoot.GoldResref)").And.Contain("GiveGoldToCreature(player, quantity);");
+        returns.Should().Contain("resref == ScavengeLoot.GoldResref ? GetGold(player) : CountInInventory(player, resref)",
+            "credits never sit in the inventory, so counting the inventory would keep them waiting to pay again");
     }
 
     [Test]

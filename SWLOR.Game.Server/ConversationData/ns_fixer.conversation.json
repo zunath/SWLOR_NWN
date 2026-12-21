@@ -919,7 +919,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The stolen cargo goes down. Pirates run it through the Sewers to ships that nobody inspects, and they keep a second crew out on the abandoned station in orbit. I need you to kill ten Pirates, in the Sewers or on the station, whichever you prefer. Come back to me when it is done and I will pay you.",
+          "Text": "I don't have the time to give you a lecture with diagrams on the flow of the Moon's 'secondhand' economy, pateesa. But since you ask, how about a job? Everybody's happier when the 'secondhand' market's runnin' smoothly, and lately some Pirates have decided to disrupt the flow of that healthy commerce. Someone needs to start killing until they back off. I'll pay you to make at least ten corpses, whether you go after 'em in the Sewers or up on that abandoned station where they hole up.",
           "Style": 0,
           "Color": null
         }
@@ -1065,7 +1065,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I always do. This moon makes new Troublemakers and new Thieves every day, so I pay a flat rate to keep their numbers down. Each time, I need you to kill ten Troublemakers and ten Thieves on the streets of Smuggler's Moon. Come back to me when you have done both and I will pay you.",
+          "Text": "Every day, every night, some echutas who don't understand the way things work on this Moon decide to act the fool. In all honesty, I wouldn't give a kark if they left my clients alone. But they don't, so I offer a flat rate to anyone who'll put the boots to ten of these Thieves and ten of these Troublemakers.",
           "Style": 0,
           "Color": null
         }
@@ -1280,7 +1280,7 @@
     "reply-00006": {
       "Id": "reply-00006",
       "Text": {
-        "Text": "Not right now. The shops can hire their own guards.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1458,7 +1458,7 @@
     "reply-00014": {
       "Id": "reply-00014",
       "Text": {
-        "Text": "Not right now. Everyone on this moon steals.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1636,7 +1636,7 @@
     "reply-00022": {
       "Id": "reply-00022",
       "Text": {
-        "Text": "Not right now. Gang wars are not my business.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1814,7 +1814,7 @@
     "reply-00030": {
       "Id": "reply-00030",
       "Text": {
-        "Text": "Not right now. I will leave the fighters alone.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1992,7 +1992,7 @@
     "reply-00038": {
       "Id": "reply-00038",
       "Text": {
-        "Text": "Not right now. I prefer to stay above ground.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -2170,7 +2170,7 @@
     "reply-00046": {
       "Id": "reply-00046",
       "Text": {
-        "Text": "Not today, Vex. Maybe another time.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },

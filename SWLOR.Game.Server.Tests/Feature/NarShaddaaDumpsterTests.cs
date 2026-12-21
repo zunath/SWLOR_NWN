@@ -115,9 +115,9 @@ public class NarShaddaaDumpsterTests
             .RetryAfter.Should().Be(TimeSpan.FromMinutes(59));
         var recovery = ScavengeReturn.Merge(reloaded.PendingScavengeFinds, reloaded.ScavengeFindsAwaitingRoom);
         recovery.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(find.Resref, find.Quantity));
-        ScavengeReturn.DeliverWaitingFind(reloaded, find, (_, quantity) => quantity).Should().Be(find.Quantity);
+        DeliverWaitingFind(reloaded, find, (_, quantity) => quantity).Should().Be(find.Quantity);
         reloaded.ScavengeFindsAwaitingRoom.Should().BeEmpty();
-        ScavengeReturn.DeliverWaitingFind(reloaded, find, (_, _) => throw new AssertionException("duplicate award"))
+        DeliverWaitingFind(reloaded, find, (_, _) => throw new AssertionException("duplicate award"))
             .Should().Be(0);
     }
 
@@ -131,7 +131,7 @@ public class NarShaddaaDumpsterTests
         player.ScavengeFindsAwaitingRoom["scrap_metal"] = 2;
         var find = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll(40)).Find;
 
-        ScavengeReturn.DeliverWaitingFind(player, find, (_, quantity) =>
+        DeliverWaitingFind(player, find, (_, quantity) =>
         {
             quantity.Should().Be(20);
             return received;
@@ -148,7 +148,7 @@ public class NarShaddaaDumpsterTests
         player.PendingScavengeFinds["scrap_metal"] = 3;
         var find = NarShaddaaDumpster.Search(player, Bin, Now, Salvage, SuccessfulRoll()).Find;
 
-        ScavengeReturn.DeliverWaitingFind(player, find, (_, _) => throw new AssertionException("pending slot in use"))
+        DeliverWaitingFind(player, find, (_, _) => throw new AssertionException("pending slot in use"))
             .Should().Be(0);
         player.PendingScavengeReturnSequence.Should().Be(sequence);
         player.PendingScavengeFinds["scrap_metal"].Should().Be(3);
@@ -157,4 +157,7 @@ public class NarShaddaaDumpsterTests
 
     private static ScriptedMinigameRandom SuccessfulRoll(int roll = 0) =>
         new(100, ScavengeQuickSearch.BaseDc, 1, roll, 20);
+
+    private static int DeliverWaitingFind(Player player, ScavengeFind find, Func<string, int, int> deliver) =>
+        ScavengeReturn.ReturnFinds(player, deliver, _ => { }, () => { }, find)?.Delivered.GetValueOrDefault(find.Resref) ?? 0;
 }

@@ -256,9 +256,10 @@ namespace SWLOR.Game.Server.Entity
         // What a Search board found, by item resref and quantity, while its visit has not ended. A server restart loses the board and its
         // site, so the next login gives these to the player. Empty when no board is in progress.
         public Dictionary<string, int> PendingScavengeFinds { get; set; }
-        // The craft file sequence of the return that gave PendingScavengeFinds to the player, kept until a character file holds it; 0 when
-        // the finds have not been given yet.
+        // Older Search returns used the craft file sequence to identify a delivery awaiting export.
         public int PendingScavengeReturnSequence { get; set; }
+        // The in-flight Search return. Its character-file receipt covers only quantities the inventory gained.
+        public string ScavengeReturnId { get; set; }
         // Search finds that could not be given to the player because their inventory had no room, by item resref and quantity. They are
         // kept apart from PendingScavengeFinds (which a board in progress overwrites and which carries the return stamp) and are tried
         // again at a respawn, a login and the start of the next visit. Records saved before this existed hold null, which means none.

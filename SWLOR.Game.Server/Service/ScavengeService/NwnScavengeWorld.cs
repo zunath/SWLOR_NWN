@@ -127,13 +127,22 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return null;
 
+            var craft = NwnCraftSessionWorld.Instance;
+            var started = false;
             return ScavengeReturn.ReturnFinds(dbPlayer,
                 resref => resref == ScavengeLoot.GoldResref ? GetGold(player) : CountInInventory(player, resref),
-                (resref, quantity) => Deliver(player, resref, quantity, names), DB.Set, () =>
+                (resref, quantity) =>
                 {
-                    NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
-                    NwnCraftSessionWorld.Instance.FlushCharacter(player);
-                }, only);
+                    // Even a grant that throws after changing inventory can reach a later autosave.
+                    // Give that file a different sequence from any previously held receipt.
+                    if (!started)
+                    {
+                        craft.AdvanceFileSequence(player);
+                        started = true;
+                    }
+
+                    Deliver(player, resref, quantity, names);
+                }, DB.Set, () => craft.FlushCharacter(player), only);
         }
 
         private static void ClearDeliveredFinds(Player dbPlayer)

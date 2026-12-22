@@ -7,6 +7,7 @@ namespace SWLOR.Game.Server.Entity
     {
         public string ReturnId { get; set; }
         public string Receipt { get; set; }
+        public int? FileSequence { get; set; }
         public Dictionary<string, int> Finds { get; set; }
     }
 }

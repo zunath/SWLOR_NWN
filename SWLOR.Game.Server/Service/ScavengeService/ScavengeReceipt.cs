@@ -8,14 +8,21 @@ namespace SWLOR.Game.Server.Service.ScavengeService
     public sealed record ScavengeReceipt(string ReturnId, Dictionary<string, int> Received)
     {
         // Login can replace creature locals with a previous session's values. Use the UUID read from the file.
-        private static readonly Dictionary<string, (string Data, bool Loaded)> Receipts = new(StringComparer.OrdinalIgnoreCase);
+        private static long _version;
+        private static readonly Dictionary<string, (string Data, bool Loaded, int? FileSequence, long Version)> Receipts = new(StringComparer.OrdinalIgnoreCase);
         private static readonly JsonSerializerOptions Options = new() { AllowDuplicateProperties = false };
 
         public static bool HasReceipts => Receipts.Count > 0;
 
         public static string ForExport(string characterId) => Receipts.GetValueOrDefault(characterId).Data;
 
-        public static void Load(string characterId, string data)
+        internal static int? LoadedSequence(string characterId) => Receipts.GetValueOrDefault(characterId).FileSequence;
+
+        // A craft or harvest save can advance the file counter before Search settles a loaded receipt.
+        public static int SequenceForExport(string characterId, int currentSequence) =>
+            LoadedSequence(characterId) ?? currentSequence;
+
+        public static void Load(string characterId, string data, int? fileSequence = null)
         {
             if (string.IsNullOrEmpty(characterId))
                 return;
@@ -23,7 +30,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             if (data == null)
                 Clear(characterId);
             else
-                Receipts[characterId] = (data, true);
+                Receipts[characterId] = (data, true, fileSequence, ++_version);
         }
 
         // A missing receipt permits recovery. A damaged one cannot tell us what was already paid.
@@ -59,7 +66,30 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         }
 
         internal static void Record(string characterId, ScavengeReceipt receipt) =>
-            Receipts[characterId] = (JsonSerializer.Serialize(receipt, Options), false);
+            Receipts[characterId] = (JsonSerializer.Serialize(receipt, Options), false, null, ++_version);
+
+        // Module exit runs before the final character export. Keep that receipt until the creature is gone.
+        public static void ReleaseOnExit(string characterId, Func<bool> present, Action<Action> defer)
+        {
+            if (string.IsNullOrEmpty(characterId) || !Receipts.TryGetValue(characterId, out var leaving))
+                return;
+
+            // Even a login that loads identical bytes owns a different entry.
+            var version = leaving.Version;
+            var retries = 2;
+            void Release()
+            {
+                if (!Receipts.TryGetValue(characterId, out var current) || current.Version != version)
+                    return;
+
+                if (!present())
+                    Clear(characterId);
+                else if (retries-- > 0)
+                    defer(Release);
+            }
+
+            defer(Release);
+        }
 
         internal static void Clear(string characterId) => Receipts.Remove(characterId);
     }

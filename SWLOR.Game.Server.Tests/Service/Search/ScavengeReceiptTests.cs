@@ -40,11 +40,11 @@ public class ScavengeReceiptTests
         _fileInventory = new(_inventory);
     }
 
-    private void Login()
+    private void Login(int? sequence = null)
     {
         _player = JsonConvert.DeserializeObject<Player>(_saved)!;
         _inventory = new(_fileInventory);
-        ScavengeReceipt.Load(_player.Id, _file);
+        ScavengeReceipt.Load(_player.Id, _file, sequence);
     }
 
     private ScavengeReturnSplit Collect(Action<string, int> give = null, Action<Player> save = null,
@@ -306,6 +306,141 @@ public class ScavengeReceiptTests
         held.ReturnId.Should().Be(claim);
         held.Receipt.Should().Be("{");
         held.Finds.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(Credits, 20));
+    }
+
+    [TestCase(false, 0, false)]
+    [TestCase(true, 0, false)]
+    [TestCase(false, 41, false)]
+    [TestCase(true, 41, false)]
+    [TestCase(false, 41, true)]
+    [TestCase(true, 41, true)]
+    public void RestartBeforeTheNextExportDoesNotHoldAnUnpaidFind(bool board, int sequence, bool craftExport)
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        var oldClaim = _player.ScavengeReturnId;
+        _file = "{";
+        Login(sequence);
+
+        var fileSequence = sequence;
+        if (craftExport)
+        {
+            Export();
+            fileSequence = ScavengeReceipt.SequenceForExport(_player.Id, sequence + 1);
+            fileSequence.Should().Be(sequence);
+        }
+
+        var find = new ScavengeFind(Scrap, 1, false);
+        if (board)
+            _player.PendingScavengeFinds[Scrap] = 1;
+        else
+            ScavengeReturn.QueueFind(_player, find);
+        Save(_player);
+
+        Collect((_, _) => { }, only: board ? null : find).Remainder[Scrap].Should().Be(1);
+        _player.HeldScavengeReturns.Should().ContainSingle().Which.ReturnId.Should().Be(oldClaim);
+
+        // No room, then a restart before the character file could be rewritten.
+        Login(fileSequence);
+        var recovered = Collect();
+        recovered.Should().NotBeNull();
+        recovered.Delivered[Scrap].Should().Be(1);
+        var paidSequence = ScavengeReceipt.SequenceForExport(_player.Id, sequence + 2);
+        paidSequence.Should().Be(sequence + 2);
+        Login(paidSequence);
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(1);
+        Count(Credits).Should().Be(20);
+        _player.HeldScavengeReturns.Should().ContainSingle().Which.ReturnId.Should().Be(oldClaim);
+    }
+
+    [Test]
+    public void MissedExportAfterANewGrantRecoversOnlyTheMissingGrant()
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        _file = "{";
+        Login(41);
+        var find = new ScavengeFind(Scrap, 1, false);
+        ScavengeReturn.QueueFind(_player, find);
+        Collect(export: () => { }, only: find);
+        Collect(Unexpected).Should().BeNull();
+
+        Login(41);
+        Count(Scrap).Should().Be(0);
+        Collect().Delivered[Scrap].Should().Be(1);
+        Login(42);
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(1);
+        Count(Credits).Should().Be(20);
+        _player.HeldScavengeReturns.Should().ContainSingle();
+    }
+
+    [TestCase(42, "{")]
+    [TestCase(41, "null")]
+    [TestCase(null, "{")]
+    public void UnconfirmedDamageMustNotReplayTheSecondPayout(int? sequence, string damaged)
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        _file = "{";
+        Login(41);
+        _player.PendingScavengeFinds[Credits] = 3;
+        Collect();
+        var second = _player.ScavengeReturnId;
+        _file = damaged;
+        Login(sequence);
+        Collect(Unexpected).Should().BeNull();
+        ScavengeReturn.QueueFind(_player, new ScavengeFind(Scrap, 1, false));
+        _player.HeldScavengeReturns.Should().HaveCount(2);
+        _player.HeldScavengeReturns.Last().ReturnId.Should().Be(second);
+        Count(Credits).Should().Be(23);
+    }
+
+    [Test]
+    public void LogoutKeepsReceiptThroughFinalExportThenReleasesIt()
+    {
+        _player.ScavengeFindsAwaitingRoom[Scrap] = 1;
+        Collect(export: () => { });
+        var pending = new Queue<Action>();
+        var present = true;
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => present, pending.Enqueue);
+        pending.Dequeue()();
+        Export();
+        _file.Should().NotBeNullOrEmpty();
+        present = false;
+        pending.Dequeue()();
+        pending.Should().BeEmpty();
+        ScavengeReceipt.ForExport(_player.Id).Should().BeNull();
+        Login();
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(1);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void LateLogoutCannotClearAReconnectedCharactersReceipt(bool newGrant)
+    {
+        ScavengeReceipt.Load(_player.Id, "{");
+        Action cleanup = null;
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, action => cleanup = action);
+        ScavengeReceipt.Load(_player.Id, "{");
+        if (newGrant)
+        {
+            _player.ScavengeFindsAwaitingRoom[Credits] = 8;
+            Collect();
+        }
+
+        var latest = ScavengeReceipt.ForExport(_player.Id);
+        latest.Should().NotBeNullOrEmpty();
+        cleanup();
+        ScavengeReceipt.ForExport(_player.Id).Should().Be(latest);
+    }
+
+    [Test]
+    public void LogoutWithoutAReceiptDoesNotScheduleWork()
+    {
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, _ => Assert.Fail("No receipt to release."));
     }
 
     [Test]

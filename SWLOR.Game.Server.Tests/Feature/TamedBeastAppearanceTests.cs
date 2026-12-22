@@ -13,8 +13,11 @@ public class TamedBeastAppearanceTests
     [Test]
     public void TamedBeasts_LookLikeAWildCreatureTheyAreTamedFrom()
     {
-        var mismatched = WildAppearances()
-            .Where(wild => BeastDefinitionCatalog.All.ContainsKey(wild.Key))
+        var wildAppearances = WildAppearances();
+        wildAppearances.Keys.Should().BeSubsetOf(BeastDefinitionCatalog.All.Keys,
+            "every wild BEAST_TYPE needs a tamed definition");
+
+        var mismatched = wildAppearances
             .Where(wild => !wild.Value.Contains((int)BeastDefinitionCatalog.All[wild.Key].Appearance))
             .Select(wild => wild.Key);
 

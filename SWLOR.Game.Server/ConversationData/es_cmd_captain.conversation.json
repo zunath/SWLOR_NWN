@@ -3,11 +3,61 @@
   "Title": "Captain Adra Thel",
   "EntryPoints": [
     {
+      "TargetNodeId": "banners",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "esh_garrison_3"
+          ],
+          "IsNegated": false
+        }
+      ]
+    },
+    {
       "TargetNodeId": "greeting",
       "Conditions": []
     }
   ],
   "Nodes": {
+    "banners": {
+      "Id": "banners",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Captain Adra Thel. I have the watch here. Voss told us how you took down those five captains. Wish I'd been there to see the banners fall.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "topic_1",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_2",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_3",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "farewell",
+          "Conditions": []
+        }
+      ]
+    },
     "greeting": {
       "Id": "greeting",
       "SpeakerName": "",

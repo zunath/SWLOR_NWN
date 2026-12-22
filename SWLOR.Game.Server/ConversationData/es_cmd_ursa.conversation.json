@@ -3,11 +3,57 @@
   "Title": "Tactician Ursa Taal",
   "EntryPoints": [
     {
+      "TargetNodeId": "chili",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "esh_chili"
+          ],
+          "IsNegated": false
+        }
+      ]
+    },
+    {
       "TargetNodeId": "greeting",
       "Conditions": []
     }
   ],
   "Nodes": {
+    "chili": {
+      "Id": "chili",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "That chili oil you brought Ysa has quite a following. I asked a driver what time she left and got a full account of her breakfast.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "topic_1",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_2",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "farewell",
+          "Conditions": []
+        }
+      ]
+    },
     "greeting": {
       "Id": "greeting",
       "SpeakerName": "",

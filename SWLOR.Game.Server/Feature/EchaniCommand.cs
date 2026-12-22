@@ -302,8 +302,9 @@ namespace SWLOR.Game.Server.Feature
             },
         };
 
-        private const string Visitor = "ES_CMD_RETURNING";
-        private const string Visited = "ES_CMD_VISITED";
+        private const string Arrival = "ES_CMD_ARRIVAL";
+        private const int Loading = 1;
+        private const int WaitingForGuard = 2;
         private const string Observer = "ES_CMD_OBSERVER";
 
         [NWNEventHandler(ScriptName.OnAreaEnter)]
@@ -311,16 +312,48 @@ namespace SWLOR.Game.Server.Feature
         {
             var area = OBJECT_SELF;
             if (GetTag(area) != AreaTag) return;
-            var pc = GetEnteringObject();
-            if (!GetIsPC(pc) || GetIsDM(pc)) return;
+            var entrant = GetEnteringObject();
+            if (!GetIsPC(entrant))
+            {
+                // In an empty hall the spawn queue can deliver the guards after the loading screen.
+                if (EchaniCommandScene.IsSentry(GetTag(entrant)))
+                    foreach (var visitor in Area.GetPlayersInArea(area))
+                        if (GetLocalInt(visitor, Arrival) == WaitingForGuard)
+                            QueueBow(area, visitor);
+                return;
+            }
 
-            if (GetLocalInt(pc, Visited) != 0)
-                SetLocalObject(area, Visitor, pc);
-            SetLocalInt(pc, Visited, 1);
+            if (GetIsDM(entrant)) return;
+            SetLocalInt(entrant, Arrival, Loading);
             if (GetLocalInt(area, Active) != 0) return;
 
             SetLocalInt(area, Active, 1);
             DelayCommand(6f, () => CheckRoom(area));
+        }
+
+        [NWNEventHandler(ScriptName.OnModuleGuiEvent)]
+        public static void WelcomeVisitor()
+        {
+            if (GetLastGuiEventType() != GuiEventType.AreaLoadScreenFinished) return;
+            var pc = GetLastGuiEventPlayer();
+            if (GetLocalInt(pc, Arrival) != Loading) return;
+            var area = GetArea(pc);
+            if (GetTag(area) != AreaTag || !GetIsPC(pc) || GetIsDM(pc))
+            {
+                DeleteLocalInt(pc, Arrival);
+                return;
+            }
+
+            if (EchaniCommandScene.HasSentry(pc))
+                QueueBow(area, pc);
+            else
+                SetLocalInt(pc, Arrival, WaitingForGuard);
+        }
+
+        private static void QueueBow(uint area, uint pc)
+        {
+            DeleteLocalInt(pc, Arrival);
+            DelayCommand(1.25f, () => new EchaniCommandScene(area, pc).Welcome());
         }
 
         private static void CheckRoom(uint area)
@@ -329,7 +362,6 @@ namespace SWLOR.Game.Server.Feature
             var players = Area.GetPlayersInArea(area);
             if (players.Count == 0)
             {
-                DeleteLocalObject(area, Visitor);
                 DeleteLocalInt(area, Active);
                 return;
             }
@@ -343,9 +375,7 @@ namespace SWLOR.Game.Server.Feature
                 var scene = new EchaniCommandScene(area, pc);
                 EchaniCommandWalk.Recover(area);
                 scene.ReleaseGuest();
-                var returning = GetLocalObject(area, Visitor) == pc;
-                if (returning) DeleteLocalObject(area, Visitor);
-                if (scene.Begin(returning))
+                if (scene.Begin())
                 {
                     DelayCommand(scene.Delay, () => Advance(area, scene));
                     return;
@@ -368,7 +398,6 @@ namespace SWLOR.Game.Server.Feature
             scene.Finish(empty);
             if (empty)
             {
-                DeleteLocalObject(area, Visitor);
                 DeleteLocalInt(area, Active);
                 return;
             }

@@ -92,7 +92,15 @@ public class EchaniCommandTests
 
     [TestCase("es_cmd_guard", "eshan_old_north_road", "old_road", "waystone")]
     [TestCase("es_cmd_cira", "eshan_starwort_hands", "starwort", "Starwort")]
-    public void GuardRecognizesCompletedWorkOnlyAndKeepsTheUsualTopics(
+    [TestCase("es_cmd_farmer", "eshan_false_freight_tally", "tally", "flour")]
+    [TestCase("es_cmd_courier", "eshan_hunter_trap", "hunters", "Hunters")]
+    [TestCase("es_cmd_tirsa", "esh_dispatches", "dispatches", "nine days")]
+    [TestCase("es_cmd_council", "esh_wolf_meat", "stores", "Daven")]
+    [TestCase("es_cmd_ursa", "esh_chili", "chili", "chili oil")]
+    [TestCase("es_cmd_evi", "esh_scout_cache", "convoys", "convoys")]
+    [TestCase("es_cmd_signals", "eshan_scout_screen", "receiver", "receiver")]
+    [TestCase("es_cmd_captain", "esh_garrison_3", "banners", "banners")]
+    public void CommandRecognizesCompletedWorkOnlyAndKeepsTheUsualTopics(
         string id, string quest, string greeting, string detail)
     {
         var graph = Graph(id);
@@ -107,6 +115,8 @@ public class EchaniCommandTests
 
         var ordinary = Start();
         Assert.That(ordinary.CurrentNode.Id, Is.EqualTo("greeting"));
+        player.Quests["unrelated"] = new PlayerQuest { DateLastCompleted = DateTime.UtcNow };
+        Assert.That(Start().CurrentNode.Id, Is.EqualTo("greeting"));
         player.Quests[quest] = new PlayerQuest { CurrentState = 1 };
         Assert.That(Start().CurrentNode.Id, Is.EqualTo("greeting"));
         player.Quests[quest].DateLastCompleted = DateTime.UtcNow;
@@ -115,6 +125,30 @@ public class EchaniCommandTests
         Assert.That(recognized.CurrentText.Any(block => block.Text.Contains(detail)), Is.True, id);
         Assert.That(recognized.VisibleChoices.Select(choice => choice.Id),
             Is.EqualTo(ordinary.VisibleChoices.Select(choice => choice.Id)));
+        player.Quests.Clear();
+        Assert.That(Start().CurrentNode.Id, Is.EqualTo("greeting"));
+    }
+
+    [Test]
+    public void BothDoorGuardsCanGreetAtTheArrivalWaypoint()
+    {
+        var area = JObject.Parse(File.ReadAllText(
+            Path.Combine(Root(), "Module", "git", "pw_sc_es_cmd.git.json"), Encoding.Latin1));
+        var arrival = area["WaypointList"]!["value"]!.Single(w => Field(w, "Tag") == "wp_esh_cmd_in");
+        var scene = typeof(EchaniCommand).Assembly.GetType("SWLOR.Game.Server.Feature.EchaniCommandScene", true)!;
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var x = (float)arrival["XPosition"]!["value"]!;
+        var y = (float)arrival["YPosition"]!["value"]!;
+        Assert.That(scene.GetMethod("RoomAt", flags)!.Invoke(null, new object[] { x, y })!.ToString(), Is.EqualTo("Entry"));
+        var range = (float)scene.GetField("Earshot", flags)!.GetRawConstantValue()!;
+        foreach (var post in new[] { "WestGuard", "EastGuard" })
+        {
+            var tag = (string)scene.GetField(post, flags)!.GetRawConstantValue()!;
+            var guard = area["Creature List"]!["value"]!.Single(npc => Field(npc, "Tag") == tag);
+            var dx = x - (float)guard["XPosition"]!["value"]!;
+            var dy = y - (float)guard["YPosition"]!["value"]!;
+            Assert.That(dx * dx + dy * dy, Is.LessThanOrEqualTo(range * range), tag);
+        }
     }
 
     private static void CheckBranches(ConversationGraph graph)

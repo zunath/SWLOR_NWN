@@ -3,11 +3,61 @@
   "Title": "Eastbank Representative Vela Ryn",
   "EntryPoints": [
     {
+      "TargetNodeId": "tally",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "eshan_false_freight_tally"
+          ],
+          "IsNegated": false
+        }
+      ]
+    },
+    {
       "TargetNodeId": "greeting",
       "Conditions": []
     }
   ],
   "Nodes": {
+    "tally": {
+      "Id": "tally",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Corven showed me the line you found on the manifest. 'Empty packaging.' I'd like to see them lift one of those flour sacks. Oh, mind the grain. It's in my cuffs again.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "topic_1",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_2",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "topic_3",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "farewell",
+          "Conditions": []
+        }
+      ]
+    },
     "greeting": {
       "Id": "greeting",
       "SpeakerName": "",

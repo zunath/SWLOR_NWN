@@ -11,6 +11,9 @@ namespace SWLOR.Game.Server.Feature
     internal sealed class EchaniCommandScene
     {
         private const float Earshot = 7.5f;
+        private const string PostBusy = "ES_CMD_POST_BUSY";
+        private const string WestGuard = "es_cmd_guard_000";
+        private const string EastGuard = "es_cmd_guard_001";
         private const string Dispatch = "ES_CMD_COURT_REPORT";
         private const string Guest = "ES_CMD_GUEST";
         private const string Visit = "ES_CMD_VISIT";
@@ -24,6 +27,7 @@ namespace SWLOR.Game.Server.Feature
         private readonly Dictionary<uint, float> _facing = new();
         private readonly Dictionary<uint, EchaniCommandWalk> _walks = new();
         private IEnumerator<float> _steps;
+        private uint _sentry = OBJECT_INVALID;
         private uint _guest = OBJECT_INVALID;
         private uint _chair = OBJECT_INVALID;
         private uint _sitter = OBJECT_INVALID;
@@ -46,17 +50,16 @@ namespace SWLOR.Game.Server.Feature
             return y < 38 ? Room.Aisle : Room.Council;
         }
 
-        public bool Begin(bool returning)
+        public bool Begin()
         {
             var position = GetPosition(_observer);
             var room = RoomAt(position.X, position.Y);
             var key = "ES_CMD_TURN_" + room;
             var turn = GetLocalInt(_area, key);
             var report = room == Room.Council && GetLocalInt(_area, Dispatch) == 1;
-            var welcome = room == Room.Entry && returning;
-            _steps = (welcome ? Welcome() : report ? Hearing() :
+            _steps = (report ? Hearing() :
                 turn % 2 == 1 ? Conversation(room) : ActivityFor(room, turn)).GetEnumerator();
-            if (!report && !welcome)
+            if (!report)
                 SetLocalInt(_area, key, (turn + 1) % 8);
             return Next();
         }
@@ -66,6 +69,7 @@ namespace SWLOR.Game.Server.Feature
         public void Finish(bool empty)
         {
             _steps.Dispose();
+            ReleasePost();
             Stand();
             var reset = empty || _walks.Values.Any(walk => walk.Blocked);
             foreach (var (actor, walk) in _walks)
@@ -134,6 +138,11 @@ namespace SWLOR.Game.Server.Feature
                 var lines = choices[index];
                 var speakers = lines.Select(item => Find(item.Tag)).ToArray();
                 if (!Visible(speakers)) continue;
+                if (room == Room.Entry)
+                {
+                    var post = System.Array.FindIndex(lines, line => IsSentry(line.Tag));
+                    if (post >= 0 && !HoldPost(speakers[post])) continue;
+                }
                 SetLocalInt(_area, key, (index + 1) % choices.Length);
                 for (var i = 0; i < lines.Length; i++)
                 {
@@ -153,7 +162,7 @@ namespace SWLOR.Game.Server.Feature
             {
                 Room.Forms => Practice(alternate),
                 Room.Entry when !alternate => ReceiveVisitor(false),
-                Room.Entry => Bow("es_cmd_guard_000", "es_cmd_guard_002"),
+                Room.Entry => Bow(WestGuard, "es_cmd_guard_002"),
                 Room.Muster when !alternate => Rest(Fera, new Vector3(10.31f, 4.505f, 0),
                     new Vector3(11.8f, 3.38f, 0), new Vector3(10.31f, 3.38f, 0)),
                 Room.Muster => RestAfterWatch(),
@@ -174,13 +183,52 @@ namespace SWLOR.Game.Server.Feature
             };
         }
 
-        private IEnumerable<float> Welcome()
+        internal static bool IsSentry(string tag) => tag == WestGuard || tag == EastGuard;
+
+        internal static bool HasSentry(uint pc) =>
+            GetIsObjectValid(GetNearestObjectByTag(WestGuard, pc)) ||
+            GetIsObjectValid(GetNearestObjectByTag(EastGuard, pc));
+
+        // The sentries also receive messengers and talk to the watch. Reserve only the one in use.
+        private bool HoldPost(uint guard)
         {
-            var guard = Find(GetPosition(_observer).X < 25 ? "es_cmd_guard_000" : "es_cmd_guard_001");
-            if (!Visible(guard)) yield break;
-            Face(guard, GetPosition(_observer));
+            if (GetLocalInt(guard, PostBusy) != 0) return false;
+            SetLocalInt(guard, PostBusy, 1);
+            _sentry = guard;
+            return true;
+        }
+
+        private void ReleasePost()
+        {
+            if (GetIsObjectValid(_sentry)) DeleteLocalInt(_sentry, PostBusy);
+        }
+
+        public void Welcome()
+        {
+            if (!GetIsObjectValid(_observer) || GetArea(_observer) != _area) return;
+            var position = GetPosition(_observer);
+            if (RoomAt(position.X, position.Y) != Room.Entry) return;
+
+            var west = position.X <= 25;
+            if (!TryBow(west ? WestGuard : EastGuard))
+                TryBow(west ? EastGuard : WestGuard);
+        }
+
+        private bool TryBow(string tag)
+        {
+            var guard = Find(tag);
+            if (!Visible(guard) || GetCurrentAction(guard) != ActionType.Invalid || !HoldPost(guard)) return false;
+
+            var facing = GetFacing(guard);
+            SetFacingPoint(GetPosition(_observer), guard);
             Gesture(guard, Animation.FireForgetBow);
-            yield return 2.5f;
+            DelayCommand(2.5f, () =>
+            {
+                ReleasePost();
+                if (Available(guard) && GetCurrentAction(guard) == ActionType.Invalid)
+                    SetFacing(facing, guard);
+            });
+            return true;
         }
 
         private IEnumerable<float> Bow(string first, string second)
@@ -188,6 +236,7 @@ namespace SWLOR.Game.Server.Feature
             var a = Find(first);
             var b = Find(second);
             if (!Visible(a, b)) yield break;
+            if (first == WestGuard && !HoldPost(a)) yield break;
             Face(a, GetPosition(b));
             Face(b, GetPosition(a));
             Gesture(a, Animation.FireForgetBow);
@@ -450,12 +499,17 @@ namespace SWLOR.Game.Server.Feature
 
         private IEnumerable<float> ReceiveVisitor(bool briefing)
         {
-            var host = Find(briefing ? "es_cmd_tacti_033" : "es_cmd_guard_001");
+            var host = Find(briefing ? "es_cmd_tacti_033" : EastGuard);
             if (!Visible(host) || GetIsObjectValid(GetLocalObject(_area, Guest))) yield break;
+            if (!briefing && !HoldPost(host)) yield break;
             var (index, next, pending) = PlanVisit(briefing, GetLocalInt(_area, Visit), GetLocalInt(_area, Expected));
             var entrance = briefing ? new Vector3(35.26f, 45, 0) : new Vector3(25.75f, 3.4f, 0);
             _guest = CreateObject(ObjectType.Creature, Visitors[index], Location(_area, entrance, 90));
-            if (!GetIsObjectValid(_guest)) yield break;
+            if (!GetIsObjectValid(_guest))
+            {
+                ReleasePost();
+                yield break;
+            }
             SetLocalObject(_area, Guest, _guest);
             SetLocalInt(_area, Visit, next);
             SetLocalInt(_area, Expected, pending);

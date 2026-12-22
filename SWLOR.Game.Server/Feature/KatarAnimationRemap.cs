@@ -94,14 +94,17 @@ namespace SWLOR.Game.Server.Feature
             if (changes.Count == 0)
                 return;
 
-            foreach (var (source, replacement) in changes)
-            {
+            var loweredCarry = MeleeWeaponCarry.AppliesTo(creature);
+            var appliedChanges = changes.Where(change => !MeleeWeaponCarry.PreservesCarryMapping(loweredCarry, change.Source)).ToArray();
+            if (appliedChanges.Length == 0)
+                return;
+
+            foreach (var (source, replacement) in appliedChanges)
                 ReplaceObjectAnimation(creature, source, replacement);
-            }
 
             Log.Write(LogGroup.Server,
                 $"Updated katar and Power Glove animation mappings for {GetName(creature)} ({creature}): " +
-                string.Join(", ", changes.Select(change => $"{change.Source}={change.Replacement}")));
+                string.Join(", ", appliedChanges.Select(change => $"{change.Source}={change.Replacement}")));
         }
 
         private static bool HasMainHandKatar(BaseItem? rightHandBaseItem)

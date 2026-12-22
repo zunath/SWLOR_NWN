@@ -130,6 +130,19 @@ public class EchaniCommandTests
     }
 
     [Test]
+    public void EviIntroducesTheDisagreementBeforeThePlayerCanAskAboutTheAccounts()
+    {
+        var player = new Player("visitor");
+        player.Quests["esh_scout_cache"] = new PlayerQuest { DateLastCompleted = DateTime.UtcNow };
+        var session = new ConversationSession(Graph("es_cmd_evi"), new ConversationContext(1, 2), Runtime(player));
+
+        Assert.That(session.Start(), Is.True);
+        var greeting = string.Concat(session.CurrentText.Select(block => block.Text));
+        Assert.That(greeting, Does.Contain("two drivers").And.Contain("can't agree"));
+        Assert.That(session.VisibleChoices.Select(choice => choice.Text.Text), Does.Contain("Where do the accounts differ?"));
+    }
+
+    [Test]
     public void BothDoorGuardsCanGreetAtTheArrivalWaypoint()
     {
         var area = JObject.Parse(File.ReadAllText(

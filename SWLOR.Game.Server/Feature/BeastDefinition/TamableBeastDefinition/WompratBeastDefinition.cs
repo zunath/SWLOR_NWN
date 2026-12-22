@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.BeastDefinition.TamableBeastDefinition
         {
             _builder.Create(BeastType.Womprat)
                 .Name("Womprat")
-                .Appearance(AppearanceType.RodentCapybarahydromancerx)
+                .Appearance(AppearanceType.SWLORWomprat)
                 .AppearanceScale(1f)
                 .SoundSetId(249)
                 .PortraitId(603)

@@ -2145,6 +2145,9 @@ namespace SWLOR.NWN.API.NWScript.Enum
         SWLORGorakVesh = 10279,
         SWLORShatterveinWolf = 10280,
         SWLOREshanDireWolfAlpha = 10281,
+        SWLORWomprat = 10282,
+        SWLORKlorslug = 10284,
+        SWLORThune = 10286,
         SWLORSandDemon = 10289,
         SWLORChirodactylBoss = 10345,
     }

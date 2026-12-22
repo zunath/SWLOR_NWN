@@ -2,7 +2,6 @@ using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service.BeastMasteryService;
-using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -11,24 +10,6 @@ namespace SWLOR.Game.Server.Tests.Feature;
 // the moment it is tamed.
 public class TamedBeastAppearanceTests
 {
-    // Wild blueprints that already moved to a new model while the tamed beast kept the old one. Remove a beast from
-    // this list when its definition is updated; the test fails while a listed beast matches.
-    private static readonly BeastType[] AwaitingNewModel =
-    {
-        BeastType.Womprat,
-        BeastType.PlainsThune,
-        BeastType.Klorslug,
-    };
-
-    [Test]
-    public void SandDemon_LooksLikeTheWildSandDemon()
-    {
-        var wild = WildAppearances()[BeastType.SandDemon];
-
-        wild.Should().Equal((int)AppearanceType.SWLORSandDemon);
-        BeastDefinitionCatalog.All[BeastType.SandDemon].Appearance.Should().Be(AppearanceType.SWLORSandDemon);
-    }
-
     [Test]
     public void TamedBeasts_LookLikeAWildCreatureTheyAreTamedFrom()
     {
@@ -37,7 +18,7 @@ public class TamedBeastAppearanceTests
             .Where(wild => !wild.Value.Contains((int)BeastDefinitionCatalog.All[wild.Key].Appearance))
             .Select(wild => wild.Key);
 
-        mismatched.Should().BeEquivalentTo(AwaitingNewModel);
+        mismatched.Should().BeEmpty();
     }
 
     private static Dictionary<BeastType, HashSet<int>> WildAppearances()

@@ -2221,6 +2221,160 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "[NPC] Highcrest Student Robes"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_student_robe"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Forms Tutor Robes"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_forms_robe"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eastbank Practice Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_eb_practice"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Varo Court Dress"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_varo_gown"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Vos Formal Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_vos_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] House Varo Dress Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_varo_scion"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Provisioner Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_provision"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Factor Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_factor"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Archivist Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_archive_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Dalen Ilyan's Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Mara Ilyan's Wrap"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_wrap"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Lumi Ilyan's Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_ilyan_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Wrap Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_wrap"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Day Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "[NPC] Captain Teral Voss's Outfit"
                     },
                     "RESREF": {
@@ -3925,6 +4079,94 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "hc_guard_plate"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Captain Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_capt_plate"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Watch Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_watch"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Citadel Watch Captain Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_gc_officer"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Security Uniform"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_security"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan River Patrol Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_city_mail"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Street Patrol Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_street_mail"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Arms Tutor Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_arms_tutor"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Retainer Armor"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_retainer"
                     }
                   }
                 ]
@@ -6549,6 +6791,17 @@
                       "type": "resref",
                       "value": "hc_guard_helm"
                     }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Grey Guard Helm"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_guard_grey"
+                    }
                   }
                 ]
               },
@@ -8368,6 +8621,105 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "[NPC] Highcrest Porter Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_porter"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Highcrest Mason Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_mason"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Verdant Crown Kitchen Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_cook_apron"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Moon Garden Work Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_mg_gardener"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Garden Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_grove_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eshan Field Tunic"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_field_tunic"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Eastbank Stockkeeper Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_stock_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Frostroot Tea Coat"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_tea_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "[NPC] Farmland Cafe Apron"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_cafe_coat"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "[NPC] Huntmaster Daven Ryl's Outfit"
                     },
                     "RESREF": {
@@ -9920,6 +10272,39 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "esh_wolfalpha_wp"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Ashveil Wyrmling Bite"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_ash_wp"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Emberclaw Wyrmling Bite"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_emb_wp"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Cinderheart Wyrm Bite"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_wyrm_wp"
                     }
                   }
                 ]
@@ -20375,6 +20760,39 @@
                       "type": "resref",
                       "value": "esh_wolfalpha_sk"
                     }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Ashveil Wyrmling Skin"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_ash_sk"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Emberclaw Wyrmling Skin"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_emb_sk"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Cinderheart Wyrm Skin"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_wyrm_sk"
+                    }
                   }
                 ]
               },
@@ -28025,6 +28443,17 @@
                             "type": "resref",
                             "value": "sabstorm_l4"
                           }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Basalt Ward Belt"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "nx_basalt_belt"
+                          }
                         }
                       ]
                     },
@@ -29745,6 +30174,17 @@
                           "RESREF": {
                             "type": "resref",
                             "value": "sabcycl_l8"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Ashstep Boots"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "nx_ashstep_boot"
                           }
                         }
                       ]
@@ -34259,6 +34699,17 @@
                           "RESREF": {
                             "type": "resref",
                             "value": "perflurry_l3"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Kiln-Grip Gloves"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "nx_kiln_gloves"
                           }
                         }
                       ]
@@ -51877,6 +52328,28 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Cindervein Basalt Ore"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "nx_basalt_ore"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Cinderheart Scale Shard"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "nx_wyrm_shard"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Raw Bisteiss"
                     },
                     "RESREF": {
@@ -64293,6 +64766,17 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "recipe_chigswd"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Blueprint: Basalt Edge Greatsword"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "bp_basalt_gs"
                     }
                   },
                   {
@@ -77797,6 +78281,17 @@
                       "type": "resref",
                       "value": "night_zunathonth"
                     }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Frostroot Tea"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_frost_tea"
+                    }
                   }
                 ]
               },
@@ -79361,6 +79856,17 @@
                           "RESREF": {
                             "type": "resref",
                             "value": "chi_greatsword"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Basalt Edge Greatsword"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "nx_basalt_gs"
                           }
                         },
                         {

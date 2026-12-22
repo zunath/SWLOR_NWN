@@ -1,0 +1,239 @@
+{
+  "Id": "hc_lib_forms",
+  "Title": "The Three Tiers of the Echani Art",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "etiquette",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "etiquette": {
+      "Id": "etiquette",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "An exchange without words",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "An Echani ritual bout begins by agreement. A partner reveals where they hesitate, when they hold back and whether they can be trusted to stop. Custom asks both partners to set aside weapons, armor and the Force for this exchange. Close a bout with the care with which you opened it.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "next-tiers",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    },
+    "tiers": {
+      "Id": "tiers",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The three tiers",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "Lessons begin with the foundations. An instructor decides when a pupil is ready to pass from one tier to the next. The higher forms build on the earlier ones. Formal instruction is traditionally reserved for eligible castes. Highcrest tutors expect a sponsor when a pupil comes from outside the warrior families.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "next-watching",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "previous-etiquette",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    },
+    "watching": {
+      "Id": "watching",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Watching a partner",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "Watch where your partner's weight settles as they turn. The hands may draw your eye. Give the feet time to tell you where the next step will land.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "previous-tiers",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "next-tiers": {
+      "Id": "next-tiers",
+      "Text": {
+        "Text": "Turn the page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tiers",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "next-watching": {
+      "Id": "next-watching",
+      "Text": {
+        "Text": "Turn the page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "watching",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "previous-etiquette": {
+      "Id": "previous-etiquette",
+      "Text": {
+        "Text": "Turn back a page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "etiquette",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "previous-tiers": {
+      "Id": "previous-tiers",
+      "Text": {
+        "Text": "Turn back a page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tiers",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "close-book": {
+      "Id": "close-book",
+      "Text": {
+        "Text": "Close the book.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  },
+  "DefaultNpcDelay": 0,
+  "DefaultPlayerDelay": 0,
+  "PreventZoomIn": true,
+  "OnStartActions": [],
+  "OnEndActions": [],
+  "OnAbortActions": []
+}

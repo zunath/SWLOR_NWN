@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Cold-weather armor plating and weapon components recovered from a Neo-Crusader captain operating on Eshan. Used in the Scopewright Cap - Reclaimed Pattern Smithery pattern."
+      "0": "Cold-weather armor plates and weapon parts from a Neo-Crusader captain on Eshan. A smith can reuse the pieces for a Scopewright Cap with the Reclaimed Pattern."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Cold-weather armor plating and weapon components recovered from a Neo-Crusader captain operating on Eshan. Used in the Scopewright Cap - Reclaimed Pattern Smithery pattern."
+      "0": "Cold-weather armor plates and weapon parts from a Neo-Crusader captain on Eshan. A smith can reuse the pieces for a Scopewright Cap with the Reclaimed Pattern."
     }
   },
   "Identified": {

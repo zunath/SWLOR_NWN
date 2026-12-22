@@ -17,6 +17,8 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
             EshanScraplandCaves();
             EshanShattervein();
             EshanShimmerdeep();
+            EshanCinderheartNexus();
+            EshanUnderways();
 
             return _builder.Build();
         }
@@ -134,6 +136,77 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .WithFrequency(100)
                 .ReturnsHome()
                 .RespawnDelay(61, 160);
+        }
+
+        private void EshanCinderheartNexus()
+        {
+            _builder.Create("eu_nx_boss", "Eshan - Cinderheart Wyrm")
+                .AddSpawn(ObjectType.Creature, "esh_nx_wyrm")
+                .WithFrequency(100)
+                .ReturnsHome()
+                .RespawnDelay(61, 160);
+        }
+
+        private void EshanUnderways()
+        {
+            _builder.Create("eu_sn_smuggler", "Eshan - Sluice Nine Smuggler")
+                .AddSpawn(ObjectType.Creature, "esh_scrap_smug")
+                .ReturnsHome()
+                .SpawnAction(spawn => DeleteLocalInt(spawn, "QUEST_NPC_GROUP_ID"));
+
+            _builder.Create("eu_sn_hauler", "Eshan - Sluice Nine Hauler")
+                .AddSpawn(ObjectType.Creature, "fdy_hauler")
+                .ReturnsHome()
+                .SpawnAction(spawn =>
+                {
+                    // A repurposed hauler is not part of Hutlar's hunts or recipe economy.
+                    DeleteLocalInt(spawn, "QUEST_NPC_GROUP_ID");
+                    SetLocalString(spawn, "LOOT_TABLE_1", "ESHAN_SLUICE_HAULER,100,1");
+                    for (var slot = 2; slot <= 5; slot++)
+                        DeleteLocalString(spawn, $"LOOT_TABLE_{slot}");
+                    SetDescription(spawn, "A heavy-lift droid reprogrammed to protect freight waiting for inspection.");
+                });
+
+            _builder.Create("eu_sn_sentry", "Eshan - Freight Sentry")
+                .AddSpawn(ObjectType.Creature, "fdy_sentry")
+                .ReturnsHome()
+                .SpawnAction(spawn =>
+                {
+                    SetName(spawn, "Freight Sentry");
+                    SetDescription(spawn, "A surplus intake droid posted between bonded freight stacks. Its crate scanner has been wired to the trigger circuit.");
+                    DeleteLocalInt(spawn, "QUEST_NPC_GROUP_ID");
+                    SetLocalString(spawn, "LOOT_TABLE_1", "ESHAN_SLUICE_SENTRY,100,1");
+                    for (var slot = 2; slot <= 5; slot++)
+                        DeleteLocalString(spawn, $"LOOT_TABLE_{slot}");
+                });
+
+            _builder.Create("eu_vd_wolf", "Eshan - Veiled Descent Wolves")
+                .AddSpawn(ObjectType.Creature, "esh_veinwolf")
+                .ReturnsHome();
+
+            _builder.Create("eu_dp_echaolm", "Eshan - Drowned Prism Echa'olm")
+                .AddSpawn(ObjectType.Creature, "esh_echaolm")
+                .ReturnsHome();
+
+            AddUnderwayCache("eu_sn_cache", "eu_sn_rations", "Stolen Farmlands Supplies", "ESHAN_SLUICE_FARMLANDS",
+                "A broken seal bears the Eshan Farmlands freight mark. Flour sacks and padded egg trays are hidden beneath a false cargo tally.");
+            AddUnderwayCache("eu_vd_cache", "eu_vd_salvage", "Veiled Descent Salvage Cache", "ESHAN_VEILED_SALVAGE");
+            AddUnderwayCache("eu_dp_cache", "eu_dp_survey", "Drowned Prism Survey Cache", "ESHAN_PRISM_SURVEY");
+        }
+
+        private void AddUnderwayCache(string waypointTag, string tag, string name, string lootTable,
+            string description = "An old salvage case. Its contents can be recovered by searching it.")
+        {
+            _builder.Create(waypointTag, name)
+                .ResourceDespawnDelay(120)
+                .AddSpawn(ObjectType.Placeable, "cz220_cache")
+                .SpawnAction(spawn =>
+                {
+                    SetName(spawn, name);
+                    SetTag(spawn, tag);
+                    SetDescription(spawn, description);
+                    SetLocalString(spawn, "SCAVENGE_POINT_LOOT_TABLE_NAME", lootTable);
+                });
         }
 
         private void EshanScraplandCaves()

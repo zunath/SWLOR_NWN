@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature.SpawnDefinition;
@@ -36,6 +37,30 @@ public class EshanModuleWiringTests
         AssertWaypoint(interior.RootElement, entrance);
         AssertTeleport(interior.RootElement, exit);
         AssertWaypoint(exterior.RootElement, exit);
+    }
+
+    [TestCase("pw_sc_eshbattle", "esh_battle_to_base", "WP_esh_battle_base", "esh_nc_redoubt", "WP_esh_nc_base")]
+    [TestCase("esh_nc_redoubt", "esh_base_to_battle", "WP_esh_nc_base", "pw_sc_eshbattle", "WP_esh_battle_base")]
+    public void BattlegroundsGarrisonPass_HasGroundLevelGeometryAndPairedWaypoints(
+        string areaName, string triggerTag, string approachTag, string destinationArea, string destinationTag)
+    {
+        using var area = Read($"Module/git/{areaName}.git.json");
+        using var destination = Read($"Module/git/{destinationArea}.git.json");
+        var trigger = Value(area.RootElement, "TriggerList").EnumerateArray()
+            .Single(item => Value(item, "Tag").GetString() == triggerTag);
+        var approach = Value(area.RootElement, "WaypointList").EnumerateArray()
+            .Single(item => Value(item, "Tag").GetString() == approachTag);
+        Assert.That(Value(trigger, "LinkedTo").GetString(), Is.EqualTo(destinationTag));
+        Assert.That(Value(trigger, "LinkedToFlags").GetInt32(), Is.EqualTo(2));
+        AssertWaypoint(destination.RootElement, destinationTag);
+
+        // Trigger vertices are offsets from the trigger origin, not world-space coordinates.
+        var triggerZ = Value(trigger, "ZPosition").GetDouble();
+        var approachZ = Value(approach, "ZPosition").GetDouble();
+        var vertices = Value(trigger, "Geometry").EnumerateArray().ToArray();
+        Assert.That(vertices, Has.Length.EqualTo(4));
+        foreach (var vertex in vertices)
+            Assert.That(triggerZ + Value(vertex, "PointZ").GetDouble(), Is.EqualTo(approachZ).Within(0.25));
     }
 
     [Test]
@@ -119,6 +144,58 @@ public class EshanModuleWiringTests
         Assert.That(Value(placedArmor, "Dropable").GetInt32(), Is.Zero);
         foreach (var field in armor.RootElement.EnumerateObject().Where(field => field.Name != "__data_type"))
             Assert.That(JsonElement.DeepEquals(placedArmor.GetProperty(field.Name), field.Value), Is.True, field.Name);
+    }
+
+    [TestCase("esh_prismgrotto", 1)]
+    [TestCase("esh_sluicemkt", 1)]
+    [TestCase("pw_ar_sc_eshanci", 3)]
+    [TestCase("pw_ar_sc_eshancm", 2)]
+    [TestCase("pw_sc_es_cmd", 18)]
+    [TestCase("pw_sc_es_grandct", 6)]
+    [TestCase("pw_sc_es_moongdn", 12)]
+    [TestCase("pw_sc_es_oldgate", 6)]
+    [TestCase("pw_sc_esh_riverw", 2)]
+    [TestCase("pw_sc_eshhouse", 9)]
+    [TestCase("pw_sc_eskeshpeak", 2)]
+    [TestCase("pw_sc_hclibrary", 2)]
+    [TestCase("sc_eshfarmland", 1)]
+    public void Benches_HaveThreeSeparateUsableSeatsFacingOut(string area, int expectedBenches)
+    {
+        using var document = Read($"Module/git/{area}.git.json");
+        var objects = Value(document.RootElement, "Placeable List").EnumerateArray().ToArray();
+        var benches = objects.Where(p => Value(p, "Appearance").GetInt32() is 31569 or 31830 or 31831 or 21256).ToArray();
+        using var seatBlueprint = Read("Module/utp/night_invissit.utp.json");
+        var seats = objects.Where(p => Value(p, "TemplateResRef").GetString() == "night_invissit").ToArray();
+        Assert.That(benches, Has.Length.EqualTo(expectedBenches));
+
+        foreach (var bench in benches)
+        {
+            var center = Position(bench);
+            var bearing = Value(bench, "Bearing").GetSingle();
+            var length = new Vector3(MathF.Cos(bearing), MathF.Sin(bearing), 0);
+            // The curved bench has its back on the opposite side of the model.
+            var reversed = Value(bench, "Appearance").GetInt32() == 31569;
+            var onBench = seats.Where(s => Vector3.Distance(center, Position(s)) < 1.15f)
+                .OrderBy(s => Vector3.Dot(Position(s) - center, length)).ToArray();
+            Assert.That(onBench, Has.Length.EqualTo(3), $"Bench at {center}");
+            for (var i = 0; i < onBench.Length; i++)
+            {
+                var seat = onBench[i];
+                Assert.That(Value(seat, "Appearance").GetInt32(), Is.EqualTo(Value(seatBlueprint.RootElement, "Appearance").GetInt32()));
+                Assert.That(Value(seat, "Tag").GetString(), Is.EqualTo(Value(seatBlueprint.RootElement, "Tag").GetString()));
+                Assert.That(Value(seat, "Static").GetInt32(), Is.Zero);
+                Assert.That(Value(seat, "Useable").GetInt32(), Is.EqualTo(1));
+                Assert.That(Value(seat, "OnUsed").GetString(), Is.EqualTo("zep_use_chair"));
+                var alignment = MathF.Cos(Value(seat, "Bearing").GetSingle() - bearing);
+                Assert.That(reversed ? -alignment : alignment, Is.GreaterThan(0.99f), $"Facing at {center}");
+                if (i > 0)
+                    Assert.That(Vector3.Dot(Position(seat) - Position(onBench[i - 1]), length),
+                        Is.GreaterThan(0.65f), $"Seat spacing at {center}");
+            }
+        }
+
+        static Vector3 Position(JsonElement p) =>
+            new(Value(p, "X").GetSingle(), Value(p, "Y").GetSingle(), Value(p, "Z").GetSingle());
     }
 
     private static void AssertTeleport(JsonElement area, string destination)

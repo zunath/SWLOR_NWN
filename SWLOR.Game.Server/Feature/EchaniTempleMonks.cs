@@ -225,8 +225,10 @@ namespace SWLOR.Game.Server.Feature
             var host = GetUniqueObject(GetLocalString(stop, "ECHANI_HOST"));
             var hostPresent = GetIsObjectValid(host) && GetObjectType(host) == ObjectType.Creature &&
                               GetArea(host) == GetArea(stop) && GetDistanceBetween(host, stop) <= 8f;
-            var hostCanReply = beat == Tags.Length && hostPresent && Available(host) &&
-                               GetCurrentAction(host) == ActionType.Invalid;
+            var hostAvailable = beat == Tags.Length && hostPresent && Available(host);
+            var hostAction = hostAvailable ? GetCurrentAction(host) : ActionType.Invalid;
+            var hostCanReply = hostAvailable && CanReplyDuringAction(hostAction,
+                CivilianPatrol.HasRoute(host), CivilianPatrol.OwnsMovement(host));
             var speakerIndex = SceneSpeakerIndex(beat, hostCanReply);
             if (speakerIndex < 0)
             {
@@ -238,8 +240,9 @@ namespace SWLOR.Game.Server.Feature
 
             if (speakerIndex == Tags.Length)
             {
-                // Existing residents keep their movement and conversation queues.
-                SetFacingPoint(GetPosition(monks[monks.Length - 1]), host);
+                // Speak immediately without turning a walking resident or interrupting the patrol queue.
+                if (hostAction != ActionType.MoveToPoint)
+                    SetFacingPoint(GetPosition(monks[monks.Length - 1]), host);
                 AssignCommand(host, () => SpeakString(Reply(scene)));
                 return;
             }
@@ -253,6 +256,10 @@ namespace SWLOR.Game.Server.Feature
                 ActionPlayAnimation(Animation.LoopingTalkNormal, 1f, 3f);
             });
         }
+
+        private static bool CanReplyDuringAction(ActionType action, bool hasPatrol, bool patrolMoving) =>
+            action == ActionType.Invalid ||
+            hasPatrol && (action == ActionType.Wait || action == ActionType.MoveToPoint && patrolMoving);
 
         private static int SceneSpeakerIndex(int beat, bool hostCanReply) =>
             beat >= 0 && beat < Tags.Length ? beat :
@@ -281,14 +288,14 @@ namespace SWLOR.Game.Server.Feature
             ("errands", 2) => "Then it's fortunate she's carrying it. We'll keep the lane clear for you.",
             ("cloth", 0) => "Cerin, your stitching has survived another week of practice.",
             ("cloth", 1) => "Mine pulls across the back when I reach. Is that the coat, or my stance?",
-            ("cloth", 2) => "Both, perhaps. Would you check his sleeve before he blames our drills?",
+            ("cloth", 2) => "Before he blames our drills, could you have a look at the seam?",
             ("teacher", 0) => "Toren. Have these two learned to listen with their feet yet?",
-            ("teacher", 1) => "Toren, how do you spot a feint before the strike?",
+            ("teacher", 1) => "How do you spot a feint before the strike?",
             ("teacher", 2) => "I keep watching the hands. You told us to watch where the weight settles.",
             ("grove", 0) => "Sera, how are the beds in Veylan weathering the cold?",
             ("grove", 1) => "Which leaves can we gather without harming the new shoots?",
             ("grove", 2) => "And should we look for a basket in the market? Yours sounded ready to retire.",
-            ("sentinel", 0) => "Sentinel Daren Or. We will take a moment here before continuing our walk.",
+            ("sentinel", 0) => "Morning, Sentinel. Mind if we rest here a moment?",
             ("sentinel", 1) => "Is there much trouble on the road today, Sentinel?",
             ("sentinel", 2) => "We'll keep clear of the shuttle approach. We're walking back through the city.",
             ("river", 0) => "Listen to the river before you speak. Sit, and settle your breathing.",
@@ -306,7 +313,7 @@ namespace SWLOR.Game.Server.Feature
             ("ward", 0) => "The city is waking. Give the workers room to pass.",
             ("ward", 1) => "They carry those loads all morning. My arms ached after one practice round.",
             ("ward", 2) => "Perhaps we should offer to carry something on the way back.",
-            ("port", 0) => "Every arrival brings someone else's understanding of the world.",
+            ("port", 0) => "Watch who comes through the gate. You can learn a lot by seeing how strangers carry themselves.",
             ("port", 1) => "I'd like to ask a visiting fighter how they train. Would that sound like a challenge?",
             ("port", 2) => "It might if you open with your usual stance. Start with your name.",
             ("practice", 0) => "Remember this ground. A careful step matters as much as a strong strike.",

@@ -1,0 +1,129 @@
+{
+  "__data_type": "UTI ",
+  "AddCost": {
+    "type": "dword",
+    "value": 0
+  },
+  "BaseItem": {
+    "type": "int",
+    "value": 17
+  },
+  "Charges": {
+    "type": "byte",
+    "value": 0
+  },
+  "Cloth1Color": {
+    "type": "byte",
+    "value": 165
+  },
+  "Cloth2Color": {
+    "type": "byte",
+    "value": 135
+  },
+  "Comment": {
+    "type": "cexostring",
+    "value": ""
+  },
+  "Cost": {
+    "type": "dword",
+    "value": 0
+  },
+  "Cursed": {
+    "type": "byte",
+    "value": 0
+  },
+  "DescIdentified": {
+    "type": "cexolocstring",
+    "value": {
+      "0": "A silver crescent crowns this Highcrest helm. Crimson cords lace together the overlapping plates at the nape."
+    }
+  },
+  "Description": {
+    "type": "cexolocstring",
+    "value": {
+      "0": "Silvered Highcrest guard equipment with dark cloth and red livery."
+    }
+  },
+  "Identified": {
+    "type": "byte",
+    "value": 1
+  },
+  "Leather1Color": {
+    "type": "byte",
+    "value": 37
+  },
+  "Leather2Color": {
+    "type": "byte",
+    "value": 26
+  },
+  "LocalizedName": {
+    "type": "cexolocstring",
+    "value": {
+      "0": "[NPC] Highcrest Grey Guard Helm"
+    }
+  },
+  "Metal1Color": {
+    "type": "byte",
+    "value": 60
+  },
+  "Metal2Color": {
+    "type": "byte",
+    "value": 93
+  },
+  "ModelPart1": {
+    "type": "byte",
+    "value": 249
+  },
+  "PaletteID": {
+    "type": "byte",
+    "value": 9
+  },
+  "Plot": {
+    "type": "byte",
+    "value": 1
+  },
+  "PropertiesList": {
+    "type": "list",
+    "value": []
+  },
+  "StackSize": {
+    "type": "word",
+    "value": 1
+  },
+  "Stolen": {
+    "type": "byte",
+    "value": 0
+  },
+  "Tag": {
+    "type": "cexostring",
+    "value": "hc_guard_grey"
+  },
+  "TemplateResRef": {
+    "type": "resref",
+    "value": "hc_guard_grey"
+  },
+  "xModelPart1": {
+    "type": "word",
+    "value": 249
+  },
+  "VarTable": {
+    "type": "list",
+    "value": [
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "NO_ECONOMY"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 1
+        },
+        "Value": {
+          "type": "int",
+          "value": 1
+        }
+      }
+    ]
+  }
+}

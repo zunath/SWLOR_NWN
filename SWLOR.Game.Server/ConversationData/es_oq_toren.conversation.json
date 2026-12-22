@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Easy through that turn. You are walking as though the street owes you a clear path. It never does.",
+          "Text": "Mind that turn. You can't see who's coming until you're nearly in their way.",
           "Style": 0,
           "Color": null
         }
@@ -141,7 +141,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "I will leave you to your day.",
+        "Text": "I'll let you get back to it.",
         "Style": 4,
         "Color": null
       },
@@ -159,7 +159,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "There was something else I wanted to ask.",
+        "Text": "One more question.",
         "Style": 4,
         "Color": null
       },

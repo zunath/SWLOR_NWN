@@ -173,7 +173,7 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "hc_guard_plate"
+          "value": "hc_retainer"
         }
       }
     ]

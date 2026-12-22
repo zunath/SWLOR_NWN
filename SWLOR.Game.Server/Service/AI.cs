@@ -575,6 +575,13 @@ namespace SWLOR.Game.Server.Service
             return IsTargetBeyondLeash(creature, target, homeLocation);
         }
 
+        internal static bool IsWithinCombatLeash(uint creature, uint target)
+        {
+            var home = GetLocalLocation(creature, "HOME_LOCATION");
+            return GetIsObjectValid(target) && GetIsObjectValid(GetAreaFromLocation(home)) &&
+                   !IsTargetBeyondLeash(creature, target, home);
+        }
+
         private static bool IsTargetBeyondLeash(uint creature, uint target, Location homeLocation)
         {
             var leashRadius = GetCombatLeashRadius(creature, target);

@@ -43,6 +43,36 @@ public class LootTableDefinitionTests
     }
 
     [Test]
+    public void CinderheartWyrm_RollsSupplementalTierFourAndFiveLoot()
+    {
+        var tables = new EshanLootTableDefinition().BuildLootTables();
+        tables["ESHAN_CINDERHEART_WYRM"].Select(item => item.Resref)
+            .Should().Equal("nx_basalt_belt");
+        var materials = tables["ESHAN_CINDERHEART_WYRM_MATERIALS"];
+        materials.Select(item => (item.Resref, item.Weight, item.MaxQuantity))
+            .Should().BeEquivalentTo(new[] { ("ref_keromber", 60, 2), ("ref_jasioclase", 35, 1), ("ref_arkoxit", 5, 1) });
+
+        var lockboxes = tables["ESHAN_CINDERHEART_WYRM_LOCKBOX"];
+        lockboxes.IsRare.Should().BeTrue();
+        lockboxes.Select(item => (item.Resref, item.Weight))
+            .Should().BeEquivalentTo(new[] { ("lockbox_t4", 75), ("lockbox_t5", 25) });
+        lockboxes.Should().OnlyContain(item => item.MaxQuantity == 1 && item.IsRare);
+
+        using var creature = JsonDocument.Parse(File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName, "Module", "utc", "esh_nx_wyrm.utc.json")));
+        var rolls = creature.RootElement.GetProperty("VarTable").GetProperty("value").EnumerateArray()
+            .Select(variable => (
+                Name: variable.GetProperty("Name").GetProperty("value").GetString()!,
+                Value: variable.GetProperty("Value").GetProperty("value")))
+            .Where(variable => variable.Name.StartsWith("LOOT_TABLE_", StringComparison.Ordinal))
+            .ToDictionary(variable => variable.Name, variable => variable.Value.GetString());
+
+        rolls.Should().Contain("LOOT_TABLE_1", "ESHAN_CINDERHEART_WYRM,100,1");
+        rolls.Should().Contain("LOOT_TABLE_2", "ESHAN_CINDERHEART_WYRM_MATERIALS,100,2");
+        rolls.Should().Contain("LOOT_TABLE_3", "ESHAN_CINDERHEART_WYRM_LOCKBOX,100,1");
+    }
+
+    [Test]
     public void EshanMaps_UseASeparateRareLootTableWiredToEveryEnemy()
     {
         var expectedMaps = new HashSet<string>

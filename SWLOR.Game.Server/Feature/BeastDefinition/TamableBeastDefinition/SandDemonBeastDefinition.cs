@@ -15,8 +15,8 @@ namespace SWLOR.Game.Server.Feature.BeastDefinition.TamableBeastDefinition
         {
             _builder.Create(BeastType.SandDemon)
                 .Name("Sand Demon")
-                .Appearance(AppearanceType.DemonBebilith1)
-                .AppearanceScale(0.5f)
+                .Appearance(AppearanceType.SWLORSandDemon)
+                .AppearanceScale(0.4f)
                 .SoundSetId(390)
                 .PortraitId(718)
                 .CombatStats(AbilityType.Vitality, AbilityType.Might)

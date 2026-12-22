@@ -83,7 +83,9 @@ namespace SWLOR.Game.Server.Service.ScavengeService
 
             // No room or a missed export can leave the same damaged file in the vault after the old
             // claim was set aside. Matching bytes alone are unsafe: a later payout can be damaged too.
-            var held = character.HeldScavengeReturns?.LastOrDefault();
+            // A failed recount may add a live hold without changing the file. Only the last
+            // hold read from disk can identify the damaged receipt still in the vault.
+            var held = character.HeldScavengeReturns?.LastOrDefault(entry => entry?.FileSequence != null);
             if (held?.FileSequence is int sequence && held.ReturnId != character.ScavengeReturnId &&
                 ScavengeReceipt.LoadedSequence(character.Id) == sequence &&
                 ScavengeReceipt.ForExport(character.Id) == held.Receipt)

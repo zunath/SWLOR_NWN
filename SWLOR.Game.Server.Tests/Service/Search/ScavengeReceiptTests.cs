@@ -397,6 +397,110 @@ public class ScavengeReceiptTests
         Count(Credits).Should().Be(23);
     }
 
+    [TestCase(false, 0)]
+    [TestCase(false, 41)]
+    [TestCase(true, 41)]
+    public void UnexportedHoldCannotHideTheDamagedFileBehindAnUnpaidFind(bool board, int sequence)
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        var first = _player.ScavengeReturnId;
+        _file = "{";
+        Login(sequence);
+
+        // A failed recount creates another hold in memory. The vault still contains the first receipt.
+        var uncertain = new ScavengeFind("elec_imperfect", 1, false);
+        ScavengeReturn.QueueFind(_player, uncertain);
+        Save(_player);
+        Assert.Throws<IOException>(() => ScavengeReturn.ReturnFinds(_player,
+            key => Count(key) == 0 ? 0 : throw new IOException(), Give, Save, Export, uncertain));
+        var second = _player.ScavengeReturnId;
+
+        var find = new ScavengeFind(Scrap, 1, false);
+        if (board)
+            _player.PendingScavengeFinds[Scrap] = 1;
+        else
+            ScavengeReturn.QueueFind(_player, find);
+        Save(_player);
+        Collect((_, _) => { }, only: board ? null : find).Remainder[Scrap].Should().Be(1);
+        _file.Should().Be("{");
+
+        Login(sequence);
+        _player.HeldScavengeReturns.Select(held => held.ReturnId).Should().Equal(first, second);
+        _player.HeldScavengeReturns[0].FileSequence.Should().Be(sequence);
+        _player.HeldScavengeReturns[1].FileSequence.Should().BeNull();
+        var recovered = Collect();
+        recovered.Should().NotBeNull();
+        recovered.Delivered.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, int>(Scrap, 1));
+        Collect(Unexpected).Should().BeNull();
+        Login(sequence + 1);
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(1);
+        Count(Credits).Should().Be(20);
+        Count(uncertain.Resref).Should().Be(0);
+        _player.HeldScavengeReturns.Select(held => held.ReturnId).Should().Equal(first, second);
+    }
+
+    [Test]
+    public void OlderMatchingDamageCannotBypassANewerFileHold()
+    {
+        _player.ScavengeFindsAwaitingRoom[Credits] = 20;
+        Collect();
+        _file = "{";
+        Login(41);
+        _player.PendingScavengeFinds[Credits] = 3;
+        Collect();
+        _file = "null";
+        Login(42);
+        _player.PendingScavengeFinds[Scrap] = 1;
+        Collect();
+        var latest = _player.ScavengeReturnId;
+
+        // A file with a rolled-back stamp cannot prove the most recent payout is missing.
+        _file = "{";
+        Login(41);
+        Collect(Unexpected).Should().BeNull();
+        _player.ScavengeReturnId.Should().Be(latest);
+        Count(Scrap).Should().Be(1);
+        _player.HeldScavengeReturns.Should().HaveCount(2);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SlowLogoutKeepsCheckingUntilRemovalOrReconnect(bool reconnect)
+    {
+        _player.ScavengeFindsAwaitingRoom[Scrap] = 1;
+        Collect(export: () => { });
+        var pending = new Queue<Action>();
+        var present = true;
+        var delays = new List<double>();
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => present, (action, delay) =>
+        {
+            delays.Add(delay.TotalSeconds);
+            pending.Enqueue(action);
+        });
+        for (var i = 0; i < 6; i++)
+        {
+            pending.Should().ContainSingle();
+            pending.Dequeue()();
+        }
+        delays.Should().Equal(2, 4, 8, 16, 32, 60, 60);
+
+        Export();
+        _file.Should().NotBeNullOrEmpty();
+        present = false;
+        if (reconnect)
+            Login(1);
+
+        pending.Dequeue()();
+        pending.Should().BeEmpty();
+        ScavengeReceipt.ForExport(_player.Id).Should().Be(reconnect ? _file : null);
+        if (!reconnect)
+            Login(1);
+        Collect(Unexpected).Should().BeNull();
+        Count(Scrap).Should().Be(1);
+    }
+
     [Test]
     public void LogoutKeepsReceiptThroughFinalExportThenReleasesIt()
     {
@@ -404,7 +508,7 @@ public class ScavengeReceiptTests
         Collect(export: () => { });
         var pending = new Queue<Action>();
         var present = true;
-        ScavengeReceipt.ReleaseOnExit(_player.Id, () => present, pending.Enqueue);
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => present, (action, _) => pending.Enqueue(action));
         pending.Dequeue()();
         Export();
         _file.Should().NotBeNullOrEmpty();
@@ -423,7 +527,7 @@ public class ScavengeReceiptTests
     {
         ScavengeReceipt.Load(_player.Id, "{");
         Action cleanup = null;
-        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, action => cleanup = action);
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, (action, _) => cleanup = action);
         ScavengeReceipt.Load(_player.Id, "{");
         if (newGrant)
         {
@@ -440,7 +544,7 @@ public class ScavengeReceiptTests
     [Test]
     public void LogoutWithoutAReceiptDoesNotScheduleWork()
     {
-        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, _ => Assert.Fail("No receipt to release."));
+        ScavengeReceipt.ReleaseOnExit(_player.Id, () => false, (_, _) => Assert.Fail("No receipt to release."));
     }
 
     [Test]

@@ -69,14 +69,15 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             Receipts[characterId] = (JsonSerializer.Serialize(receipt, Options), false, null, ++_version);
 
         // Module exit runs before the final character export. Keep that receipt until the creature is gone.
-        public static void ReleaseOnExit(string characterId, Func<bool> present, Action<Action> defer)
+        public static void ReleaseOnExit(string characterId, Func<bool> present, Action<Action, TimeSpan> defer)
         {
             if (string.IsNullOrEmpty(characterId) || !Receipts.TryGetValue(characterId, out var leaving))
                 return;
 
             // Even a login that loads identical bytes owns a different entry.
             var version = leaving.Version;
-            var retries = 2;
+            // Keep one check pending while the creature still exists. Back off on slow logouts.
+            var delaySeconds = 2;
             void Release()
             {
                 if (!Receipts.TryGetValue(characterId, out var current) || current.Version != version)
@@ -84,11 +85,14 @@ namespace SWLOR.Game.Server.Service.ScavengeService
 
                 if (!present())
                     Clear(characterId);
-                else if (retries-- > 0)
-                    defer(Release);
+                else
+                {
+                    delaySeconds = Math.Min(delaySeconds * 2, 60);
+                    defer(Release, TimeSpan.FromSeconds(delaySeconds));
+                }
             }
 
-            defer(Release);
+            defer(Release, TimeSpan.FromSeconds(delaySeconds));
         }
 
         internal static void Clear(string characterId) => Receipts.Remove(characterId);

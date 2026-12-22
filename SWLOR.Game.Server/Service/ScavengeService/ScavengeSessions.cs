@@ -65,7 +65,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                 {
                     var id = GetObjectUUID(player);
                     ScavengeReceipt.ReleaseOnExit(id, () => GetIsObjectValid(GetObjectByUUID(id)),
-                        action => Scheduler.Schedule(action, TimeSpan.FromSeconds(2)));
+                        (action, delay) => Scheduler.Schedule(action, delay));
                 }
             }
         }

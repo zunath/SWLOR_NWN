@@ -127,7 +127,11 @@ headless Avalonia view checks. These test references do not change the productio
 
 1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux, or auto-detected from the
    repo layout. A valid root contains `are/` and `utc/` subfolders. If neither works the status bar
-   says so; set `moduleRoot` in that settings file and restart.
+   says so; set `moduleRoot` in that settings file and restart. The saved root wins over
+   auto-detection, and installed and source builds share this file: a source build opens a
+   workspace created earlier rather than its own checkout's `Module/`, and edits there stay out of
+   Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
+   checkout's `Module` folder, and reopen. The window title names the folder that holds the open root.
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including

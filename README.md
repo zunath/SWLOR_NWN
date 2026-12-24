@@ -22,7 +22,7 @@ The first workspace downloads SWLOR assets; later workspaces reuse them. Updatin
 
 Conversation changes need a matching server build before you can test them in game. The maintainer builds and tests your contribution.
 
-No toolset release is published yet. Until one is, use the source checkout. More detail: [toolset guide](SWLOR.Toolset/README.md).
+To open a pull request from your own fork instead, use the source checkout below. More detail: [toolset guide](SWLOR.Toolset/README.md).
 
 ## Set up the source checkout
 
@@ -47,6 +47,8 @@ Setup initializes the pinned `SWLOR_Haks` submodule, prepares the native NWN too
 | `CheckSetup.cmd` | `./CheckSetup.sh` | Lists missing prerequisites without changing submodules, native tools, or containers (builds the small checker on first run) |
 | `StartToolset.cmd` | `./StartToolset.sh` | Builds and opens the toolset |
 | `StartServer.cmd` | `./StartServer.sh` | Packs the module, deploys it, and runs a local server (slow the first time; Ctrl+C stops it) |
+
+A toolset started with `StartToolset.cmd` or `./StartToolset.sh` edits this checkout's `Module/` folder, so your saves show in `git status`; commit them and open a pull request from your fork. The window title names the folder being edited (the checkout's folder name, or `SWLOR Workspace ...`). The installed toolset and a source build share one settings file, so a source build opens a workspace you created earlier (including one made through **Choose workspace** on a setup error). Edits there do not reach Git: export them with **File → Export Contribution**, or choose **File → Workspaces → Open existing workspace**, select this checkout's `Module` folder, and reopen the toolset.
 
 To run a local server, also install Docker Desktop (Linux containers) on Windows, or Docker Engine with the Compose plugin on Linux. Check it with `CheckSetup.cmd -Profile Server` or `./CheckSetup.sh --profile Server`. To join the server, you need NWN:EE.
 

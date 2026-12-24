@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using NWN.Native.API;
 using NWNX.NET;
@@ -13,9 +15,10 @@ namespace SWLOR.Game.Server.Native
 {
     /// <summary>
     /// The engine sends the same deflect reaction for melee and ranged attacks, but the client turns
-    /// that reaction into the shield block for every ranged attack, shield or not. A lightsaber or
-    /// saberstaff wielder without a shield gets the weapon parry reaction instead, which the client
-    /// plays as the parry clip of the defender's grip, including any clip mapped over it.
+    /// that reaction into the shield block for every ranged attack, shield or not. A defender who holds
+    /// a melee weapon and no shield gets the weapon parry reaction instead, which the client plays as
+    /// the parry clip of the defender's grip, including any clip mapped over it. Unarmed defenders
+    /// (katars and power gloves included) and ranged weapons keep the engine's reaction.
     /// </summary>
     public static unsafe class RangedDeflectionAnimation
     {
@@ -28,6 +31,16 @@ namespace SWLOR.Game.Server.Native
         /// The client's own parry reaction: 1hparryr, 2wparryr, 2hparryr or plparryr by grip.
         /// </summary>
         public const ushort ParryReaction = 207;
+
+        /// <summary>Weapons held in the hand that parry with their own grip. Katars and power gloves fight unarmed.</summary>
+        private static readonly HashSet<BaseItem> _parryingWeapons = new(Item.VibrobladeBaseItemTypes
+            .Concat(Item.VibroknifeBaseItemTypes)
+            .Concat(Item.LightsaberBaseItemTypes)
+            .Concat(Item.HeavyVibrobladeBaseItemTypes)
+            .Concat(Item.SpearBaseItemTypes)
+            .Concat(Item.TwinBladeBaseItemTypes)
+            .Concat(Item.SaberstaffBaseItemTypes)
+            .Concat(Item.StaffBaseItemTypes));
 
         private static FunctionHook* _hook;
 
@@ -56,12 +69,7 @@ namespace SWLOR.Game.Server.Native
             if (Item.ShieldBaseItemTypes.Contains(leftHand))
                 return reaction;
 
-            return IsSaber(rightHand) || IsSaber(leftHand) ? ParryReaction : reaction;
-        }
-
-        private static bool IsSaber(BaseItem item)
-        {
-            return Item.LightsaberBaseItemTypes.Contains(item) || Item.SaberstaffBaseItemTypes.Contains(item);
+            return _parryingWeapons.Contains(rightHand) || _parryingWeapons.Contains(leftHand) ? ParryReaction : reaction;
         }
 
         [UnmanagedCallersOnly]

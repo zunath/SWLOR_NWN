@@ -15,5 +15,6 @@ public enum AnimationEquipmentRequirement
     Throwing,
     TwinPistol,
     OneHandedWithOffHand,
-    PistolWithOffHand
+    PistolWithOffHand,
+    HeavyBladeWithFreeOffHand
 }

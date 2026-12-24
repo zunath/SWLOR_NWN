@@ -30,7 +30,7 @@ internal static class BulkMotionAuthor
         var gripPrefix = motion.EquipmentRequirement switch
         {
             "OneHanded" or "OneHandedWithOffHand" or "WeaponAndShield" or "Pistol" or "PistolWithOffHand" => "1h",
-            "TwoHanded" => "2h",
+            "TwoHanded" or "HeavyBladeWithFreeOffHand" => "2h",
             "Polearm" => "pl",
             "DualWield" => "2w",
             "Unarmed" => "nw",

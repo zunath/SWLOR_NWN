@@ -40,9 +40,9 @@ The generated tint materials share three fragment shaders in
 `SWLOR_Haks/sw_shader`: `fs_plt_tinter`, `fs_plt_tinter_nm`, and
 `fs_plt_hair_nm`. A change to palette lighting must cover all three, including
 materials shared by multiple models through `tintmap.2da`.
-Helmet 223 alone uses a fourth, `fs_rv_kotor223`: `fs_plt_tinter_nm` plus an
-environment reflection. Make every `fs_plt_tinter_nm` change there too;
-`TestTintMaterialProfiles` fails if anything but the reflection code differs.
+Helmet 223 alone uses a fourth, `fs_rv_kotor223`: `fs_plt_tinter_nm` for its hood
+plus an undyed mask with an environment reflection. Make every `fs_plt_tinter_nm`
+change there too; `TestTintMaterialProfiles` fails if anything but the mask code differs.
 
 The current item catalog includes helmet and cloak materials; weapons
 continue to use their native model/color choices. Hand-slot resolver support
@@ -99,11 +99,13 @@ The mapped shader's opt-in `useAuthoredDiffuse` preserves original colors for
 native presets and reset. Explicit RGB replaces the hue using the original
 luminance detail, without sampling the obsolete PLT. Helmet 101 retains its
 generated render heads and RGB editor support.
-Helmet 223 (Darth Revan's mask and hood) uses this mode too, so preset dyes do not
-change it. It binds the `rv_kotor223` artwork and the `rv_k1metal` environment in
-`texture9`; the artwork's alpha sets how much each texel reflects (opaque does not).
-Its `authoredDiffuse` and `diffuseSha256` source fields keep the generator from
-returning it to the dye palette. Other materials leave this mode off.
+Other materials leave this mode off.
+Helmet 223 (Darth Revan's mask and hood) mixes both kinds. Its hood is Cloth 1 and
+takes preset dyes and custom RGB like any palette material. Its mask and eye strip
+(every other layer) always show the `rv_kotor223` artwork, reflecting the `rv_k1metal`
+environment in `texture9` by the artwork's alpha (opaque does not reflect), and take no
+dye. Its `authoredDiffuse` and `diffuseSha256` source fields keep the generator from
+returning the mask to the dye palette.
 After regenerating controls, run `GenerateTintMapAssets.py --refresh-model-bindings`
 and `GenerateHelmetRgbModels.py --apply`. Rebuild `sw_shader`, `sw_item`,
 `sw_pt_helm`, `sw_pt_neck`, `sw_pt_lshin`, `sw_pt_head`, `sw_tint_mtr`, the changed

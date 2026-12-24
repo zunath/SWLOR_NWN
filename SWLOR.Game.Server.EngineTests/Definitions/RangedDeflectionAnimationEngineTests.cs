@@ -8,7 +8,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions;
 
 public static class RangedDeflectionAnimationEngineTests
 {
-    [EngineTest("A deflected shot sends the parry for a saber without a shield and the shield block otherwise",
+    [EngineTest("A deflected shot sends the parry for a melee weapon without a shield and the shield block otherwise",
         Category = "RangedDeflectionAnimation", TimeoutSeconds = 90f)]
     public static async Task DeflectedShotReaction(EngineTestContext ctx)
     {
@@ -23,8 +23,19 @@ public static class RangedDeflectionAnimationEngineTests
                      ("One lightsaber", "darklord_wp", "", parry),
                      ("Two lightsabers", "darklord_wp", "darklord_wp", parry),
                      ("Saberstaff", "npcsaberstaff001", "", parry),
+                     ("Electroblade", "electroblade_1", "", parry),
+                     ("Vibroblade", "b_longsword", "", parry),
+                     ("Two vibroblades", "b_longsword", "b_longsword", parry),
+                     ("Vibroknife", "b_knife", "", parry),
+                     ("Heavy vibroblade", "b_greatsword", "", parry),
+                     ("Polearm", "clanlsupolearm", "", parry),
+                     ("Twin blade", "b_twinblade", "", parry),
+                     ("Quarterstaff", "b_staff", "", parry),
                      ("Lightsaber and shield", "darklord_wp", "byysk_shield002", shieldBlock),
-                     ("Vibroblade", "b_longsword", "", shieldBlock),
+                     ("Vibroblade and shield", "b_longsword", "byysk_shield002", shieldBlock),
+                     ("Katar", "b_katar", "", shieldBlock),
+                     ("Power glove", "b_pglove", "", shieldBlock),
+                     ("Pistol", "b_pistol", "", shieldBlock),
                      ("Unarmed", "", "", shieldBlock)
                  })
         {

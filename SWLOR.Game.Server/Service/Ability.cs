@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
@@ -777,6 +778,16 @@ namespace SWLOR.Game.Server.Service
             return _lastActivationDenial;
         }
 
+        /// <summary>
+        /// Returns true while the creature carries an incapacitating status effect (dazed, stunned or
+        /// knocked down) or a native effect that stops it from using abilities, such as sleep.
+        /// </summary>
+        public static bool IsIncapacitated(uint creature)
+        {
+            return StatusEffect.HasStatusEffectCategory(creature, StatusEffectCategory.Incapacitating) ||
+                   AppliedEffects.HasAnyScriptType(creature, AbilityIncapacitationPolicy.BlocksAbilityUse);
+        }
+
         public static bool CanUseAbility(
             uint activator,
             uint target,
@@ -833,6 +844,14 @@ namespace SWLOR.Game.Server.Service
             if (!GetCommandable(activator))
             {
                 return Deny("You cannot take actions at this time.");
+            }
+
+            // Dazed, stunned, asleep, paralyzed, petrified and knocked down creatures cannot use
+            // abilities. The engine refuses their native feat use, but NPC AI and quick cast start
+            // abilities here directly, so the check must live in this gate.
+            if (IsIncapacitated(activator))
+            {
+                return Deny(AbilityIncapacitationPolicy.DenialMessage);
             }
 
             // Must be within line of sight.

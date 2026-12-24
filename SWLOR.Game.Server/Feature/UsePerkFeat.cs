@@ -256,6 +256,39 @@ namespace SWLOR.Game.Server.Feature
             return true;
         }
 
+        /// <summary>
+        /// Interrupts a cast or channel as soon as its creature is dazed, stunned, knocked down, put to
+        /// sleep, paralyzed or petrified, so it cannot finish an ability it can no longer use.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnEffectAppliedAfter)]
+        public static void InterruptActivationWhenIncapacitated()
+        {
+            var creature = OBJECT_SELF;
+            var activationId = GetActiveAbilityActivationId(creature);
+            if (string.IsNullOrEmpty(activationId))
+                return;
+
+            if (TryInterruptIncapacitated(creature, activationId))
+                return;
+
+            // A status effect's native control effect can land after the event for its tracking
+            // effect; check the same activation once more after the current script finishes.
+            DelayCommand(0f, () => TryInterruptIncapacitated(creature, activationId));
+        }
+
+        private static bool TryInterruptIncapacitated(uint creature, string activationId)
+        {
+            if (!GetIsObjectValid(creature) ||
+                !Ability.IsIncapacitated(creature) ||
+                !InterruptAbilityActivation(creature, activationId))
+            {
+                return false;
+            }
+
+            Messaging.FloatTextNearbyToPlayers(creature, ColorToken.Combat("Interrupted!"));
+            return true;
+        }
+
         private static void ClearAbilityActivationIdleSnapshots(uint activator)
         {
             Combat.ClearAbilityActivationIdleBonuses(activator);

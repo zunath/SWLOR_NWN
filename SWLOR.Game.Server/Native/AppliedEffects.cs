@@ -1,3 +1,4 @@
+using System;
 using NWN.Native.API;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -31,6 +32,25 @@ public static class AppliedEffects
     }
 
     public static bool MayHaveScriptType(uint obj, EffectTypeScript type) => MayHaveScriptType(obj, type, type);
+
+    /// <summary>
+    /// Returns true when an applied effect's script effect type, including the types GetEffectType hides
+    /// unless asked for all types (such as knockdown), matches the predicate.
+    /// </summary>
+    public static bool HasAnyScriptType(uint obj, Func<EffectTypeScript, bool> predicate)
+    {
+        var gameObject = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(obj)?.AsNWSObject();
+        if (gameObject == null)
+            return false;
+
+        foreach (var effect in gameObject.m_appliedEffects)
+        {
+            if (predicate((EffectTypeScript)effect.GetScriptEffectType(1)))
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Returns false only when no applied effect carries the tag.

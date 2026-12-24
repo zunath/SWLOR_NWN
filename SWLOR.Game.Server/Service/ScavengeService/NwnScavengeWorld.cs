@@ -78,25 +78,6 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         /// Gives a player the finds of a board whose visit never put them in a site (a restart, a death, a logout or a missing site), plus
         /// any finds an earlier return could not fit, and keeps whatever still has no room.
         /// </summary>
-        /// <remarks>
-        /// Three pieces of the player's record take part. <c>PendingScavengeFinds</c> holds the finds of a board in progress, or, between the
-        /// save and the clear of a return, the portion that return delivered. <c>PendingScavengeReturnSequence</c> stamps that delivered
-        /// portion with the craft file sequence of its export. <c>ScavengeFindsAwaitingRoom</c> holds what had no room.
-        /// Invariants:
-        /// <list type="bullet">
-        /// <item>An item is delivered only if the inventory really gained it. An item the engine put anywhere else (on the ground) is
-        /// destroyed and its quantity stays waiting, so nothing is looted twice or lost.</item>
-        /// <item>Only the delivered portion is ever stamped and cleared. The remainder is written in the same save as the stamp, as plain
-        /// unstamped waiting finds, so no login can read the stamp as covering it and clear it.</item>
-        /// <item>Before the stamp is saved the record still holds everything to be tried, and after it the record holds the delivered
-        /// portion (stamped) and the remainder, together exactly what was wanted. A crash before the export leaves the stamp above the
-        /// file's sequence, so the next login tries both again; a crash after it leaves the stamp covered, so that login only clears
-        /// the delivered portion and then tries the remainder. At login the check reads the sequence the file loaded with; later it
-        /// reads the last export.</item>
-        /// <item>The waiting finds are not <c>PendingScavengeFinds</c>, which a new board overwrites, so a board started while some are
-        /// waiting cannot merge with, replace or duplicate them. Every visit start first tries to deliver them.</item>
-        /// </list>
-        /// </remarks>
         public void ReturnPendingFinds(uint player, bool atLogin = false)
         {
             var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
@@ -106,6 +87,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             dbPlayer.PendingScavengeFinds ??= new Dictionary<string, int>();
             dbPlayer.ScavengeFindsAwaitingRoom ??= new Dictionary<string, int>();
 
+            // Settle returns stamped by the previous sequence-only format before issuing a new claim.
             var returned = dbPlayer.PendingScavengeReturnSequence;
             if (returned > 0 && dbPlayer.PendingScavengeFinds.Count > 0)
             {
@@ -127,28 +109,40 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                 DB.Set(dbPlayer);
             }
 
-            var wanted = ScavengeReturn.Merge(dbPlayer.PendingScavengeFinds, dbPlayer.ScavengeFindsAwaitingRoom);
-            if (wanted.Count == 0)
-                return;
-
             var names = new Dictionary<string, string>();
-            var split = ScavengeReturn.Divide(wanted, (resref, quantity) => Deliver(player, resref, quantity, names));
+            var split = ReturnFinds(player, dbPlayer, names);
+            if (split != null)
+                SendMessageToPC(player, ReturnMessage(split, names));
+        }
 
-            // The remainder is saved with the stamp (or alone when nothing was delivered) as plain waiting finds.
-            dbPlayer.ScavengeFindsAwaitingRoom = split.Remainder.ToDictionary(find => find.Key, find => find.Value);
+        internal static int ReturnWaitingFind(uint player, Player dbPlayer, ScavengeFind find)
+        {
+            var split = ReturnFinds(player, dbPlayer, new Dictionary<string, string>(), find);
+            return split?.Delivered.GetValueOrDefault(find.Resref) ?? 0;
+        }
 
-            var exportable = GetIsPC(player) && !GetIsDM(player) && !GetIsDMPossessed(player);
-            if (split.Delivered.Count > 0 && exportable)
-            {
-                var sequence = NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
-                dbPlayer.PendingScavengeFinds = split.Delivered.ToDictionary(find => find.Key, find => find.Value);
-                dbPlayer.PendingScavengeReturnSequence = sequence;
-                DB.Set(dbPlayer);
-                NwnCraftSessionWorld.Instance.FlushCharacter(player);
-            }
+        private static ScavengeReturnSplit ReturnFinds(uint player, Player dbPlayer, Dictionary<string, string> names,
+            ScavengeFind only = null)
+        {
+            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
+                return null;
 
-            ClearDeliveredFinds(dbPlayer);
-            SendMessageToPC(player, ReturnMessage(split, names));
+            var craft = NwnCraftSessionWorld.Instance;
+            var started = false;
+            return ScavengeReturn.ReturnFinds(dbPlayer,
+                resref => resref == ScavengeLoot.GoldResref ? GetGold(player) : CountInInventory(player, resref),
+                (resref, quantity) =>
+                {
+                    // Even a grant that throws after changing inventory can reach a later autosave.
+                    // Give that file a different sequence from any previously held receipt.
+                    if (!started)
+                    {
+                        craft.AdvanceFileSequence(player);
+                        started = true;
+                    }
+
+                    Deliver(player, resref, quantity, names);
+                }, DB.Set, () => craft.FlushCharacter(player), only);
         }
 
         private static void ClearDeliveredFinds(Player dbPlayer)
@@ -158,31 +152,24 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             DB.Set(dbPlayer);
         }
 
-        /// <summary>
-        /// Creates the item in the player's inventory and returns how many the inventory gained. A created item that is not in the
-        /// player's inventory (a full inventory leaves it on the ground) is destroyed, so it cannot be looted while its quantity stays
-        /// waiting. Credits are added to the player's gold, never as an inventory item, so their delivery is what the gold gained.
-        /// </summary>
-        private static int Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)
+        private static void Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)
         {
             if (resref == ScavengeLoot.GoldResref)
             {
-                var goldBefore = GetGold(player);
-                GiveGoldToCreature(player, quantity);
                 names[resref] = "Credits";
-                return Math.Clamp(GetGold(player) - goldBefore, 0, quantity);
+                GiveGoldToCreature(player, quantity);
+                return;
             }
 
-            var before = CountInInventory(player, resref);
             var item = CreateItemOnObject(resref, player, quantity);
-            if (GetIsObjectValid(item))
-            {
-                names[resref] = GetName(item);
-                if (GetItemPossessor(item) != player)
-                    DestroyObject(item);
-            }
+            if (!GetIsObjectValid(item))
+                return;
 
-            return CountInInventory(player, resref) - before;
+            // A full inventory leaves the item on the ground while the reward is still owed.
+            if (GetItemPossessor(item) != player)
+                DestroyObject(item);
+            else
+                names[resref] = GetName(item);
         }
 
         private static int CountInInventory(uint player, string resref)

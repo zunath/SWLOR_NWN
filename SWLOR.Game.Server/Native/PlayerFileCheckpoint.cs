@@ -5,11 +5,12 @@ using NWNX.NET.Native;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.CraftService.Minigame;
+using SWLOR.Game.Server.Service.ScavengeService;
 
 namespace SWLOR.Game.Server.Native
 {
     /// <summary>
-    /// Persists the migration checkpoint and the craft file sequence in BIC exports, which omit creature locals. The craft file
+    /// Persists the migration checkpoint, craft sequence and outstanding Search receipt in BIC exports. The craft file
     /// sequence (<c>CraftFileSeq</c>) is how a login tells whether the character file already holds an item transfer the player
     /// record says happened (see <c>CraftSessionLifecycle</c>); it is written only once it is above zero, so files of characters
     /// that never crafted carry no extra field.
@@ -22,6 +23,8 @@ namespace SWLOR.Game.Server.Native
         private static readonly byte[] FieldLabel = System.Text.Encoding.ASCII.GetBytes(FieldName + "\0");
         private static readonly byte[] CraftSequenceLabel = System.Text.Encoding.ASCII.GetBytes(CraftSequenceFieldName + "\0");
         private static readonly byte[] CharacterIdLabel = System.Text.Encoding.ASCII.GetBytes(CharacterIdFieldName + "\0");
+        private static readonly byte[] ScavengeReceiptLabel = System.Text.Encoding.ASCII.GetBytes("ScavengeReceipt\0");
+        private static readonly byte[] ScavengeSequenceLabel = System.Text.Encoding.ASCII.GetBytes("ScavFileSeq\0");
         private static FunctionHook* _saveHook;
         private static FunctionHook* _loadHook;
         private static FunctionHook* _readStatsHook;
@@ -80,6 +83,27 @@ namespace SWLOR.Game.Server.Native
 
                 using var craftName = new CExoString(CraftSessionFileSequence.Variable);
                 var craftSequence = scriptVars.GetInt(craftName);
+                if (ScavengeReceipt.HasReceipts)
+                {
+                    var id = ReadCharacterId(resource, structure);
+                    if (ScavengeReceipt.ForExport(id) is { } receipt)
+                    {
+                        var file = CResGFF.FromPointer(resource);
+                        var root = CResStruct.FromPointer(structure);
+                        using var value = new CExoString(receipt);
+                        fixed (byte* field = ScavengeReceiptLabel)
+                            saved = file.WriteFieldCExoString(root, value, field);
+                        if (saved == 0)
+                            return 0;
+
+                        var sequence = ScavengeReceipt.SequenceForExport(id, craftSequence);
+                        fixed (byte* field = ScavengeSequenceLabel)
+                            saved = file.WriteFieldINT(root, sequence, field);
+                        if (saved == 0)
+                            return 0;
+                    }
+                }
+
                 if (craftSequence <= 0)
                     return saved;
                 fixed (byte* field = CraftSequenceLabel)
@@ -174,7 +198,30 @@ namespace SWLOR.Game.Server.Native
             // A player logging back in before a restart has the locals they left with copied over these afterwards, so the value the
             // file loaded with is also kept outside the locals until the player enters the module.
             if (playerLogin)
-                LoadedCraftFileSequences.Record(ReadCharacterId(resource, structure), found != 0 ? craftSequence : 0, DateTime.UtcNow);
+            {
+                var characterId = ReadCharacterId(resource, structure);
+                var fileSequence = found != 0 ? craftSequence : 0;
+                LoadedCraftFileSequences.Record(characterId, fileSequence, DateTime.UtcNow);
+                var hasReceipt = 0;
+                using var none = new CExoString(string.Empty);
+                fixed (byte* field = ScavengeReceiptLabel)
+                {
+                    using var receipt = CResGFF.FromPointer(resource)
+                        .ReadFieldCExoString(CResStruct.FromPointer(structure), field, &hasReceipt, none);
+                    if (hasReceipt == 0)
+                        ScavengeReceipt.Load(characterId, null);
+                    else
+                    {
+                        // Older files only stored CraftFileSeq. Zero is a valid initial sequence.
+                        var hasSequence = 0;
+                        int receiptSequence;
+                        fixed (byte* label = ScavengeSequenceLabel)
+                            receiptSequence = CResGFF.FromPointer(resource)
+                                .ReadFieldINT(CResStruct.FromPointer(structure), label, &hasSequence, fileSequence);
+                        ScavengeReceipt.Load(characterId, receipt.ToString(), hasSequence != 0 ? receiptSequence : fileSequence);
+                    }
+                }
+            }
 
             if (found != 0 && craftSequence > 0)
             {

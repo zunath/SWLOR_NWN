@@ -16,6 +16,9 @@ namespace SWLOR.Runner
 
         private static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
+                // The setup scripts launch the runner from the repository root, so read appsettings.json
+                // from the build output instead of the current directory.
+                .UseContentRoot(AppContext.BaseDirectory)
                 .ConfigureAppConfiguration(builder =>
                 {
                     builder.AddJsonFile("appsettings.json", false, true);

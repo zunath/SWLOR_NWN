@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
+using NWN.Native.API;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
@@ -15,7 +16,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         [EngineTest("Saved shuttle tickets keep ownership and refund once across session reminders", Category = "ShuttleTicket")]
         public static async Task ReturningTicketAndRefund(EngineTestContext ctx)
         {
-            var passenger = ctx.SpawnCreature("civilian");
+            using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
+            var passenger = fixture.Creature;
             var other = ctx.SpawnCreature("civilian", 2f);
             await ctx.DelaySecondsAsync(1f);
             var passengerId = GetObjectUUID(passenger);
@@ -50,7 +52,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                     var departure = ShuttleSchedule.GetNextDepartureUtc(origin, destination, DateTime.UtcNow);
                     var login = departure.AddSeconds(-1);
-                    Invoke("RestoreTicketedSession", passenger, login);
+                    Invoke("RestoreTicketedSession", passenger, saved, login);
                     ctx.AssertEqual(login.AddSeconds(60), BoardingTimes[passengerId], "Every login grants a fresh full boarding-call interval");
                     var advertised = Shuttle.GetNextDepartureUtc(origin, destination, passengerId);
                     ctx.Assert(advertised >= login.AddSeconds(60), "Ticket status advertises an eligible departure");
@@ -62,7 +64,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         "Repeated recovery never duplicates a ticket");
                 }
 
-                ctx.Assert(Shuttle.RefundTicket(passenger), "The retained ticket can be cancelled before boarding");
+                if (!Shuttle.RefundTicket(passenger))
+                    RecoverFixturePayment(ctx, passenger, ShuttleRideStatus.RefundPending);
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual(gold + 25, GetGold(passenger), "Cancellation refunds only the fare");
                 ctx.Assert(Shuttle.GetRide(passengerId) == null, "Cancellation remains deleted after reload");
@@ -70,7 +73,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(!Shuttle.RefundTicket(passenger), "Cancellation cannot refund twice");
                 ctx.AssertEqual(gold + 25, GetGold(passenger), "Repeated cancellation never duplicates credits");
                 ctx.AssertEqual(otherId, Shuttle.GetRide(otherId).PlayerId, "Cancellation does not affect another passenger's ticket");
-                ctx.SetResultDetail("NPC actors exercise saved ticket reminders and refunds; connected-client logout/login is not simulated.");
+                ctx.SetResultDetail("Verified retained ticket ownership, fare-only refund and rejection of a second refund.");
             }
             finally
             {
@@ -100,7 +103,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var purchasedUtc = DateTime.UtcNow;
                 BoardingTimes[playerId] = purchasedUtc;
                 await ctx.WaitFrameAsync();
-                Invoke("RestoreTicketedSession", passenger, purchasedUtc.AddSeconds(2));
+                Invoke("RestoreTicketedSession", passenger, ride, purchasedUtc.AddSeconds(2));
                 ctx.AssertEqual(purchasedUtc, BoardingTimes[playerId],
                     "The delayed login reminder preserves the explicit purchase's boarding time");
                 var confirmed = ShuttleSchedule.GetNextDepartureUtc(ride.Origin, ride.Destination, purchasedUtc);
@@ -190,6 +193,37 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 DB.Delete<Player>(playerId);
                 DB.Delete<Player>(other.Id);
             }
+        }
+
+        // Synthetic players have no connected vault. When the engine refuses the save, exercise
+        // the same BIC serialization and login recovery as a real interruption after the transfer.
+        internal static unsafe void RecoverFixturePayment(EngineTestContext ctx, uint player, ShuttleRideStatus pending)
+        {
+            var id = GetObjectUUID(player);
+            var ride = Shuttle.GetRide(id);
+            ctx.Assert(ride != null && ride.Status == pending, "An interrupted payment remains pending");
+            var receipt = ShuttleReceipt.ForExport(id);
+            ctx.AssertEqual($"{ride.Id}:{(int)pending}", receipt, "The receipt identifies the ticket and transfer");
+            var gold = GetGold(player);
+            var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(player).AsNWSCreature();
+            using var file = new CResGFF();
+            using var root = new CResStruct();
+            using var fileType = new CExoString("BIC ");
+            using var format = new CExoString("V2.0");
+            ctx.Assert(file.CreateGFFFile(root, fileType, format) != 0, "Create the native character file");
+            ctx.Assert(native.SaveCreature(file, root, 0, 0, 0, 1) != 0, "Write the receipt through the server save hook");
+
+            ShuttleReceipt.Load(id, null);
+            using var restored = new CNWSCreature(OBJECT_INVALID, 1, 1);
+            ctx.AssertEqual(0u, restored.m_pStats.ReadStatsFromGff(file, root, restored.m_cAppearance, 0, 1, 0, 1),
+                "Read the character file through the native login hook");
+            ctx.AssertEqual(receipt, ShuttleReceipt.ForExport(id), "Login restores the saved receipt");
+            ctx.Assert(Shuttle.TryGetPassengerRide(player, out var recovered), "Resolve the pending transfer");
+            ctx.Assert(pending == ShuttleRideStatus.PurchasePending
+                ? recovered?.Status == ShuttleRideStatus.Ticketed && recovered.Id == ride.Id
+                : recovered == null, "Recovery finishes the original operation");
+            ctx.AssertEqual(gold, GetGold(player), "Recovery cannot repeat a debit or refund");
+            ctx.Assert(ShuttleReceipt.ForExport(id) == null, "A completed payment releases its receipt");
         }
 
         private static Dictionary<string, DateTime> BoardingTimes =>

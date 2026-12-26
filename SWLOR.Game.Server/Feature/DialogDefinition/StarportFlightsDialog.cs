@@ -76,7 +76,11 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                 return;
             }
 
-            var ride = Shuttle.GetRide(GetObjectUUID(player));
+            if (!Shuttle.TryGetPassengerRide(player, out var ride))
+            {
+                page.Header = "The terminal couldn't verify your ticket. Please try again in a moment.";
+                return;
+            }
 
             if (ride == null)
             {

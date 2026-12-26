@@ -143,11 +143,11 @@
       "OnEnterActions": [],
       "Choices": [
         {
-          "ChoiceId": "ask-nar-ticket",
+          "ChoiceId": "reply-00004",
           "Conditions": []
         },
         {
-          "ChoiceId": "reply-00004",
+          "ChoiceId": "ask-nar-ticket",
           "Conditions": []
         }
       ]

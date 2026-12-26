@@ -25,6 +25,37 @@ public sealed partial class QuestConversationTests
         session.VisibleChoices.Should().BeEmpty();
     }
 
+    [TestCase("new")]
+    [TestCase("active")]
+    [TestCase("complete")]
+    public void RoyMoss_RepeatingTheQuestionRowCannotBuyATicket(string delivery)
+    {
+        var purchases = 0;
+        var session = TalkToRoy(delivery, purchase: () => ++purchases == 1);
+        var question = session.VisibleChoices.ToList().FindIndex(choice => choice.Id == "ask-nar-ticket");
+        question.Should().BeGreaterThanOrEqualTo(0);
+        session.SelectChoice(question);
+        session.VisibleChoices.Should().Contain(choice => choice.Id == "buy-nar-ticket");
+        session.SelectChoice(question);
+        purchases.Should().Be(0);
+    }
+
+    [TestCase(true, "entry-00006")]
+    [TestCase(false, "missing-permit")]
+    public void SmugglerJoe_CompletedQuestOnlyGivesTravelDirectionsWithTheActualPass(bool permit, string page)
+    {
+        var graph = ReadGraphs().Single(g => g.Id == "tatsmugglerquest");
+        var runtime = new ConversationRuntime();
+        runtime.RegisterCondition("condition-completed-quest", (_, args) => args.Single() == "smuggler_favor");
+        runtime.RegisterCondition("condition-all-key-items", (_, args) =>
+            (KeyItemType)int.Parse(args.Single()) == KeyItemType.SmugglerPass && permit);
+        var session = new ConversationSession(graph, new ConversationContext(1, 2), runtime);
+        session.Start().Should().BeTrue();
+        session.CurrentNode.Id.Should().Be(page);
+        session.CurrentText.Single().Text.Contains("ride to Nar Shaddaa for free").Should().Be(permit);
+        session.VisibleChoices.Should().BeEmpty("a completed quest must not offer a second reward");
+    }
+
     [TestCase(false, false, false, 2500, "nar-ticket-orientation")]
     [TestCase(true, true, false, 2500, "nar-ticket-permit")]
     [TestCase(true, false, true, 2500, "nar-ticket-booked")]

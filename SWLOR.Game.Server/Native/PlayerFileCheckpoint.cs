@@ -6,11 +6,12 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.CraftService.Minigame;
 using SWLOR.Game.Server.Service.ScavengeService;
+using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.Native
 {
     /// <summary>
-    /// Persists the migration checkpoint, craft sequence and outstanding Search receipt in BIC exports. The craft file
+    /// Persists the migration checkpoint, craft sequence and outstanding Search and shuttle receipts in BIC exports. The craft file
     /// sequence (<c>CraftFileSeq</c>) is how a login tells whether the character file already holds an item transfer the player
     /// record says happened (see <c>CraftSessionLifecycle</c>); it is written only once it is above zero, so files of characters
     /// that never crafted carry no extra field.
@@ -25,6 +26,7 @@ namespace SWLOR.Game.Server.Native
         private static readonly byte[] CharacterIdLabel = System.Text.Encoding.ASCII.GetBytes(CharacterIdFieldName + "\0");
         private static readonly byte[] ScavengeReceiptLabel = System.Text.Encoding.ASCII.GetBytes("ScavengeReceipt\0");
         private static readonly byte[] ScavengeSequenceLabel = System.Text.Encoding.ASCII.GetBytes("ScavFileSeq\0");
+        private static readonly byte[] ShuttleReceiptLabel = System.Text.Encoding.ASCII.GetBytes("ShuttleReceipt\0");
         private static FunctionHook* _saveHook;
         private static FunctionHook* _loadHook;
         private static FunctionHook* _readStatsHook;
@@ -102,6 +104,16 @@ namespace SWLOR.Game.Server.Native
                         if (saved == 0)
                             return 0;
                     }
+                }
+
+                if (ShuttleReceipt.HasReceipts && ShuttleReceipt.ForExport(ReadCharacterId(resource, structure)) is { } ticket)
+                {
+                    using var value = new CExoString(ticket);
+                    fixed (byte* field = ShuttleReceiptLabel)
+                        saved = CResGFF.FromPointer(resource)
+                            .WriteFieldCExoString(CResStruct.FromPointer(structure), value, field);
+                    if (saved == 0)
+                        return 0;
                 }
 
                 if (craftSequence <= 0)
@@ -204,6 +216,14 @@ namespace SWLOR.Game.Server.Native
                 LoadedCraftFileSequences.Record(characterId, fileSequence, DateTime.UtcNow);
                 var hasReceipt = 0;
                 using var none = new CExoString(string.Empty);
+                fixed (byte* field = ShuttleReceiptLabel)
+                {
+                    var hasTicket = 0;
+                    using var ticket = CResGFF.FromPointer(resource)
+                        .ReadFieldCExoString(CResStruct.FromPointer(structure), field, &hasTicket, none);
+                    ShuttleReceipt.Load(characterId, hasTicket == 0 ? null : ticket.ToString());
+                }
+
                 fixed (byte* field = ScavengeReceiptLabel)
                 {
                     using var receipt = CResGFF.FromPointer(resource)

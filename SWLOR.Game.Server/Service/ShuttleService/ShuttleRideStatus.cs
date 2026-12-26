@@ -4,6 +4,9 @@ namespace SWLOR.Game.Server.Service.ShuttleService
     {
         Invalid = 0,
         Ticketed = 1,
-        InTransit = 2
+        InTransit = 2,
+        PurchasePending = 3,
+        RefundPending = 4,
+        Cancelled = 5
     }
 }

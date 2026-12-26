@@ -30,6 +30,7 @@ namespace SWLOR.Game.Server.Entity
         public PlanetType Destination { get; set; }
         public int FarePaid { get; set; }
         public int TaxPaid { get; set; }
+        public string CityPropertyId { get; set; } = string.Empty;
         public DateTime DepartureUtc { get; set; }
         public DateTime ArrivalUtc { get; set; }
     }

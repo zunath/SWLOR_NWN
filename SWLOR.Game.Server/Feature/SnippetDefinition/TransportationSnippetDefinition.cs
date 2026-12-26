@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SnippetService;
@@ -11,8 +12,19 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
         public Dictionary<string, SnippetDetail> BuildSnippets()
         {
             // Conditions
+            _builder.Create("condition-has-shuttle-ticket")
+                .Description("Checks whether the player already has a shuttle booking.")
+                .Phrase("the player has a shuttle ticket")
+                .NegatedPhrase("the player has no shuttle ticket")
+                .AppearsWhenAction((player, args) => Shuttle.GetRide(GetObjectUUID(player)) != null);
 
             // Actions
+            _builder.Create("action-buy-nar-ticket")
+                .Description("Books Roy Moss's one-way shuttle ticket from Viscara to Nar Shaddaa.")
+                .Phrase("books a one-way ticket to Nar Shaddaa through Roy Moss")
+                .ActionsTakenAction((player, args) => Shuttle.TryPurchaseTicket(player,
+                    PlanetType.Viscara, PlanetType.SmugglersMoon, string.Empty, 0f, throughRoyMoss: true));
+
             ActionTeleport("action-teleport", false);
             ActionTeleport("action-teleport-out-of-combat", true);
 

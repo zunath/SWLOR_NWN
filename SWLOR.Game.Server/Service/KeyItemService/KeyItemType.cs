@@ -172,7 +172,7 @@ namespace SWLOR.Game.Server.Service.KeyItemService
         DantooineShovel = 79,
         [KeyItem(KeyItemCategoryType.Keys, "Viscara Lake Basement Key", true, "This key allows you to enter the super secret sith basement! Shhhhhh!")]
         SithBasementKey = 80,
-        [KeyItem(KeyItemCategoryType.QuestItems, "Smuggler Pass", true, "You've been given a key pass to Nar Shaddaa.")]
+        [KeyItem(KeyItemCategoryType.QuestItems, "Smuggler Pass", true, "Permanent permit for travel to Nar Shaddaa. Book shuttles at regular fares or ride the smuggler's ship from Anchorhead for free.")]
         SmugglerPass = 86,
         [KeyItem(KeyItemCategoryType.Maps, "Smuggler's Moon Orbit Map", true, "Map of the space surrounding Smuggler's Moon.")]
         SmugglersMoonOrbitMap = 87,

@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service.DBService;
+using SWLOR.Game.Server.Service.KeyItemService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.ShuttleService;
 using SWLOR.NWN.API.Engine;
@@ -13,7 +14,7 @@ namespace SWLOR.Game.Server.Service
 {
     /// <summary>
     /// Handles scheduled passenger shuttle flights between planets.
-    /// Players purchase a ticket at a starport flights terminal, wait for the scheduled
+    /// Players purchase a ticket at a starport flights terminal or through Roy Moss, wait for the scheduled
     /// departure, ride an instanced shuttle interior, and are delivered to the destination
     /// planet's landing waypoint when the flight arrives.
     /// </summary>
@@ -32,6 +33,7 @@ namespace SWLOR.Game.Server.Service
             public DateTime LastBroadcastUtc { get; set; }
         }
 
+        internal const int RoyMossFare = 2500;
         internal const string ShuttleInteriorResref = "shuttle";
         private const string LegacyShuttleInteriorResref = "starship1_int";
         private const string ShuttleFlightIdVariable = "SHUTTLE_FLIGHT_ID";
@@ -854,8 +856,9 @@ namespace SWLOR.Game.Server.Service
         /// <param name="destination">The destination planet.</param>
         /// <param name="cityPropertyId">The city property Id receiving the transportation tax, if any.</param>
         /// <param name="taxRate">The transportation tax rate (0.0 - 0.25).</param>
+        /// <param name="throughRoyMoss">Book Roy's single Viscara to Nar Shaddaa fare instead of a terminal fare.</param>
         /// <returns>true if the ticket was purchased, false otherwise.</returns>
-        public static bool TryPurchaseTicket(uint player, PlanetType origin, PlanetType destination, string cityPropertyId, float taxRate)
+        public static bool TryPurchaseTicket(uint player, PlanetType origin, PlanetType destination, string cityPropertyId, float taxRate, bool throughRoyMoss = false)
         {
             if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return false;
@@ -873,7 +876,28 @@ namespace SWLOR.Game.Server.Service
                 return false;
             }
 
-            var fare = GalaxyMap.GetFare(origin, destination);
+            if (throughRoyMoss && (origin != PlanetType.Viscara || destination != PlanetType.SmugglersMoon ||
+                                   !string.IsNullOrEmpty(cityPropertyId) || taxRate != 0f))
+                return false;
+
+            // Roy books one ordinary ride. Only Joe's permanent pass unlocks the terminal fare.
+            if (destination == PlanetType.SmugglersMoon)
+            {
+                if (!KeyItem.HasKeyItem(player, KeyItemType.CZ220ShuttlePass))
+                    return false;
+
+                var hasPermit = KeyItem.HasKeyItem(player, KeyItemType.SmugglerPass);
+                if (throughRoyMoss && hasPermit)
+                {
+                    SendMessageToPC(player, "Your Smuggler Pass already lets you book at the regular fare.");
+                    return false;
+                }
+
+                if (!throughRoyMoss && !hasPermit)
+                    return false;
+            }
+
+            var fare = throughRoyMoss ? RoyMossFare : GalaxyMap.GetFare(origin, destination);
             var tax = (int)(taxRate * fare);
             var price = fare + tax;
 

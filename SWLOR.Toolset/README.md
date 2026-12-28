@@ -24,7 +24,7 @@ Install steps are in the [root README](../README.md#install-the-toolset). Packag
 - **Workspace:** on first run, choose **Create SWLOR workspace** or **Open existing workspace**. A workspace holds editable module resources, conversation graphs, the category catalog, and matching editor metadata. `swlor-workspace.json` records the original revision and file checksums.
 - **Assets:** HAKs and TLK download once per revision, separately from workspaces, and every workspace shares them. They live in `%LOCALAPPDATA%/SWLOR.Toolset/Assets/<revision>` on Windows and `~/.local/share/SWLOR.Toolset/Assets/<revision>` on Linux (`XDG_DATA_HOME` applies). NWN:EE supplies optional base-game assets.
 - **Switching workspaces:** use **File → Workspaces**, then reopen the application.
-- **Contributions:** **File → Export Contribution** writes a ZIP of added, changed, and deleted resources with original formatting. It never includes server code, credentials, or deployment configuration.
+- **Contributions:** **File → Export Contribution** writes a ZIP of a downloaded workspace's added, changed, and deleted resources with original formatting. It needs the workspace's `swlor-workspace.json`, so a repository checkout uses Git instead. It never includes server code, credentials, or deployment configuration.
 - **Updates:** **Help → Check for Updates** covers the Windows installer and Linux AppImage. Prerelease installs also see newer prereleases; stable installs see stable releases only. Workspaces and asset packs are never touched. Newer content arrives as a new workspace and never replaces local edits. Portable archives update by downloading a newer archive.
 
 ## Source build requirements
@@ -131,7 +131,10 @@ headless Avalonia view checks. These test references do not change the productio
    auto-detection, and installed and source builds share this file: a source build opens a
    workspace created earlier rather than its own checkout's `Module/`, and edits there stay out of
    Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
-   checkout's `Module` folder, and reopen. The window title names the folder that holds the open root.
+   checkout's `Module` folder, and reopen. That only changes where later saves go and copies
+   nothing: edits already saved stay in the earlier folder. Move them from a downloaded workspace
+   with **File → Export Contribution** and [Import a contribution](#import-a-contribution), or from
+   another checkout with Git. The window title names the folder that holds the open root.
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including

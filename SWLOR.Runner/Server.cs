@@ -1,4 +1,4 @@
-﻿using Ductus.FluentDocker.Services;
+using Ductus.FluentDocker.Services;
 using Ductus.FluentDocker.Builders;
 using Ductus.FluentDocker.Commands;
 using Ductus.FluentDocker.Extensions;

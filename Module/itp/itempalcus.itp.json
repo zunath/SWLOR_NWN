@@ -61770,6 +61770,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Split Pin Fishcakes"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "ns_fishcakes"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Fish Broth"
                     },
                     "RESREF": {

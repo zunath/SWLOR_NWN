@@ -1509,6 +1509,7 @@ namespace SWLOR.Game.Server.Service.CraftService
         EchaniGingerFish = 2280,
         EchaniGlazedPoultry = 2281,
         EchaniSeedPasteCakes = 2282,
+        SplitPinFishcakes = 2283,
 
         #endregion
 

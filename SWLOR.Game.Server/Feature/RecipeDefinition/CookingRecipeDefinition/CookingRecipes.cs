@@ -1352,6 +1352,18 @@ namespace SWLOR.Game.Server.Feature.RecipeDefinition.CookingRecipeDefinition
                 .Component("distilled_water", 1)
                 .KitchenParameters(dish: KitchenDish.Roast, targetSavory: 28, targetSweet: 0, targetSpice: 11, innerRadius: 5, outerRadius: 19, freshness: 78);
 
+            // Split Pin Fishcakes
+            _builder.Create(RecipeType.SplitPinFishcakes, SkillType.Agriculture)
+                .Category(RecipeCategoryType.Food)
+                .Resref("ns_fishcakes")
+                .Level(34)
+                .Quantity(1)
+                .EnhancementSlots(RecipeEnhancementType.Food, 2)
+                .Component("blindfish", 2)
+                .Component("crayfish", 1)
+                .Component("distilled_water", 1)
+                .KitchenParameters(dish: KitchenDish.Roast, targetSavory: 31, targetSweet: 6, targetSpice: 1, innerRadius: 8, outerRadius: 25, freshness: 77);
+
             _builder.Create(RecipeType.TuskenMeatBall, SkillType.Agriculture)
                 .Category(RecipeCategoryType.Food)
                 .Resref("tusken_mball")

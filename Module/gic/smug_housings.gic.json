@@ -3680,6 +3680,132 @@
           "type": "cexostring",
           "value": "Smuggler's Moon - Back market"
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Wall - Red Vents (Short)"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Red Vents"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Red Vents"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Door - Covered Entrance"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Signpost - Taxi Holo"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Street Light"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Door - Sealed Gate"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Lift to Coil Ward and the Split Pin"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Building 007"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Wall - Exterior Imp (Short)"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Sign - Street, Direction"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Generator - Wall"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Generator Pipes"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Generator Pipes"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Angled Brace"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Red Stripe"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Angled Brace"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Pillar - Red Stripe"
+        }
       }
     ]
   },
@@ -3710,6 +3836,13 @@
         "Comment": {
           "type": "cexostring",
           "value": "Emergency /stuck recovery at the Smugglers' Housing public arrival point. One per area; tag STUCK_WAYPOINT; not a patrol waypoint."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "NS_COIL_HOME"
         }
       }
     ]

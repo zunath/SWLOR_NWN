@@ -9687,6 +9687,25 @@
                     },
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Night Cook"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "ns_spin_cook"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "CR": {
+                      "type": "float",
+                      "value": 2.0
+                    },
+                    "FACTION": {
+                      "type": "cexostring",
+                      "value": "Commoner"
+                    },
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Street Food Vendor"
                     },
                     "RESREF": {

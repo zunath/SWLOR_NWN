@@ -2994,6 +2994,13 @@
           "type": "cexostring",
           "value": "[SWTOR] Vent - Wall Panel"
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Wall - Red Vents (Short)"
+        }
       }
     ]
   },

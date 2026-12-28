@@ -3806,6 +3806,20 @@
           "type": "cexostring",
           "value": "[SWTOR] Pillar - Red Stripe"
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Kiosk 004"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "[SWTOR] Kiosk 004"
+        }
       }
     ]
   },

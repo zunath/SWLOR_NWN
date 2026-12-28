@@ -9,12 +9,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare target folder
-        run: mkdir server\modules
+      - name: Build server
+        run: dotnet build -c Release .\SWLOR.Game.Server.sln -p:RunPostBuildEvent=Never
       - name: Build module
         working-directory: .\Module
         run: .\PackModule.cmd
-      - name: Upload artifact
+      - name: Upload server
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWEoW_dotnet
+          path: SWLOR.Game.Server\bin\Release\net10.0\
+      - name: Upload module
         uses: actions/upload-artifact@v4
         with:
           name: SWEoW_${{ github.head_ref }}.${{ github.sha }}.mod

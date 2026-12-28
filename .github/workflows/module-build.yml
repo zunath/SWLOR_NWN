@@ -1,0 +1,21 @@
+name: build-module
+run-name: ${{ github.actor }} triggered SWEoW build
+on:
+  push:
+    branches:
+      - 'main'
+jobs:
+  module:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Prepare target folder
+        run: mkdir server\modules
+      - name: Build module
+        working-directory: .\Module
+        run: .\PackModule.cmd
+      - name: Upload artifact
+        uses: actions/upload-artifact@v1
+        with:
+          name: SWEoW_${{ github.head_ref }}.${{ github.sha }}.mod
+          path: .\Module\Star Wars EOW.mod

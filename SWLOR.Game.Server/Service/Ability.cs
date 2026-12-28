@@ -847,8 +847,8 @@ namespace SWLOR.Game.Server.Service
             }
 
             // Dazed, stunned, asleep, paralyzed, petrified and knocked down creatures cannot use
-            // abilities. The engine refuses their native feat use, but NPC AI and quick cast start
-            // abilities here directly, so the check must live in this gate.
+            // abilities. Nothing else stops them: a dazed player's hotbar feat use still reaches
+            // UsePerkFeat.UseFeat, and NPC AI and quick cast start abilities here directly.
             if (IsIncapacitated(activator))
             {
                 return Deny(AbilityIncapacitationPolicy.DenialMessage);

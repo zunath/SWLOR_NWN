@@ -9,9 +9,10 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// Dazed creatures cannot use skills or feats. NPC AI starts abilities through
-    /// UsePerkFeat.TryUseAbility directly, bypassing the engine's own feat refusal, so these tests
-    /// cover the server-side gate and the interruption of a cast that is already winding up.
+    /// Dazed creatures cannot use skills or feats. The engine does not stop them: NPC AI starts
+    /// abilities through UsePerkFeat.TryUseAbility directly, and a dazed player's hotbar feat use
+    /// still reaches UsePerkFeat.UseFeat. These tests cover the server-side gate and the
+    /// interruption of a cast that is already winding up.
     /// </summary>
     public static class DazedAbilityEngineTests
     {

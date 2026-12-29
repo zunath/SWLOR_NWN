@@ -70,7 +70,7 @@ public class GuiWindowGeometryTests
         var pushed = new GuiRectangle(300f, -180f, 650f, 1000f);
 
         fit.Measure(pushed).Should().BeTrue();
-        var shown = fit.Refit(opened, pushed);
+        var shown = fit.Fit(opened);
 
         shown.Should().BeEquivalentTo(new GuiRectangle(300f, 0f, 650f, 850f));
         fit.Chosen(shown).Should().BeEquivalentTo(new GuiRectangle(300f, 40f, 650f, 1000f));

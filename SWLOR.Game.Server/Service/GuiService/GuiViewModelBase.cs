@@ -429,8 +429,7 @@ namespace SWLOR.Game.Server.Service.GuiService
 
             if (propertyName == nameof(Geometry) && value is GuiRectangle reported)
             {
-                var real = _nudge.RemoveFrom(reported);
-                value = real;
+                value = _nudge.RemoveFrom(reported);
                 ReadScreen();
 
                 // The push is not the player's doing, so the window keeps its geometry until it can be fitted.
@@ -440,12 +439,10 @@ namespace SWLOR.Game.Server.Service.GuiService
                     return;
                 }
 
-                // Measured from the report as it came, because that is the size the client pushed.
+                // The report as it came shows the scale. Its size is no choice of the player's, so it is not used for more.
                 if (_screenFit.Measure(reported))
                 {
-                    var fitted = _screenFit.Refit(Geometry, real);
-                    if (!Geometry.HasSameBounds(fitted))
-                        Geometry = fitted;
+                    Geometry = _screenFit.Fit(Geometry);
                     OnClientPropertyUpdated(propertyName);
                     return;
                 }

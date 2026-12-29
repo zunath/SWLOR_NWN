@@ -135,6 +135,7 @@ public class GuiGeometryReportTests
             public void Reset(float x, float y, float width, float height) => _window.ResetGeometry(new GuiRectangle(x, y, width, height));
             public bool SentHeight(float height) => Sent.Any(rect => rect.Height == height);
             public int CountDeviceReads(Action action) { DeviceReads = 0; action(); return DeviceReads; }
+            public (float, float, float, float) LastSent => Read(Sent[^1]);
             public (float, float, float, float) Shown => Read(_window.Geometry);
             public (float, float, float, float) Saved => Read(_window.GeometryToSave);
             private static (float, float, float, float) Read(GuiRectangle rect) => (rect.X, rect.Y, rect.Width, rect.Height);
@@ -293,6 +294,41 @@ public class GuiGeometryReportTests
             ShouldBe(_client.Shown, 0f, 0f, 650f, 1020f);
             ShouldBe(_client.Saved, 0f, 40f, 650f, 1140f);
         }
+    }
+
+    [Test]
+    public void RepeatedPushesOfAWindowFittedTwice_KeepTheChosenGeometry()
+    {
+        _client.SetScreen(1920, 1080, 150);
+        _client.Open(0f, 40f, 650f, 1400f);
+        ShouldBe(_client.Shown, 0f, 0f, 650f, 1080f);
+
+        for (var report = 0; report < 5; report++)
+        {
+            _client.Report(0f, -540f, 650f, 1080f);
+            ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
+            ShouldBe(_client.Saved, 0f, 40f, 650f, 1400f);
+        }
+    }
+
+    [Test]
+    public void ASavedPlaceAboveTheTop_IsNotTakenForAPush()
+    {
+        _client.SetScreen(1920, 1080, 200);
+
+        _client.Open(10f, -180f, 650f, 1000f);
+
+        ShouldBe(_client.Shown, 10f, 0f, 650f, 1000f);
+    }
+
+    [Test]
+    public void AWindowTheClientPushed_IsAlwaysSentBackIntoReach()
+    {
+        _client.Open(10f, 20f, 650f, 600f);
+
+        _client.Report(10f, -272f, 650f, 1292f);
+
+        ShouldBe(_client.LastSent, 10f, 20f, 650f, 600f);
     }
 
     [Test]

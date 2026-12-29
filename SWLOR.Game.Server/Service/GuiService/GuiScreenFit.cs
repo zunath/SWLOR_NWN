@@ -87,27 +87,15 @@ namespace SWLOR.Game.Server.Service.GuiService
         }
 
         /// <summary>
-        /// Returns the geometry to show. A window that already fits is returned as it is, wherever it sits.
+        /// Returns the geometry to show. A window that already fits is returned as it is, wherever it sits. Only a place above
+        /// the top edge is dropped, which is an old push that was saved.
         /// </summary>
         /// <param name="window">The window. Its position is in screen pixels and its size in units of the UI scale.</param>
         public GuiRectangle Fit(GuiRectangle window)
         {
             var (x, width) = _horizontal.Fit(window.X, window.Width, LargestWidth);
-            var (y, height) = _vertical.Fit(window.Y, window.Height, LargestHeight);
+            var (y, height) = _vertical.Fit(System.Math.Max(0f, window.Y), window.Height, LargestHeight);
             return SameOrNew(window, x, y, width, height);
-        }
-
-        /// <summary>
-        /// Returns the geometry to show for a window the client pushed off the screen. The push is not the player's doing,
-        /// so the window keeps the place it had.
-        /// </summary>
-        public GuiRectangle Refit(GuiRectangle before, GuiRectangle pushed)
-        {
-            return Fit(new GuiRectangle(
-                pushed.X < 0f ? System.Math.Max(0f, before.X) : pushed.X,
-                pushed.Y < 0f ? System.Math.Max(0f, before.Y) : pushed.Y,
-                pushed.Width,
-                pushed.Height));
         }
 
         /// <summary>

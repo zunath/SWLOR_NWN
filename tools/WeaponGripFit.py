@@ -511,6 +511,11 @@ def mirrored_move(hand: str) -> np.ndarray | None:
     return np.append((anchor("r") + catalog_move(right)) * flip, 1) @ found - anchor("l")
 
 
+def exceeds_mirror_tolerance(gap: float) -> bool:
+    # The limit is inclusive. Subtracting two metre offsets can round an exact 8 mm gap up.
+    return gap > MIRROR_TOLERANCE + 1e-12
+
+
 @lru_cache(maxsize=None)
 def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     """(move in metres, how it was found). A hand that cannot be tied to the reference body gives (None, "by eye").
@@ -525,7 +530,7 @@ def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     move, how = body_move(hand)
     if move is not None and how != "reference":
         mirrored = mirrored_move(hand)
-        if mirrored is not None and np.linalg.norm(move - mirrored) > MIRROR_TOLERANCE:
+        if mirrored is not None and exceeds_mirror_tolerance(np.linalg.norm(move - mirrored)):
             return mirrored, "mirrors the right hand"
     return move, how
 
@@ -805,7 +810,7 @@ def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
                 mirrored = mirrored_move(hand)
                 if mirrored is not None:
                     gap = np.linalg.norm(catalog - mirrored)
-                    if gap > MIRROR_TOLERANCE:
+                    if exceeds_mirror_tolerance(gap):
                         problems.append(f"{hand}: holds the handle {gap * 1000:.2f} mm from where the right hand "
                                         f"does; {entry(np.round(mirrored, 3))} matches it")
                         continue

@@ -145,8 +145,12 @@ public class SittablePlaceableWalkmeshTests
 
         seats.Should().HaveCount(seatsOnChairs);
         foreach (var (seat, chair) in seats)
-            DegreesApart(SitterFacing(seat), chair.Bearing - MathF.PI / 2f).Should().BeLessThan(0.5f,
-                $"the sitter at ({seat.X:0.00}, {seat.Y:0.00}) must face out of the chair");
+        {
+            var where = $"({seat.X:0.00}, {seat.Y:0.00})";
+            DegreesApart(seat.Bearing, chair.Bearing).Should().BeLessThan(0.05f, $"the seat at {where} must be turned exactly as its chair");
+            // The older helper's own use point is 0.36 degrees off its centre line.
+            DegreesApart(SitterFacing(seat), chair.Bearing - MathF.PI / 2f).Should().BeLessThan(0.5f, $"the sitter at {where} must face out of the chair");
+        }
     }
 
     [Test]

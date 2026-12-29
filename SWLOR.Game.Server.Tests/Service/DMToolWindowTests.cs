@@ -1,9 +1,12 @@
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition;
+using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.DMToolService;
 using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.Game.Server.Service.GuiService.Component;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -100,5 +103,69 @@ public class DMToolWindowTests
         using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
 
         new KeyItemsDefinition().BuildWindow().KeepsOpenOnAreaChange.Should().BeFalse();
+    }
+
+    [Test]
+    public void AppearIsTheFirstToolbarButton()
+    {
+        using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
+        var definition = new DMToolbarDefinition();
+        definition.BuildWindow();
+
+        var firstButton = Descendants(((GuiWindow<DMToolbarViewModel>)ActiveWindow(definition)).PartialViews["%%WINDOW_MAIN%%"].Elements)
+            .OfType<GuiButton<DMToolbarViewModel>>()
+            .First();
+        var textBind = typeof(GuiButton<DMToolbarViewModel>)
+            .GetProperty("TextBindName", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(firstButton);
+
+        textBind.Should().Be(nameof(DMToolbarViewModel.AppearText));
+    }
+
+    [Test]
+    public void NoWindowOpensWithItsCloseButtonOverTheFirstToolbarButton()
+    {
+        // The window's padding, then the button. Window sizes scale with the toolbar, so this holds at every UI scale.
+        const float firstButtonRight = DMToolbarViewModel.ToolbarX + 14f + DMToolbarViewModel.ButtonSlotWidth;
+        const float closeButtonWidth = 40f;
+        using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
+        var definitions = typeof(DMToolbarDefinition).Assembly.GetTypes()
+            .Where(type => typeof(IGuiWindowDefinition).IsAssignableFrom(type) && type is { IsAbstract: false, IsInterface: false })
+            .Select(type => (IGuiWindowDefinition)Activator.CreateInstance(type)!)
+            .ToList();
+        definitions.Should().HaveCountGreaterThan(50);
+
+        var covering = definitions
+            .Select(definition => (Definition: definition, definition.BuildWindow().InitialGeometry))
+            .Where(window => IsClosable(ActiveWindow(window.Definition)) &&
+                             window.InitialGeometry.Y <= DMToolbarViewModel.ToolbarY + DMToolbarViewModel.ToolbarHeight &&
+                             window.InitialGeometry.X + window.InitialGeometry.Width - closeButtonWidth < firstButtonRight)
+            .Select(window => window.Definition.GetType().Name);
+
+        covering.Should().BeEmpty();
+    }
+
+    private static IEnumerable<IGuiWidget> Descendants(IEnumerable<IGuiWidget> widgets) =>
+        widgets.SelectMany(widget => Descendants(widget.Elements).Prepend(widget));
+
+    private static object ActiveWindow(IGuiWindowDefinition definition)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        // Definitions that share a base class keep the builder there.
+        var types = new List<Type>();
+        for (var type = definition.GetType(); type != null; type = type.BaseType)
+            types.Add(type);
+
+        var builder = types.SelectMany(type => type.GetFields(flags | BindingFlags.DeclaredOnly))
+            .Single(field => field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(GuiWindowBuilder<>))
+            .GetValue(definition)!;
+        return builder.GetType().GetField("_activeWindow", flags)!.GetValue(builder)!;
+    }
+
+    private static bool IsClosable(object window)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        return (bool)window.GetType().GetProperty("IsClosable", flags)!.GetValue(window)! ||
+               (bool)window.GetType().GetProperty("IsClosableBound", flags)!.GetValue(window)!;
     }
 }

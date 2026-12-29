@@ -2166,7 +2166,7 @@ namespace SWLOR.Game.Server.Service.PropertyService
         TrailmarkSupplyLocker = 356,
 
         [Structure("Trailmark Floor Mat",
-            "wookiee_rug",
+            "zep_throwrug020",
             "",
             true,
             1)]

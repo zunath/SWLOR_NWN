@@ -15,9 +15,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         protected override void Apply(uint creature, int durationTicks)
         {
             StatGroup.Stats[StatType.DamageDealtPercentAdjustment] = ScaleBySourceSocial(10, 12);
-            StatGroup.Stats[StatType.PhysicalAndForceAbilityHitChancePercentAdjustment] = ScaleBySourceSocial(5, 7);
 
-            // A ship rolls Accuracy, not ability hit chance, so it reads its own Accuracy stat.
+            // Focus Fire III gives party ships Accuracy. The ground ability has no hit-chance bonus.
             StatGroup.Stats[StatType.SpaceAccuracyPercentAdjustment] = ScaleBySourceSocial(5, 7);
         }
     }

@@ -200,7 +200,10 @@ internal sealed class DMPossessionHarness
             .ToFullString();
 
     public static string ReadServerFile(string relativePath) =>
-        File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", relativePath));
+        File.ReadAllText(ServerPath(relativePath));
+
+    public static string ServerPath(string relativePath) =>
+        Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", relativePath);
 
     public void Reset() => CallWorld("Reset");
 

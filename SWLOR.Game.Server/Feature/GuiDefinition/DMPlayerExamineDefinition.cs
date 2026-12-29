@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             var window = _builder.CreateWindow(GuiWindowType.DMPlayerExamine)
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)
-                .SetInitialGeometry(0, 0, 640f, 710f)
+                .SetInitialGeometry(0, 0, 640f, 680f)
                 .BindTitle(model => model.Name)
                 .DefinePartialView(DMPlayerExamineViewModel.DetailView, AddDetails)
                 .DefinePartialView(DMPlayerExamineViewModel.SkillsView, AddSkills)

@@ -120,7 +120,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             get => Get<int>();
             set
             {
-                Set(value);
+                // A pick made just before switching between player and beast perks can arrive after the
+                // switch. It belongs to the list that was replaced, so fall back to all categories.
+                var categoryId = IsListedCategory(value) ? value : 0;
+                Set(categoryId);
+                // Set stays silent for values sent by the client, whose combo box still holds the stale pick.
+                if (categoryId != value)
+                    OnPropertyChanged();
                 ResetPerkList();
             }
         }
@@ -416,6 +422,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             return (PerkRowStatus.Unaffordable, new GuiColor(230, 180, 70), PerkRequirementCategoryResolver.MetIcon,
                 $"Costs {nextUpgrade.Price} SP - you have {unallocatedSP}");
+        }
+
+        private bool IsListedCategory(int categoryId)
+        {
+            // 0 is the <All Categories> entry, which both lists have.
+            return categoryId == 0 ||
+                   Categories.Any(category => category.Value == categoryId);
         }
 
         private void LoadCategories()

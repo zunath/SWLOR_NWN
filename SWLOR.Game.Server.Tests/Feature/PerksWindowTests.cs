@@ -4,6 +4,8 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Core.NWNX.Enum;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Feature.PerkDefinition;
+using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -418,6 +420,53 @@ public class PerksWindowTests
         source.Should().Contain("$\"Total SP: {dbBeast?.Level ?? 0} / {BeastMastery.MaxLevel}\"");
         source.Should().NotContain("Available SP: {dbBeast.UnallocatedSP}");
         source.Should().NotContain("Total SP: {dbBeast.Level}");
+    }
+
+    [TestCase(true, PerkCategoryType.BeastDamage, PerkCategoryType.Smithery)]
+    [TestCase(false, PerkCategoryType.Smithery, PerkCategoryType.BeastDamage)]
+    public void CategoryFromTheOtherPerkList_FallsBackToAllCategoriesOnTheClient(
+        bool isInBeastPerksMode, PerkCategoryType listedCategory, PerkCategoryType otherCategory)
+    {
+        var model = new PerksViewModel
+        {
+            IsInMyPerksMode = !isInBeastPerksMode,
+            IsInBeastPerksMode = isInBeastPerksMode,
+            Categories = new GuiBindingList<GuiComboEntry>
+            {
+                new("<All Categories>", 0),
+                new("Listed", (int)listedCategory),
+            },
+        };
+        model.SelectedPerkCategoryId = 0;
+        var sentToClient = new List<int>();
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(PerksViewModel.SelectedPerkCategoryId))
+                sentToClient.Add(model.SelectedPerkCategoryId);
+        };
+
+        ApplyClientCategory(model, (int)listedCategory);
+        model.SelectedPerkCategoryId.Should().Be((int)listedCategory);
+        sentToClient.Should().BeEmpty("the client already shows the category it picked");
+
+        ApplyClientCategory(model, (int)otherCategory);
+        model.SelectedPerkCategoryId.Should().Be(0);
+        sentToClient.Should().Equal(new[] { 0 }, "the combo box must stop showing the category that was refused");
+    }
+
+    // Stores the value the way GuiViewModelBase.UpdatePropertyFromClient does, without the engine bind lookup.
+    private static void ApplyClientCategory(PerksViewModel model, int categoryId)
+    {
+        const string propertyName = nameof(PerksViewModel.SelectedPerkCategoryId);
+        var values = (System.Collections.IDictionary)typeof(GuiViewModelBase<PerksViewModel, GuiPayloadBase>)
+            .GetField("_propertyValues", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(model)!;
+        var detail = values[propertyName]!;
+        detail.GetType().GetProperty("Value")!.SetValue(detail, categoryId);
+        var skipNotify = detail.GetType().GetProperty("SkipNotify")!;
+        skipNotify.SetValue(detail, true);
+        model.SelectedPerkCategoryId = categoryId;
+        skipNotify.SetValue(detail, false);
     }
 
     private static string BuildStatusEffectDetail(PerkDetail detail, PerkLevel current, PerkLevel next)

@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
@@ -100,5 +104,27 @@ public class DMToolWindowTests
         using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
 
         new KeyItemsDefinition().BuildWindow().KeepsOpenOnAreaChange.Should().BeFalse();
+    }
+
+    private static IEnumerable<string> WindowsPlacedBelowTheToolbar()
+    {
+        const string suffix = "ViewModel.cs";
+        return Directory.GetFiles(DMPossessionHarness.ServerPath("Feature/GuiDefinition/ViewModel"), "*" + suffix)
+            .Where(file => File.ReadAllText(file).Contains("DMToolbarViewModel.PlaceBelowToolbar("))
+            .Select(file => Path.GetFileName(file)[..^suffix.Length]);
+    }
+
+    // The client pushes a window that is too tall up until its bottom edge fits, so its top ends at
+    // screen height - 680 * scale. It draws at screen height / 720 at most, which makes that 40 * scale or lower,
+    // clear of the toolbar's bottom edge at 1 + 32 * scale.
+    [TestCaseSource(nameof(WindowsPlacedBelowTheToolbar))]
+    public void WindowPlacedBelowTheToolbar_IsShortEnoughToStayClearOfIt(string window)
+    {
+        using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
+        var definition = typeof(DMToolbarDefinition).Assembly.GetType($"{typeof(DMToolbarDefinition).Namespace}.{window}Definition");
+        definition.Should().NotBeNull();
+
+        ((IGuiWindowDefinition)Activator.CreateInstance(definition!)!).BuildWindow()
+            .InitialGeometry.Height.Should().BeLessThanOrEqualTo(680f);
     }
 }

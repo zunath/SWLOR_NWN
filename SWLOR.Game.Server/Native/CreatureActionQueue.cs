@@ -1,0 +1,42 @@
+using NWN.Native.API;
+
+namespace SWLOR.Game.Server.Native;
+
+/// <summary>Edits single entries of a creature's action queue. NWScript can only clear all of it.</summary>
+public static class CreatureActionQueue
+{
+    // The engine keeps PlayAnimation and ActionPlayAnimation at the head of the queue until their duration runs out.
+    private const uint PlayAnimationAction = 6;
+
+    /// <summary>Ends the animation at the head of the queue, so the next action starts. False when another action leads.</summary>
+    public static bool EndLeadingAnimation(uint creature)
+    {
+        var native = GetObject(creature);
+        if (native == null || native.m_lQueuedActions.IsEmpty() != 0 ||
+            native.m_lQueuedActions.GetHead().m_nActionId != PlayAnimationAction)
+            return false;
+        native.DeleteCurrentAIAction();
+        return true;
+    }
+
+    /// <summary>Lets an animation that was just queued run before the actions already waiting.</summary>
+    public static void MoveQueuedAnimationToFront(uint creature)
+    {
+        var actions = GetObject(creature)?.m_lQueuedActions;
+        if (actions == null || actions.IsEmpty() != 0 || actions.GetTail().m_nActionId != PlayAnimationAction) return;
+        actions.AddHead(actions.RemoveTail());
+    }
+
+    public static bool HasActions(uint creature) => GetObject(creature)?.m_lQueuedActions.IsEmpty() == 0;
+
+    /// <summary>True when anything is queued besides an animation at the head, which playing another animation would erase.</summary>
+    public static bool HasActionsBesidesLeadingAnimation(uint creature)
+    {
+        var actions = GetObject(creature)?.m_lQueuedActions;
+        return actions != null && actions.IsEmpty() == 0 &&
+            (actions.GetHead().m_nActionId != PlayAnimationAction || actions.Count() > 1);
+    }
+
+    private static CNWSObject GetObject(uint creature) =>
+        NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature)?.AsNWSObject();
+}

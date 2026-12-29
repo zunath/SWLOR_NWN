@@ -20,6 +20,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         private const int Rank1BaseDamage = 18;
         private const int Rank2BaseDamage = 32;
         private const int Rank3BaseDamage = 48;
+        // The raised hand finishes its strike 1.3 seconds into the clip.
+        private const float ReleaseSeconds = 1.3f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -93,14 +95,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .Create(feat, PerkType.ForceJudgment)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.None)
                 .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Imp_Sunstrike)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name(name)
                 .Level(level)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.ForceJudgment, cooldown)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .DisplaysVisualEffectWhenActivating()
                 .PlaysSoundOnImpact("ksfx_use_force")
                 .HasMaxRange(15f)
@@ -150,7 +152,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                     false,
                     Array.Empty<Type>(),
                     damageType: CombatDamageType.Force,
-                    targetVisualEffect: VisualEffect.None);
+                    targetVisualEffect: VisualEffect.None,
+                    playImpactAnimation: false);
                 return;
             }
 
@@ -170,7 +173,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 damageType: CombatDamageType.Force,
                 targetVisualEffect: VisualEffect.None,
                 areaVisualEffect: VisualEffect.None,
-                maxTargets: maxTargets);
+                maxTargets: maxTargets,
+                playImpactAnimation: false);
         }
     }
 }

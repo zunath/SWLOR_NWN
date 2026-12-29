@@ -12,8 +12,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class WeaponHandFitTests
 {
     [TestCase("pmh0_handr001")]
-    [TestCase("pmh0_handl001")]
     [TestCase("pmh0_handr009")]
+    [TestCase("pmh0_handl009")]
     [TestCase("")]
     [TestCase(null)]
     [TestCase("hand")]
@@ -43,10 +43,21 @@ public class WeaponHandFitTests
     [Test]
     public void AReferenceBodyHandThatHoldsTheHandleBadlyHasAReviewedMove()
     {
-        // The male human body has no body move, but the Mon Calamari hand holds the handle below the fist.
+        // The male human body has no body move, but the Mon Calamari hand needs one of its own.
         WeaponHandFitCatalog.Bodies.Should().NotContainKey("pmh0_handr");
         WeaponHandFitCatalog.Get("pmh0_handr204").Should().Be(WeaponHandFitCatalog.Hands["pmh0_handr204"])
             .And.NotBe(FitVector.Zero);
+    }
+
+    [TestCase("pmh0")]
+    [TestCase("pme0")]
+    [TestCase("pmd0")]
+    [TestCase("pmo0")]
+    public void TheBareLeftHandLiftsTheHandleIntoItsHigherSeatedFist(string body)
+    {
+        // The bare left hand model sits 2 to 4 cm higher on its hook than the bare right hand.
+        var lift = WeaponHandFitCatalog.Get(body + "_handl001").Y - WeaponHandFitCatalog.Get(body + "_handr001").Y;
+        lift.Should().BeInRange(.015f, .05f);
     }
 
     [Test]
@@ -109,6 +120,41 @@ public class WeaponHandFitTests
         ready.Length().Should().BeApproximately(idle.Length(), .0001f);
         (rifle - idle).Length().Should().BeLessThan(idle.Length() * .5f);
         rifle.Length().Should().BeGreaterThan(idle.Length() * .85f);
+    }
+
+    [TestCase(BaseItem.Rifle)]
+    [TestCase(BaseItem.Cannon)]
+    public void MaleMonCalamariRiflesStayWhereTheyWereWhenHisPistolsWereRaised(BaseItem type)
+    {
+        const string hand = "pmh0_handr204";
+        var before = new FitVector(.002f, -.029f, .012f);
+        WeaponHandFit.MoveFor(type, hand).Should().Be(WeaponHandFit.RifleMove(before, hand));
+        WeaponHandFit.MoveFor(BaseItem.Pistol, hand).Should().Be(new FitVector(.002f, .001f, .012f));
+        WeaponHandFit.MoveFor(BaseItem.Pistol, "pmh0_handl204").Should().Be(new FitVector(.002f, .001f, .01f));
+    }
+
+    [TestCase("pmo0_handr201")]
+    [TestCase("pfh0_handr204")]
+    [TestCase("pmz0_handr001")]
+    [TestCase("pmh0_handr001")]
+    [TestCase(null)]
+    public void AHandWithoutARifleEntrySeatsItsRifleFromItsPistolMove(string hand)
+    {
+        var move = WeaponHandFitCatalog.Get(hand);
+        WeaponHandFit.MoveFor(BaseItem.Pistol, hand).Should().Be(move);
+        WeaponHandFit.MoveFor(BaseItem.Rifle, hand).Should().Be(WeaponHandFit.RifleMove(move, hand));
+        WeaponHandFit.MoveFor(BaseItem.Cannon, hand).Should().Be(WeaponHandFit.RifleMove(move, hand));
+    }
+
+    [Test]
+    public void EveryRifleEntryNamesARightHandWithADifferentPistolMove()
+    {
+        foreach (var (key, move) in WeaponHandFitCatalog.RifleHands)
+        {
+            Regex.IsMatch(key, @"^p[mf][hedoz]0_handr\d{3}$").Should().BeTrue(key);
+            move.Length().Should().BeInRange(.0005f, .07f, key);
+            move.Should().NotBe(WeaponHandFitCatalog.Get(key), $"{key} would only repeat its pistol move");
+        }
     }
 
     [Test]

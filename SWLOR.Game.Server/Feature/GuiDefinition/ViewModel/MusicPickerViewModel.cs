@@ -74,6 +74,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
+            if (DMPresence.IsControlledByDM(Player))
+                Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
+
             var payload = initialPayload as MusicPickerPayload ?? new MusicPickerPayload(MusicPickerMode.Personal);
             _jukebox = payload.Jukebox;
             _musicPlayer = payload.MusicPlayer;

@@ -1962,7 +1962,7 @@ public class GeneratedWeaponPerkBehaviorTests
         AssertAbilitySourceContains(root, "Katar", "SteelShoulderAbilityDefinition.cs", "builder.Create(FeatType.TwinGuardStance1, PerkType.TwinGuardStance)");
         AssertAbilitySourceContains(root, "Katar", "SteelShoulderAbilityDefinition.cs", "FriendlyTargetStatusEffectFactory = () => new GuardedStatusEffect(50, 5.0f)");
         AssertAbilitySourceContains(root, "Katar", "SteelShoulderAbilityDefinition.cs", "FriendlyTargetStatusPersistsUntilBroken = true");
-        AssertAbilitySourceContains(root, "Katar", "SteelShoulderAbilityDefinition.cs", "Animation.DoubleStrike,\r\n                0.0f,");
+        AssertAbilitySourceContains(root, "Katar", "SteelShoulderAbilityDefinition.cs", "Animation.DoubleStrike,\n                0.0f,");
         AssertAbilitySourceContains(root, "Katar", "TagInAbilityDefinition.cs", "builder.Create(FeatType.TwinIntercept1, PerkType.TwinIntercept)");
         AssertAbilitySourceContains(root, "Katar", "TagInAbilityDefinition.cs", "RequiresGuardedTarget = true");
         AssertAbilitySourceContains(root, "Katar", "TagInAbilityDefinition.cs", "FriendlyTargetTemporaryHPPercent = 15");
@@ -2097,7 +2097,7 @@ public class GeneratedWeaponPerkBehaviorTests
             skillFolder,
             fileName));
 
-        source.Should().Contain(expectedSource);
+        source.ReplaceLineEndings("\n").Should().Contain(expectedSource);
     }
 
     private static void AssertAbilitySourceDoesNotContain(

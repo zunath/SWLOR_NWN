@@ -14,11 +14,13 @@ namespace SWLOR.Game.Server.Service.GuiService
     /// </remarks>
     public sealed class GuiScreenFit
     {
-        private const float Tolerance = 0.5f;
         private const float ScaleTolerance = 0.01f;
 
-        private GuiRectangle _chosen;
-        private GuiRectangle _fitted;
+        // While the client has not reported its UI scale, anything above this is a bad report rather than a scale.
+        private const float HighestUnknownScale = 4f;
+
+        private readonly GuiScreenFitAxis _horizontal = new();
+        private readonly GuiScreenFitAxis _vertical = new();
         private (int Width, int Height, int ScalePercent) _screen;
         private float? _measuredScale;
 
@@ -28,12 +30,15 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// <summary>The tallest window that fits, in units of the UI scale.</summary>
         public float LargestHeight => LargestSize(_screen.Height);
 
+        /// <summary>Whether the client has reported the size of its screen.</summary>
+        public bool IsScreenKnown => _screen.Width > 0 && _screen.Height > 0;
+
         /// <summary>
         /// Sets the screen windows must fit, as the client reports it. A changed screen has to be measured again.
         /// </summary>
-        /// <param name="width">The width of the game window in pixels, or 0 while unknown.</param>
-        /// <param name="height">The height of the game window in pixels, or 0 while unknown.</param>
-        /// <param name="scalePercent">The UI scale the player set, in percent, or 0 while unknown.</param>
+        /// <param name="width">The width of the game window in pixels, or 0 or less while unknown.</param>
+        /// <param name="height">The height of the game window in pixels, or 0 or less while unknown.</param>
+        /// <param name="scalePercent">The UI scale the player set, in percent, or 0 or less while unknown.</param>
         public void SetScreen(int width, int height, int scalePercent)
         {
             var screen = (width, height, scalePercent);
@@ -45,10 +50,14 @@ namespace SWLOR.Game.Server.Service.GuiService
         }
 
         /// <summary>
-        /// Learns the real UI scale from a window the client pushed past the top or left edge, which it only does to a
-        /// window larger than the screen. Such a window ends exactly at the opposite edge.
+        /// Whether the client pushed a window past the top or left edge, which it only does to one larger than the screen.
         /// </summary>
-        /// <returns>True if the reported window hangs off the screen and has to be fitted.</returns>
+        public static bool IsPushedOffScreen(GuiRectangle reported) => reported.X <= -1f || reported.Y <= -1f;
+
+        /// <summary>
+        /// Learns the real UI scale from a window the client pushed off the screen. It ends exactly at the opposite edge.
+        /// </summary>
+        /// <returns>True if the window has to be fitted.</returns>
         public bool Measure(GuiRectangle reported)
         {
             return Measure(reported.Y, reported.Height, _screen.Height) ||
@@ -61,7 +70,9 @@ namespace SWLOR.Game.Server.Service.GuiService
                 return false;
 
             var scale = (screenPixels - position) / size;
-            var highestScale = System.Math.Max(1f, _screen.ScalePercent / 100f);
+            var highestScale = _screen.ScalePercent > 0
+                ? System.Math.Max(1f, _screen.ScalePercent / 100f)
+                : HighestUnknownScale;
             if (scale < 1f - ScaleTolerance || scale > highestScale + ScaleTolerance)
                 return false;
 
@@ -86,22 +97,9 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// <param name="window">The window. Its position is in screen pixels and its size in units of the UI scale.</param>
         public GuiRectangle Fit(GuiRectangle window)
         {
-            var chosen = Chosen(window);
-            _chosen = null;
-            _fitted = null;
-
-            var isTooWide = chosen.Width > LargestWidth;
-            var isTooTall = chosen.Height > LargestHeight;
-            if (!isTooWide && !isTooTall)
-                return chosen;
-
-            _chosen = chosen.Copy();
-            _fitted = new GuiRectangle(
-                isTooWide ? 0f : chosen.X,
-                isTooTall ? 0f : chosen.Y,
-                isTooWide ? LargestWidth : chosen.Width,
-                isTooTall ? LargestHeight : chosen.Height);
-            return _fitted.Copy();
+            var (x, width) = _horizontal.Fit(window.X, window.Width, LargestWidth);
+            var (y, height) = _vertical.Fit(window.Y, window.Height, LargestHeight);
+            return SameOrNew(window, x, y, width, height);
         }
 
         /// <summary>
@@ -111,38 +109,45 @@ namespace SWLOR.Game.Server.Service.GuiService
         public GuiRectangle Refit(GuiRectangle before, GuiRectangle pushed)
         {
             return Fit(new GuiRectangle(
-                pushed.X < 0f ? before.X : pushed.X,
-                pushed.Y < 0f ? before.Y : pushed.Y,
+                pushed.X < 0f ? System.Math.Max(0f, before.X) : pushed.X,
+                pushed.Y < 0f ? System.Math.Max(0f, before.Y) : pushed.Y,
                 pushed.Width,
                 pushed.Height));
         }
 
         /// <summary>
-        /// Returns the geometry to save: what the player changed since the window was fitted, and their earlier choice for
-        /// the rest, so opening a window on a small screen does not lose its place on a large one.
+        /// Notes the geometry a window now has. Whatever differs from the fitted window is the player's new choice.
+        /// </summary>
+        public void Observe(GuiRectangle current)
+        {
+            _horizontal.Observe(current.X, current.Width);
+            _vertical.Observe(current.Y, current.Height);
+        }
+
+        /// <summary>
+        /// Forgets the size and place the player chose, for example when they reset their windows.
+        /// </summary>
+        public void Forget()
+        {
+            _horizontal.Forget();
+            _vertical.Forget();
+        }
+
+        /// <summary>
+        /// Returns the geometry to save: the player's own choice where the window was only fitted, so opening it on a small
+        /// screen does not lose its size and place on a large one.
         /// </summary>
         public GuiRectangle Chosen(GuiRectangle current)
         {
-            if (_fitted == null)
-                return current;
-
-            var (x, width) = Chosen(current.X, current.Width, _fitted.X, _fitted.Width, _chosen.X, _chosen.Width);
-            var (y, height) = Chosen(current.Y, current.Height, _fitted.Y, _fitted.Height, _chosen.Y, _chosen.Height);
-            return new GuiRectangle(x, y, width, height);
+            var (x, width) = _horizontal.Chosen(current.X, current.Width);
+            var (y, height) = _vertical.Chosen(current.Y, current.Height);
+            return SameOrNew(current, x, y, width, height);
         }
 
-        private static (float Position, float Size) Chosen(
-            float position, float size, float fittedPosition, float fittedSize, float chosenPosition, float chosenSize)
+        private static GuiRectangle SameOrNew(GuiRectangle window, float x, float y, float width, float height)
         {
-            if (!IsSame(size, fittedSize))
-                return (position, size);
-
-            return (IsSame(position, fittedPosition) ? chosenPosition : position, chosenSize);
-        }
-
-        private static bool IsSame(float left, float right)
-        {
-            return System.Math.Abs(left - right) < Tolerance;
+            var result = new GuiRectangle(x, y, width, height);
+            return window.HasSameBounds(result) ? window : result;
         }
     }
 }

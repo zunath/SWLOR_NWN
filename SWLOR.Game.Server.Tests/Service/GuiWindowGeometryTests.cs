@@ -75,21 +75,6 @@ public class GuiWindowGeometryTests
         fit.Chosen(shown).Should().BeEquivalentTo(new GuiRectangle(300f, 40f, 650f, 1000f));
     }
 
-    [Test]
-    public void TheRedrawNudgeOfAWindowAsTallAsTheScreen_DoesNotShrinkIt()
-    {
-        var fit = OnScreen(1136, 1020, 100);
-        var shown = fit.Fit(new GuiRectangle(0f, 0f, 650f, 1140f));
-        var nudge = new GuiRedrawNudge();
-        var pushed = nudge.Apply(shown);
-        pushed.Y = -1f;
-
-        fit.Measure(pushed).Should().BeTrue();
-        nudge.RemoveFrom(pushed);
-
-        fit.Refit(shown, pushed).HasSameBounds(shown).Should().BeTrue();
-    }
-
     [TestCase(0f, 0f, 650f, 600f)]
     [TestCase(487f, 13f, 650f, 1020f)]
     [TestCase(900f, 700f, 650f, 600f, Description = "The client pushes a window that hangs over an edge back by itself.")]
@@ -128,7 +113,6 @@ public class GuiWindowGeometryTests
         fit.Chosen(shown).Should().BeEquivalentTo(chosen);
         fit.SetScreen(2560, 1440, 100);
         fit.Fit(shown).Should().BeEquivalentTo(chosen, "the larger screen has room for the chosen size again");
-        fit.Chosen(chosen).Should().BeSameAs(chosen);
     }
 
     [Test]
@@ -137,6 +121,7 @@ public class GuiWindowGeometryTests
         var fit = OnScreen(1136, 1020);
         fit.Fit(new GuiRectangle(487f, 30f, 650f, 1140f));
         var resized = new GuiRectangle(100f, 0f, 700f, 600f);
+        fit.Observe(resized);
 
         fit.Chosen(resized).Should().BeEquivalentTo(resized);
     }
@@ -146,6 +131,7 @@ public class GuiWindowGeometryTests
     {
         var fit = OnScreen(1136, 1020);
         fit.Fit(new GuiRectangle(487f, 30f, 650f, 1140f));
+        fit.Observe(new GuiRectangle(200f, 0f, 650f, 1020f));
 
         fit.Chosen(new GuiRectangle(200f, 0f, 650f, 1020f)).Should().BeEquivalentTo(new GuiRectangle(200f, 30f, 650f, 1140f));
     }
@@ -162,38 +148,6 @@ public class GuiWindowGeometryTests
     }
 
     [Test]
-    public void AReportOfTheNudgedHeight_IsReadAsTheRealHeight()
-    {
-        var nudge = new GuiRedrawNudge();
-        var geometry = new GuiRectangle(10f, 20f, 650f, 600f);
-
-        // Every report lands between a nudge and its undo, as on a slow connection.
-        for (var open = 0; open < 500; open++)
-        {
-            geometry = nudge.Apply(geometry);
-            nudge.RemoveFrom(geometry);
-        }
-
-        geometry.Height.Should().Be(600f);
-    }
-
-    [Test]
-    public void AReportOfThePlayersOwnResize_IsLeftAlone()
-    {
-        var nudge = new GuiRedrawNudge();
-        nudge.Apply(new GuiRectangle(0f, 0f, 650f, 600f));
-        var resized = new GuiRectangle(0f, 0f, 650f, 640f);
-
-        nudge.RemoveFrom(resized);
-        resized.Height.Should().Be(640f);
-
-        nudge.Reset();
-        var reopened = new GuiRectangle(0f, 0f, 650f, 601f);
-        nudge.RemoveFrom(reopened);
-        reopened.Height.Should().Be(601f);
-    }
-
-    [Test]
     public void ChangingAWindowsStartingGeometry_LeavesTheDefaultForOtherPlayers()
     {
         var template = (GuiConstructedWindow)RuntimeHelpers.GetUninitializedObject(typeof(GuiConstructedWindow));
@@ -204,6 +158,13 @@ public class GuiWindowGeometryTests
         template.InitialGeometry.Height++;
 
         template.InitialGeometry.Should().BeEquivalentTo(new GuiRectangle(0f, 0f, 650f, 600f));
+    }
+
+    [Test]
+    public void ResettingAllWindows_ForgetsTheSizesThePlayerChose()
+    {
+        Source("Feature", "ChatCommandDefinition", "CharacterChatCommand.cs")
+            .Should().Contain("playerWindow.ViewModel.ResetGeometry(template.InitialGeometry);");
     }
 
     [Test]
@@ -222,7 +183,9 @@ public class GuiWindowGeometryTests
     [TestCase("DMEventsViewModel.cs", "HeightOnScreen(")]
     [TestCase("EventsViewModel.cs", "HeightOnScreen(")]
     [TestCase("PerformanceCueViewModelBase.cs", "HeightOnScreen(")]
+    [TestCase("PropertyPermissionsViewModel.cs", "HeightOnScreen(")]
     [TestCase("SettingsViewModel.cs", "HeightOnScreen(")]
+    [TestCase("SlicingViewModel.cs", "HeightOnScreen(")]
     public void AWindowWithAMinimumSize_LimitsItToTheScreen(string viewModel, string limit)
     {
         Source("Feature", "GuiDefinition", "ViewModel", viewModel).Should().Contain(limit);

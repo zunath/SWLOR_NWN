@@ -51,8 +51,10 @@ public class PropertyPermissionsWindowTests
         initialize.Should().Contain("EnsureUsableWindowGeometry();");
         initialize.Should().Contain("DelayCommand(0.0f, EnsureUsableWindowGeometry);");
         var ensure = ExtractMethod(viewModel, "private void EnsureUsableWindowGeometry()");
-        ensure.Should().Contain("Math.Max(current.Width, PropertyPermissionsDefinition.WindowWidth)");
-        ensure.Should().Contain("Math.Max(current.Height, PropertyPermissionsDefinition.WindowHeight)");
+        ensure.Should().Contain("WidthOnScreen(PropertyPermissionsDefinition.WindowWidth)");
+        ensure.Should().Contain("HeightOnScreen(PropertyPermissionsDefinition.WindowHeight)");
+        ensure.Should().Contain("Math.Max(current.Width, minimumWidth)");
+        ensure.Should().Contain("Math.Max(current.Height, minimumHeight)");
     }
 
     private static string ExtractMethod(string source, string signature)

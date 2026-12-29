@@ -8,6 +8,7 @@ using NWN.Native.API;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.ChatCommandDefinition;
+using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.DMToolService;
@@ -43,7 +44,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             GuiWindowType.DMTools,
             GuiWindowType.AreaNotes,
             GuiWindowType.MusicPicker,
-            GuiWindowType.DMBattleGrid
+            GuiWindowType.DMBattleGrid,
+            GuiWindowType.TargetDescription,
+            GuiWindowType.Introductions
         };
 
         /// <summary>
@@ -131,6 +134,45 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 stats.m_bDMManifested = originalManifested;
                 WriteSnapshots();
+            }
+        }
+
+        [EngineTest("Windows with their close button over the toolbar open below it for DMs only", Category = "DMToolbar", TimeoutSeconds = 60f)]
+        public static async Task WindowsOpenBelowTheToolbarForDMs(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var windows = RegisterWindows(ctx, player);
+            foreach (var (type, payload) in new (GuiWindowType, GuiPayloadBase)[]
+                     {
+                         (GuiWindowType.CreatureManager, null),
+                         (GuiWindowType.DMPlayerExamine, new DMPlayerExaminePayload(player.Creature)),
+                         (GuiWindowType.TargetDescription, new TargetDescriptionPayload(player.Creature)),
+                         (GuiWindowType.Introductions, null),
+                         (GuiWindowType.MusicPicker, null),
+                         (GuiWindowType.DMTools, null)
+                     })
+            {
+                var height = windows.ViewModel(type).Geometry.Height;
+                await InContext(ctx, player.Creature, () => Gui.TogglePlayerWindow(player.Creature, type, payload));
+                ctx.Assert(Gui.IsWindowOpen(player.Creature, type), $"{type} opens for a player");
+                ctx.AssertEqual(0f, windows.ViewModel(type).Geometry.Y, $"{type} keeps its place for a player");
+                await InContext(ctx, player.Creature, () => Gui.ClosePlayerWindow(player.Creature, type));
+
+                using var privileges = new DungeonMasterPrivileges(ctx, player.Creature);
+                var place = 0f;
+                for (var open = 1; open <= 3; open++)
+                {
+                    await InContext(ctx, player.Creature, () => DMPresence.ToggleWindow(player.Creature, type, payload));
+                    ctx.Assert(Gui.IsWindowOpen(player.Creature, type), $"{type} opens for a DM, time {open}");
+                    var geometry = windows.ViewModel(type).Geometry;
+                    ctx.Assert(geometry.Y >= DMToolbarViewModel.ToolbarY + DMToolbarViewModel.ToolbarHeight,
+                        $"{type} opens below the toolbar for a DM, time {open}");
+                    if (open > 1)
+                        ctx.AssertEqual(place, geometry.Y, $"{type} does not creep down, time {open}");
+                    place = geometry.Y;
+                    ctx.AssertEqual(height, geometry.Height, $"{type} keeps its height, time {open}");
+                    await InContext(ctx, player.Creature, () => DMPresence.CloseWindow(player.Creature, type));
+                }
             }
         }
 

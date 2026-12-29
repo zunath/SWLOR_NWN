@@ -17,6 +17,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
     {
         private const float RadiusMeters = 5f;
         private const int BaseDamage = 44;
+        // The hands thrust out one second into the clip.
+        private const float ReleaseSeconds = 1f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -46,14 +48,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(feat, PerkType.ForceBurst)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.None)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name(name)
                 .Level(level)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.ForceBurst, 15f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .DisplaysVisualEffectWhenActivating()
                 .PlaysSoundOnImpact("plr_force_blast")
                 .IsAreaAbility()
@@ -94,7 +96,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 targetVisualEffect: VisualEffect.VFX_IMP_KIN_L,
                 afterSuccessfulHit: creature =>
                     ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Silence), creature),
-                onGeometryResolved: geometry => PlayCentralVisuals(activator, geometry));
+                onGeometryResolved: geometry => PlayCentralVisuals(activator, geometry),
+                playImpactAnimation: false);
         }
 
         private static void PlayCentralVisuals(uint activator, TelegraphGeometry geometry)

@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using NWN.Native.API;
 using SWLOR.Game.Server.EngineTests.Framework;
@@ -28,7 +26,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     Enmity.ModifyEnmity(limboed, bystander, 50);
                     ctx.Assert(Enmity.GetEnmityTable(bystander).ContainsKey(limboed), "setup puts the creature on the bystander's enmity table");
 
-                    SendLimbo(ctx, dm.Creature, limboed);
+                    DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, limboed);
 
                     AssertInLimbo(ctx, limboed);
                     ctx.AssertEqual(0, Enmity.GetEnmityTable(limboed).Count, "limboed creature's enmity table size");
@@ -62,7 +60,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     }
                     Enmity.ModifyEnmity(unrelated, bystander, 30);
 
-                    SendLimbo(ctx, dm.Creature, first, second);
+                    DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, first, second);
 
                     foreach (var target in new[] { first, second })
                     {
@@ -92,59 +90,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(GetIsObjectValid(creature), "limboed creature is still valid");
             ctx.AssertEqual(OBJECT_INVALID, GetArea(creature), "limboed creature's area");
             ctx.Assert(NWNXLib.g_pAppManager.m_pServerExoApp.GetModule().IsObjectInLimbo(creature) != 0, "creature is in the module's limbo list");
-        }
-
-        /// <summary>
-        /// Delivers a DM client's limbo message through the engine handler that NWNX hooks for the limbo events.
-        /// </summary>
-        private static unsafe void SendLimbo(EngineTestContext ctx, uint dm, params uint[] targets)
-        {
-            var server = NWNXLib.g_pAppManager.m_pServerExoApp;
-            var player = server.GetClientObjectByObjectId(dm);
-            ctx.Assert(player != null && player.Pointer != IntPtr.Zero, "DM fixture has a registered client");
-            var info = server.GetNetLayer().GetPlayerInfo(player.m_nPlayerID);
-            ctx.Assert(info != null && info.Pointer != IntPtr.Zero, "DM fixture has a net layer slot");
-
-            // Client payload: length (byte section + 3), target count when grouped, object IDs, one fragment byte.
-            var isGroup = targets.Length > 1;
-            var words = 1 + (isGroup ? 1 : 0) + targets.Length;
-            var size = (uint)(words * sizeof(uint) + 1);
-            var payload = (uint*)NativeMemory.AllocZeroed(size);
-            var next = 0;
-            payload[next++] = (uint)(words * sizeof(uint) + 3);
-            if (isGroup)
-                payload[next++] = (uint)targets.Length;
-            foreach (var target in targets)
-                payload[next++] = target;
-
-            // The pinned engine's CNWSMessage is 0x70 bytes; NWNX_SWIG_DotNET's constructor allocates 0x68.
-            var program = NativeLibrary.GetMainProgramHandle();
-            var construct = (delegate* unmanaged<void*, void>)NativeLibrary.GetExport(program, "_ZN11CNWSMessageC1Ev");
-            var destruct = (delegate* unmanaged<void*, void>)NativeLibrary.GetExport(program, "_ZN11CNWSMessageD1Ev");
-            var memory = NativeMemory.AllocZeroed(0x70);
-            var previousPrivileges = info.m_bGameMasterPrivileges;
-            try
-            {
-                construct(memory);
-                using var message = CNWSMessage.FromPointer(memory);
-                try
-                {
-                    info.m_bGameMasterPrivileges = 1;
-                    message.SetReadMessage((byte*)payload, size, 0xffffffff, 1);
-                    var handled = message.HandlePlayerToServerDungeonMasterMessage(player, DungeonMasterLimboMinor, isGroup ? 1 : 0);
-                    ctx.Assert(handled != 0, "engine consumed the whole DM limbo message");
-                }
-                finally
-                {
-                    info.m_bGameMasterPrivileges = previousPrivileges;
-                    destruct(memory);
-                }
-            }
-            finally
-            {
-                NativeMemory.Free(memory);
-                NativeMemory.Free(payload);
-            }
         }
     }
 }

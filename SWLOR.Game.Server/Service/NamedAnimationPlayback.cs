@@ -5,18 +5,6 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service;
 
-/// <summary>The native operations required for a temporary per-creature animation replacement.</summary>
-public interface INamedAnimationRuntime
-{
-    bool IsValid(uint creature);
-    string GetToken(uint creature);
-    void SetToken(uint creature, string token);
-    void Replace(uint creature, string source, string replacement);
-    ActionType CurrentAction(uint creature);
-    void ClearActions(uint creature);
-    void Schedule(float seconds, Action callback);
-}
-
 /// <summary>Owns temporary replacements; callbacks from superseded playbacks cannot clear a newer one.</summary>
 public sealed class NamedAnimationPlayback
 {
@@ -39,6 +27,7 @@ public sealed class NamedAnimationPlayback
     // Hold mappings match the weapon equipped at start, so any equipment change releases them.
     private readonly Dictionary<uint, string> _heldPlaybackTokens = new();
     private readonly Dictionary<uint, string> _torchPlaybackTokens = new();
+    private readonly Dictionary<uint, string> _windupTokens = new();
 
     /// <summary>Ownership of a restricted request, including time spent waiting in the native queue.</summary>
     public sealed class EquipmentRequest
@@ -152,9 +141,15 @@ public sealed class NamedAnimationPlayback
             });
             // Native queue cleanup normally runs first. A module-owned timeout also restores the
             // map when combat, movement, death, or another script clears the queued cleanup action.
-            _runtime.Schedule(duration + 1f, () => Complete(creature, token));
+            _runtime.Schedule(duration + 1f, () =>
+            {
+                Complete(creature, token);
+                // A creature that is still here owns its entries until the exit that just started is over.
+                if (!OwnsExit(creature, EndingPrefix + token)) ForgetPlayback(creature, token);
+            });
             if (completeAtDuration)
-                _runtime.Schedule(duration, () => Complete(creature, token));
+                _runtime.Schedule(duration, () => Complete(creature, token, releasePose:
+                    !(IsTrackedWindup(creature, token) && _runtime.HasOtherActions(creature))));
             return token;
         }
         catch
@@ -165,7 +160,8 @@ public sealed class NamedAnimationPlayback
     }
 
     /// <summary>Reserves one-shot native preview ownership without installing authored mappings.</summary>
-    public string BeginNative(uint creature)
+    /// <param name="ownershipSeconds">How long the caller can still stop the animation through its token.</param>
+    public string BeginNative(uint creature, float ownershipSeconds = 10f)
     {
         _equipmentRequests.Remove(creature);
         _restrictedPlaybackTokens.Remove(creature);
@@ -178,9 +174,10 @@ public sealed class NamedAnimationPlayback
         {
             // Native one-shots finish at their model-specific length. Expire stale
             // preview ownership silently instead of interrupting their natural exit.
-            _runtime.Schedule(10f, () =>
+            _runtime.Schedule(ownershipSeconds, () =>
             {
                 if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
+                ForgetPlayback(creature, token);
             });
             return token;
         }
@@ -191,14 +188,17 @@ public sealed class NamedAnimationPlayback
         }
     }
 
-    public void Complete(uint creature, string token)
+    public void Complete(uint creature, string token) => Complete(creature, token, releasePose: true);
+
+    // Releasing the pose plays an idle animation, which erases everything the creature has queued.
+    private void Complete(uint creature, string token, bool releasePose)
     {
         if (!IsCurrent(creature, token)) return;
         var endingToken = EndingPrefix + token;
         _runtime.SetToken(creature, endingToken);
         try
         {
-            _releasePose?.Invoke(creature, () => OwnsExit(creature, endingToken));
+            if (releasePose) _releasePose?.Invoke(creature, () => OwnsExit(creature, endingToken));
             _runtime.Schedule(ExitGraceSeconds, () => Restore(creature, endingToken));
         }
         catch
@@ -213,23 +213,20 @@ public sealed class NamedAnimationPlayback
 
     private void Restore(uint creature, string endingToken)
     {
-        if (!OwnsExit(creature, endingToken)) return;
-        if (_restrictedPlaybackTokens.TryGetValue(creature, out var activeToken) &&
-            (activeToken == endingToken || EndingPrefix + activeToken == endingToken))
-            _restrictedPlaybackTokens.Remove(creature);
-        if (_heldPlaybackTokens.TryGetValue(creature, out var heldToken) &&
-            (heldToken == endingToken || EndingPrefix + heldToken == endingToken))
-            _heldPlaybackTokens.Remove(creature);
-        if (_equipmentRequests.TryGetValue(creature, out var request) &&
-            (request.PlaybackToken == endingToken || EndingPrefix + request.PlaybackToken == endingToken))
-            _equipmentRequests.Remove(creature);
+        if (!OwnsExit(creature, endingToken))
+        {
+            ForgetPlayback(creature, endingToken);
+            return;
+        }
+        var liftedTorch = _torchPlaybackTokens.Remove(creature);
+        ForgetPlayback(creature, endingToken);
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
         _runtime.Replace(creature, HoldCarrierSource, "");
         _runtime.Replace(creature, RifleHoldSource, "");
         _runtime.Replace(creature, ShoulderHoldSource, "");
-        if (_torchPlaybackTokens.Remove(creature))
+        if (liftedTorch)
             _runtime.Replace(creature, TorchHoldSource, "");
         _runtime.SetToken(creature, "");
     }
@@ -237,13 +234,7 @@ public sealed class NamedAnimationPlayback
     public void Stop(uint creature, bool cancelQueuedAnimation = false)
     {
         if (!_runtime.IsValid(creature)) return;
-        var token = _runtime.GetToken(creature);
-        if (!IsCurrent(creature, token)) return;
-        // Only a started, owned clip may cancel its scripted action. An idle creature can
-        // also have unrelated queued script work, so action type alone is not ownership.
-        if (cancelQueuedAnimation && _runtime.CurrentAction(creature) == ActionType.Invalid)
-            _runtime.ClearActions(creature);
-        Complete(creature, token);
+        StopIfCurrent(creature, _runtime.GetToken(creature), cancelQueuedAnimation);
     }
 
     /// <summary>Death must clear ownership immediately, without playing a recovery on resurrection.</summary>
@@ -252,6 +243,7 @@ public sealed class NamedAnimationPlayback
         _equipmentRequests.Remove(creature);
         _restrictedPlaybackTokens.Remove(creature);
         _heldPlaybackTokens.Remove(creature);
+        _windupTokens.Remove(creature);
         ReleaseForNativePlayback(creature);
     }
 
@@ -262,9 +254,69 @@ public sealed class NamedAnimationPlayback
         Restore(creature, _runtime.GetToken(creature));
     }
 
-    public bool StopIfCurrent(uint creature, string token)
+    /// <summary>
+    /// Remembers a cast's clip that outlasts the cast: <see cref="ReplaceWindup"/> may end it, and its own end keeps what the
+    /// creature has queued. A null token forgets the last one.
+    /// </summary>
+    public void TrackWindup(uint creature, string token)
+    {
+        if (string.IsNullOrEmpty(token)) _windupTokens.Remove(creature);
+        else _windupTokens[creature] = token;
+    }
+
+    private bool IsTrackedWindup(uint creature, string token) => IsPlayback(_windupTokens, creature, token);
+
+    private static bool IsPlayback(Dictionary<uint, string> tokens, uint creature, string token) =>
+        tokens.TryGetValue(creature, out var active) && (active == token || EndingPrefix + active == token);
+
+    /// <summary>
+    /// Drops everything remembered for this playback and nothing of a newer one. The scheduled ends also call this, because
+    /// a creature that logged out or despawned restores nothing.
+    /// </summary>
+    private void ForgetPlayback(uint creature, string token)
+    {
+        foreach (var tokens in new[] { _restrictedPlaybackTokens, _heldPlaybackTokens, _torchPlaybackTokens, _windupTokens })
+            if (IsPlayback(tokens, creature, token)) tokens.Remove(creature);
+        if (_equipmentRequests.TryGetValue(creature, out var request) &&
+            (request.PlaybackToken == token || EndingPrefix + request.PlaybackToken == token))
+            _equipmentRequests.Remove(creature);
+    }
+
+    /// <summary>
+    /// Queues the animation a tracked windup leads into. The engine keeps the windup at the head of the action queue for
+    /// its whole duration, so the animation takes its place there, ahead of anything queued during the windup. When the
+    /// windup no longer plays, the animation waits its turn and whatever replaced the windup is left alone.
+    /// </summary>
+    public void ReplaceWindup(uint creature, Action queueAnimation)
+    {
+        var ended = _windupTokens.Remove(creature, out var token) && IsCurrent(creature, token) &&
+            _runtime.EndLeadingAnimation(creature);
+        if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
+        queueAnimation();
+        if (ended) _runtime.MoveQueuedAnimationToFront(creature);
+    }
+
+    /// <summary>
+    /// Stops only the playback that owns this token, and keeps the actions queued behind it: the next one starts at
+    /// once, and only a creature with nothing queued plays the clip's exit.
+    /// </summary>
+    public bool StopKeepingQueue(uint creature, string token)
     {
         if (!IsCurrent(creature, token)) return false;
+        var hasOtherActions = _runtime.HasOtherActions(creature);
+        _runtime.EndLeadingAnimation(creature);
+        Complete(creature, token, releasePose: !hasOtherActions);
+        return true;
+    }
+
+    /// <summary>Stops only the playback that owns this token, leaving a newer animation and its actions alone.</summary>
+    public bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false)
+    {
+        if (!IsCurrent(creature, token)) return false;
+        // Only a started, owned clip may cancel its scripted action. An idle creature can
+        // also have unrelated queued script work, so action type alone is not ownership.
+        if (cancelQueuedAnimation && _runtime.CurrentAction(creature) == ActionType.Invalid)
+            _runtime.ClearActions(creature);
         Complete(creature, token);
         return true;
     }

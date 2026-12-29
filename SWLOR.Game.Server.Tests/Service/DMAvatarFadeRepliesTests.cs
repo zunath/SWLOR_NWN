@@ -73,12 +73,13 @@ public class DMAvatarFadeRepliesTests
         _replies.IsReplyExpected(DM).Should().BeFalse();
     }
 
-    [TestCase(10u, DM, true, TestName = "Creature to avatar is a release")]
-    [TestCase(DM, 10u, false, TestName = "Avatar to creature is not a release")]
-    [TestCase(10u, 11u, false, TestName = "Creature to creature is not a release")]
-    [TestCase(DM, DM, false, TestName = "A refused possession is not a release")]
-    public void OnlyAReturnToTheAvatarIsARelease(uint controlledBefore, uint controlledAfter, bool expected)
+    [TestCase(true, 10u, DM, true, TestName = "Creature to avatar is a release")]
+    [TestCase(false, 10u, DM, false, TestName = "A player returning from their familiar is not a DM release")]
+    [TestCase(true, DM, 10u, false, TestName = "Avatar to creature is not a release")]
+    [TestCase(true, 10u, 11u, false, TestName = "Creature to creature is not a release")]
+    [TestCase(true, DM, DM, false, TestName = "A refused possession is not a release")]
+    public void OnlyAReturnToTheAvatarIsARelease(bool isDM, uint controlledBefore, uint controlledAfter, bool expected)
     {
-        DMPossessionRelease.IsRelease(DM, controlledBefore, controlledAfter).Should().Be(expected);
+        DMPossessionRelease.IsRelease(isDM, DM, controlledBefore, controlledAfter).Should().Be(expected);
     }
 }

@@ -31,14 +31,16 @@ namespace SWLOR.Game.Server.Native
         }
 
         /// <summary>
-        /// Returns true when control moved from a possessed creature back to the DM's avatar.
+        /// Returns true when control moved from a possessed creature back to the DM's avatar. Players who are not DMs
+        /// can possess their familiar, and their clients must not get a DM's messages.
         /// </summary>
+        /// <param name="isDM">Whether the player is a DM.</param>
         /// <param name="avatar">The DM avatar.</param>
         /// <param name="controlledBefore">The object the DM controlled before the call.</param>
         /// <param name="controlledAfter">The object the DM controls after the call.</param>
-        public static bool IsRelease(uint avatar, uint controlledBefore, uint controlledAfter)
+        public static bool IsRelease(bool isDM, uint avatar, uint controlledBefore, uint controlledAfter)
         {
-            return controlledAfter == avatar && controlledBefore != avatar;
+            return isDM && controlledAfter == avatar && controlledBefore != avatar;
         }
 
         [UnmanagedCallersOnly]
@@ -52,7 +54,7 @@ namespace SWLOR.Game.Server.Native
             {
                 var native = CNWSPlayer.FromPointer(player);
                 var avatar = native.m_oidPCObject;
-                if (IsRelease(avatar, controlledBefore, native.m_oidNWSObject))
+                if (IsRelease(native.GetIsDM() != 0, avatar, controlledBefore, native.m_oidNWSObject))
                     DMToolbarWindow.RefreshAvatarFadeOnRelease(avatar);
             }
             catch (Exception ex)

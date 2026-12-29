@@ -15,15 +15,31 @@ public sealed class SwlorAreaViewportMaterialProvider :
     IAreaViewportMaterialProvider,
     IAreaViewportMeshMetadataProvider
 {
+    // Every hood color composes a full texture. The viewport keeps each one it was given until the
+    // revision changes, so this many new colors release them all and it asks again for those in use.
+    private const int MaxNewAuthoredMasks = 16;
+    private const int MaxReleasedAuthoredMasks = 64;
+
     private readonly ResourceIndex _resources;
     private readonly object _cacheLock = new();
     private readonly Dictionary<string, MtrDocument?> _parsedMaterialCache =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TextureSurfaceKey, CachedTextureSurface?> _textureCache = new();
+    private readonly HashSet<TextureSurfaceKey> _authoredMasks = new();
+    private readonly List<TextureSurfaceKey> _releasedAuthoredMasks = new();
     private readonly Dictionary<SurfaceKey, ResolvedSurface?> _surfaceCache = new();
     private long _revision;
 
     public long Revision => Interlocked.Read(ref _revision);
+
+    internal int CachedTextureCount
+    {
+        get
+        {
+            lock (_cacheLock)
+                return _textureCache.Count;
+        }
+    }
 
     public SwlorAreaViewportMaterialProvider(ResourceIndex resources)
     {
@@ -36,6 +52,8 @@ public sealed class SwlorAreaViewportMaterialProvider :
         {
             _parsedMaterialCache.Clear();
             _textureCache.Clear();
+            _authoredMasks.Clear();
+            _releasedAuthoredMasks.Clear();
             _surfaceCache.Clear();
         }
         Interlocked.Increment(ref _revision);
@@ -59,9 +77,25 @@ public sealed class SwlorAreaViewportMaterialProvider :
         var hasMaterial = !string.IsNullOrWhiteSpace(request.MaterialName);
         var metadata = request.MeshMetadata ?? (request.Mesh is null ? null : GetMetadata(request.Mesh));
         var colors = SelectLayerColors(metadata, request.Instance, request.Model);
-        var surface = ResolveSurface(surfaceName, hasMaterial, colors);
+        // An authored mask's artwork takes no color, so a dye must not load another copy of it.
+        var surfaceColors = TintMapTextureRenderer.HasAuthoredMask(TryParseMaterial(surfaceName)) ? null : colors;
+        var surface = ResolveSurface(surfaceName, hasMaterial, surfaceColors);
         if (surface is null)
             return new AreaViewportMaterial();
+
+        if (surface.IsTint && TintMapTextureRenderer.HasAuthoredMask(surface.Material) &&
+            ComposeAuthoredMask(surfaceName, surface.Material!, colors, metadata, request) is { } composed)
+        {
+            return new AreaViewportMaterial
+            {
+                Diffuse = composed,
+                Normal = surface.Normal,
+                Specular = surface.Specular,
+                Roughness = surface.Roughness,
+                // The composed alpha is the reflection's coverage, so it must not cut the mask away.
+                Environment = LoadAuthoredReflection(surface.Material!)
+            };
+        }
 
         var tintSurface = surface.IsTint
             ? ResolveTintSurface(surfaceName, surface.Material!, metadata, request.Mesh, request.Instance, request.Purpose,
@@ -176,6 +210,94 @@ public sealed class SwlorAreaViewportMaterialProvider :
 
             _parsedMaterialCache[surfaceName] = material;
             return material;
+        }
+    }
+
+    // The shared viewport shader dyes every layer, so a material whose mask keeps its artwork is
+    // drawn from the CPU composition instead.
+    private RgbaImage? ComposeAuthoredMask(
+        string materialName,
+        MtrDocument material,
+        IReadOnlyDictionary<int, int>? colors,
+        AreaViewportMeshMetadata? metadata,
+        AreaViewportMaterialRequest request)
+    {
+        var (overrides, _) = SelectTintOverrides(request.Purpose, request.Mesh, metadata, request.Instance);
+        var armorPart = request.Mesh is null
+            ? AppearanceArmor.Invalid
+            : SwlorRenderMeshMetadataStore.GetArmorPart(request.Mesh);
+        // Only Cloth 1 takes a color, so nothing else may split the cache.
+        var savedColor = TintMapOverrides.GetMaterialColor(
+            overrides, materialName, TintMapLayerType.Cloth1, armorPart);
+        var hoodColor = TintMapTextureRenderer.SelectDrawnColor(savedColor, colors, (int)TintMapLayerType.Cloth1);
+        var key = new TextureSurfaceKey(
+            "authored-mask|" + materialName.Trim().ToLowerInvariant(),
+            hoodColor.ToString());
+        lock (_cacheLock)
+        {
+            if (_textureCache.TryGetValue(key, out var cached))
+                return cached?.Pixels;
+
+            ReleaseAuthoredMasksBefore(key);
+
+            CachedTextureSurface? surface;
+            try
+            {
+                var image = TintMapTextureRenderer.Render(
+                    _resources, materialName, material, colors, overrides, armorPart, keepReflectionCoverage: true);
+                surface = image is null ? null : new CachedTextureSurface(
+                    image,
+                    new RgbaImage(image.Width, image.Height, image.Pixels));
+            }
+            catch (Exception)
+            {
+                surface = null;
+            }
+
+            _textureCache.Add(key, surface);
+            return surface?.Pixels;
+        }
+    }
+
+    private void ReleaseAuthoredMasksBefore(TextureSurfaceKey key)
+    {
+        // A recently released color that is asked for again is probably still on screen. Counting it as
+        // new would make an area with many hood colors release and compose them every frame.
+        if (!_releasedAuthoredMasks.Contains(key) &&
+            _authoredMasks.Count(mask => !_releasedAuthoredMasks.Contains(mask)) >= MaxNewAuthoredMasks)
+        {
+            foreach (var mask in _authoredMasks)
+            {
+                _textureCache.Remove(mask);
+                _releasedAuthoredMasks.Remove(mask);
+                _releasedAuthoredMasks.Add(mask);
+            }
+            _releasedAuthoredMasks.RemoveRange(
+                0, Math.Max(0, _releasedAuthoredMasks.Count - MaxReleasedAuthoredMasks));
+            _authoredMasks.Clear();
+            Interlocked.Increment(ref _revision);
+        }
+
+        _authoredMasks.Add(key);
+    }
+
+    private RgbaImage? LoadAuthoredReflection(MtrDocument material)
+    {
+        var name = MaterialResolver.GetTexture(material, 9);
+        var faces = LoadSurface(name);
+        if (faces is null)
+            return null;
+        var key = new TextureSurfaceKey("authored-reflection|" + name!.Trim().ToLowerInvariant(), string.Empty);
+        lock (_cacheLock)
+        {
+            if (_textureCache.TryGetValue(key, out var cached))
+                return cached?.Pixels;
+            var image = AuthoredMaskReflection.BakeSphereMap(faces.Image);
+            var surface = image is null
+                ? null
+                : new CachedTextureSurface(image, new RgbaImage(image.Width, image.Height, image.Pixels));
+            _textureCache.Add(key, surface);
+            return surface?.Pixels;
         }
     }
 

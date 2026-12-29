@@ -96,7 +96,8 @@ so while its selector was Skin a custom RGB skin recolored the whole mask. Its
 selector is now an equipment layer that `tintmap.2da` does not offer
 (`UNDYED_AUTHORED_SOURCES` in `GenerateTintMapAssets.py`), and `progfxcoat.2da`
 lists it so coatings still reach it. The male human throat draws the same raster but
-does follow the skin color, so the two use different materials: the throat keeps
+does follow a custom RGB skin (native presets keep the authored artwork), so the two
+use different materials: the throat keeps
 `ad_mh_neck012` (`MESH_SOURCES` in `GenerateAuthoredDiffuseTintMaps.py`), because
 players' saved colors are stored under the material name, and the male respirator uses
 `ad_mh_mask012`. Female left shin

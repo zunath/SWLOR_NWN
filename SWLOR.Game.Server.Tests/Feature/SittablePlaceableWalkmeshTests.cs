@@ -131,6 +131,59 @@ public class SittablePlaceableWalkmeshTests
                 $"the seat at ({Value(seat, "X").GetSingle():0.00}, {Value(seat, "Y").GetSingle():0.00}) must keep its use point to turn the sitter to the chair's front");
     }
 
+    [TestCase("veles_sheriff", 9)]
+    [TestCase("jeditemp_int", 8)]
+    public void InvisibleSeats_TurnSittersToTheChairFront(string area, int seatsOnChairs)
+    {
+        // Plasteel, leather and cockpit chairs: every model has its back at +Y and opens toward -Y.
+        int[] chairs = { 32039, 32041, 32042 };
+        var placeables = ReadPlacements(area);
+        var seats = placeables.Where(p => p.Appearance is 1604 or StoolSeatAppearance)
+            .Select(seat => (Seat: seat, Chair: placeables.Where(p => chairs.Contains(p.Appearance)).MinBy(p => Distance(p, seat))!))
+            .Where(pair => Distance(pair.Chair, pair.Seat) < 0.3f)
+            .ToArray();
+
+        seats.Should().HaveCount(seatsOnChairs);
+        foreach (var (seat, chair) in seats)
+            DegreesApart(SitterFacing(seat), chair.Bearing - MathF.PI / 2f).Should().BeLessThan(0.5f,
+                $"the sitter at ({seat.X:0.00}, {seat.Y:0.00}) must face out of the chair");
+    }
+
+    [Test]
+    public void SewersStool_TurnsTheSitterToTheTable()
+    {
+        const int table = 31608;
+        var placeables = ReadPlacements("pw_ar_undrnasha");
+        var seat = placeables.Single(p => p.Appearance == StoolSeatAppearance);
+        var nearest = placeables.Where(p => p.Appearance == table).MinBy(p => Distance(p, seat))!;
+
+        Distance(nearest, seat).Should().BeLessThan(1f);
+        DegreesApart(SitterFacing(seat), MathF.Atan2(nearest.Y - seat.Y, nearest.X - seat.X)).Should().BeLessThan(10f);
+    }
+
+    private sealed record Placement(int Appearance, float X, float Y, float Bearing);
+
+    private static Placement[] ReadPlacements(string area)
+    {
+        static JsonElement Value(JsonElement placeable, string field) => placeable.GetProperty(field).GetProperty("value");
+
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRoot(), "Module", "git", $"{area}.git.json"), System.Text.Encoding.Latin1));
+        return Value(json.RootElement, "Placeable List").EnumerateArray()
+            .Select(p => new Placement(Value(p, "Appearance").GetInt32(), Value(p, "X").GetSingle(), Value(p, "Y").GetSingle(), Value(p, "Bearing").GetSingle()))
+            .ToArray();
+    }
+
+    // The engine turns a sitter from the seat toward its use point, which turns with the seat's bearing.
+    private static float SitterFacing(Placement seat)
+    {
+        var useNode = ReadEngineUseNodes(ModelWalkmesh(FindRoot(), seat.Appearance == StoolSeatAppearance ? "zlc_x94_stool" : "zlc_x94")).Should().ContainSingle().Subject;
+        return seat.Bearing + MathF.Atan2(useNode.Y, useNode.X);
+    }
+
+    private static float Distance(Placement a, Placement b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    private static float DegreesApart(float a, float b) => MathF.Abs(MathF.IEEERemainder(a - b, 2f * MathF.PI)) * 180f / MathF.PI;
+
     [Test]
     public void ChancellorChair_SeatsSittersFacingTheSeatFront()
     {

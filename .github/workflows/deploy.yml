@@ -37,18 +37,20 @@ jobs:
       - name: Deploy game server via SSH
         uses: appleboy/scp-action@v1
         with:
+          tar_tmp_path: ~/tmp
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: SWEoW_dotnet
-          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/dotnet
+          source: SWEoW_dotnet/*
+          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/dotnet/
       - name: Deploy module via SSH
         uses: appleboy/scp-action@v1
         with:
+          tar_tmp_path: ~/tmp
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           source: SWEoW_module/Star Wars EOW.mod
-          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/modules
+          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/modules/

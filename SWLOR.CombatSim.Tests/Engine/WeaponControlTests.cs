@@ -108,6 +108,71 @@ public class WeaponControlTests
         target.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(1);
     }
 
+    // A fighter whose Riot Blade is queued before the enemy's control lands, and whose next swing comes after it.
+    private (Simulation Sim, Combatant Queuer) QueuedRiotBladeAgainst(string control, AbilityTarget target, int mindResistance)
+    {
+        var queuer = Fighter("Queuer");
+        queuer.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
+        queuer.Abilities.Add(new() { Feat = "RiotBlade4" });
+        queuer.WeaponCombat.MindResistance = mindResistance;
+        var enemy = Fighter("Enemy");
+        enemy.WeaponCombat.Accuracy = 400;
+        enemy.Abilities.Add(new() { Feat = control, Target = target, MinIntervalSeconds = 600 });
+        var sim = TestScenarios.Spawn(TestScenarios.TwoTeams(true, new[] { queuer }, new[] { enemy }), RuleSets.Current(), _catalog);
+        var source = sim.Get("Queuer");
+        source.NextActionAt = 0;
+        source.NextAttackAt = 3;
+        sim.Get("Enemy").NextActionAt = 0.5;
+        SimulationClock.RunUntil(sim, 0.4);
+        source.QueuedWeaponAbility.Should().NotBeNull();
+        return (sim, source);
+    }
+
+    [Test]
+    public void Daze_CancelsAQueuedWeaponAbilityWithoutARefundAndLaterQueuesStillLand()
+    {
+        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy, 0);
+        var spent = source.Stats.StmSpent;
+        var readyAt = source.RecastReadyAt.Values.Single();
+        spent.Should().BeGreaterThan(0);
+
+        SimulationClock.RunUntil(sim, () => source.Weapon.Control.IsDazed(sim.Now), 2.9, "a landed Joint Lock");
+        source.QueuedWeaponAbility.Should().BeNull();
+        SimulationClock.RunUntil(sim, source.Weapon.Control.DazedUntil - 0.1);
+
+        var diagnostics = source.Weapon.Diagnostics;
+        diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().BeGreaterThan(1, "a dazed creature keeps its basic attacks");
+        diagnostics.GetValueOrDefault("QueuedCarrierAttempts").Should().Be(0);
+        diagnostics.GetValueOrDefault("AbilityImpactsAttempted").Should().Be(0);
+        source.Stats.AbilitiesUsed.Should().Be(1);
+        source.Stats.StmSpent.Should().Be(spent);
+        source.Stats.StmRefunded.Should().Be(0);
+        source.RecastReadyAt.Values.Single().Should().Be(readyAt);
+
+        SimulationClock.RunUntil(sim, () => diagnostics.GetValueOrDefault("AbilityImpactsLanded") == 1, 60, "a Riot Blade queued after the daze");
+        source.Stats.AbilitiesUsed.Should().Be(2);
+    }
+
+    [Test]
+    public void ResistedDaze_KeepsAQueuedWeaponAbility()
+    {
+        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy, 100);
+        SimulationClock.RunUntil(sim, () => sim.Get("Enemy").Weapon.Diagnostics.GetValueOrDefault("DazesResisted") == 1, 2.9, "a resisted Joint Lock");
+        source.QueuedWeaponAbility.Should().NotBeNull();
+        SimulationClock.RunUntil(sim, () => source.Weapon.Diagnostics.GetValueOrDefault("AbilityImpactsLanded") == 1, 20, "the queued Riot Blade");
+        source.Stats.AbilitiesUsed.Should().Be(1);
+    }
+
+    [Test]
+    public void Knockdown_CancelsAQueuedWeaponAbility()
+    {
+        var (sim, source) = QueuedRiotBladeAgainst("GroundQuake2", AbilityTarget.Self, 0);
+        source.Weapon.Control.TryDaze(sim.Now, 8).Should().BeTrue();
+        source.QueuedWeaponAbility.Should().NotBeNull("only a landed impact cancels it, not the bare control state");
+        SimulationClock.RunUntil(sim, () => source.Weapon.Control.IsKnockedDown(sim.Now), 2.9, "a landed Ground Quake");
+        source.QueuedWeaponAbility.Should().BeNull();
+    }
+
     [Test]
     public void Daze_DoesNotCancelAnAlreadyStartedScriptedActivation()
     {

@@ -1359,8 +1359,11 @@ namespace SWLOR.CombatSim.Engine
         private void ExpireQueuedWeaponAbility(Combatant combatant)
         {
             if (combatant.QueuedWeaponAbility != null && _now >= combatant.QueuedWeaponAbility.ExpiresAt)
-                combatant.QueuedWeaponAbility = null;
+                CancelQueuedWeaponAbility(combatant);
         }
+
+        /// <summary>Drops a queued weapon ability that never landed; its cost and recast stay spent. The queue owns its cast, so nothing else holds its state.</summary>
+        private static void CancelQueuedWeaponAbility(Combatant combatant) => combatant.QueuedWeaponAbility = null;
 
         private float ConvergenceHitBonus(Combatant caster, AbilityInfo ability) =>
             ability.SkillType == SkillType.Force && _now < caster.ConvergenceAccuracyUntil ? ConvergenceHitChanceBonus : 0f;

@@ -8,10 +8,79 @@ namespace SWLOR.Game.Server.Service.AnimationService;
 /// <summary>Connects catalog motions to exact feat ranks without changing ability mechanics.</summary>
 public static class AbilityAnimationBinding
 {
-    /// <summary>Opt-in cast gestures finish before combat resumes; an instant cast has no windup.</summary>
-    public static float? ImmediateDuration(AbilityDetail ability, float castWindow) =>
-        !ability.FitsAuthoredAnimationToCastWindow ? null :
-        !float.IsFinite(castWindow) || castWindow <= 0f ? 0f : Math.Min(ability.AuthoredAnimation.Duration, castWindow);
+    /// <summary>
+    /// Playback speed of a release-paced clip on an instant cast, which has no window to pace it by, so its release
+    /// would follow the impact. No live modifier makes a release-paced Force cast instant: nothing grants the stats behind
+    /// next-ability no-delay, Dead Man's Hand's no-delay covers weapon skills only, and the one partial reduction,
+    /// Reload Tempo, leaves 80% of the cast. ForceAbilityAnimationTests fails if content starts granting one.
+    /// </summary>
+    public const float InstantReleasePlaybackSpeed = 2f;
+
+    /// <summary>
+    /// How much longer than the cast a native windup holds. The impact motion replaces it as the cast completes, so it must
+    /// not run out first and let a queued action start in between.
+    /// </summary>
+    public const float NativeWindupMarginSeconds = .5f;
+
+    /// <summary>How long an instant cast holds the native gesture that stands in for a release-paced clip.</summary>
+    public const float InstantNativeGestureSeconds = .5f;
+
+    /// <summary>
+    /// Opt-in cast gestures finish before combat resumes; an instant cast has no windup.
+    /// A release-paced gesture instead reaches its release pose as the cast ends, however short the cast is.
+    /// </summary>
+    public static float? ImmediateDuration(AbilityDetail ability, float castWindow)
+    {
+        if (!ability.FitsAuthoredAnimationToCastWindow) return null;
+        var window = CastWindow(castWindow);
+        if (ability.AuthoredAnimationReleaseSeconds is not { } release)
+            return Math.Min(ability.AuthoredAnimation.Duration, window);
+        if (window > 0f) return ability.AuthoredAnimation.Duration * window / release;
+        return ImpactOwnsRelease(ability) ? 0f : ability.AuthoredAnimation.Duration / InstantReleasePlaybackSpeed;
+    }
+
+    /// <summary>
+    /// How long a creature that cannot play a release-paced clip holds the native cast gesture: the whole cast, so it
+    /// ends as the ability lands, or is replaced by the impact motion. Null for other abilities, zero when an instant cast
+    /// only plays its impact motion.
+    /// </summary>
+    public static float? NativeGestureDuration(AbilityDetail ability, float castWindow)
+    {
+        if (!IsReleasePaced(ability)) return null;
+        var window = CastWindow(castWindow);
+        if (window <= 0f) return ImpactOwnsRelease(ability) ? 0f : InstantNativeGestureSeconds;
+        return ImpactOwnsRelease(ability) ? window + NativeWindupMarginSeconds : window;
+    }
+
+    /// <summary>The free arm pointing at the target, from the native spell casts. It leaves the weapon in its hand.</summary>
+    public static readonly AnimationClip PointingWindup = new("castpointlp", 1f);
+
+    /// <summary>
+    /// The windup of a thrown weapon that does not fit the authored clip. This is for every such grip on purpose, from
+    /// saberstaffs to rifles: after CastOutAnimation, which has no end phase, the client played the native throw's flight
+    /// twice, while the carrier the authored clip uses leads into it once. Null for other abilities, and for creatures that
+    /// lack the player animations and keep the native gesture.
+    /// </summary>
+    public static AnimationClip OtherGripWindup(AbilityDetail ability, bool playsAuthoredClips) =>
+        playsAuthoredClips && IsReleasePaced(ability) && ImpactOwnsRelease(ability) ? PointingWindup : null;
+
+    public static AnimationClip OtherGripWindup(AbilityDetail ability, uint creature) =>
+        OtherGripWindup(ability, PlaysAuthoredClips(ability, creature));
+
+    public static bool IsReleasePaced(AbilityDetail ability) => ability?.AuthoredAnimationReleaseSeconds != null;
+
+    // The clip is only the windup when the impact plays the release itself, such as the thrown saber.
+    private static bool ImpactOwnsRelease(AbilityDetail ability) => ability.ImpactAnimationType != Animation.Invalid;
+
+    private static float CastWindow(float seconds) => float.IsFinite(seconds) ? Math.Max(0f, seconds) : 0f;
+
+    /// <summary>
+    /// Players play every authored clip. Other creatures play only release-paced ones, and only on the part-based
+    /// player skeleton: every other model lacks the clips, so it keeps a native gesture.
+    /// </summary>
+    public static bool PlaysAuthoredClips(AbilityDetail ability, uint creature) =>
+        GetIsPC(creature) || IsReleasePaced(ability) &&
+        Get2DAString("appearance", "MODELTYPE", (int)GetAppearanceType(creature)).StartsWith("P", StringComparison.OrdinalIgnoreCase);
 
     public static AnimationClip ActivationClip(AbilityDetail ability, bool isPlayer, float? animationWindow = null, bool equipmentCompatible = true) =>
         !equipmentCompatible || ability.HasGeneratedAnimationBinding && (!isPlayer || !ability.UsesImmediateAuthoredAnimation && animationWindow.HasValue &&
@@ -44,7 +113,8 @@ public static class AbilityAnimationBinding
                 ? IncompatibleGestureFallback(ability, isPlayer, equipmentCompatible) : ability.AnimationType;
 
     private static Animation IncompatibleGestureFallback(AbilityDetail ability, bool isPlayer, bool equipmentCompatible) =>
-        isPlayer && !equipmentCompatible && UsesGestureFallback(ability) ? Animation.CastOutAnimation : ability.NativeAnimationType;
+        UsesGestureFallback(ability) && (IsReleasePaced(ability) || isPlayer && !equipmentCompatible)
+            ? Animation.CastOutAnimation : ability.NativeAnimationType;
 
     // A skipped grip-gated gesture with no native animation would otherwise play nothing.
     public static bool UsesGestureFallback(AbilityDetail ability) =>
@@ -52,7 +122,7 @@ public static class AbilityAnimationBinding
 
     // Gameplay callers resolve equipment before installing a gesture or queued swing replacement.
     public static AnimationClip ActivationClip(AbilityDetail ability, uint creature, float? animationWindow = null) =>
-        ActivationClip(ability, GetIsPC(creature), animationWindow, IsEquipmentCompatible(ability, creature));
+        ActivationClip(ability, PlaysAuthoredClips(ability, creature), animationWindow, IsEquipmentCompatible(ability, creature));
 
     public static AnimationClip ImpactClip(AbilityDetail ability, uint creature) =>
         ImpactClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));
@@ -64,7 +134,7 @@ public static class AbilityAnimationBinding
         QueuedClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));
 
     public static Animation ActivationType(AbilityDetail ability, uint creature, float? animationWindow = null) =>
-        ActivationType(ability, GetIsPC(creature), animationWindow, IsEquipmentCompatible(ability, creature));
+        ActivationType(ability, PlaysAuthoredClips(ability, creature), animationWindow, IsEquipmentCompatible(ability, creature));
 
     private static bool IsEquipmentCompatible(AbilityDetail ability, uint creature) =>
         AbilityAnimationEquipment.IsCompatible(ability?.AnimationEquipmentRequirement ?? AnimationEquipmentRequirement.Unrestricted, creature);

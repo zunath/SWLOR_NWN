@@ -28,17 +28,10 @@ public static class PairedRangedPresentation
     private static readonly Dictionary<uint, (NumericsVector3 Position, float Facing)> LastPoses = new();
     private static readonly Dictionary<uint, int> LaunchCounts = new();
 
-    // The authored firing pose and registered 11/201/11 pistol appearance define
-    // this approximation; the server cannot evaluate client skeletal attachments.
-    public static readonly NumericsVector3 MainMuzzleOffset = new(.23f, .82f, 1.52f);
-    public static readonly NumericsVector3 CompanionMuzzleOffset = new(-.23f, .82f, 1.52f);
-
-    public static NumericsVector3 ResolveMuzzle(NumericsVector3 origin, float facingDegrees, float scale = 1f) =>
-        ResolveMuzzle(origin, facingDegrees, true, scale);
-
-    public static NumericsVector3 ResolveMuzzle(NumericsVector3 origin, float facingDegrees, bool companion, float scale = 1f)
+    public static NumericsVector3 ResolveMuzzle(NumericsVector3 origin, float facingDegrees, bool companion,
+        float scale = 1f, string body = PairedMuzzleCatalog.ReferenceBody)
     {
-        var offset = companion ? CompanionMuzzleOffset : MainMuzzleOffset;
+        var offset = PairedMuzzleCatalog.Get(body, companion);
         var radians = facingDegrees * MathF.PI / 180f;
         var forward = new NumericsVector3(MathF.Cos(radians), MathF.Sin(radians), 0f);
         var right = new NumericsVector3(MathF.Sin(radians), -MathF.Cos(radians), 0f);
@@ -52,8 +45,16 @@ public static class PairedRangedPresentation
 
     public static bool IsCompanionSlot(int slot) => slot % 2 == 1;
 
-    public static NumericsVector3 ResolveSlotMuzzle(NumericsVector3 origin, float facingDegrees, int slot, float scale = 1f) =>
-        ResolveMuzzle(origin, facingDegrees, IsCompanionSlot(slot), scale);
+    public static NumericsVector3 ResolveSlotMuzzle(NumericsVector3 origin, float facingDegrees, int slot, float scale = 1f,
+        string body = PairedMuzzleCatalog.ReferenceBody) =>
+        ResolveMuzzle(origin, facingDegrees, IsCompanionSlot(slot), scale, body);
+
+    /// <summary>Where this actor's bolts leave the main or companion pistol.</summary>
+    public static NumericsVector3 GetMuzzle(uint actor, bool companion)
+    {
+        var (body, scale) = GetFrame(actor);
+        return ResolveMuzzle(GetPosition(actor), GetFacing(actor), companion, scale, body);
+    }
 
     /// <summary>
     /// Each source stays fixed until its projectile has arrived. A free slot already waiting at
@@ -83,11 +84,11 @@ public static class PairedRangedPresentation
         var sources = new uint[SourceAnchorCount];
         var position = GetPosition(actor);
         var facing = GetFacing(actor);
-        var scale = VisualScale(actor);
+        var (body, scale) = GetFrame(actor);
         for (var index = 0; index < sources.Length; index++)
         {
             sources[index] = CreateObject(ObjectType.Placeable, MuzzleBlueprint,
-                Location(area, ResolveSlotMuzzle(position, facing, index, scale), 0f), false, MuzzleTag);
+                Location(area, ResolveSlotMuzzle(position, facing, index, scale, body), 0f), false, MuzzleTag);
             if (GetIsObjectValid(sources[index])) continue;
             DestroyAnchors(sources);
             return;
@@ -115,10 +116,10 @@ public static class PairedRangedPresentation
         var now = Environment.TickCount64;
         var position = GetPosition(actor);
         var facing = GetFacing(actor);
-        var scale = VisualScale(actor);
+        var (body, scale) = GetFrame(actor);
         for (var slot = 0; slot < pool.Sources.Length; slot++)
             if (pool.BusyUntil[slot] <= now)
-                MoveIfNeeded(pool.Sources[slot], ResolveSlotMuzzle(position, facing, slot, scale));
+                MoveIfNeeded(pool.Sources[slot], ResolveSlotMuzzle(position, facing, slot, scale, body));
     }
 
     private static void MoveIfNeeded(uint anchor, NumericsVector3 point)
@@ -127,15 +128,26 @@ public static class PairedRangedPresentation
             ObjectPlugin.SetPosition(anchor, point);
     }
 
-    private static float VisualScale(uint actor)
+    /// <summary>
+    /// The actor's body frame and the scale its muzzles take. A frame's own muzzles already have its height; any other
+    /// creature takes the male human ones scaled by its appearance height.
+    /// </summary>
+    private static (string Body, float Scale) GetFrame(uint actor)
     {
         var scale = GetObjectVisualTransform(actor, ScriptVisualTransform.Scale);
         if (!float.IsFinite(scale) || scale <= 0f) scale = 1f;
-        if (float.TryParse(Get2DAString("appearance", "HEIGHT", (int)GetAppearanceType(actor)),
+        var appearance = (int)GetAppearanceType(actor);
+        if (Get2DAString("appearance", "MODELTYPE", appearance).StartsWith("P", StringComparison.OrdinalIgnoreCase))
+        {
+            var sex = GetGender(actor) == Gender.Female ? 'f' : 'm';
+            var body = $"p{sex}{Get2DAString("appearance", "RACE", appearance).ToLowerInvariant()}";
+            if (PairedMuzzleCatalog.Bodies.ContainsKey(body)) return (body, scale);
+        }
+        if (float.TryParse(Get2DAString("appearance", "HEIGHT", appearance),
                 System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
                 out var height) && height > 0f)
             scale *= height / 2f;
-        return scale;
+        return (PairedMuzzleCatalog.ReferenceBody, scale);
     }
 
     /// <summary>Parks an actor's anchors once it has held the same position and facing for one check.</summary>
@@ -177,7 +189,7 @@ public static class PairedRangedPresentation
         if (!Anchors.TryGetValue(actor, out var pool)) return;
         var main = GetItemInSlot(InventorySlot.RightHand, actor);
         var offhand = GetItemInSlot(InventorySlot.LeftHand, actor);
-        var muzzle = ResolveMuzzle(GetPosition(actor), GetFacing(actor), companion, VisualScale(actor));
+        var muzzle = GetMuzzle(actor, companion);
         var destination = GetPosition(target) + NumericsVector3.UnitZ;
         var remaining = pool.ReadyAt - Environment.TickCount64;
         if (remaining > 0)

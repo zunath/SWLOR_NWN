@@ -70,14 +70,9 @@ public class DMToolbarPossessionTests
                 {{Method("Service/DMPresence.cs", "CloseWindow")}}
                 {{Method("Service/DMPresence.cs", "GetWindowTargets")}}
 
-                // The engine finds the DM's client from the avatar only while the DM controls it.
+                // Records every request, so a test fails when the caller asks for one it should not.
                 public static readonly List<uint> AvatarFadesSent = new();
-                public static void RefreshAvatarFade(uint dm)
-                {
-                    dm = GetDM(dm);
-                    if (ReceivingPlayer(dm) != OBJECT_INVALID)
-                        AvatarFadesSent.Add(dm);
-                }
+                public static void RefreshAvatarFade(uint dm) => AvatarFadesSent.Add(dm);
             }
 
             {{Type("Enumeration/AuthorizationLevel.cs", "AuthorizationLevel")}}
@@ -101,6 +96,8 @@ public class DMToolbarPossessionTests
                 public static readonly List<Action> Delayed = new();
                 private static uint OBJECT_SELF => Self;
                 private static void DelayCommand(float delay, Action action) => Delayed.Add(action);
+                private static void AssignCommand(uint obj, Action action) => action();
+                private static uint GetModule() => 0;
 
                 {{Method("Feature/DMToolbarWindow.cs", "MoveToolbarOnPossession")}}
                 {{Method("Feature/DMToolbarWindow.cs", "RefreshAvatarFadeOnRelease")}}
@@ -114,8 +111,10 @@ public class DMToolbarPossessionTests
                 {
                     DMToolbarWindow.Self = self;
                     DMToolbarWindow.MoveToolbarOnPossession();
-                    DMToolbarWindow.RefreshAvatarFadeOnRelease();
                 }
+
+                // The engine hook reports every release, whether or not a possess event came first.
+                public static void Released(uint dm) => DMToolbarWindow.RefreshAvatarFadeOnRelease(dm);
 
                 public static void RunDelayed()
                 {
@@ -171,10 +170,55 @@ public class DMToolbarPossessionTests
         // Returning to the avatar starts on the possessed creature.
         _harness.Invoke("Driver", "PossessEventStarts", Creature);
         _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
         _harness.Invoke("Driver", "RunDelayed");
 
         ToolbarBoundTo(DM).Should().Be(DM);
         AvatarFadesSent().Should().Equal([DM], "an Appear or Disappear click while possessing could not fade the avatar");
+    }
+
+    [TestCase(DMPossess)]
+    [TestCase(DMPossessFullPower)]
+    public void TheCreaturesDeathBringsTheAvatarFadeUpToDate(int possessionType)
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, possessionType);
+
+        // The engine releases a dying creature by itself, so no possess event starts.
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        AvatarFadesSent().Should().BeEmpty("the release is still being processed");
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().Equal([DM], "an Appear or Disappear click while possessing could not fade the avatar");
+    }
+
+    [Test]
+    public void ADMWhoLeavesRightAfterTheReleaseIsSentNothing()
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        // The engine can give the avatar's object ID to a player who joins next.
+        _harness.Reset();
+        _harness.AddPlayer(DM, isDM: false);
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().BeEmpty("the message belongs to a DM's client");
+    }
+
+    [Test]
+    public void PossessingAgainRightAwaySendsNoFadeToTheCreature()
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().BeEmpty("the client would fade the possessed creature instead");
     }
 
     [TestCase(DMPossess)]
@@ -200,11 +244,10 @@ public class DMToolbarPossessionTests
         CanUseAdminTools(DM).Should().BeFalse();
     }
 
-    [TestCase(nameof(DMToolbarWindow.MoveToolbarOnPossession))]
-    [TestCase(nameof(DMToolbarWindow.RefreshAvatarFadeOnRelease))]
-    public void PossessionHandlersRunOnTheEventsThatStillIdentifyTheDM(string handler)
+    [Test]
+    public void PossessionHandlersRunOnTheEventsThatStillIdentifyTheDM()
     {
-        var scripts = typeof(DMToolbarWindow).GetMethod(handler)!
+        var scripts = typeof(DMToolbarWindow).GetMethod(nameof(DMToolbarWindow.MoveToolbarOnPossession))!
             .GetCustomAttributes<NWNEventHandler>()
             .Select(attribute => attribute.Script);
 

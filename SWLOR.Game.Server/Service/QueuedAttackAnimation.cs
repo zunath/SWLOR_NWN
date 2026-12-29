@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -43,6 +44,10 @@ public static class QueuedAttackAnimation
         public void Replace(uint creature, string source, string replacement) => ReplaceObjectAnimation(creature, source, replacement);
         public ActionType CurrentAction(uint creature) => GetCurrentAction(creature);
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
+        // Swing keys play inside the attack action, so they never hold the queue themselves.
+        public bool EndLeadingAnimation(uint creature) => false;
+        public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service;
@@ -269,6 +270,208 @@ public class NamedAnimationPlaybackTests
         runtime.Replacements.Values.Should().OnlyContain(value => value == "");
     }
 
+    [Test] public void CancellingACastWhoseGestureWasReplacedLeavesTheNewAnimationAndItsActions()
+    {
+        var runtime = new Runtime(); var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var gesture = playback.Begin(1, new AnimationClip("sw_cast", 2), 2);
+        var preview = playback.Begin(1, new AnimationClip("sw_preview", 2), 2);
+        runtime.Actions.Enqueue(() => { });
+
+        playback.StopIfCurrent(1, gesture, cancelQueuedAnimation: true).Should().BeFalse();
+        playback.StopIfCurrent(1, null, cancelQueuedAnimation: true).Should().BeFalse("a cast that never started a clip owns nothing");
+        playback.IsCurrent(1, preview).Should().BeTrue();
+        runtime.ClearedActions.Should().Be(0);
+        releases.Should().Be(0);
+
+        playback.StopIfCurrent(1, preview, cancelQueuedAnimation: true).Should().BeTrue();
+        runtime.ClearedActions.Should().Be(1);
+        releases.Should().Be(1);
+    }
+
+    [Test] public void TheThrowTakesTheWindupsPlaceAheadOfEverythingQueuedDuringTheCast()
+    {
+        var runtime = new Runtime(); var releases = 0; var order = new List<string>();
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        runtime.LeadingAnimation = true;
+        runtime.Actions.Enqueue(() => order.Add("attack"));
+        runtime.Actions.Enqueue(() => order.Add("move"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
+
+        runtime.LeadingAnimation.Should().BeFalse("the paced windup would hold the queue far past the cast");
+        runtime.RunActions();
+        order.Should().Equal("throw", "attack", "move");
+        runtime.ClearedActions.Should().Be(0);
+        runtime.Token.Should().BeEmpty();
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
+        releases.Should().Be(0, "no ready pose may come between the windup and the throw");
+    }
+
+    [Test] public void TheThrowLeavesAnAnimationThatReplacedTheWindup()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        var other = playback.Begin(1, new AnimationClip("sw_other", 2), 5);
+        runtime.LeadingAnimation = true;
+        var queued = false;
+
+        playback.ReplaceWindup(1, () => queued = true);
+
+        queued.Should().BeTrue();
+        runtime.LeadingAnimation.Should().BeTrue();
+        playback.IsCurrent(1, other).Should().BeTrue();
+        runtime.Replacements[NamedAnimationPlayback.LoopSource].Should().Be("sw_other");
+    }
+
+    [Test] public void TheThrowWaitsBehindAnActionThatAlreadyEndedTheWindup()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime); var order = new List<string>();
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        runtime.Actions.Enqueue(() => order.Add("running attack"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
+
+        runtime.RunActions();
+        order.Should().Equal("running attack", "throw");
+        runtime.Token.Should().BeEmpty();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void StoppingACastGestureKeepsWhatIsQueuedBehindIt(bool hasQueuedAction)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0; var continued = false;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var gesture = playback.Begin(1, new AnimationClip("sw_cast", 2), 20);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => continued = true);
+
+        playback.StopKeepingQueue(1, null).Should().BeFalse();
+        playback.StopKeepingQueue(1, "another playback").Should().BeFalse();
+        runtime.LeadingAnimation.Should().BeTrue();
+        playback.StopKeepingQueue(1, gesture).Should().BeTrue();
+
+        runtime.LeadingAnimation.Should().BeFalse();
+        runtime.RunActions();
+        continued.Should().Be(hasQueuedAction);
+        runtime.ClearedActions.Should().Be(0);
+        playback.IsCurrent(1, gesture).Should().BeFalse();
+        releases.Should().Be(hasQueuedAction ? 0 : 1, "a ready pose would erase the queued action");
+    }
+
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void ACastClipThatRunsOutDoesNotEraseWhatIsQueuedBehindIt(bool tracked, bool hasQueuedAction)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var token = playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true);
+        playback.TrackWindup(1, tracked ? token : null);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
+
+        runtime.Callbacks[runtime.Delays.IndexOf(3)]();
+
+        playback.IsCurrent(1, token).Should().BeFalse();
+        releases.Should().Be(tracked && hasQueuedAction ? 0 : 1);
+    }
+
+    [TestCase("stopped", true)]
+    [TestCase("ran out", true)]
+    [TestCase("replaced by the throw", true)]
+    [TestCase("creature gone", true)]
+    [TestCase("ran out", false)]
+    [TestCase("creature gone", false)]
+    public void AFinishedCastClipIsForgottenButNotTheNextOne(string ending, bool authored)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
+        NamedAnimationPlayback.EquipmentRequest request = null;
+        string Start()
+        {
+            // An authored cast clip owns an entry of every kind: a request, a lifted weapon hold, a lifted torch and the windup.
+            request = authored ? playback.ReserveEquipmentPlayback(1) : null;
+            var token = authored
+                ? playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true, AnimationWeaponHold.Shoulder, request,
+                    liftTorchHoldInPlace: true)
+                : playback.BeginNative(1, 2f);
+            playback.TrackWindup(1, token);
+            return token;
+        }
+        string[] Remembered() => Entries(playback);
+        var kinds = authored ? 5 : 1;
+
+        var first = Start();
+        Remembered().Should().HaveCount(kinds);
+        if (ending == "stopped") playback.StopKeepingQueue(1, first);
+        if (ending == "replaced by the throw") playback.ReplaceWindup(1, () => { });
+        if (ending == "creature gone") runtime.Valid = false;
+        // The backup timeout, a second after the clip, is registered first. Hold it back so it cannot hide a missing cleanup.
+        const float BackupSeconds = 4f;
+        for (var index = 0; index < runtime.Callbacks.Count; index++)
+            if (runtime.Delays[index] != BackupSeconds) runtime.Callbacks[index]();
+        if (authored && ending == "creature gone")
+        {
+            Remembered().Should().HaveCount(kinds, "the normal end does nothing for a creature that is gone");
+            runtime.Callbacks[runtime.Delays.IndexOf(BackupSeconds)]();
+        }
+        Remembered().Should().BeEmpty();
+
+        runtime.Valid = true; runtime.Token = ""; runtime.Callbacks.Clear();
+        Start();
+        var late = runtime.Callbacks.ToArray();
+        var next = Start();
+        foreach (var callback in late) callback();
+        Remembered().Should().HaveCount(kinds).And.OnlyContain(token => token == next, "late callbacks of an older cast must not forget it");
+        if (authored) playback.CanStartEquipmentPlayback(1, request).Should().BeTrue();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AClipEndedByTheBackupTimeoutKeepsItsEntriesUntilItsExitIsOver(bool leavesDuringTheExit)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        void EndByBackup()
+        {
+            runtime.Callbacks.Clear();
+            playback.Begin(1, new AnimationClip("sw_cast", 2), 3, weaponHold: AnimationWeaponHold.Shoulder,
+                equipmentRequest: playback.ReserveEquipmentPlayback(1), liftTorchHoldInPlace: true);
+            runtime.Callbacks.Single()();
+        }
+
+        EndByBackup();
+        playback.InvalidateEquipmentPlayback(1).Should().BeTrue("a weapon change still ends the exit at once");
+        EndByBackup();
+        if (leavesDuringTheExit) runtime.Valid = false;
+        runtime.Callbacks[^1]();
+
+        Entries(playback).Should().BeEmpty();
+        if (!leavesDuringTheExit)
+            runtime.Replacements.Values.Should().OnlyContain(value => value == "", "the torch hold comes back too");
+    }
+
+    /// <summary>The playback token of every entry, of any kind, that is remembered for any creature.</summary>
+    private static string[] Entries(NamedAnimationPlayback playback)
+    {
+        object Field(string name) => typeof(NamedAnimationPlayback)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
+        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens" }
+            .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
+        var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
+            .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));
+        return tokens.Concat(requests).ToArray();
+    }
+
+    [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        var token = playback.BeginNative(1, 1.5f);
+        runtime.Delays.Should().Equal(1.5f);
+        playback.IsCurrent(1, token).Should().BeTrue();
+        runtime.Callbacks.Single()();
+        playback.IsCurrent(1, token).Should().BeFalse();
+    }
+
     [Test] public void PreviewStopDoesNotCancelANewerAbilityAndReleasesOnlyOnce()
     {
         var runtime = new Runtime(); var released = new List<uint>();
@@ -459,7 +662,15 @@ public class NamedAnimationPlaybackTests
         public void SetToken(uint creature, string token) => Token = token;
         public void Replace(uint creature, string source, string replacement) => Replacements[source] = replacement;
         public ActionType CurrentAction(uint creature) => Action;
-        public void ClearActions(uint creature) { ClearedActions++; Actions.Clear(); }
+        /// <summary>The engine holds a played animation at the head of the queue, ahead of <see cref="Actions"/>.</summary>
+        public bool LeadingAnimation;
+        public void ClearActions(uint creature) { ClearedActions++; LeadingAnimation = false; Actions.Clear(); }
+        public bool EndLeadingAnimation(uint creature) { var led = LeadingAnimation; LeadingAnimation = false; return led; }
+        public void MoveQueuedAnimationToFront(uint creature)
+        {
+            for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
+        }
+        public bool HasOtherActions(uint creature) => Actions.Count > 0;
         public void RunActions() { while (Actions.TryDequeue(out var action)) action(); }
         public void Schedule(float seconds, Action callback)
         {

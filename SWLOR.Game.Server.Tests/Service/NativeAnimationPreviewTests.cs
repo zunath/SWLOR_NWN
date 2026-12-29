@@ -78,7 +78,7 @@ public class NativeAnimationPreviewTests
             ability.ActivationDelay(0, 0, ability.AbilityLevel).Should().Be(1.5f);
             ability.ImpactAnimationType.Should().Be(Animation.SaberThrow);
             ability.PreservesNativeAnimationChoreography.Should().BeTrue();
-            ability.AuthoredAnimation.Should().BeNull();
+            ability.AuthoredAnimation.Should().BeSameAs(entry.Clip, "players wind up during the cast");
             ability.AuthoredImpactAnimation.Should().BeNull();
             ability.NativeAnimationPreview.Should().Be(Animation.SaberThrow);
             ability.NativeAnimationPreviewSpeed.Should().Be(2f);

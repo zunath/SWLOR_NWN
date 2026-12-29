@@ -235,9 +235,10 @@ public class AstromechContentFitTests
 
         // The authored working animations are humanoid clips; an astromech plays its own working motion in their place.
         var named = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "NamedAnimation.cs"));
-        named.Should().Contain("AstromechWorkAnimation.Queue(creature, clip, duration);");
+        named.Should().Contain("AstromechWorkAnimation.Queue(creature, clip, duration, onStarted);");
         named.Should().Contain("AstromechWorkAnimation.Play(creature, clip, duration);");
         var work = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "AstromechService", "AstromechWorkAnimation.cs"));
+        work.Should().Contain("onStarted?.Invoke(token);");
         work.Should().Contain("ActionPlayAnimation(AstromechAnimations.Work, 1f, duration);");
         work.Should().Contain("PlayAnimation(AstromechAnimations.Work, 1f, duration);");
 
@@ -288,9 +289,11 @@ public class AstromechContentFitTests
         var named = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "NamedAnimation.cs"));
         named.Should().Contain("return AstromechWorkAnimation.Play(creature, clip, duration);");
         named.Should().Contain(
-            "AstromechWorkAnimation.StopIfCurrent(creature, token) || Playback.StopIfCurrent(creature, token);");
+            "AstromechWorkAnimation.StopIfCurrent(creature, token) || Playback.StopIfCurrent(creature, token, cancelQueuedAnimation);");
         // Each start releases the other owner, so only one token is ever held.
-        named.Should().Contain("AstromechWorkAnimation.ReleaseForNativePlayback(creature);");
+        named.Should().Contain("if (AstromechWorkAnimation.StopIfCurrent(creature, token)) return;");
+        Regex.Matches(named, Regex.Escape("AstromechWorkAnimation.ReleaseForNativePlayback(creature);")).Count.Should().Be(2,
+            "both a native preview and a timed native gesture must release the work motion");
         var work = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "AstromechService", "AstromechWorkAnimation.cs"));
         work.Should().Contain("NamedAnimation.ReleaseForNativePlayback(creature);");
     }

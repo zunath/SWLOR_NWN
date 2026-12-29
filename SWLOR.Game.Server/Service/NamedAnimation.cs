@@ -1,6 +1,7 @@
 using System;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -17,8 +18,10 @@ public static class NamedAnimation
     /// Queues a clip without clearing existing actions. Native mappings are restored at
     /// completion or by a module-owned timeout if the queue is interrupted.
     /// </summary>
+    /// <param name="onStarted">Receives the playback token when the queued clip begins, for <see cref="StopIfCurrent"/>.</param>
     public static void Queue(uint creature, AnimationClip clip, float? durationSeconds = null,
-        AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted)
+        AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted,
+        Action<string> onStarted = null)
     {
         var duration = Validate(clip, durationSeconds);
         if (!GetIsObjectValid(creature) || GetObjectType(creature) != ObjectType.Creature)
@@ -27,7 +30,7 @@ public static class NamedAnimation
         {
             // The authored clips are humanoid motions. An astromech works with its tool arm out for the same time,
             // or with its rod when the clip is a fishing one.
-            AstromechWorkAnimation.Queue(creature, clip, duration);
+            AstromechWorkAnimation.Queue(creature, clip, duration, onStarted);
             return;
         }
         var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted ? null : Playback.ReserveEquipmentPlayback(creature);
@@ -43,7 +46,10 @@ public static class NamedAnimation
                 var hold = AbilityAnimationEquipment.ReadHold(creature);
                 var held = hold != AnimationWeaponHold.None;
                 if (Playback.CanStartEquipmentPlayback(creature, request) && AbilityAnimationEquipment.IsCompatible(equipmentRequirement, creature))
+                {
                     token = Playback.Begin(creature, clip, duration, weaponHold: hold, equipmentRequest: request);
+                    onStarted?.Invoke(token);
+                }
                 PlayAnimation(held ? Animation.FireForgetDodgeSide : Animation.PointForward,
                     held ? clip.PlaybackSpeed(duration) : 1f, duration);
             });
@@ -56,10 +62,11 @@ public static class NamedAnimation
     /// <summary>
     /// Plays immediately using NWN's PlayAnimation semantics. Prefer Queue when existing actions must finish.
     /// holdMode chooses how native item holding layers are treated (see <see cref="NamedAnimationHold"/>).
+    /// endOnEquipmentChange releases a clip that suits any weapon when one is swapped, as a restricted clip always is.
     /// </summary>
     public static string Play(uint creature, AnimationClip clip, float? durationSeconds = null,
         AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted,
-        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto)
+        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto, bool endOnEquipmentChange = false)
     {
         var duration = Validate(clip, durationSeconds);
         if (Astromech.IsAstromech(creature))
@@ -78,7 +85,8 @@ public static class NamedAnimation
         var speed = held || fitToDuration ? clip.PlaybackSpeed(duration) : 1f;
         // AssignCommand is a deferred closure in SWLOR. Reserve ownership now so
         // the caller can stop it even before that closure runs (for example on close).
-        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted ? null : Playback.ReserveEquipmentPlayback(creature);
+        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted && !endOnEquipmentChange
+            ? null : Playback.ReserveEquipmentPlayback(creature);
         var token = Playback.Begin(creature, clip, duration, completeAtDuration: true, weaponHold: hold, equipmentRequest: request,
             liftShoulderHoldInPlace: liftInPlace, liftTorchHoldInPlace: holdMode == NamedAnimationHold.LiftTorchInPlace);
         return PlayMapped(creature, token, duration,
@@ -109,19 +117,30 @@ public static class NamedAnimation
     public static bool CanLoop(uint creature) => AbilityAnimationEquipment.ReadHold(creature) == AnimationWeaponHold.None;
 
     /// <summary>
-    /// Stops only this caller's playback, preserving a newer animation started by an ability. The token's owner ends
-    /// it: an astromech's work motion, or this playback (a named clip, or a native preview on any creature).
+    /// Stops only this caller's playback. The token belongs either to an astromech's work motion
+    /// or to a named clip or native animation, which may also have a queued action to cancel.
     /// </summary>
-    public static bool StopIfCurrent(uint creature, string token) =>
-        AstromechWorkAnimation.StopIfCurrent(creature, token) || Playback.StopIfCurrent(creature, token);
+    public static bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false) =>
+        AstromechWorkAnimation.StopIfCurrent(creature, token) || Playback.StopIfCurrent(creature, token, cancelQueuedAnimation);
 
     /// <summary>Previews a native one-shot with the same stop and supersession ownership as named clips.</summary>
     public static string PlayNativePreview(uint creature, Animation animation, float speed = 1f)
     {
         if (!float.IsFinite(speed) || speed <= 0f) throw new ArgumentOutOfRangeException(nameof(speed));
-        // An astromech's work motion gives way too, so the preview's token is the only one held.
         AstromechWorkAnimation.ReleaseForNativePlayback(creature);
-        var token = Playback.BeginNative(creature);
+        return PlayOwnedNative(creature, Playback.BeginNative(creature), animation, speed, 0f);
+    }
+
+    /// <summary>Holds a native animation at once for the duration; its token stops only this playback.</summary>
+    public static string PlayNative(uint creature, Animation animation, float durationSeconds)
+    {
+        if (!float.IsFinite(durationSeconds) || durationSeconds <= 0f) throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+        AstromechWorkAnimation.ReleaseForNativePlayback(creature);
+        return PlayOwnedNative(creature, Playback.BeginNative(creature, durationSeconds), animation, 1f, durationSeconds);
+    }
+
+    private static string PlayOwnedNative(uint creature, string token, Animation animation, float speed, float durationSeconds)
+    {
         try
         {
             AssignCommand(creature, () =>
@@ -130,7 +149,7 @@ public static class NamedAnimation
                 try
                 {
                     PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                        creature, animation, speed, 0f, immediate: true, releaseAuthoredPose: false);
+                        creature, animation, speed, durationSeconds, immediate: true, releaseAuthoredPose: false);
                 }
                 catch
                 {
@@ -160,6 +179,28 @@ public static class NamedAnimation
     }
 
     public static void ReleaseForNativePlayback(uint creature) => Playback.ReleaseForNativePlayback(creature);
+
+    /// <summary>Remembers a cast's windup so <see cref="ReplaceWindup"/> ends that playback and no other.</summary>
+    public static void TrackWindup(uint creature, string token) => Playback.TrackWindup(creature, token);
+
+    /// <summary>
+    /// Queues the animation a cast's windup leads into, in the windup's place. Call it in the creature's own context, with
+    /// <paramref name="queueAnimation"/> calling ActionPlayAnimation.
+    /// </summary>
+    public static void ReplaceWindup(uint creature, Action queueAnimation) => Playback.ReplaceWindup(creature, queueAnimation);
+
+    /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
+    public static void StopKeepingQueue(uint creature, string token)
+    {
+        if (AstromechWorkAnimation.StopIfCurrent(creature, token)) return;
+        if (!Playback.StopKeepingQueue(creature, token)) return;
+        // The playback's own release skips creatures in combat.
+        AssignCommand(creature, () =>
+        {
+            if (GetCurrentHitPoints(creature) > 0 && !CreatureActionQueue.HasActions(creature))
+                PlayAnimation(Animation.LoopingPause, 1f, .1f);
+        });
+    }
 
     /// <summary>
     /// Releases a started authored pose; optionally cancels its current scripted animation action.
@@ -200,6 +241,9 @@ public static class NamedAnimation
         public void Replace(uint creature, string source, string replacement) => ReplaceObjectAnimation(creature, source, replacement);
         public ActionType CurrentAction(uint creature) => GetCurrentAction(creature);
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
+        public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
+        public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }
 }

@@ -1,7 +1,9 @@
 """Run with: python -m unittest discover -s tools/tests -p test_weapon_grip_fit.py"""
 import importlib.util
+import struct
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -25,6 +27,13 @@ class CatalogTests(unittest.TestCase):
         np.testing.assert_allclose(fit.catalog_move("PMO0_HANDR201"), hands["pmo0_handr201"])
         np.testing.assert_allclose(fit.catalog_move("pmz0_handr009"), bodies["pmz0_handr"])
         np.testing.assert_allclose(fit.catalog_move("pmh0_handr001"), np.zeros(3))
+
+    def test_a_rifle_entry_replaces_the_pistol_move_for_rifles_only(self):
+        old = [0.002, -0.029, 0.012]
+        np.testing.assert_allclose(fit.catalog_move("pmh0_handr204"), [0.002, 0.001, 0.012])
+        np.testing.assert_allclose(fit.catalog_rifle_move("PMH0_HANDR204"), fit.rifle_move(old, "pmh0_handr204"))
+        np.testing.assert_allclose(fit.catalog_rifle_move("pmo0_handr201"),
+                                   fit.rifle_move(fit.catalog_move("pmo0_handr201"), "pmo0_handr201"))
 
     def test_moves_stay_within_the_limit(self):
         bodies, hands = fit.read_catalog()
@@ -74,8 +83,66 @@ class DerivedMoveTests(unittest.TestCase):
         self.assertLess(np.linalg.norm(point @ exact - point @ registered), 0.002)
 
     @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
+    def test_a_left_hand_holds_the_handle_where_its_right_hand_does(self):
+        # Some left meshes sit elsewhere on their hook than the right ones: the male human, elf, dwarf and half-orc
+        # bare hands are 2 to 4 cm higher. The female ones are level or up to 12 mm lower.
+        for hand in ("pmh0_handl001", "pfh0_handl001", "pme0_handl001", "pfe0_handl001", "pmd0_handl001",
+                     "pfo0_handl001", "pmd0_handl209", "pfd0_handl209", "pmz0_handl001"):
+            with self.subTest(hand=hand):
+                mirrored = fit.mirrored_move(hand)
+                self.assertIsNotNone(mirrored)
+                self.assertFalse(fit.exceeds_mirror_tolerance(np.linalg.norm(fit.catalog_move(hand) - mirrored)))
+
+    @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
+    def test_a_right_hand_has_no_mirrored_move(self):
+        self.assertIsNone(fit.mirrored_move("pmh0_handr001"))
+
+    @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
     def test_a_hand_with_no_model_on_the_reference_body_is_left_to_the_eye(self):
         self.assertEqual((None, "by eye"), fit.derived_move("pmo0_handr201"))
+
+
+class MirrorToleranceTests(unittest.TestCase):
+    def check_left(self, catalog_mm, mirrored_mm, how="exact", reviewed=False):
+        hand = "pfd0_handl209"
+        catalog = np.array([catalog_mm, 0, 0]) / 1000
+        mirrored = None if mirrored_mm is None else np.array([mirrored_mm, 0, 0]) / 1000
+        entries = {hand: catalog} if reviewed else {}
+        fit.derived_move.cache_clear()
+        self.addCleanup(fit.derived_move.cache_clear)
+        with (patch.object(fit, "hands", return_value=[hand]),
+              patch.object(fit, "read_catalog", return_value=({}, entries)),
+              patch.object(fit, "body_move", return_value=(np.zeros(3), how)),
+              patch.object(fit, "mirrored_move", return_value=mirrored),
+              patch.object(fit, "catalog_move", return_value=catalog)):
+            return fit.check_derived(["pfd0"], ["l"])
+
+    def test_close_to_the_derived_move_can_still_be_too_far_from_the_right_hand(self):
+        for how, reviewed in (("exact", False), ("exact", True), ("registered", True), ("reference", True)):
+            with self.subTest(how=how, reviewed=reviewed):
+                problems = self.check_left(4, -7, how, reviewed)
+                self.assertEqual(1, len(problems))
+                self.assertIn("11.00 mm from where the right hand", problems[0])
+
+    def test_only_a_hand_no_player_can_show_is_left_out(self):
+        self.assertEqual({"pmd0_handr204"}, fit.UNREACHABLE_HANDS)
+        with patch.object(fit, "UNREACHABLE_HANDS", {"pfd0_handl209"}):
+            self.assertEqual([], self.check_left(4, -7))
+
+    def test_eight_millimetres_is_allowed_including_a_reviewed_nudge(self):
+        self.assertEqual([], self.check_left(4, -4))
+        self.assertEqual([], self.check_left(8, 0, reviewed=True))
+        # In metres 0.017 - 0.009 is a fraction above 0.008 in binary floating point.
+        self.assertEqual([], self.check_left(17, 9, reviewed=True))
+        self.assertTrue(self.check_left(17.001, 9, reviewed=True))
+
+    def test_over_limit_gap_is_not_displayed_as_eight_millimetres(self):
+        problems = self.check_left(4, -4.38, reviewed=True)
+        self.assertIn("8.38 mm from where the right hand", problems[0])
+
+    def test_a_missing_mirror_does_not_waive_the_derived_limit(self):
+        problems = self.check_left(6, None, reviewed=True)
+        self.assertIn("6 mm from the derived move", problems[0])
 
 
 class WeaponSheetTests(unittest.TestCase):
@@ -123,6 +190,66 @@ endmodelgeom gun
         vertices, faces = fit.ascii_mesh(text)
         self.assertEqual(faces.tolist(), [[0, 1, 2]])
         np.testing.assert_allclose(vertices, [[0, 0.1, 0], [1, 0.1, 0], [0, -0.4, 0]], atol=1e-6)
+
+    def test_an_uncompiled_models_node_scale_is_applied_before_its_position(self):
+        text = """node dummy gun
+  parent NULL
+  position 0 0 1
+  scale 0.5
+endnode
+node trimesh body
+  parent gun
+  position 0 2 0
+  verts 3
+    0 0 0
+    1 0 0
+    0 1 0
+  faces 1
+    0 1 2 1 0 0 0 0
+endnode
+endmodelgeom gun
+"""
+        vertices, _ = fit.ascii_mesh(text)
+        np.testing.assert_allclose(vertices, [[0, 1, 1], [0.5, 1, 1], [0, 1.5, 1]], atol=1e-6)
+
+
+def compiled_triangle(root: dict[int, tuple], child: dict[int, tuple]) -> bytes:
+    """A compiled model of a dummy root and one triangle; each argument maps a controller kind to its values."""
+    size, nodes, keys = 0x800, (0x100, 0x300), (0x600, 0x700)
+    model = bytearray(size)
+    struct.pack_into("<I", model, 0x48, nodes[0])
+    for node, key, controllers in zip(nodes, keys, (root, child)):
+        values = key + 0x40
+        struct.pack_into("<II", model, node + 0x54, key, len(controllers))
+        struct.pack_into("<I", model, node + 0x60, values)
+        start = 0
+        for index, (kind, row) in enumerate(controllers.items()):
+            struct.pack_into("<IHHHB", model, key + 12 * index, kind, 1, 0, start, len(row))
+            struct.pack_into(f"<{len(row)}f", model, values + 4 * start, *row)
+            start += len(row)
+    struct.pack_into("<II", model, nodes[0] + 0x48, 0x5F0, 1)
+    struct.pack_into("<I", model, 0x5F0, nodes[1])
+    mesh = nodes[1]
+    struct.pack_into("<I", model, mesh + 0x6C, 0x21)
+    struct.pack_into("<II", model, mesh + 0x78, 0x5A0, 1)
+    struct.pack_into("<I", model, mesh + 0xDC, 1)
+    struct.pack_into("<IH", model, mesh + 0x22C, 0, 3)
+    struct.pack_into("<3H", model, 0x5A0 + 26, 0, 1, 2)
+    raw = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    return struct.pack("<III", 0, size, len(raw)) + bytes(model) + raw
+
+
+class CompiledScaleTests(unittest.TestCase):
+    def test_a_scaled_root_shrinks_everything_under_it_about_its_own_position(self):
+        data = compiled_triangle({8: (0, 0, 1), 36: (0.5,)}, {8: (0, 2, 0)})
+        vertices, _ = fit.Model(data).mesh()
+        np.testing.assert_allclose(vertices, [[0, 1, 1], [0.5, 1, 1], [0, 1.5, 1]], atol=1e-6)
+
+    def test_nested_scales_multiply_and_an_unscaled_model_keeps_its_size(self):
+        vertices, _ = fit.Model(compiled_triangle({36: (0.5,)}, {36: (0.5,)})).mesh()
+        np.testing.assert_allclose(vertices[1], [0.25, 0, 0], atol=1e-6)
+        vertices, _ = fit.Model(compiled_triangle({8: (0, 0, 1)}, {})).mesh()
+        np.testing.assert_allclose(vertices[1], [1, 0, 1], atol=1e-6)
 
 
 class RifleMoveTests(unittest.TestCase):

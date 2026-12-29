@@ -175,6 +175,9 @@ public class AstromechWorkPlaybackTests
         public void Replace(uint creature, string source, string replacement) => Replacements[source] = replacement;
         public ActionType CurrentAction(uint creature) => ActionType.Invalid;
         public void ClearActions(uint creature) { }
+        public bool EndLeadingAnimation(uint creature) => false;
+        public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback)
         {
             Delays.Add(seconds);

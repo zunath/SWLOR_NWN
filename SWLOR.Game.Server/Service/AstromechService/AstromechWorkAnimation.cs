@@ -1,4 +1,5 @@
 using System;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -31,12 +32,16 @@ namespace SWLOR.Game.Server.Service.AstromechService
         }
 
         /// <summary>Queues the motion behind the creature's current actions, as <see cref="NamedAnimation.Queue"/> does.</summary>
-        public static void Queue(uint creature, AnimationClip clip, float duration)
+        public static void Queue(uint creature, AnimationClip clip, float duration, Action<string> onStarted = null)
         {
             AssignCommand(creature, () =>
             {
                 // The clips are chosen when the motion starts: an earlier queued action may map its own.
-                ActionDoCommand(() => Begin(creature, clip, duration));
+                ActionDoCommand(() =>
+                {
+                    var token = Begin(creature, clip, duration);
+                    onStarted?.Invoke(token);
+                });
                 ActionPlayAnimation(AstromechAnimations.Work, 1f, duration);
             });
         }
@@ -83,6 +88,9 @@ namespace SWLOR.Game.Server.Service.AstromechService
             public void Replace(uint creature, string source, string replacement) => ReplaceObjectAnimation(creature, source, replacement);
             public ActionType CurrentAction(uint creature) => GetCurrentAction(creature);
             public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
+            public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
+            public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+            public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
             public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
         }
     }

@@ -141,6 +141,20 @@ namespace SWLOR.Game.Server.Service.AbilityService
             return this;
         }
 
+        /// <summary>
+        /// Plays the catalog gesture from the start of the cast, paced so the pose at
+        /// <paramref name="releaseSeconds"/> in the clip lands when the cast ends. An ability that also has an impact
+        /// animation uses the clip only as the windup for it.
+        /// </summary>
+        public AbilityBuilder ReleasesAuthoredAnimationAtCastEnd(float releaseSeconds)
+        {
+            if (!float.IsFinite(releaseSeconds) || releaseSeconds <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(releaseSeconds));
+            UsesImmediateAuthoredAnimation(fitToCastWindow: true);
+            _activeAbility.AuthoredAnimationReleaseSeconds = releaseSeconds;
+            return this;
+        }
+
         /// <summary>Plays the catalog motion once at impact without adding an action-queue delay.</summary>
         public AbilityBuilder UsesAuthoredAnimationAtImpact()
         {

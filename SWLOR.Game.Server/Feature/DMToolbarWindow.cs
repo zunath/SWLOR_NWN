@@ -48,20 +48,18 @@ namespace SWLOR.Game.Server.Feature
 
         /// <summary>
         /// The Appear button cannot fade the avatar on the DM's screen while they possess a creature, so the fade is
-        /// brought up to date when they return to the avatar.
+        /// brought up to date when they return to the avatar, however the possession ended.
         /// </summary>
-        [NWNEventHandler(ScriptName.OnDMPossessBefore)]
-        [NWNEventHandler(ScriptName.OnDMPossessFullPowerBefore)]
-        public static void RefreshAvatarFadeOnRelease()
+        /// <param name="dm">The DM avatar.</param>
+        public static void RefreshAvatarFadeOnRelease(uint dm)
         {
-            // Returning to the avatar starts on the possessed creature.
-            var creature = OBJECT_SELF;
-            if (!GetIsDMPossessed(creature))
-                return;
-
-            var dm = GetMaster(creature);
-            // Possession has not ended while the event runs, so follow it on the next tick.
-            DelayCommand(0.1f, () => DMPresence.RefreshAvatarFade(dm));
+            // The engine is still in the middle of the release, and outside any script, so follow it on the next tick.
+            AssignCommand(GetModule(), () => DelayCommand(0.1f, () =>
+            {
+                // The DM can have left or possessed another creature since.
+                if (GetIsDM(dm))
+                    DMPresence.RefreshAvatarFade(dm);
+            }));
         }
 
         /// <summary>

@@ -249,6 +249,11 @@ the smallest amount and reports that spot through the `Geometry` watch, which
   (`ExtraHotbarViewModel.FollowScreen`). Treat a `Geometry` report that arrives with a
   new screen size as the client's push, not a drag.
 
+- A click on a window's `[X]` also presses the button of a window underneath. The button's `click`
+  arrives when the mouse button goes down, the window's `close` when it comes up, and the button's
+  `mouseup` with or just after the `close`. The DM toolbar, which other windows open over, therefore acts on the
+  release, and `Gui.HandleNuiEvents` drops the click if a window closed since the press.
+
 ### R9 — Never put a tooltip on a combo box (verified in the real client 2026-11)
 
 A combo box with `SetTooltip` shows its tooltip but never opens its list when clicked.
@@ -283,6 +288,8 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   taller height reported in another place is read as the real one.
 - Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
   player's window cannot change the default for everyone.
+- A window that opens below the DM toolbar is at most 680 tall by default. The client can push a
+  taller one up until its close button is behind the toolbar, where a click presses a toolbar button.
 
 `GuiWindowGeometryTests` and `GuiGeometryReportTests` guard these; the second runs the view model
 through recorded client reports.

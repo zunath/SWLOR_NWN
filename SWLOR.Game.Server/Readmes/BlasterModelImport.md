@@ -960,12 +960,15 @@ does not establish palm contact.
 moving its root. Handles are drawn for guns of many sizes, so a big gun's handle
 may be thicker than the fist or show below it; that is accepted, a gap or a hand
 through the gun's body is not. If a gun cannot be seated at its own size, ask
-the owner. `PistolGripAssetTests` holds every selectable pistol to its length;
-record the approved length there when adding one. Good starting values on the
+the owner. `PistolGripAssetTests` holds every selectable pistol to its length and
+to its seat within 1 mm; record both there when adding or deliberately reseating
+one. Bolts of a Twin Pistol pair leave from the fixed points in
+`PairedRangedPresentation`, set for a median gun. Good starting values on the
 male human fist: trigger about 65 mm above the hook (lower on a short handle, so
 its butt still reaches 26 mm below the hook), handle centred across the hand and
-5 to 10 mm behind the hook at finger height. The left hand sits about 25 mm
-higher on the gun than the right, so check both before settling the height.
+5 to 10 mm behind the hook at finger height. `WeaponHandFitCatalog` rests the
+handle in the left hand where the right one holds it, so apply both hands' moves
+when checking the height.
 Inspect the palm, back of the hand and reverse side for gaps and penetration.
 Positive weapon-space Z raises a hanging pistol toward the wrist; choose its
 offset from those contact views rather than a common catalog-wide Z target.

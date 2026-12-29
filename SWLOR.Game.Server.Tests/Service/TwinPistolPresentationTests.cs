@@ -60,7 +60,7 @@ public class TwinPistolPresentationTests
         var left = new Vector3(-forward.Y, forward.X, 0f);
         var origin = new Vector3(20f, 30f, 2f);
         var delta = PairedRangedPresentation.ResolveMuzzle(origin, facing) - origin;
-        Vector3.Dot(delta, left).Should().BeGreaterThan(.1f);
+        Vector3.Dot(delta, left).Should().BeGreaterThan(.05f);
         Vector3.Dot(delta, forward).Should().BeGreaterThan(.5f);
         delta.Z.Should().BeGreaterThan(1f);
     }
@@ -78,11 +78,12 @@ public class TwinPistolPresentationTests
         var main = PairedRangedPresentation.ResolveMuzzle(origin, facing, false);
         var companion = PairedRangedPresentation.ResolveMuzzle(origin, facing, true);
 
-        Vector3.Dot(main - origin, right).Should().BeApproximately(.23f, .00001f);
-        Vector3.Dot(companion - origin, right).Should().BeApproximately(-.23f, .00001f);
-        Vector3.Distance(main, companion).Should().BeApproximately(.46f, .00001f);
-        Vector3.Dot(main - origin, forward).Should().BeApproximately(.82f, .00001f);
-        main.Z.Should().BeApproximately(origin.Z + 1.52f, .00001f);
+        Vector3.Dot(main - origin, right).Should().BeApproximately(.18f, .00001f);
+        Vector3.Dot(companion - origin, right).Should().BeApproximately(-.09f, .00001f);
+        Vector3.Dot(main - origin, forward).Should().BeApproximately(.91f, .00001f);
+        Vector3.Dot(companion - origin, forward).Should().BeApproximately(.86f, .00001f);
+        main.Z.Should().BeApproximately(origin.Z + 1.58f, .00001f);
+        companion.Z.Should().BeApproximately(origin.Z + 1.62f, .00001f);
     }
 
     [TestCase(false)]

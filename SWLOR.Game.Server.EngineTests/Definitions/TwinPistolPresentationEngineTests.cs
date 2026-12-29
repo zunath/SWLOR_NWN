@@ -46,10 +46,10 @@ public static class TwinPistolPresentationEngineTests
                 ctx.Assert(parked.Values.All(position => position.Z - GetPosition(actor).Z > 1f),
                     "Every source starts at a muzzle instead of the actor's feet");
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2, parked.Values.Count(position =>
-                        NumericsVector3.Dot(position - GetPosition(actor), right) > .1f),
+                        NumericsVector3.Dot(position - GetPosition(actor), right) > .05f),
                     "Half of the sources wait at the right barrel");
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2, parked.Values.Count(position =>
-                        NumericsVector3.Dot(position - GetPosition(actor), right) < -.1f),
+                        NumericsVector3.Dot(position - GetPosition(actor), right) < -.05f),
                     "Half of the sources wait at the left barrel");
             });
             await ctx.DelaySecondsAsync(.3f);
@@ -72,7 +72,7 @@ public static class TwinPistolPresentationEngineTests
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount - 6, moved.Length,
                     "Parking moves only the sources that are not carrying a projectile");
                 ctx.Assert(moved.All(source => GetPosition(source.Key).Z - GetPosition(actor).Z > 1f &&
-                        MathF.Abs(NumericsVector3.Dot(GetPosition(source.Key) - GetPosition(actor), right)) > .1f &&
+                        MathF.Abs(NumericsVector3.Dot(GetPosition(source.Key) - GetPosition(actor), right)) > .05f &&
                         NumericsVector3.Distance(GetPosition(source.Key), GetPosition(actor)) < 2.5f),
                     "Parked sources wait at the moved actor's barrels");
 

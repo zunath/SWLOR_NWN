@@ -65,6 +65,7 @@ GRIP_ANCHOR = (0.008, -0.010, 0.020)
 DERIVED_TOLERANCE = 0.005  # the catalog may differ from a derived move by this much
 DERIVED_ENTRY = 0.003      # a derived hand this far from its body's move gets its own entry
 REGISTERED_MISS = 0.004    # a looser surface match than this is another shape; that hand is judged by eye
+MIRROR_TOLERANCE = 0.008   # a left hand may hold the handle this far from where the right hand does
 REGISTERED_SCALE = (0.5, 2.0)  # a match outside this size range is a stub or a different part
 # The rifle ready and attack clips turn the weapon hook against the hand (x y z w); the idle clip leaves it
 # at rest. The female dwarf and half-orc frames inherit clips that turn it less. `WeaponHandFit.cs` holds
@@ -439,12 +440,17 @@ def registered_map(source: str, target: str):
 @lru_cache(maxsize=None)
 def registered_fit(source: str, target: str, keep: float = 0.85, rounds: int = 40):
     """(map, mean miss in metres) of the best scale and shift between two models' surfaces, or (None, inf)."""
-    from scipy.spatial import cKDTree
     try:
         a = surface_samples(*hand_mesh(target, "pistol"), 0.003)
         b = surface_samples(*hand_mesh(source, "pistol"), 0.003)
     except (ValueError, FileNotFoundError):
         return None, math.inf
+    return lay_over(a, b, keep, rounds)
+
+
+def lay_over(a: np.ndarray, b: np.ndarray, keep: float = 0.85, rounds: int = 40):
+    """(map, mean miss in metres) of the best scale and shift laying surface points `b` on `a`, or (None, inf)."""
+    from scipy.spatial import cKDTree
     low_a, high_a = np.percentile(a, 2, axis=0), np.percentile(a, 98, axis=0)
     low_b, high_b = np.percentile(b, 2, axis=0), np.percentile(b, 98, axis=0)
     if np.any(high_b - low_b < 1e-6) or np.any(high_a - low_a < 1e-6):
@@ -471,6 +477,28 @@ def registered_fit(source: str, target: str, keep: float = 0.85, rounds: int = 4
 
 
 @lru_cache(maxsize=None)
+def mirrored_move(hand: str) -> np.ndarray | None:
+    """The move that rests the handle in a left hand where the same body's right hand of that style holds it.
+
+    Left hand meshes do not all sit on their hook the way the right ones do (the bare hand 001 sits 2 to 4 cm
+    higher), so the two hands are compared by surface. None when there is no right hand of the same shape.
+    """
+    hand = hand.lower()
+    right = f"{hand[:9]}r{hand[10:]}"
+    if hand[9] != "l" or right not in model_index():
+        return None
+    try:
+        left_mesh, (vertices, faces) = hand_mesh(hand, "pistol"), hand_mesh(right, "pistol")
+    except (ValueError, FileNotFoundError):
+        return None
+    flip = np.array([-1.0, 1.0, 1.0])
+    found, miss = lay_over(surface_samples(*left_mesh, 0.003), surface_samples(vertices * flip, faces, 0.003))
+    if found is None or miss > REGISTERED_MISS or not REGISTERED_SCALE[0] <= found[0, 0] <= REGISTERED_SCALE[1]:
+        return None
+    return np.append((anchor("r") + catalog_move(right)) * flip, 1) @ found - anchor("l")
+
+
+@lru_cache(maxsize=None)
 def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     """(move in metres, how it was found). A hand that cannot be tied to the reference body gives (None, "by eye").
 
@@ -478,8 +506,19 @@ def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     this model. A reference hand normally has no move; the few that hold the handle badly themselves carry a
     reviewed catalog entry, and every model tied to them inherits it. A female or non-human model is tied to
     the reference through its own human-frame model when it cannot be tied directly; a human-frame model with
-    its own catalog entry, or one judged by eye, passes its catalog move along.
+    its own catalog entry, or one judged by eye, passes its catalog move along. A left hand that would then hold
+    the handle elsewhere than its own right hand does takes the right hand's hold instead.
     """
+    move, how = body_move(hand)
+    if move is not None and how != "reference":
+        mirrored = mirrored_move(hand)
+        if mirrored is not None and np.linalg.norm(move - mirrored) > MIRROR_TOLERANCE:
+            return mirrored, "mirrors the right hand"
+    return move, how
+
+
+def body_move(hand: str) -> tuple[np.ndarray | None, str]:
+    """`derived_move` before the two hands of the body are compared."""
     hand = hand.lower()
     body, side, style = hand[:4], hand[9], hand[-3:]
     point = anchor(side)
@@ -731,7 +770,7 @@ def check() -> list[str]:
 
 
 def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
-    """Hands whose catalog move is not the move derived from the reference body. Needs the hak models."""
+    """Hands whose catalog move is not the derived move, and left hands that do not hold like the right one."""
     problems = []
     for body in bodies:
         for side in sides:
@@ -740,7 +779,12 @@ def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
                     move, how = derived_move(hand)
                 except ValueError:
                     continue  # no rendered mesh, so no hand to fit
-                if move is None:
+                if move is None or how == "reference":  # judged by eye: only the two hands can be compared
+                    mirrored = mirrored_move(hand)
+                    gap = 0.0 if mirrored is None else np.linalg.norm(catalog_move(hand) - mirrored)
+                    if gap > MIRROR_TOLERANCE:
+                        problems.append(f"{hand}: holds the handle {gap * 1000:.0f} mm from where the right hand "
+                                        f"does; {entry(np.round(mirrored, 3))} matches it")
                     continue
                 if how.startswith("registered") and hand in read_catalog()[1]:
                     continue  # a surface match is an estimate; an entry reviewed in the client outranks it

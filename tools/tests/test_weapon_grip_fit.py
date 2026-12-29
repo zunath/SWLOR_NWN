@@ -75,6 +75,20 @@ class DerivedMoveTests(unittest.TestCase):
         self.assertLess(np.linalg.norm(point @ exact - point @ registered), 0.002)
 
     @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
+    def test_a_left_hand_holds_the_handle_where_its_right_hand_does(self):
+        # The bare left hand sits higher on its hook than the right one on every body; the Ugnaught's 209 does too.
+        for hand in ("pmh0_handl001", "pfh0_handl001", "pme0_handl001", "pfe0_handl001", "pmd0_handl001",
+                     "pfo0_handl001", "pmd0_handl209", "pfd0_handl209", "pmz0_handl001"):
+            with self.subTest(hand=hand):
+                mirrored = fit.mirrored_move(hand)
+                self.assertIsNotNone(mirrored)
+                self.assertLess(np.linalg.norm(fit.catalog_move(hand) - mirrored), fit.MIRROR_TOLERANCE)
+
+    @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
+    def test_a_right_hand_has_no_mirrored_move(self):
+        self.assertIsNone(fit.mirrored_move("pmh0_handr001"))
+
+    @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
     def test_a_hand_with_no_model_on_the_reference_body_is_left_to_the_eye(self):
         self.assertEqual((None, "by eye"), fit.derived_move("pmo0_handr201"))
 

@@ -22,6 +22,27 @@ public sealed class PistolGripAssetTests
         [404] = 38.0f, [701] = 39.0f,
     };
 
+    /// <summary>
+    /// Where the approved seat puts the middle of each pistol's bounds, in millimetres from the weapon hook (X across
+    /// the gun, Y up, Z back). Reseating a gun is a deliberate change that needs new client captures.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<int, Vector3> SeatInMillimetres = new Dictionary<int, Vector3>
+    {
+        [101] = new(0f, 59.6f, -159.2f), [102] = new(25.2f, 32.7f, -152f), [103] = new(-3.2f, 68.1f, -132.2f),
+        [104] = new(0.1f, 79.5f, -179.5f), [105] = new(0f, 69.9f, -185.2f), [106] = new(-2f, 80.5f, -147.4f),
+        [107] = new(7.9f, 49.1f, -145.6f), [108] = new(3.3f, 74.2f, -193.3f), [109] = new(-0.1f, 97.1f, -155.1f),
+        [110] = new(0f, 47.2f, -86.5f), [111] = new(0f, 78.7f, -141.3f), [112] = new(7f, 78.4f, -226.1f),
+        [114] = new(-11.6f, 78.4f, -149.2f), [116] = new(0.5f, 52.2f, -96.4f), [117] = new(1.2f, 81.2f, -68.7f),
+        [118] = new(0f, 83f, -192.2f), [119] = new(17.3f, 58.6f, -72.2f), [120] = new(18.7f, 89.8f, -139f),
+        [121] = new(-0.3f, 59.7f, -99.7f), [122] = new(-0.8f, 66.2f, -144.8f), [123] = new(0f, 38.5f, -99.3f),
+        [124] = new(0f, 60.6f, -113.6f), [125] = new(-4.8f, 72.6f, -203.8f), [301] = new(0f, 73.7f, -89.2f),
+        [302] = new(10.2f, 86.6f, -193.3f), [303] = new(0f, 73.4f, -137.9f), [305] = new(7.2f, 54.2f, -159.3f),
+        [307] = new(29.2f, 63.6f, -186f), [308] = new(0f, 80.5f, -133.3f), [309] = new(0f, 53.1f, -95.3f),
+        [310] = new(-0.2f, 53.3f, -84.9f), [311] = new(0.1f, 69.2f, -152.8f), [320] = new(0f, 58.9f, -129.7f),
+        [322] = new(0f, 60.6f, -171.7f), [324] = new(0f, 62.2f, -114f), [325] = new(-3f, 67.6f, -138.2f),
+        [404] = new(0f, 62.5f, -158.6f), [701] = new(30f, 68f, -126f),
+    };
+
     private static string Root
     {
         get
@@ -91,6 +112,23 @@ public sealed class PistolGripAssetTests
             {
                 var depths = Triangles(Read(part).Model).SelectMany(triangle => triangle).Select(point => point.Z).ToArray();
                 Assert.That((depths.Max() - depths.Min()) * 100, Is.EqualTo(expected).Within(0.1f), $"Part #{part} length in cm");
+            }
+        });
+    }
+
+    [Test]
+    public void EverySelectablePistolStaysOnItsApprovedSeat()
+    {
+        Assert.That(SeatInMillimetres.Keys, Is.EquivalentTo(CatalogParts()),
+            "Record the approved seat of a pistol added to the catalog.");
+        Assert.Multiple(() =>
+        {
+            foreach (var (part, expected) in SeatInMillimetres)
+            {
+                var points = Triangles(Read(part).Model).SelectMany(triangle => triangle).ToArray();
+                var middle = (points.Aggregate(Vector3.Min) + points.Aggregate(Vector3.Max)) * 500;
+                Assert.That(Vector3.Distance(middle, expected), Is.LessThan(1f),
+                    $"Part #{part} sits at {middle}, not at its approved {expected} mm");
             }
         });
     }

@@ -28,10 +28,11 @@ public static class PairedRangedPresentation
     private static readonly Dictionary<uint, (NumericsVector3 Position, float Facing)> LastPoses = new();
     private static readonly Dictionary<uint, int> LaunchCounts = new();
 
-    // The authored firing pose and registered 11/201/11 pistol appearance define
-    // this approximation; the server cannot evaluate client skeletal attachments.
-    public static readonly NumericsVector3 MainMuzzleOffset = new(.23f, .82f, 1.52f);
-    public static readonly NumericsVector3 CompanionMuzzleOffset = new(-.23f, .82f, 1.52f);
+    // The server cannot evaluate client skeletal attachments. These are the barrel tips of a median full-size
+    // pistol (134 mm above and 336 mm ahead of the weapon hook) on the male human in sw_twinpisto, each taken
+    // when that hand fires: 0.19 s for the main hand, 0.42 s for the companion, whose arm is turned inward.
+    public static readonly NumericsVector3 MainMuzzleOffset = new(.18f, .91f, 1.58f);
+    public static readonly NumericsVector3 CompanionMuzzleOffset = new(-.09f, .86f, 1.62f);
 
     public static NumericsVector3 ResolveMuzzle(NumericsVector3 origin, float facingDegrees, float scale = 1f) =>
         ResolveMuzzle(origin, facingDegrees, true, scale);

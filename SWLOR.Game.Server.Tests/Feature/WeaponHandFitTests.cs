@@ -12,8 +12,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class WeaponHandFitTests
 {
     [TestCase("pmh0_handr001")]
-    [TestCase("pmh0_handl001")]
     [TestCase("pmh0_handr009")]
+    [TestCase("pmh0_handl009")]
     [TestCase("")]
     [TestCase(null)]
     [TestCase("hand")]
@@ -47,6 +47,17 @@ public class WeaponHandFitTests
         WeaponHandFitCatalog.Bodies.Should().NotContainKey("pmh0_handr");
         WeaponHandFitCatalog.Get("pmh0_handr204").Should().Be(WeaponHandFitCatalog.Hands["pmh0_handr204"])
             .And.NotBe(FitVector.Zero);
+    }
+
+    [TestCase("pmh0")]
+    [TestCase("pme0")]
+    [TestCase("pmd0")]
+    [TestCase("pmo0")]
+    public void TheBareLeftHandLiftsTheHandleIntoItsHigherSeatedFist(string body)
+    {
+        // The bare left hand model sits 2 to 4 cm higher on its hook than the bare right hand.
+        var lift = WeaponHandFitCatalog.Get(body + "_handl001").Y - WeaponHandFitCatalog.Get(body + "_handr001").Y;
+        lift.Should().BeInRange(.015f, .05f);
     }
 
     [Test]

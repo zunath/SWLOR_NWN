@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class WeakenResolveAbilityDefinition : IAbilityListDefinition
     {
+        // The raised hand finishes pressing down 1.35 seconds into the clip.
+        private const float ReleaseSeconds = 1.35f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -31,14 +34,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.WeakenResolve1, PerkType.WeakenResolve)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_WeakenResolve)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Weaken Resolve I")
                 .Level(1)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.WeakenResolve, 12f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_mind")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -55,14 +58,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.WeakenResolve2, PerkType.WeakenResolve)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_WeakenResolve)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Weaken Resolve II")
                 .Level(2)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.WeakenResolve, 12f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_mind")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -87,7 +90,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 false,
                 Array.Empty<Type>(),
                 damageType: CombatDamageType.Force,
-                afterSuccessfulHit: ApplyResolveDebuffVisual);
+                afterSuccessfulHit: ApplyResolveDebuffVisual,
+                playImpactAnimation: false);
             LightGuardianPowerSupport.ApplyCourageousResolve(activator);
         }
 
@@ -104,7 +108,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 false,
                 Array.Empty<Type>(),
                 damageType: CombatDamageType.Force,
-                afterSuccessfulHit: ApplyResolveDebuffVisual);
+                afterSuccessfulHit: ApplyResolveDebuffVisual,
+                playImpactAnimation: false);
             LightGuardianPowerSupport.ApplyCourageousResolve(activator);
         }
 

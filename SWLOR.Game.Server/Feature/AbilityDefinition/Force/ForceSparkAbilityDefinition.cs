@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class ForceSparkAbilityDefinition : IAbilityListDefinition
     {
+        // The hand finishes its thrust 0.6 seconds into the clip.
+        private const float ReleaseSeconds = 0.6f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -31,14 +34,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.ForceSpark1, PerkType.ForceSpark)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceSpark)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Force Spark I")
                 .Level(1)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.ForceSpark, 6f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_lightn")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -56,14 +59,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.ForceSpark2, PerkType.ForceSpark)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceSpark)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Force Spark II")
                 .Level(2)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.ForceSpark, 6f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_lightn")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -89,7 +92,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 false,
                 Array.Empty<Type>(),
                 damageType: CombatDamageType.Force,
-                afterSuccessfulHit: hitTarget => ApplyForceSparkHitEffects(activator, hitTarget));
+                afterSuccessfulHit: hitTarget => ApplyForceSparkHitEffects(activator, hitTarget),
+                playImpactAnimation: false);
         }
 
         private static void ForceSpark2ImpactAction(uint activator, uint target, int level, Location targetLocation)
@@ -105,7 +109,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 false,
                 Array.Empty<Type>(),
                 damageType: CombatDamageType.Force,
-                afterSuccessfulHit: hitTarget => ApplyForceSparkHitEffects(activator, hitTarget));
+                afterSuccessfulHit: hitTarget => ApplyForceSparkHitEffects(activator, hitTarget),
+                playImpactAnimation: false);
         }
 
         private static void ApplyForceSparkHitEffects(uint activator, uint target)

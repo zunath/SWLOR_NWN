@@ -8,11 +8,6 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class ForceAbilityAnimationTests
 {
-    private static readonly HashSet<string> ImpactAbilities = new()
-    {
-        "EclipseOfResolve", "ForceChoke", "ForceDrain", "ForceSpark", "MindTrick", "NightmareField", "WeakenResolve"
-    };
-
     private static float ExpectedCast(string id, int level) => id switch
     {
         "ForcePush" or "HungerOfTheDark" or "ForceLeap" or "ForceIntercept" => 0f,
@@ -63,14 +58,7 @@ public class ForceAbilityAnimationTests
                 AbilityAnimationBinding.ActivationType(ability, false, 0).Should().Be(native[feat]);
                 ability.ImpactAnimationType.Should().Be(nativeImpact[feat]);
 
-                if (ImpactAbilities.Contains(entry.Id))
-                {
-                    ability.UsesAuthoredImpactAnimation.Should().BeTrue(entry.Id);
-                    AbilityAnimationBinding.ImpactClip(ability, true).Should().BeSameAs(entry.Clip);
-                    ability.AuthoredAnimation.Should().BeNull("impact-owned Force motions must not play twice");
-                    ability.UsesImmediateAuthoredAnimation.Should().BeFalse();
-                }
-                else if (entry.Id is "ForceLeap" or "ForceIntercept" or "ForceLightning")
+                if (entry.Id is "ForceLeap" or "ForceIntercept" or "ForceLightning")
                 {
                     ability.AuthoredAnimation.Should().BeNull("native movement and Lightning choreography must remain authoritative");
                     ability.AuthoredImpactAnimation.Should().BeNull();
@@ -100,6 +88,14 @@ public class ForceAbilityAnimationTests
     [TestCase("ForceBurst", 1f)]
     [TestCase("RadiantLance", 1.1f)]
     [TestCase("ForceJudgment", 1.3f)]
+    [TestCase("EclipseOfResolve", 1.65f)]
+    [TestCase("ForceChoke", 1.45f)]
+    [TestCase("ForceDrain", .7f)]
+    [TestCase("ForceSpark", .6f)]
+    [TestCase("MindTrick", 1.05f)]
+    [TestCase("CloudMind", 1.05f)]
+    [TestCase("NightmareField", 1.7f)]
+    [TestCase("WeakenResolve", 1.35f)]
     public void CastGesturesReleaseWhenTheCastEndsAndNeverReplayAtImpact(string id, float releaseSeconds)
     {
         foreach (var ability in BuildBound(id))
@@ -115,8 +111,9 @@ public class ForceAbilityAnimationTests
             ability.ImpactAnimationType.Should().Be(Animation.Invalid, "the impact must not play a second gesture");
         }
 
-        var impact = ReadForceSource(id);
+        var impact = ReadSource(id);
         CountOf(impact, "playImpactAnimation: false").Should().Be(CountOf(impact, "Ability.Apply"));
+        impact.Should().NotContain("PlayAbilityImpactAnimation");
     }
 
     [TestCase(.75f, .75f)]
@@ -149,21 +146,23 @@ public class ForceAbilityAnimationTests
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)
     {
-        var entry = ActiveAbilityAnimationCatalog.Entries.Single(entry => entry.Id == id);
         var type = typeof(IAbilityListDefinition).Assembly.GetTypes().Single(type => type.Name == id + "AbilityDefinition");
         var abilities = ((IAbilityListDefinition)Activator.CreateInstance(type)!).BuildAbilities();
-        AbilityAnimationBinding.Apply(abilities, new[] { entry });
+        // Cloud Mind shares Mind Trick's entry, so bind only the ranks this definition owns.
+        var entry = ActiveAbilityAnimationCatalog.Entries.Single(entry => entry.Feats.Intersect(abilities.Keys).Any());
+        AbilityAnimationBinding.Apply(abilities, new[] { entry with { Feats = entry.Feats.Intersect(abilities.Keys).ToArray() } });
         return abilities.Values;
     }
 
     private static int CountOf(string text, string value) => text.Split(value).Length - 1;
 
-    private static string ReadForceSource(string id)
+    private static string ReadSource(string id)
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln"))) directory = directory.Parent;
-        return File.ReadAllText(Path.Combine(directory!.FullName,
-            "SWLOR.Game.Server/Feature/AbilityDefinition/Force", id + "AbilityDefinition.cs"));
+        return File.ReadAllText(Directory.GetFiles(
+            Path.Combine(directory!.FullName, "SWLOR.Game.Server/Feature/AbilityDefinition"),
+            id + "AbilityDefinition.cs", SearchOption.AllDirectories).Single());
     }
 
     [Test]

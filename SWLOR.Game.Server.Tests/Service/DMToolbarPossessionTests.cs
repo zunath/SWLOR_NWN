@@ -199,6 +199,21 @@ public class DMToolbarPossessionTests
     }
 
     [Test]
+    public void ADMWhoLeavesRightAfterTheReleaseIsSentNothing()
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        // The engine can give the avatar's object ID to a player who joins next.
+        _harness.Reset();
+        _harness.AddPlayer(DM, isDM: false);
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().BeEmpty("the message belongs to a DM's client");
+    }
+
+    [Test]
     public void PossessingAgainRightAwaySendsNoFadeToTheCreature()
     {
         _harness.AddPlayer(DM, isDM: true);
@@ -237,21 +252,12 @@ public class DMToolbarPossessionTests
     [Test]
     public void PossessionHandlersRunOnTheEventsThatStillIdentifyTheDM()
     {
-        ScriptsOf(nameof(DMToolbarWindow.MoveToolbarOnPossession)).Should()
-            .BeEquivalentTo(ScriptName.OnDMPossessBefore, ScriptName.OnDMPossessFullPowerBefore);
-    }
-
-    [TestCase(nameof(DMToolbarWindow.IgnoreAppearReply), ScriptName.OnDMAppearBefore)]
-    [TestCase(nameof(DMToolbarWindow.IgnoreDisappearReply), ScriptName.OnDMDisappearBefore)]
-    public void ClientRepliesAreIgnoredBeforeTheEngineAppliesThem(string handler, string script)
-    {
-        ScriptsOf(handler).Should().Equal(script);
-    }
-
-    private static IEnumerable<string> ScriptsOf(string handler) =>
-        typeof(DMToolbarWindow).GetMethod(handler)!
+        var scripts = typeof(DMToolbarWindow).GetMethod(nameof(DMToolbarWindow.MoveToolbarOnPossession))!
             .GetCustomAttributes<NWNEventHandler>()
             .Select(attribute => attribute.Script);
+
+        scripts.Should().BeEquivalentTo(ScriptName.OnDMPossessBefore, ScriptName.OnDMPossessFullPowerBefore);
+    }
 
     private uint ToolbarBoundTo(uint client) => _harness.Invoke<uint>("Driver", "ToolbarBoundTo", client);
 

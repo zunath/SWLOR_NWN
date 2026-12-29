@@ -5,8 +5,6 @@ using NWNX.NET;
 using NWNX.NET.Native;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Service;
-using SWLOR.Game.Server.Service.LogService;
 
 namespace SWLOR.Game.Server.Native
 {
@@ -46,9 +44,23 @@ namespace SWLOR.Game.Server.Native
         [UnmanagedCallersOnly]
         private static void OnPossessCreature(void* player, uint creature, byte associateType)
         {
+            var controlledBefore = OBJECT_INVALID;
+            var captured = false;
+            try
+            {
+                controlledBefore = CNWSPlayer.FromPointer(player).m_oidNWSObject;
+                captured = true;
+            }
+            catch
+            {
+                // Never let a managed failure escape into the engine or stop the possession itself.
+            }
+
             var original = (delegate* unmanaged<void*, uint, byte, void>)_hook->m_trampoline;
-            var controlledBefore = CNWSPlayer.FromPointer(player).m_oidNWSObject;
             original(player, creature, associateType);
+
+            if (!captured)
+                return;
 
             try
             {
@@ -57,10 +69,9 @@ namespace SWLOR.Game.Server.Native
                 if (IsRelease(native.GetIsDM() != 0, avatar, controlledBefore, native.m_oidNWSObject))
                     DMToolbarWindow.RefreshAvatarFadeOnRelease(avatar);
             }
-            catch (Exception ex)
+            catch
             {
                 // Never let a managed failure escape into the engine.
-                Log.WriteError(ex, "Could not follow a DM's return to their avatar");
             }
         }
     }

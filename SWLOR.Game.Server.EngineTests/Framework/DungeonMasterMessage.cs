@@ -16,8 +16,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         /// <param name="controlled">The object the DM controls: their avatar, or the creature they possess.</param>
         /// <param name="minor">The engine's number for the DM command.</param>
         /// <param name="targets">The objects the command names.</param>
-        /// <returns>true when the engine consumed the whole message, false when an event handler skipped it.</returns>
-        public static unsafe bool Send(EngineTestContext ctx, uint controlled, byte minor, params uint[] targets)
+        public static unsafe void Send(EngineTestContext ctx, uint controlled, byte minor, params uint[] targets)
         {
             var server = NWNXLib.g_pAppManager.m_pServerExoApp;
             var player = server.GetClientObjectByObjectId(controlled);
@@ -51,7 +50,8 @@ namespace SWLOR.Game.Server.EngineTests.Framework
                 {
                     info.m_bGameMasterPrivileges = 1;
                     message.SetReadMessage((byte*)payload, size, 0xffffffff, 1);
-                    return message.HandlePlayerToServerDungeonMasterMessage(player, minor, isGroup ? 1 : 0) != 0;
+                    var handled = message.HandlePlayerToServerDungeonMasterMessage(player, minor, isGroup ? 1 : 0);
+                    ctx.Assert(handled != 0, "engine consumed the whole DM message");
                 }
                 finally
                 {

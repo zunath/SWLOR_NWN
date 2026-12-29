@@ -2,7 +2,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.GuiService;
-using SWLOR.NWN.API.NWNX;
 
 namespace SWLOR.Game.Server.Feature
 {
@@ -55,7 +54,12 @@ namespace SWLOR.Game.Server.Feature
         public static void RefreshAvatarFadeOnRelease(uint dm)
         {
             // The engine is still in the middle of the release, and outside any script, so follow it on the next tick.
-            AssignCommand(GetModule(), () => DelayCommand(0.1f, () => DMPresence.RefreshAvatarFade(dm)));
+            AssignCommand(GetModule(), () => DelayCommand(0.1f, () =>
+            {
+                // The DM can have left or possessed another creature since.
+                if (GetIsDM(dm))
+                    DMPresence.RefreshAvatarFade(dm);
+            }));
         }
 
         /// <summary>
@@ -100,27 +104,6 @@ namespace SWLOR.Game.Server.Feature
             var controlled = DMPresence.GetControlledCreature(dm);
             foreach (var target in DMPresence.GetShownOn(controlled, GuiWindowType.DMChooser))
                 Gui.PublishRefreshEvent(dm, new DMAreaChangedRefreshEvent(), target);
-        }
-
-        /// <summary>
-        /// A DM's client answers each fade message with an Appear command. It carries no new choice, and by the time it
-        /// arrives the DM may have disappeared again or possessed a creature, so it must not change anything.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnDMAppearBefore)]
-        public static void IgnoreAppearReply()
-        {
-            if (DMPresence.IsAvatarFadeReply(OBJECT_SELF, true))
-                EventsPlugin.SkipEvent();
-        }
-
-        /// <summary>
-        /// The same as <see cref="IgnoreAppearReply"/>, for the Disappear command.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnDMDisappearBefore)]
-        public static void IgnoreDisappearReply()
-        {
-            if (DMPresence.IsAvatarFadeReply(OBJECT_SELF, false))
-                EventsPlugin.SkipEvent();
         }
 
         /// <summary>

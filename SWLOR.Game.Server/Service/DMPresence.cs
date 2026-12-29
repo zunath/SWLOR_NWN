@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -22,7 +21,6 @@ namespace SWLOR.Game.Server.Service
         private const float JumpSearchRadius = 20f;
 
         private static readonly Dictionary<(string DMId, GuiWindowType Type), uint> _windowTargets = new();
-        private static readonly DMAvatarFadeReplies _avatarFadeReplies = new();
 
         /// <summary>
         /// Returns true when the DM's avatar is visible to players (the native "Appear" state).
@@ -74,31 +72,8 @@ namespace SWLOR.Game.Server.Service
             // client's own Appear/Disappear handler, which fades the avatar on the DM's screen like the native button.
             // The client applies it to whatever the DM controls, and this lookup finds no client while they possess one.
             var player = server.GetClientObjectByObjectId(dm);
-            if (player == null)
-                return;
-
-            var isManifested = GetIsManifested(dm);
-            _avatarFadeReplies.RecordMessage(dm, isManifested, Environment.TickCount64);
-            server.GetNWSMessage().SendServerToPlayerDungeonMasterLoginState(player, 1, isManifested ? 1 : 0);
-        }
-
-        /// <summary>
-        /// Returns true when an Appear or Disappear command counts as the DM's client answering
-        /// <see cref="RefreshAvatarFade"/> rather than the DM's own choice.
-        /// </summary>
-        /// <param name="actor">The DM avatar or the creature they possess.</param>
-        /// <param name="isManifested">true for an Appear command, false for a Disappear command.</param>
-        public static bool IsAvatarFadeReply(uint actor, bool isManifested)
-        {
-            var dm = GetDM(actor);
-            if (!_avatarFadeReplies.IsReply(dm, isManifested, Environment.TickCount64))
-                return false;
-
-            // The DM's screen changes with every command their client sends, so bring it back in line.
-            if (isManifested != GetIsManifested(dm))
-                RefreshAvatarFade(dm);
-
-            return true;
+            if (player != null)
+                server.GetNWSMessage().SendServerToPlayerDungeonMasterLoginState(player, 1, GetIsManifested(dm) ? 1 : 0);
         }
 
         /// <summary>

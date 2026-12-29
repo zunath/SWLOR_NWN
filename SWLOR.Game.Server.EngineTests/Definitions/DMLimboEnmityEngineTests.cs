@@ -26,8 +26,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     Enmity.ModifyEnmity(limboed, bystander, 50);
                     ctx.Assert(Enmity.GetEnmityTable(bystander).ContainsKey(limboed), "setup puts the creature on the bystander's enmity table");
 
-                    ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, limboed),
-                        "engine consumed the whole DM limbo message");
+                    DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, limboed);
 
                     AssertInLimbo(ctx, limboed);
                     ctx.AssertEqual(0, Enmity.GetEnmityTable(limboed).Count, "limboed creature's enmity table size");
@@ -61,8 +60,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     }
                     Enmity.ModifyEnmity(unrelated, bystander, 30);
 
-                    ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, first, second),
-                        "engine consumed the whole DM limbo message");
+                    DungeonMasterMessage.Send(ctx, dm.Creature, DungeonMasterLimboMinor, first, second);
 
                     foreach (var target in new[] { first, second })
                     {

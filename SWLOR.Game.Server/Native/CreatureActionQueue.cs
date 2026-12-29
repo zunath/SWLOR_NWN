@@ -26,6 +26,8 @@ public static class CreatureActionQueue
     {
         var native = GetObject(creature);
         if (!IsAnimationLeading(native)) return false;
+        // The engine sets the animation again from this entry on every tick, so changing only the creature would not last.
+        native.m_lQueuedActions.GetHead().m_pParameter[0] = ReadyPose;
         native.SetAnimation(ReadyPose);
         return true;
     }

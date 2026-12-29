@@ -468,17 +468,31 @@ public static class ForceCastAnimationEngineTests
         await AssertMoves(cast);
     }, weapon: Saberstaff);
 
-    [EngineTest("Putting a saberstaff away during Throw Lightsaber still throws before the queued move",
+    [EngineTest("Changing weapon during Throw Lightsaber still throws before the queued move",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task WeaponChangeKeepsTheThrowFirst(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
-        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () => QueueMoveAndPutWeaponAway(cast));
+        // The throw needs a weapon in hand when the cast ends.
+        var longsword = await CarryItem(cast, "b_longsword");
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () =>
+        {
+            QueueMoveAndPutWeaponAway(cast);
+            ctx.Assert(CreaturePlugin.RunEquip(cast.Actor, longsword, InventorySlot.RightHand), "The next weapon is drawn");
+        });
         cast.AssertPlays(frames, cast.Carrier, Settled, EarlyInCast, "The windup plays until the weapon changes");
         cast.AssertNeverPlays(frames.Where(frame => frame.Seconds >= EarlyInCast + .15f), cast.Carrier, "The windup ends with the weapon");
         ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
             $"The throw does not wait for the queued move: {Describe(frames)}");
         await AssertMoves(cast);
     }, weapon: Saberstaff);
+
+    private static async Task<uint> CarryItem(Cast cast, string resref)
+    {
+        var item = OBJECT_INVALID;
+        await cast.Context.ExecuteInCreatureContextAsync(cast.Actor, () => item = CreateItemOnObject(resref, cast.Actor));
+        await cast.Context.DelaySecondsAsync(.5f);
+        return item;
+    }
 
     private static void QueueMoveAndPutWeaponAway(Cast cast)
     {
@@ -492,9 +506,7 @@ public static class ForceCastAnimationEngineTests
     {
         await PrepareGesture(cast, FeatType.ForceSpark1, PerkType.ForceSpark,
             spark => StatusEffect.HasStatusEffect<ForceSpark1StatusEffect>(spark.Target));
-        var rifle = OBJECT_INVALID;
-        await ctx.ExecuteInCreatureContextAsync(cast.Actor, () => rifle = CreateItemOnObject("b_rifle", cast.Actor));
-        await ctx.DelaySecondsAsync(.5f);
+        var rifle = await CarryItem(cast, "b_rifle");
         var frames = await cast.StartAndWatch(FeatType.ForceSpark1, ShortCastSeconds + 1f, EarlyInCast,
             () => ctx.Assert(CreaturePlugin.RunEquip(cast.Actor, rifle, InventorySlot.RightHand), "The rifle is drawn"));
         cast.AssertPlays(frames, cast.Gesture, Settled, EarlyInCast, "The gesture plays until the weapon changes");

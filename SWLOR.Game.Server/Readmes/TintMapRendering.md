@@ -267,7 +267,9 @@ differ slightly from the game in both Toolset paths. The cloak material sets
 `CustomColorsUseLayerCoverage`, which keeps the reflective cloak coverage rule;
 the viewport does not model cutout cloaks.
 Helmet 223 is composed on the CPU in both paths, because the package's shader dyes
-every layer: Cloth 1 is dyed and the other layers show the artwork, without its reflection.
+every layer: Cloth 1 is dyed and the other layers show the artwork. In the area
+viewport `AuthoredMaskReflection` adds the mask's reflection, baked from `texture9` for a
+camera facing north. Thumbnails and the model preview draw no reflection for any item.
 
 Run `TestTintRgb.py --game-data <NWN data directory>` for GPU RGB and metal
 material checks. `TestTintShaderMaterials.py` validates native engine shader/MTR

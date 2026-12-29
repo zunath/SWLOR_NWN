@@ -3,6 +3,7 @@ using FluentAssertions;
 using Nwn.Formats.Mtr;
 using NUnit.Framework;
 using Nwn.Formats.NativeModels;
+using Nwn.Preview.Pixels;
 using Nwn.Preview.Scene;
 using SWLOR.Toolset.Domain.GameData.Resources;
 using SWLOR.Toolset.Domain.GameData.Tilesets;
@@ -590,6 +591,7 @@ namespace SWLOR.Toolset.Tests
             };
             var viewport = new SwlorAreaViewportMaterialProvider(index);
             var hoods = new List<string>();
+            RgbaImage? reflection = null;
 
             foreach (var (colors, overrides) in new[]
                      {
@@ -633,10 +635,42 @@ namespace SWLOR.Toolset.Tests
                     null,
                     default));
                 placed.Tint.Should().BeNull("the shared viewport shader would dye the mask too");
-                placed.Diffuse!.CopyRgbaBytes().Should().Equal(thumbnail.Pixels);
+                // The viewport shows the thumbnail's colors, plus how much of the mask is not reflection.
+                var expectedPlaced = thumbnail.Pixels.ToArray();
+                for (var offset = 0; offset < expectedPlaced.Length; offset += 4)
+                {
+                    if (mask.Pixels[offset + 1] * 10 / 255 != (int)TintMapLayerType.Cloth1)
+                        expectedPlaced[offset + 3] = artwork.Pixels[offset + 3];
+                }
+                placed.Diffuse!.CopyRgbaBytes().Should().Equal(expectedPlaced);
+                expectedPlaced.Should().NotEqual(thumbnail.Pixels, "part of the mask reflects");
+                placed.AlphaCutoff.Should().Be(0f, "reflection coverage must not cut the mask away");
+                placed.Environment.Should().NotBeNull("the mask reflects its own environment");
+                reflection = placed.Environment!;
             }
 
             hoods.Should().OnlyHaveUniqueItems("each hood dye must show");
+
+            // Known points of rv_k1metal: a white lamp above every side face, a gold one below its middle, black at the rim.
+            var sphere = reflection!.CopyRgbaBytes();
+            (int R, int G, int B) Reflected(double right, double up, double back)
+            {
+                var scale = 2 * Math.Sqrt(right * right + up * up + (back + 1) * (back + 1));
+                var x = (int)((right / scale + 0.5) * reflection.Width);
+                var y = (int)((0.5 - up / scale) * reflection.Height);
+                var at = (y * reflection.Width + x) * 4;
+                return (sphere[at], sphere[at + 1], sphere[at + 2]);
+            }
+
+            foreach (var (name, right, back) in new[] { ("south", 0.0, 1.0), ("east", 1.0, 0.0), ("west", -1.0, 0.0) })
+            {
+                Enumerable.Range(-9, 19).Max(side => Reflected(right + back * side / 10d, 0.7, back + right * side / 10d).B)
+                    .Should().BeGreaterThan(200, $"the {name} face has its white lamp above");
+                Enumerable.Range(-9, 19).Max(side => Reflected(right + back * side / 10d, -0.7, back + right * side / 10d).B)
+                    .Should().BeLessThan(120, $"the {name} face has no white lamp below");
+            }
+            var gold = Reflected(0, -0.25, 1);
+            gold.R.Should().BeGreaterThan(gold.B + 60, "the gold lamp is below the middle");
 
             var helmet = new RenderModel
             {

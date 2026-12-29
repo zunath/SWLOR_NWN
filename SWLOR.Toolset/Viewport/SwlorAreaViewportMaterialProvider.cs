@@ -72,7 +72,8 @@ public sealed class SwlorAreaViewportMaterialProvider :
                 Normal = surface.Normal,
                 Specular = surface.Specular,
                 Roughness = surface.Roughness,
-                AlphaCutoff = surface.AlphaCutoff
+                // The composed alpha is the reflection's coverage, so it must not cut the mask away.
+                Environment = LoadAuthoredReflection(surface.Material!)
             };
         }
 
@@ -222,7 +223,7 @@ public sealed class SwlorAreaViewportMaterialProvider :
             try
             {
                 var image = TintMapTextureRenderer.Render(
-                    _resources, materialName, material, colors, overrides, armorPart);
+                    _resources, materialName, material, colors, overrides, armorPart, keepReflectionCoverage: true);
                 surface = image is null ? null : new CachedTextureSurface(
                     image,
                     new RgbaImage(image.Width, image.Height, image.Pixels));
@@ -232,6 +233,26 @@ public sealed class SwlorAreaViewportMaterialProvider :
                 surface = null;
             }
 
+            _textureCache.Add(key, surface);
+            return surface?.Pixels;
+        }
+    }
+
+    private RgbaImage? LoadAuthoredReflection(MtrDocument material)
+    {
+        var name = MaterialResolver.GetTexture(material, 9);
+        var faces = LoadSurface(name);
+        if (faces is null)
+            return null;
+        var key = new TextureSurfaceKey("authored-reflection|" + name!.Trim().ToLowerInvariant(), string.Empty);
+        lock (_cacheLock)
+        {
+            if (_textureCache.TryGetValue(key, out var cached))
+                return cached?.Pixels;
+            var image = AuthoredMaskReflection.BakeSphereMap(faces.Image);
+            var surface = image is null
+                ? null
+                : new CachedTextureSurface(image, new RgbaImage(image.Width, image.Height, image.Pixels));
             _textureCache.Add(key, surface);
             return surface?.Pixels;
         }

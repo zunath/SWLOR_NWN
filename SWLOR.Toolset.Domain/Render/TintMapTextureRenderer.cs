@@ -95,7 +95,8 @@ namespace SWLOR.Toolset.Domain.Render
             IReadOnlyDictionary<int, int>? layerColorIndices,
             IReadOnlyDictionary<string, int>? overrides,
             AppearanceArmor armorPart = AppearanceArmor.Invalid,
-            string? textureName = null)
+            string? textureName = null,
+            bool keepReflectionCoverage = false)
         {
             if (!IsTintMapMaterial(material))
                 return null;
@@ -193,6 +194,9 @@ namespace SWLOR.Toolset.Domain.Render
                     pixel / tintMap.Width,
                     tintMap.Width,
                     tintMap.Height);
+                // An authored mask reflects by its artwork's alpha, which no other preview reads.
+                if (keepReflectionCoverage && row == artwork?.Pixels)
+                    output[offset + 3] = row[sourceOffset + 3];
             }
 
             return new TextureImage

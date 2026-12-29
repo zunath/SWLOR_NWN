@@ -109,12 +109,13 @@ public class WeaponControlTests
     }
 
     // A fighter whose Riot Blade is queued before the enemy's control lands, and whose next swing comes after it.
-    private (Simulation Sim, Combatant Queuer) QueuedRiotBladeAgainst(string control, AbilityTarget target, int mindResistance)
+    private (Simulation Sim, Combatant Queuer) QueuedRiotBladeAgainst(string control, AbilityTarget target, int mindResistance = 0, int mobilityResistance = 0)
     {
         var queuer = Fighter("Queuer");
         queuer.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
         queuer.Abilities.Add(new() { Feat = "RiotBlade4" });
         queuer.WeaponCombat.MindResistance = mindResistance;
+        queuer.WeaponCombat.MobilityResistance = mobilityResistance;
         var enemy = Fighter("Enemy");
         enemy.WeaponCombat.Accuracy = 400;
         enemy.Abilities.Add(new() { Feat = control, Target = target, MinIntervalSeconds = 600 });
@@ -131,7 +132,7 @@ public class WeaponControlTests
     [Test]
     public void Daze_CancelsAQueuedWeaponAbilityWithoutARefundAndLaterQueuesStillLand()
     {
-        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy, 0);
+        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy);
         var spent = source.Stats.StmSpent;
         var readyAt = source.RecastReadyAt.Values.Single();
         spent.Should().BeGreaterThan(0);
@@ -156,7 +157,7 @@ public class WeaponControlTests
     [Test]
     public void ResistedDaze_KeepsAQueuedWeaponAbility()
     {
-        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy, 100);
+        var (sim, source) = QueuedRiotBladeAgainst("JointLock3", AbilityTarget.Enemy, mindResistance: 100);
         SimulationClock.RunUntil(sim, () => sim.Get("Enemy").Weapon.Diagnostics.GetValueOrDefault("DazesResisted") == 1, 2.9, "a resisted Joint Lock");
         source.QueuedWeaponAbility.Should().NotBeNull();
         SimulationClock.RunUntil(sim, () => source.Weapon.Diagnostics.GetValueOrDefault("AbilityImpactsLanded") == 1, 20, "the queued Riot Blade");
@@ -164,13 +165,38 @@ public class WeaponControlTests
     }
 
     [Test]
-    public void Knockdown_CancelsAQueuedWeaponAbility()
+    public void ConvertedKnockdown_CancelsAQueuedWeaponAbility()
     {
-        var (sim, source) = QueuedRiotBladeAgainst("GroundQuake2", AbilityTarget.Self, 0);
+        var (sim, source) = QueuedRiotBladeAgainst("GroundQuake2", AbilityTarget.Self);
         source.Weapon.Control.TryDaze(sim.Now, 8).Should().BeTrue();
         source.QueuedWeaponAbility.Should().NotBeNull("only a landed impact cancels it, not the bare control state");
         SimulationClock.RunUntil(sim, () => source.Weapon.Control.IsKnockedDown(sim.Now), 2.9, "a landed Ground Quake");
         source.QueuedWeaponAbility.Should().BeNull();
+    }
+
+    [Test]
+    public void DirectKnockdown_CancelsAQueuedWeaponAbilitySoItDoesNotLandAfterwards()
+    {
+        var (sim, source) = QueuedRiotBladeAgainst("LegSweep3", AbilityTarget.Enemy);
+        SimulationClock.RunUntil(sim, () => source.Weapon.Control.IsKnockedDown(sim.Now), 2.9, "a landed Leg Sweep");
+        source.QueuedWeaponAbility.Should().BeNull();
+
+        var diagnostics = source.Weapon.Diagnostics;
+        SimulationClock.RunUntil(sim, () => diagnostics.GetValueOrDefault("OrdinaryAttempts") >= 1, 15, "the first swing after the knockdown");
+        sim.Now.Should().BeGreaterThan(source.Weapon.Control.KnockdownUntil);
+        source.Stats.AbilitiesUsed.Should().Be(1);
+        diagnostics.GetValueOrDefault("QueuedCarrierAttempts").Should().Be(0);
+        diagnostics.GetValueOrDefault("AbilityImpactsAttempted").Should().Be(0);
+    }
+
+    [Test]
+    public void ResistedKnockdown_KeepsAQueuedWeaponAbility()
+    {
+        var (sim, source) = QueuedRiotBladeAgainst("LegSweep3", AbilityTarget.Enemy, mobilityResistance: 100);
+        SimulationClock.RunUntil(sim, () => sim.Get("Enemy").Weapon.Diagnostics.GetValueOrDefault("KnockdownsResisted") == 1, 2.9, "a resisted Leg Sweep");
+        source.QueuedWeaponAbility.Should().NotBeNull();
+        SimulationClock.RunUntil(sim, () => source.Weapon.Diagnostics.GetValueOrDefault("AbilityImpactsLanded") == 1, 20, "the queued Riot Blade");
+        source.Stats.AbilitiesUsed.Should().Be(1);
     }
 
     [Test]

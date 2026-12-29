@@ -148,8 +148,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
-        [EngineTest("An enemy fighting a companion stops its master's gathering between blows and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]
-        public static async Task CompanionEnmityStopsItsMasterOnly(EngineTestContext ctx)
+        [EngineTest("Enmity against a companion counts as its master's own fight once the combat flag is up, and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task CompanionEnmityCountsForItsMasterOnly(EngineTestContext ctx)
         {
             using var master = await PlayerAbilityFixture.CreateAsync(ctx);
             using var other = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
@@ -196,8 +196,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, victim.Creature, true, "for the player whose attacker misses");
         }
 
-        [EngineTest("Hostile abilities stop gathering, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 90f)]
-        public static async Task HostileAbilitiesStopGathering(EngineTestContext ctx)
+        [EngineTest("Hostile abilities count as the player's own fight once the combat flag is up, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task HostileAbilitiesCountAsOwnFight(EngineTestContext ctx)
         {
             using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
             using var statusTarget = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
@@ -210,6 +210,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             // Each target is asked before any damage event can run, so only the ability itself can have counted.
+            // AssertGathering raises the combat flag, so this does not show that the abilities raise it.
             await ctx.ExecuteInCreatureContextAsync(caster.Creature, () =>
             {
                 StatusEffect.ApplyStatusEffect(caster.Creature, statusTarget.Creature, typeof(ExposedStatusEffect), 6f, CombatDamageType.Physical);
@@ -233,8 +234,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, caster.Creature, true, "for the caster");
         }
 
-        [EngineTest("A resisted Mind Trick or Cloud Mind stops gathering", Category = "GatheringCombat", TimeoutSeconds = 90f)]
-        public static async Task ResistedMindAbilitiesStopGathering(EngineTestContext ctx)
+        [EngineTest("A resisted Mind Trick or Cloud Mind counts as the player's own fight once the combat flag is up", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task ResistedMindAbilitiesCountAsOwnFight(EngineTestContext ctx)
         {
             using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
             CreaturePlugin.SetRawAbilityScore(caster.Creature, AbilityType.Willpower, 8);
@@ -252,6 +253,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     Ability.GetAbilityDetail(feat).ImpactAction(caster.Creature, target.Creature, 1, GetLocation(target.Creature)));
                 ctx.Assert(!StatusEffect.HasStatusEffect<ConfusionStatusEffect>(target.Creature) &&
                            !StatusEffect.HasStatusEffect<CloudedMindStatusEffect>(target.Creature), $"the target resists {feat}");
+                // AssertGathering raises the combat flag. A resisted cast is not shown to raise it, or to stop gathering alone.
                 AssertGathering(ctx, target.Creature, true, $"for the target that resists {feat}");
             }
         }
@@ -323,7 +325,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitUntilAsync(() => !GetIsInCombat(player), 15f, "the player to be calm before the fight");
         }
 
-        /// <summary>Asks both windows while the engine's combat flag is up, as it is whenever anyone in the party fights.</summary>
+        /// <summary>
+        /// Raises the engine's combat flag, as a party member's fight nearby does, and asks both windows. It shows whose fight counts,
+        /// not what raises the flag.
+        /// </summary>
         private static void AssertGathering(EngineTestContext ctx, uint player, bool expected, string when)
         {
             SpreadCombatToParty(player);

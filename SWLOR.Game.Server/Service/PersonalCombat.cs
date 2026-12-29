@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Records an attack, hostile ability or damage for the players on both sides. A companion's fight is its master's.
+        /// It does not raise the engine's combat flag, which <see cref="IsInCombat"/> also needs.
         /// </summary>
         public static void Record(uint attacker, uint defender)
         {

@@ -19,11 +19,10 @@ public static class ForceCastAnimationEngineTests
 {
     private const string PlaybackToken = "_NAMED_ANIMATION_PLAYBACK";
     private const float CastSeconds = 1.5f;
-    // Inside the last 0.2 seconds of the cast.
-    private const float LateInCast = 1.35f;
+    private const float LateInCast = 1.25f;
     private const float EarlyInCast = .6f;
     // An assigned animation starts within a few frames.
-    private const float Settled = .2f;
+    private const float Settled = .3f;
 
     [EngineTest("A completed Throw Lightsaber winds up for the whole cast and throws only when it ends",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
@@ -33,7 +32,7 @@ public static class ForceCastAnimationEngineTests
         cast.AssertPlays(frames, cast.Carrier, Settled, 1.3f, "The windup plays for the whole cast");
         cast.AssertNeverPlays(frames.Where(frame => frame.Casting), cast.SaberThrow, "No throw during the cast");
         var throwing = frames.FirstOrDefault(frame => frame.Animation == cast.SaberThrow);
-        ctx.Assert(throwing.Seconds is >= CastSeconds - .1f and < CastSeconds + .25f,
+        ctx.Assert(throwing.Animation == cast.SaberThrow && throwing.Seconds is >= CastSeconds - .1f and < CastSeconds + .25f,
             $"The throw starts as the cast ends: {Describe(frames)}");
         ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The throw deals its damage");
     });
@@ -134,7 +133,8 @@ public static class ForceCastAnimationEngineTests
             {
                 var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f);
                 cast.AssertPlays(frames, left != "" ? cast.Carrier : cast.CastOut, Settled, 1.3f, $"{right}+{left} winds up");
-                ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow), $"{right}+{left} throws: {Describe(frames)}");
+                ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
+                    $"{right}+{left} throws as the cast ends: {Describe(frames)}");
             });
         }
     }
@@ -175,9 +175,21 @@ public static class ForceCastAnimationEngineTests
         {
             Combat.SetAbilityHitResolutionOverride(null);
             UsePerkFeat.InterruptAbilityActivation(actor);
-            if (player == null) DestroyObject(actor);
-            if (cast != null) DestroyObject(cast.Target);
+            if (cast != null) await Remove(ctx, cast.Target);
+            if (player == null) await Remove(ctx, actor);
         }
+    }
+
+    /// <summary>Waits until the creature is gone, or the next one spawned on its spot is pushed aside, out of sight.</summary>
+    private static async Task Remove(EngineTestContext ctx, uint creature)
+    {
+        await ctx.ExecuteInCreatureContextAsync(creature, () =>
+        {
+            SetPlotFlag(creature, false);
+            SetImmortal(creature, false);
+        });
+        DestroyObject(creature);
+        await ctx.WaitUntilAsync(() => !GetIsObjectValid(creature), 3f, "the creature to be removed");
     }
 
     private static async Task<uint> SpawnNpc(EngineTestContext ctx, string resref)
@@ -283,10 +295,14 @@ public static class ForceCastAnimationEngineTests
 
         public async Task<List<Frame>> StartAndWatch(FeatType feat, float seconds, float disturbAt = 0f, Action disturb = null)
         {
+            var started = DateTime.MinValue;
             await Context.ExecuteInCreatureContextAsync(Actor, () =>
+            {
+                // The game clock that times the cast stands still while this script runs.
+                started = DateTime.UtcNow;
                 Context.Assert(UsePerkFeat.TryUseAbility(Actor, Target, feat, GetLocation(Target)),
-                    $"The cast starts: {Ability.GetLastActivationDenialReason()}"));
-            var started = DateTime.UtcNow;
+                    $"The cast starts: {Ability.GetLastActivationDenialReason()}");
+            });
             var frames = new List<Frame>();
             // The gesture is assigned to the caster, so it begins on the next frame.
             await Context.WaitFrameAsync();

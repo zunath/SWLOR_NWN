@@ -197,6 +197,9 @@ public class ForceAbilityAnimationTests
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
+        source.IndexOf("NamedAnimation.ReleaseForQueuedNativePlayback(activator);", StringComparison.Ordinal)
+            .Should().BeInRange(0, source.IndexOf("ActionPlayAnimation(Animation.SaberThrow, 2)", StringComparison.Ordinal),
+                "the windup outlasts the cast and would hold the queued throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

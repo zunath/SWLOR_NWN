@@ -140,7 +140,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void PlayThrowLightsaberAnimation(uint activator, uint target, Location targetLocation)
         {
-            NamedAnimation.ReleaseForNativePlayback(activator);
+            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
+            NamedAnimation.ReleaseForQueuedNativePlayback(activator);
             if (GetIsObjectValid(target) && target != activator)
             {
                 BiowarePosition.TurnToFaceObject(target, activator);

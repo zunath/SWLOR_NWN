@@ -158,6 +158,9 @@ public static class NamedAnimation
 
     public static void ReleaseForNativePlayback(uint creature) => Playback.ReleaseForNativePlayback(creature);
 
+    /// <summary>Releases an authored pose so a native animation queued next starts at once, not after the pose's duration.</summary>
+    public static void ReleaseForQueuedNativePlayback(uint creature) => Playback.ReleaseForQueuedNativePlayback(creature);
+
     /// <summary>
     /// Releases a started authored pose; optionally cancels its current scripted animation action.
     /// Clips still waiting for their queued begin have not claimed playback ownership.

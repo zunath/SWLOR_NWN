@@ -257,14 +257,30 @@ public sealed class NamedAnimationPlayback
         Restore(creature, _runtime.GetToken(creature));
     }
 
+    /// <summary>
+    /// Hands control to a native animation that is about to be queued. The engine keeps a played pose at the head of
+    /// the action queue for its whole duration, so an owned pose is dropped or the queued animation would wait for it.
+    /// </summary>
+    public void ReleaseForQueuedNativePlayback(uint creature)
+    {
+        if (!_runtime.IsValid(creature)) return;
+        if (IsCurrent(creature, _runtime.GetToken(creature))) CancelAnimationAction(creature);
+        ReleaseForNativePlayback(creature);
+    }
+
+    // Only a started, owned clip may cancel its scripted action. An idle creature can
+    // also have unrelated queued script work, so action type alone is not ownership.
+    private void CancelAnimationAction(uint creature)
+    {
+        if (_runtime.CurrentAction(creature) == ActionType.Invalid)
+            _runtime.ClearActions(creature);
+    }
+
     /// <summary>Stops only the playback that owns this token, leaving a newer animation and its actions alone.</summary>
     public bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false)
     {
         if (!IsCurrent(creature, token)) return false;
-        // Only a started, owned clip may cancel its scripted action. An idle creature can
-        // also have unrelated queued script work, so action type alone is not ownership.
-        if (cancelQueuedAnimation && _runtime.CurrentAction(creature) == ActionType.Invalid)
-            _runtime.ClearActions(creature);
+        if (cancelQueuedAnimation) CancelAnimationAction(creature);
         Complete(creature, token);
         return true;
     }

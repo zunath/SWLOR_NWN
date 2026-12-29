@@ -288,6 +288,35 @@ public class NamedAnimationPlaybackTests
         releases.Should().Be(1);
     }
 
+    [Test] public void AQueuedNativeAnimationDoesNotWaitForTheOwnedPoseItReplaces()
+    {
+        var runtime = new Runtime(); var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
+        runtime.Actions.Enqueue(() => { }); // The engine holds the played pose at the head of the queue.
+
+        playback.ReleaseForQueuedNativePlayback(1);
+
+        runtime.Actions.Should().BeEmpty();
+        runtime.Token.Should().BeEmpty();
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
+        releases.Should().Be(0, "no ready pose may come between the windup and the native animation");
+    }
+
+    [TestCase(true, ActionType.AttackObject)]
+    [TestCase(false, ActionType.Invalid)]
+    public void AQueuedNativeAnimationKeepsActionsThePoseDoesNotOwn(bool owned, ActionType action)
+    {
+        var runtime = new Runtime { Action = action }; var playback = new NamedAnimationPlayback(runtime);
+        if (owned) playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
+        runtime.Actions.Enqueue(() => { });
+
+        playback.ReleaseForQueuedNativePlayback(1);
+
+        runtime.ClearedActions.Should().Be(0);
+        runtime.Token.Should().BeEmpty();
+    }
+
     [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()
     {
         var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);

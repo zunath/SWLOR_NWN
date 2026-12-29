@@ -31,13 +31,11 @@ namespace SWLOR.Runner
                     builder.AddSimpleConsole(options => options.IncludeScopes = true);
                 });
 
-        // `dotnet run` from SWLOR.Runner reads the source appsettings.json, so edits reload without
-        // a rebuild. The setup scripts launch from the repository root, which has no appsettings.json,
-        // so fall back to the copy in the build output.
+        // Launched from the project folder, read the source appsettings.json so edits reload without a rebuild.
         private static string ResolveContentRoot()
         {
             var currentDirectory = Directory.GetCurrentDirectory();
-            return File.Exists(Path.Combine(currentDirectory, "appsettings.json"))
+            return File.Exists(Path.Combine(currentDirectory, "SWLOR.Runner.csproj"))
                 ? currentDirectory
                 : AppContext.BaseDirectory;
         }

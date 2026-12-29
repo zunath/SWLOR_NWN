@@ -125,16 +125,18 @@ headless Avalonia view checks. These test references do not change the productio
 
 ## How it finds data
 
-1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux, or auto-detected from the
-   repo layout. A valid root contains `are/` and `utc/` subfolders. If neither works the status bar
-   says so; set `moduleRoot` in that settings file and restart. The saved root wins over
+1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux (`XDG_DATA_HOME` applies), or auto-detected from the
+   repo layout. A valid root contains `are/` and `utc/` subfolders. If neither gives a folder that
+   exists, the workspace window opens before the editor so you can create or open one. The saved root wins over
    auto-detection, and installed and source builds share this file: a source build opens the root
    saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
    checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
    checkout's `Module` folder, and reopen. That only changes where later saves go and copies
    nothing: edits already saved stay in the earlier folder. Move them from a downloaded workspace
    with **File → Export Contribution** and [Import a contribution](#import-a-contribution), or from
-   another checkout with Git. The window title names the folder that holds the open root.
+   another checkout with Git. The window title names only the folder that holds the open root, so
+   two checkouts with the same folder name look alike; the full path is `moduleRoot` in the settings
+   file, which **Output** names at startup ("Settings loaded from ...").
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including

@@ -110,6 +110,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             var weaponDamageAdjustment = GetEquippedWeaponDamageAdjustment(activator);
             var foundTarget = false;
             var dealtDamage = false;
+            // Assigned before the damage, so damage that a target's reaction returns to the caster lands after it.
+            PlayThrowLightsaberAnimation(activator, () => dealtDamage);
             foreach (var hitTarget in GetPathTargets(activator, target, targetLocation, maxTargets))
             {
                 foundTarget = true;
@@ -128,8 +130,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                     baseDamageAdjustment: weaponDamageAdjustment,
                     playImpactAnimation: false) > 0;
             }
-
-            PlayThrowLightsaberAnimation(activator, dealtDamage);
 
             if (!foundTarget)
             {
@@ -155,15 +155,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             }
         }
 
-        private static void PlayThrowLightsaberAnimation(uint activator, bool dealtDamage)
+        /// <param name="dealtDamage">Read when the assigned command runs, after the calling script has resolved every hit.</param>
+        private static void PlayThrowLightsaberAnimation(uint activator, Func<bool> dealtDamage)
         {
+            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
             // Damage puts the caster in combat, which takes a two-handed weapon off the shoulder. A miss does not, and the
             // throw would leave from there, over the caster's head.
-            var liftHoldSeconds = dealtDamage ? 0f : ThrowSeconds;
-
-            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
             AssignCommand(activator, () => NamedAnimation.ReplaceWindup(
-                activator, () => ActionPlayAnimation(Animation.SaberThrow, 2), liftHoldSeconds));
+                activator, () => ActionPlayAnimation(Animation.SaberThrow, 2), dealtDamage() ? 0f : ThrowSeconds));
         }
 
         private static IEnumerable<uint> GetPathTargets(

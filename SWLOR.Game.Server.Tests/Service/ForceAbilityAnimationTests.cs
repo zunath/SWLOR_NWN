@@ -203,10 +203,11 @@ public class ForceAbilityAnimationTests
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
-        source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), liftHoldSeconds\)",
+        source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), dealtDamage\(\) \? 0f : ThrowSeconds\)",
             "the windup outlasts the cast and would hold the queued throw");
-        source.Should().Contain("PlayThrowLightsaberAnimation(activator, dealtDamage);",
-            "only damage takes a two-handed weapon off the shoulder by itself");
+        source.IndexOf("PlayThrowLightsaberAnimation(activator, () => dealtDamage);", impact, StringComparison.Ordinal)
+            .Should().BeInRange(impact, source.IndexOf("Ability.ApplyCombatImpact(", impact, StringComparison.Ordinal),
+                "damage that a target's reaction returns to the caster lands after the throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

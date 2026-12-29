@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Service.CombatService;
+using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Area;
@@ -12,7 +13,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     {
         // A literal, so a change to the production duration fails here.
         private const float ExpectedPoisonSeconds = 30f;
-        private const string LastingPenaltyTag = "GAS_TRAP_TEST_TAGGED";
+        private const int OtherDefensePenalty = 3;
 
         [EngineTest("Stock gas traps apply timed, treatable Poison instead of permanent Vitality loss", Category = "GasTrap", TimeoutSeconds = 180f)]
         public static async Task StockTrapsApplyStatusPoison(EngineTestContext ctx)
@@ -147,34 +148,23 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(IsPoisoned(target) && StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), firstEnemy),
                     "the new Poison has not ticked yet, so the penalty is still the first enemy's");
 
+                // Defense lost to anything else must survive the cure.
+                var defenseBefore = Stat.GetStatAdjustment(target, StatType.Defense);
+                TemporaryStatModifier.Add(target, StatType.Defense, -OtherDefensePenalty, 60f);
+                var other = new WeakenedStatusEffect();
+                other.StatGroup.Stats[StatType.Defense] = -OtherDefensePenalty;
+                ctx.Assert(StatusEffect.ApplyStatusEffect(secondEnemy, target, other, 60f), "an unrelated effect lowers Defense");
+                ctx.AssertEqual(defenseBefore - 2 * OtherDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), "Defense before the cure");
+
                 StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
                 ctx.Assert(!IsPoisoned(target), "Poison is cured");
                 ctx.Assert(!StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect)),
                     $"no Defense penalty outlives the cure (replaced by gas: {replacedByGas})");
+                ctx.AssertEqual(-2 * OtherDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), "the other Defense penalties stay");
                 DestroyObject(cloud);
                 DestroyObject(target);
                 await ctx.WaitFrameAsync();
             }
-        }
-
-        [EngineTest("Login cleanup removes native poison drain and keeps tagged and timed penalties", Category = "GasTrap", TimeoutSeconds = 60f)]
-        public static async Task CleanupRemovesNativeDrain(EngineTestContext ctx)
-        {
-            var target = await SpawnTargetAsync(ctx, 5f);
-            var vitality = GetAbilityScore(target, AbilityType.Vitality);
-            ApplyEffectToObject(DurationType.Permanent, EffectAbilityDecrease(AbilityType.Vitality, 2), target);
-            ApplyEffectToObject(DurationType.Permanent, EffectAbilityDecrease(AbilityType.Vitality, 1), target);
-            ApplyEffectToObject(DurationType.Permanent,
-                TagEffect(EffectAbilityDecrease(AbilityType.Might, 1), LastingPenaltyTag), target);
-            ApplyEffectToObject(DurationType.Temporary, EffectAbilityDecrease(AbilityType.Agility, 1), target, 60f);
-            await ctx.WaitFrameAsync();
-            ctx.AssertEqual(vitality - 3, GetAbilityScore(target, AbilityType.Vitality), "drained Vitality");
-
-            PlayerTemporaryEffects.RemovePermanentNativeAfflictions(target);
-            await ctx.WaitFrameAsync();
-
-            ctx.AssertEqual(vitality, GetAbilityScore(target, AbilityType.Vitality), "restored Vitality");
-            ctx.AssertEqual(2, CountEffects(target, EffectTypeScript.AbilityDecrease), "tagged and timed penalties");
         }
 
         private static async Task<uint> SpawnTargetAsync(EngineTestContext ctx, float xOffset)

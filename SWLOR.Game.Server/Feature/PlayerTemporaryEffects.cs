@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.CraftService;
-using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 
@@ -63,39 +61,6 @@ namespace SWLOR.Game.Server.Feature
                 {
                     RemoveEffect(player, effect);
                 }
-            }
-        }
-
-        [NWNEventHandler(ScriptName.OnModuleEnter)]
-        public static void RemoveNativeAfflictionsOnLogin()
-        {
-            var player = GetEnteringObject();
-            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
-                return;
-
-            RemovePermanentNativeAfflictions(player);
-        }
-
-        /// <summary>
-        /// Native poison and disease lower abilities permanently. The character file keeps that loss, and no treatment recognizes it.
-        /// SWLOR tags its own effects and gives them a status effect, so an untagged permanent one is always a leftover.
-        /// </summary>
-        public static void RemovePermanentNativeAfflictions(uint creature)
-        {
-            var leftovers = new List<Effect>();
-            for (var effect = GetFirstEffect(creature); GetIsEffectValid(effect); effect = GetNextEffect(creature))
-            {
-                if (GetEffectType(effect) is EffectTypeScript.AbilityDecrease or EffectTypeScript.Poison or EffectTypeScript.Disease &&
-                    GetEffectDurationType(effect) == (int)DurationType.Permanent &&
-                    string.IsNullOrWhiteSpace(GetEffectTag(effect)))
-                {
-                    leftovers.Add(effect);
-                }
-            }
-
-            foreach (var effect in leftovers)
-            {
-                RemoveEffect(creature, effect);
             }
         }
 

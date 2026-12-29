@@ -9,15 +9,16 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
-    /// Items: the registered item use actions, inventory checks, item property text and the base item type groups (icons and
-    /// economy flags are on <see cref="IItemDisplayService"/>, use limits on <see cref="IItemRequirementService"/> and equip
-    /// rules on <see cref="IItemEquipService"/>). <c>Service.Item</c> is the static
+    /// Items: inventory checks, item property text and the base item type groups (icons and
+    /// economy flags are on <see cref="IItemDisplayService"/>, use limits on <see cref="IItemRequirementService"/>, equip
+    /// rules on <see cref="IItemEquipService"/> and the registered item use actions on <see cref="IItemUseService"/>). <c>Service.Item</c> is the static
     /// facade and keeps the event handlers; every member of it forwards to this interface.
     /// </summary>
     public interface IItemService : IAttackWeaponTypes
     {
         /// <summary>
-        /// When the module loads, all item details are loaded into the cache.
+        /// When the module loads, the weapon ability mappings are loaded. The item definitions load just before, in
+        /// <see cref="IItemUseService.CacheItemDefinitions"/>.
         /// </summary>
         void CacheData();
 
@@ -36,21 +37,6 @@ namespace SWLOR.Game.Server.Domain.Items
         /// <param name="itemType">The item type</param>
         /// <returns>The ability type or AbilityType.Invalid if none is associated with the item.</returns>
         AbilityType GetWeaponAccuracyAbilityType(BaseItem itemType);
-
-        /// <summary>
-        /// Ensure saved and newly acquired scripted items expose their declared activation action.
-        /// </summary>
-        void EnsureAcquiredItemActivation();
-
-        /// <summary>
-        /// When a player enters the module, repairs the activation action of every scripted item in their inventory and in the bags they carry.
-        /// </summary>
-        void EnsureInventoryItemActivations();
-
-        /// <summary>
-        /// When a registered item is used, run its scripted action instead of native behavior.
-        /// </summary>
-        void UseItem();
 
         /// <summary>
         /// Checks all item use limitation properties against a creature's effective requirements.

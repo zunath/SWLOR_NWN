@@ -70,6 +70,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Player names and the known-name and descriptor reads (the static facade <c>PlayerName</c> until it was removed).</summary>
         public static IPlayerNameService PlayerName => FacadeAccessor.Resolve<IPlayerNameService>();
 
+        /// <summary>The relay that passes a player list refresh request to the list, which registers with it at boot.</summary>
+        public static IPlayerNameListRefreshService PlayerNameListRefresh => FacadeAccessor.Resolve<IPlayerNameListRefreshService>();
+
         /// <summary>The names a player gives other characters: validation, setting, forgetting and searching them.</summary>
         public static IPlayerKnownNameService PlayerKnownName => FacadeAccessor.Resolve<IPlayerKnownNameService>();
 

@@ -200,7 +200,7 @@ SWLOR.Game.Server.Service.Fishing.CacheData SWLOR.Game.Server.Domain.World.Fishi
 SWLOR.Game.Server.Service.Fishing.ClickFishingPoint SWLOR.Game.Server.Domain.World.FishingService.ClickFishingPoint
 SWLOR.Game.Server.Service.FishingService.FishingFights.AbandonOnDeath SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnDeath
 SWLOR.Game.Server.Service.FishingService.FishingFights.AbandonOnExit SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnExit
-SWLOR.Game.Server.Service.Gui.CacheData SWLOR.Game.Server.Domain.UI.GuiService.CacheData
+SWLOR.Game.Server.Service.Gui.CacheData SWLOR.Game.Server.Domain.UI.GuiService.CacheData SWLOR.Game.Server.Domain.Social.PlayerListService.RegisterPlayerListRefresh
 SWLOR.Game.Server.Service.Gui.CloseAllWindows SWLOR.Game.Server.Domain.UI.GuiService.CloseAllWindows
 SWLOR.Game.Server.Service.Gui.CreatePlayerWindows SWLOR.Game.Server.Domain.UI.GuiService.CreatePlayerWindows
 SWLOR.Game.Server.Service.Gui.HandleNuiEvents SWLOR.Game.Server.Domain.UI.GuiService.HandleNuiEvents
@@ -213,10 +213,10 @@ SWLOR.Game.Server.Service.HoloCom.OnModuleChat SWLOR.Game.Server.Domain.World.Ho
 SWLOR.Game.Server.Service.HoloCom.OnModuleDeath SWLOR.Game.Server.Domain.World.HoloComService.OnModuleDeath
 SWLOR.Game.Server.Service.HoloCom.OnModuleEnter SWLOR.Game.Server.Domain.World.HoloComService.OnModuleEnter
 SWLOR.Game.Server.Service.HoloCom.OnModuleLeave SWLOR.Game.Server.Domain.World.HoloComService.OnModuleLeave
-SWLOR.Game.Server.Service.Item.CacheData SWLOR.Game.Server.Domain.Items.ItemService.CacheData
-SWLOR.Game.Server.Service.Item.EnsureAcquiredItemActivation SWLOR.Game.Server.Domain.Items.ItemService.EnsureAcquiredItemActivation
-SWLOR.Game.Server.Service.Item.EnsureInventoryItemActivations SWLOR.Game.Server.Domain.Items.ItemService.EnsureInventoryItemActivations
-SWLOR.Game.Server.Service.Item.UseItem SWLOR.Game.Server.Domain.Items.ItemService.UseItem
+SWLOR.Game.Server.Service.Item.CacheData SWLOR.Game.Server.Domain.Items.ItemUseService.CacheItemDefinitions SWLOR.Game.Server.Domain.Items.ItemService.CacheData
+SWLOR.Game.Server.Service.Item.EnsureAcquiredItemActivation SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureAcquiredItemActivation
+SWLOR.Game.Server.Service.Item.EnsureInventoryItemActivations SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureInventoryItemActivations
+SWLOR.Game.Server.Service.Item.UseItem SWLOR.Game.Server.Domain.Items.ItemUseService.UseItem
 SWLOR.Game.Server.Service.KeyItem.LoadData SWLOR.Game.Server.Domain.Items.KeyItemService.LoadData
 SWLOR.Game.Server.Service.KeyItem.ObtainKeyItem SWLOR.Game.Server.Domain.Items.KeyItemService.ObtainKeyItem
 SWLOR.Game.Server.Service.LightsaberWorkbench.UseLightsaberWorkbench SWLOR.Game.Server.Domain.Items.LightsaberWorkbenchService.UseLightsaberWorkbench

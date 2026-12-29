@@ -8,10 +8,10 @@ namespace SWLOR.Game.Server.Tests.Domain.Items;
 
 /// <summary>
 /// A hot reload drops the closure that applies a delayed item use and releases its user, so the old build interrupts the use
-/// while it quiesces (<see cref="ItemService.QuiesceForReload"/>), and only that activity.
+/// while it quiesces (<see cref="ItemUseService.QuiesceForReload"/>), and only that activity.
 /// </summary>
 [TestFixture]
-public class ItemServiceReloadTests
+public class ItemUseServiceReloadTests
 {
     private const uint UsingItem = 1;
     private const uint Fishing = 2;
@@ -29,7 +29,7 @@ public class ItemServiceReloadTests
                 _ => ActivityStatusType.Invalid,
             })
             .On(nameof(IActivityService.ClearBusy), _ => null);
-        var service = new ReloadItemService(activity);
+        var service = new ReloadItemUseService(activity);
 
         service.QuiesceForReload(new[] { UsingItem, Fishing, Idle });
 
@@ -38,10 +38,10 @@ public class ItemServiceReloadTests
         service.StoppedTimingBars.Should().Equal(UsingItem);
     }
 
-    private sealed class ReloadItemService : ItemService
+    private sealed class ReloadItemUseService : ItemUseService
     {
-        public ReloadItemService(IActivityService activity)
-            : base(activity, null!, null!, null!, null!)
+        public ReloadItemUseService(IActivityService activity)
+            : base(activity, null!, null!, null!)
         {
         }
 

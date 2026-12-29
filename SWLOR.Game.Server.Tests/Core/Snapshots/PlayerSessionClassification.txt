@@ -32,7 +32,7 @@ mod_enter (59)
               Creates the player's window view models (memory only) with their saved geometry; every window needs them.
   LoginOnly   SWLOR.Game.Server.Domain.World.HoloComService.OnModuleEnter
               Frees a HoloCom immobilize left by a crash at login; it would break a call in progress.
-  LoginOnly   SWLOR.Game.Server.Domain.Items.ItemService.EnsureInventoryItemActivations
+  LoginOnly   SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureInventoryItemActivations
               The activation item properties stay on the items.
   LoginOnly   SWLOR.Game.Server.Domain.Abilities.MimicryLoadoutService.OnPlayerLogin
               The technique feats and hotbar slots stay in the engine; a rerun would put back techniques the player removed from the hotbar.

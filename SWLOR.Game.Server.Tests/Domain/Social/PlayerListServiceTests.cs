@@ -142,6 +142,31 @@ public class PlayerListServiceTests
     }
 
     [Test]
+    public void The_list_registers_with_the_name_list_refresh_relay_at_boot_and_only_once()
+    {
+        var relay = new PlayerNameListRefreshService();
+        var service = new TestableService(_db, _party, null, relay);
+
+        FluentActions.Invoking(() => relay.QueueRefresh()).Should().Throw<InvalidOperationException>("no listener is registered before the boot handler runs");
+
+        service.RegisterPlayerListRefresh();
+        service.RegisterPlayerListRefresh();
+        relay.QueueRefresh();
+
+        // One request reaches the list once: the refresh it queued runs here, with the fake engine, and finds nobody online.
+        Scheduler.Process();
+    }
+
+    [Test]
+    public void The_registration_is_a_cache_after_handler_that_a_reload_reruns()
+    {
+        var handler = typeof(PlayerListService).GetMethod(nameof(PlayerListService.RegisterPlayerListRefresh), Type.EmptyTypes)!;
+
+        handler.GetCustomAttribute<NWNEventHandler>()!.Script.Should().Be(ScriptName.OnModuleCacheAfter);
+        handler.GetCustomAttribute<BootPhaseAttribute>()!.Reload.Should().Be(BootReload.Rerun);
+    }
+
+    [Test]
     public void The_relation_reads_who_is_in_space_through_the_space_mode_query()
     {
         var query = new SpaceModeDouble(Second);
@@ -207,8 +232,8 @@ public class PlayerListServiceTests
 
     private class TestableService : PlayerListService
     {
-        public TestableService(IDBService db, IPartyService party, ISpaceModeQuery? spaceMode = null)
-            : base(db, party, FacadeForwarder.For<IDMPresenceService>(), FacadeForwarder.LazyFor<IDisguiseService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.LazyFor<IHoloComService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.LazyFor<IPlayerNameOverrideService>(), spaceMode ?? FacadeForwarder.For<ISpaceModeQuery>())
+        public TestableService(IDBService db, IPartyService party, ISpaceModeQuery? spaceMode = null, IPlayerNameListRefreshService? refreshRelay = null)
+            : base(db, party, FacadeForwarder.For<IDMPresenceService>(), FacadeForwarder.For<IDisguiseService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IHoloComService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.For<IPlayerNameOverrideService>(), spaceMode ?? FacadeForwarder.For<ISpaceModeQuery>(), refreshRelay ?? new PlayerNameListRefreshService())
         {
         }
 

@@ -575,7 +575,8 @@ XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5
 and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
 (2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
 P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). P5-15d3d: the quest service as a method
-argument of the encounter kill credit (2026-12-08, "P5-15d3d as built" below). Next: P5-15d1c and P5-15d3c.
+argument of the encounter kill credit (2026-12-08, "P5-15d3d as built" below). P5-15d3c: the player list refresh relay and the three freed
+lazies (2026-12-09, "P5-15d3c as built" below). Next: P5-15d1c.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -1028,3 +1029,33 @@ message audit; this record. 12 files, 74 lines added and 36 removed before this 
     - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
       of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
       15 s reduction.
+
+### P5-15d3c as built (2026-12-09)
+
+Rule 3, the same form as P5-15d1a's `StatRestoreListenersService`: a relay owned by Character that Social's list registers with.
+
+- **New** `PlayerNameListRefreshService` (Character, `IPlayerNameListRefreshService : IPlayerListRefresh`, 0 services). `QueueRefresh` forwards
+  to each registered listener in order and throws on an empty list; `RegisterPlayerListRefresh` adds one and ignores a repeat. The list is
+  `[ReloadState(Runtime)]`. The `IPlayerListRefresh` alias in `ServiceRegistrations.cs` (line 592 here, 526 in the map's older numbering) now
+  resolves to the relay.
+- **`PlayerListService`** (Social, now 10 services, the limit is over 10) registers itself through the boot handler `RegisterPlayerListRefresh`
+  (`mod_cache_aft`, `Rerun`, right after `GuiService.CacheData`). `Lazy<IDisguiseService>`, `Lazy<IHoloComService>` and
+  `Lazy<IPlayerNameOverrideService>` are plain constructor parameters; deferred resolution goes from 8 to 6 lines, 9 to 6 parameters.
+- **Departures from the map.** The "Space too if still there" part did not apply: P5-6d2 already replaced `Lazy<ISpaceService>` with
+  `ISpaceModeQuery`. `SplitBootHandlerTests` lists `Service.Gui.CacheData` as a split master handler because of the handler added beside it.
+  The regenerated edge baselines changed only in member counts and are put back. `PlayerListServiceTests.cs` overlaps the P5-9d2 branch
+  on different lines (that branch's line 908 and `HoloComCallTargetTests.cs`).
+- **Tests.** New `PlayerNameListRefreshServiceTests` (5) and two registration tests in `PlayerListServiceTests`; every old test name is kept.
+  A filter over the boot, split boot, relay, inverted registration, lazy cycle, player list, script handler and rename tests passes 540 of 540;
+  `SWLOR.Architecture.Tests` 300 of 300 after regenerating the baselines; `SWLOR.Game.Server.CharacterizationTests` 148 of 148 unchanged; the
+  seven `-Check` scripts change nothing. Three tests that read the empty `SWLOR_Haks` folder of a worktree fail the same way at the base.
+- **Engine** (filter `PlayerList|PlayerName|Composition|Characterization`, 65 tests): the host and native entries each pass 65 of 65 at the
+  base and at the head, with identical per-test outcomes. **Hot reload** (`run-hot-reload-check.sh --reloads 2`): both reloads Applied and every
+  digest matches; with `--engine-filter HotReloadPlayers` the same holds and 17 of 18 pass, the failure being the status effect key test
+  (71 expected, 74 found) that is not related to this change. A temporary engine test, not committed, showed after every reload that the relay
+  holds exactly one listener, this build's list, and that a refresh request reaches it.
+- **Client** (two clients, base against head, the second client opens the list with P): `/afk` typed on one client turns the other's row to
+  "Unassigned [AFK]"; a known name set shows "Agan_Tar... [AFK]"; a HoloCom call enables Answer and Decline. Base and head look the same.
+  The head relay reported one listener, the list. The hot reload was checked by the engine run above, not on the live stack.
+- **Review fix.** The register handler reruns on a hot reload, so the boot cache digest reads `PlayerListService`'s fields: the queued
+  refresh flag and the exiting player set are transient event state and are now `[ReloadState(Runtime)]` (Codex, #3741).

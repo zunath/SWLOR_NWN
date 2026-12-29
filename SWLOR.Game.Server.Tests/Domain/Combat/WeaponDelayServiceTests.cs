@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Tests.Support;
@@ -20,7 +21,7 @@ public class WeaponDelayServiceTests
 
     private FakeNWScript _engine = null!;
     private IDisposable _scope = null!;
-    private MappingOnlyItemService _items = null!;
+    private ItemService _items = null!;
     private WeaponDelayService _delay = null!;
     private BaseItem _baseItem;
     private ItemPropertyType[] _properties = Array.Empty<ItemPropertyType>();
@@ -48,7 +49,7 @@ public class WeaponDelayServiceTests
         _engine.SetReturnHandler("GetItemPropertyType", _ => _cursor < _properties.Length ? _properties[_cursor] : ItemPropertyType.Invalid);
         _scope = NWScriptRuntime.Override(_engine);
 
-        _items = new MappingOnlyItemService();
+        _items = new ItemService(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), FacadeForwarder.For<IItemRequirementService>());
         _delay = new WeaponDelayService(_items);
     }
 

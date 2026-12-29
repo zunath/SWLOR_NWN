@@ -191,6 +191,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPlayerDescriptorEditService, PlayerDescriptorEditService>();
             services.AddSingleton<IPlayerIntroductionService, PlayerIntroductionService>();
             services.AddSingleton<IPlayerNameService, PlayerNameService>();
+            services.AddSingleton<IPlayerNameListRefreshService, PlayerNameListRefreshService>();
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());
             services.AddSingleton<IPlayerKnownNameService, PlayerKnownNameService>();
             services.AddSingleton<IPlayerNameOverrideService, PlayerNameOverrideService>();
@@ -549,6 +550,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IItemDisplayService, ItemDisplayService>();
             services.AddSingleton<IItemEquipService, ItemEquipService>();
             services.AddSingleton<IItemRequirementService, ItemRequirementService>();
+            services.AddSingleton<IItemUseService, ItemUseService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();
@@ -629,8 +631,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerformanceWatchingWindowService, PerformanceWatchingWindowService>();
             services.AddSingleton<IStandingOvationService, StandingOvationService>();
             services.AddSingleton<IPlayerListService, PlayerListService>();
-            // The same instance, seen through the refresh request the holocom owns.
-            services.AddSingleton<IPlayerListRefresh>(provider => provider.GetRequiredService<IPlayerListService>());
+            // The refresh request the name services and the holocom publish reaches the list through the relay it registers with at boot.
+            services.AddSingleton<IPlayerListRefresh>(provider => provider.GetRequiredService<IPlayerNameListRefreshService>());
             services.AddSingleton<IFeatHotBar>(provider => provider.GetRequiredService<IQuickCastService>());
             services.AddSingleton<IStatDrivenTrackerRefresh>(provider => provider.GetRequiredService<ICombatService>());
 

@@ -24,15 +24,14 @@ namespace SWLOR.Game.Server.Tests.Service;
 public class PowerGloveEquipmentTests
 {
     // The item groups and the weapon ability mappings are the item service's, which the Item facade resolves from a
-    // container; the service is the real one with its search for item definitions switched off.
+    // container; the service is the real one, whose cache load fills only the mappings.
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
     [OneTimeSetUp]
     public void LoadPureWeaponMappings()
     {
-        _facades = new FacadeContainer(services =>
-            services.Replace(ServiceDescriptor.Singleton<IItemService, MappingOnlyItemService>()));
+        _facades = new FacadeContainer();
         using (_facades.Install())
         using (NWScriptRuntime.Override(new FakeNWScript()))
         {

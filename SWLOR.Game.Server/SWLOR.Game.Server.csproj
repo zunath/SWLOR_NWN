@@ -59,7 +59,16 @@
     </ItemGroup>
   </Target>
 
+  <Target Name="MarkVisualStudioRebuild" BeforeTargets="BeforeRebuild" Condition="'$(BuildingInsideVisualStudio)' == 'true'">
+    <PropertyGroup>
+      <RepackLocalModule>true</RepackLocalModule>
+    </PropertyGroup>
+  </Target>
+
   <Target Name="PostBuild" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' AND '$(RunPostBuildEvent)' != 'Never'">
+    <Exec Condition="'$(RepackLocalModule)' == 'true'"
+          Command="call &quot;..\tools\SWLOR.CLI\RunCLI.cmd&quot; -p &quot;./Star Wars LOR v2.mod&quot; --no-prompt"
+          WorkingDirectory="$(MSBuildProjectDirectory)\..\Module" />
     <Exec Command="call &quot;..\tools\SWLOR.CLI\RunCLI.cmd&quot; -o --server-output &quot;$(TargetDir).&quot;" WorkingDirectory="$(MSBuildProjectDirectory)\..\Build" />
   </Target>
 </Project>

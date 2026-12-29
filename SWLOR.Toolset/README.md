@@ -125,22 +125,13 @@ headless Avalonia view checks. These test references do not change the productio
 
 ## How it finds data
 
-1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux (`XDG_DATA_HOME` applies), or auto-detected from the
-   repo layout. A valid root contains `are/` and `utc/` subfolders. Auto-detection runs only when
-   no root is saved. If the saved root was moved or deleted, or nothing is saved and auto-detection
-   finds nothing, the workspace window opens before the editor; create a workspace there, or open
-   one or a checkout's `Module` folder. Installed and source builds share this file: a source build opens the root
-   saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
-   checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
-   checkout's `Module` folder, and reopen. That only changes where later saves go and copies
-   nothing: edits already saved stay in the earlier folder. To move them from a downloaded
-   workspace, choose **File → Export Contribution** while that workspace is open (export before
-   switching, or reopen it first), then follow [Import a contribution](#import-a-contribution); from
-   another checkout, use Git. The window title names only the folder that holds the open root, so
-   two checkouts with the same folder name look alike; the full path is `moduleRoot` in the settings
-   file, which **Output** names at startup ("Settings loaded from ..."). After choosing another
-   folder, that setting names the new folder at once, but the editor keeps the old one until you
-   reopen the toolset.
+1. **Module root** - Source builds detect their checkout's `Module` directory. When the saved folder differs,
+   choose **Open repository module** for Git or **Open last workspace** to resume earlier work.
+   **Open existing workspace** accepts a parent or the unpacked folder containing `are/` and `utc/`.
+   The toolbar shows the active editing and deployment paths. **File → Workspaces** selects the next
+   launch's folder and leaves existing edits where they are. See [moving edits](../README.md#where-edits-go).
+   Settings are shared by the installed and source versions at `%LOCALAPPDATA%/SWLOR.Toolset/settings.json`
+   or `~/.local/share/SWLOR.Toolset/settings.json` on Linux (`XDG_DATA_HOME` applies).
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including
@@ -226,20 +217,15 @@ Phases 0–7 of [PLAN.md](PLAN.md) are complete. In practice:
   resref and name, ARE/GIT/GIC copied byte for byte apart from the ARE's ResRef, Tag and Name,
   registered in `module.ifo`, and opened.
 - **Validate and pack** without leaving the app.
-- **Test Module** (Build menu, Ctrl+F9) saves everything, packs, restarts or starts the local
-  `debugserver` Docker stack, then launches the NWN:EE client with `+connect 127.0.0.1:<port>`. The
-  client is `gameClientPath` in the toolset settings, else found in the detected game installation, else
-  asked for once. The server is `localServerPath` in the toolset settings, else the `debugserver`
-  folder beside the module, else asked for once; a downloaded workspace has none beside it, so point it at
-  a source checkout's deployed `debugserver`. Pack deploys to the same folder: the module, plus the
-  rebuilt server assembly in a source checkout. It stops with a message in Output when Docker is not
-  running, no server or client is found, the server folder has no `modules` folder, the running server
-  container was created from another folder, or the pack fails.
-
-`WORKLOG.md` records what each work package did and, more usefully, *why* — including the bugs found
-and the evidence behind each rule.
-
----
+- **Test Module** (Ctrl+F9) and **Test as DM** save, pack, deploy, start or restart the local Docker
+  server and connect NWN:EE. See [your first area test](../README.md#test-an-area-change-and-submit-it).
+  The client comes from `gameClientPath`, the detected installation or a file picker.
+  A checkout uses its own `debugserver` and prepares it on first use. A downloaded workspace needs
+  a deployed checkout's `debugserver`, chosen once and remembered in `localServerPath`. It supplies
+  the module only. Testing changed conversations requires the matching server build from source.
+  **Pack Module** alone does not restart the server. Output distinguishes a pack from a deployment.
+  When both script directories match `origin/master`, checkout timestamps alone do not require
+  recompilation. Edited scripts, unresolved dependencies and missing bytecode still get checked.
 
 ## License
 

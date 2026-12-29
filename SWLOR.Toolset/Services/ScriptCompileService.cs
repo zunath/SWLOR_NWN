@@ -544,16 +544,17 @@ namespace SWLOR.Toolset.Services
         }
 
         /// <summary>Every compiled script that would ship stale.</summary>
-        public IReadOnlyList<StaleScript> ScanStale()
+        public async Task<IReadOnlyList<StaleScript>> ScanStaleAsync()
         {
             var workspace = _workspaceContext.Workspace;
             if (workspace == null)
                 return Array.Empty<StaleScript>();
 
+            var matches = await RepositoryScripts.MatchesAsync(workspace.ModuleRoot);
             return new ScriptStalenessScanner(
                 Path.Combine(workspace.ModuleRoot, "nss"),
                 Path.Combine(workspace.ModuleRoot, "ncs"),
-                CanResolveExternalInclude).Scan();
+                CanResolveExternalInclude).Scan(matches);
         }
 
         private ScriptIncludeGraph? IncludeGraph()

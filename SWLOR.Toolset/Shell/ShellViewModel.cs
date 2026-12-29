@@ -78,7 +78,7 @@ namespace SWLOR.Toolset.Shell
         private bool _isUpdating;
 
         private bool IsShellModuleMutationLocked =>
-            IsUpdating || IsPacking || IsValidationRunning || IsBuildingScripts ||
+            IsUpdating || IsPacking || IsTesting || IsValidationRunning || IsBuildingScripts ||
             IsManagingErfArchives || IsManagingFactions || IsGeneratingArea;
         public bool IsModuleMutationLocked =>
             IsShellModuleMutationLocked || _mutationLock.IsResourceDeletionActive;
@@ -193,6 +193,7 @@ namespace SWLOR.Toolset.Shell
             _problems = problems;
             _thumbnails = thumbnails ?? throw new ArgumentNullException(nameof(thumbnails));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _settings.SaveStatusChanged += RefreshSettingsStatus;
             _workspaceContext = workspaceContext ?? throw new ArgumentNullException(nameof(workspaceContext));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _fileWatcher = fileWatcher ?? throw new ArgumentNullException(nameof(fileWatcher));
@@ -905,8 +906,10 @@ namespace SWLOR.Toolset.Shell
                 StatusText = "Packing module...";
                 serverFolder ??= Services.TestModule.LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
                 var exitCode = await _packService.PackAsync(moduleRoot, serverFolder).ConfigureAwait(true);
-                StatusText = exitCode == 0 ? "Pack completed." : $"Pack failed (exit code {exitCode}) — see Output.";
-                return exitCode == 0;
+                StatusText = exitCode != 0 ? $"Pack failed (exit code {exitCode}). See Output."
+                    : _packService.LastPackDeployed ? "Deployed. Restart the server or use Test Module to play."
+                    : "Packed only. Use Test Module to set up a local server.";
+                return exitCode == 0 && (!IsTesting || _packService.LastPackDeployed);
             }
             finally
             {
@@ -916,7 +919,7 @@ namespace SWLOR.Toolset.Shell
 
         private async Task<bool> ResolveStaleScriptsBeforePackAsync()
         {
-            var stale = _compileService!.ScanStale();
+            var stale = await _compileService!.ScanStaleAsync();
             var warning = ScriptPackReadiness.Evaluate(stale);
             if (warning == null)
                 return true;
@@ -952,7 +955,7 @@ namespace SWLOR.Toolset.Shell
 
             var failed = buildOutcome.Failed;
 
-            var remaining = _compileService.ScanStale();
+            var remaining = await _compileService.ScanStaleAsync();
             var remainingWarning = ScriptPackReadiness.Evaluate(remaining);
             if (ScriptPackReadiness.CanPackAfterBuild(failed, remaining))
                 return true;
@@ -1033,6 +1036,7 @@ namespace SWLOR.Toolset.Shell
             AreaGeneratorCommand.NotifyCanExecuteChanged();
             PackModuleCommand.NotifyCanExecuteChanged();
             TestModuleCommand.NotifyCanExecuteChanged();
+            TestModuleAsDmCommand.NotifyCanExecuteChanged();
             DuplicateAreaCommand.NotifyCanExecuteChanged();
             BuildAllScriptsCommand.NotifyCanExecuteChanged();
             ModulePropertiesCommand.NotifyCanExecuteChanged();
@@ -1088,6 +1092,8 @@ namespace SWLOR.Toolset.Shell
             }
 
             _settings.AddRecentModule(moduleRoot);
+            RefreshTargets();
+            RefreshSettingsStatus();
             WindowTitle = $"SWLOR Toolset - {Path.GetFileName(Path.GetDirectoryName(moduleRoot)) ?? "Module"}";
             // Areas, dialogs, and scripts require only directory enumeration. Publish them now so the
             // builder can begin work while friendly blueprint names and search data are still indexing.

@@ -90,14 +90,14 @@ namespace SWLOR.Toolset
         /// Composes only the lightweight object graph after the first window has painted, attaches the
         /// usable shell, and then lets game-data indexes continue warming in the background.
         /// </summary>
-        private async Task BootstrapAsync(MainWindow window, ToolsetSettings settings)
+        private async Task BootstrapAsync(MainWindow window, ToolsetSettings settings, bool chosen = false)
         {
             var stopwatch = Stopwatch.StartNew();
             ServiceProvider? result = null;
 
             try
             {
-                if (string.IsNullOrWhiteSpace(settings.ModuleRoot) || !Directory.Exists(settings.ModuleRoot))
+                if (!chosen && WorkspaceSetupWindow.NeedsChoice(settings.ModuleRoot, WorkspaceSetupWindow.RepositoryModule()))
                 {
                     if (!await WorkspaceSetupWindow.ShowAsync(window, settings))
                     {
@@ -153,7 +153,7 @@ namespace SWLOR.Toolset
                     async () =>
                     {
                         if (await WorkspaceSetupWindow.ShowAsync(window, settings))
-                            await BootstrapAsync(window, settings);
+                            await BootstrapAsync(window, settings, chosen: true);
                     });
             }
         }

@@ -22,7 +22,6 @@ namespace SWLOR.Game.Server.Feature
             ApplyHeight(player);
             ApplyHeadScale(player);
             RemoveStaleActivityImmobility(player);
-            RemovePermanentNativeAfflictions(player);
             ReapplySpeed(player);
         }
 
@@ -65,6 +64,16 @@ namespace SWLOR.Game.Server.Feature
                     RemoveEffect(player, effect);
                 }
             }
+        }
+
+        [NWNEventHandler(ScriptName.OnModuleEnter)]
+        public static void RemoveNativeAfflictionsOnLogin()
+        {
+            var player = GetEnteringObject();
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
+                return;
+
+            RemovePermanentNativeAfflictions(player);
         }
 
         /// <summary>

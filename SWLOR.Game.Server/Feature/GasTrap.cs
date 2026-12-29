@@ -13,27 +13,26 @@ namespace SWLOR.Game.Server.Feature
     {
         public const float PoisonDurationSeconds = 30f;
 
+        /// <summary>
+        /// Each entry gives the entering creature one full dose. Nobody else in the cloud is touched, and the clouds have no heartbeat,
+        /// so a creature that is cured while it stays inside remains cured.
+        /// </summary>
         [NWNEventHandler(ScriptName.OnMinorGasTrapCloud)]
         [NWNEventHandler(ScriptName.OnAverageGasTrapCloud)]
         [NWNEventHandler(ScriptName.OnStrongGasTrapCloud)]
         [NWNEventHandler(ScriptName.OnDeadlyGasTrapCloud)]
-        public static void PoisonCreaturesInCloud()
+        public static void PoisonEnteringCreature()
         {
             var cloud = OBJECT_SELF;
-            // The cloud and a one-shot trap vanish before the poison ends. The area lasts, and it has no Agility to scale the damage.
-            var source = GetArea(cloud);
-
-            var creatures = ObjectSnapshot.Capture(
-                () => GetFirstInPersistentObject(cloud),
-                () => GetNextInPersistentObject(cloud),
-                GetIsObjectValid);
-            foreach (var creature in creatures)
+            var creature = GetEnteringObject();
+            if (GetObjectType(creature) != ObjectType.Creature || GetIsDead(creature) || GetIsDM(creature) ||
+                GetIsReactionTypeFriendly(creature, cloud) == 1)
             {
-                if (GetIsDead(creature) || GetIsDM(creature) || GetIsReactionTypeFriendly(creature, cloud) == 1)
-                    continue;
-
-                StatusEffect.ApplyStatusEffect(source, creature, typeof(PoisonStatusEffect), PoisonDurationSeconds);
+                return;
             }
+
+            // The cloud and a one-shot trap vanish before the poison ends. The area lasts, and it has no Agility to scale the damage.
+            StatusEffect.ApplyStatusEffect(GetArea(cloud), creature, typeof(PoisonStatusEffect), PoisonDurationSeconds);
         }
     }
 }

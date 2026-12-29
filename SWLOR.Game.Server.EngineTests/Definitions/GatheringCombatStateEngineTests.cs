@@ -129,9 +129,23 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssignCommand(companion, () => ActionAttack(enemy));
             await ctx.WaitUntilAsync(() => Combat.HasRecentAttackActivity(companion, 1f), 15f, "the companion to attack");
             // The rule needs the engine's flag, so the companion's attack must raise it without help.
-            await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(master.Creature), 20f, "the companion's attack to put its master in combat");
+            // Each attack also gives the companion enmity, which would be enough by itself. Without it only the recorded blow is left.
+            await ctx.WaitUntilAsync(() =>
+            {
+                ClearEnmity();
+                return PersonalCombat.IsInCombat(master.Creature);
+            }, 20f, "the companion's recorded blow to put its master in combat");
+            ClearEnmity();
+            ctx.Assert(!Enmity.HasNonProximityEnmityInSameArea(companion) && !Enmity.HasNonProximityEnmityInSameArea(master.Creature),
+                "no enmity is left to stop the master");
             AssertGathering(ctx, master.Creature, true, "while the gatherer's own companion fights");
             AssertGathering(ctx, other.Creature, false, "while a party member's companion fights");
+
+            void ClearEnmity()
+            {
+                Enmity.RemoveEnmity(companion, enemy);
+                Enmity.RemoveEnmity(master.Creature, enemy);
+            }
         }
 
         [EngineTest("An enemy fighting a companion stops its master's gathering between blows and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]

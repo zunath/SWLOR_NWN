@@ -76,7 +76,8 @@ class DerivedMoveTests(unittest.TestCase):
 
     @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
     def test_a_left_hand_holds_the_handle_where_its_right_hand_does(self):
-        # The bare left hand sits higher on its hook than the right one on every body; the Ugnaught's 209 does too.
+        # Some left meshes sit elsewhere on their hook than the right ones: the male human, elf, dwarf and half-orc
+        # bare hands are 2 to 4 cm higher. The female and droid ones are level with the right ones.
         for hand in ("pmh0_handl001", "pfh0_handl001", "pme0_handl001", "pfe0_handl001", "pmd0_handl001",
                      "pfo0_handl001", "pmd0_handl209", "pfd0_handl209", "pmz0_handl001"):
             with self.subTest(hand=hand):

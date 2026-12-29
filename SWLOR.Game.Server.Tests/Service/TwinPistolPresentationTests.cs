@@ -59,7 +59,7 @@ public class TwinPistolPresentationTests
         var forward = new Vector3(MathF.Cos(radians), MathF.Sin(radians), 0f);
         var left = new Vector3(-forward.Y, forward.X, 0f);
         var origin = new Vector3(20f, 30f, 2f);
-        var delta = PairedRangedPresentation.ResolveMuzzle(origin, facing) - origin;
+        var delta = PairedRangedPresentation.ResolveMuzzle(origin, facing, true) - origin;
         Vector3.Dot(delta, left).Should().BeGreaterThan(.05f);
         Vector3.Dot(delta, forward).Should().BeGreaterThan(.5f);
         delta.Z.Should().BeGreaterThan(1f);
@@ -78,12 +78,32 @@ public class TwinPistolPresentationTests
         var main = PairedRangedPresentation.ResolveMuzzle(origin, facing, false);
         var companion = PairedRangedPresentation.ResolveMuzzle(origin, facing, true);
 
-        Vector3.Dot(main - origin, right).Should().BeApproximately(.18f, .00001f);
-        Vector3.Dot(companion - origin, right).Should().BeApproximately(-.09f, .00001f);
-        Vector3.Dot(main - origin, forward).Should().BeApproximately(.91f, .00001f);
-        Vector3.Dot(companion - origin, forward).Should().BeApproximately(.86f, .00001f);
-        main.Z.Should().BeApproximately(origin.Z + 1.58f, .00001f);
-        companion.Z.Should().BeApproximately(origin.Z + 1.62f, .00001f);
+        var (mainOffset, companionOffset) = PairedMuzzleCatalog.Bodies[PairedMuzzleCatalog.ReferenceBody];
+        foreach (var (point, offset) in new[] { (main, mainOffset), (companion, companionOffset) })
+        {
+            Vector3.Dot(point - origin, right).Should().BeApproximately(offset.X, .00001f);
+            Vector3.Dot(point - origin, forward).Should().BeApproximately(offset.Y, .00001f);
+            (point.Z - origin.Z).Should().BeApproximately(offset.Z, .00001f);
+        }
+    }
+
+    [Test]
+    public void EveryPlayableFrameHasItsOwnMuzzlesWithTheMainHandToTheRight()
+    {
+        PairedMuzzleCatalog.Bodies.Keys.Should().BeEquivalentTo(
+            "pmh", "pfh", "pme", "pfe", "pmd", "pfd", "pmo", "pfo", "pmz", "pfz");
+        foreach (var (body, (main, companion)) in PairedMuzzleCatalog.Bodies)
+        {
+            (main.X - companion.X).Should().BeGreaterThan(.04f, body);
+            main.Y.Should().BeInRange(.7f, 1.2f, body);
+            companion.Y.Should().BeInRange(.7f, 1.2f, body);
+            main.Z.Should().BeInRange(1.1f, 1.75f, body);
+            companion.Z.Should().BeInRange(1.1f, 1.75f, body);
+        }
+        // Read from the female skeleton: her arms are lower and closer together than the male human's.
+        PairedMuzzleCatalog.Get("pfh", false).Should().Be(PairedMuzzleCatalog.Bodies["pfh"].Main)
+            .And.NotBe(PairedMuzzleCatalog.Get("pmh", false));
+        PairedMuzzleCatalog.Get("c_wolf", true).Should().Be(PairedMuzzleCatalog.Bodies["pmh"].Companion);
     }
 
     [TestCase(false)]

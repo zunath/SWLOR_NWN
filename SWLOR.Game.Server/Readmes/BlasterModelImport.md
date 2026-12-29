@@ -962,8 +962,8 @@ may be thicker than the fist or show below it; that is accepted, a gap or a hand
 through the gun's body is not. If a gun cannot be seated at its own size, ask
 the owner. `PistolGripAssetTests` holds every selectable pistol to its length and
 to its seat within 1 mm; record both there when adding or deliberately reseating
-one. Bolts of a Twin Pistol pair leave from the fixed points in
-`PairedRangedPresentation`, set for a median gun. Good starting values on the
+one. Bolts of a Twin Pistol pair leave from one point per hand and body frame
+(`PairedMuzzleCatalog`), set for a median gun, not from each gun's own muzzle. Good starting values on the
 male human fist: trigger about 65 mm above the hook (lower on a short handle, so
 its butt still reaches 26 mm below the hook), handle centred across the hand and
 5 to 10 mm behind the hook at finger height. `WeaponHandFitCatalog` rests the

@@ -480,8 +480,8 @@ def lay_over(a: np.ndarray, b: np.ndarray, keep: float = 0.85, rounds: int = 40)
 def mirrored_move(hand: str) -> np.ndarray | None:
     """The move that rests the handle in a left hand where the same body's right hand of that style holds it.
 
-    Left hand meshes do not all sit on their hook the way the right ones do (the bare hand 001 sits 2 to 4 cm
-    higher), so the two hands are compared by surface. None when there is no right hand of the same shape.
+    Left hand meshes do not all sit on their hook the way the right ones do (the male human, elf, dwarf and
+    half-orc bare hands sit 2 to 4 cm higher), so the two hands are compared by surface. None when there is no right hand of the same shape.
     """
     hand = hand.lower()
     right = f"{hand[:9]}r{hand[10:]}"
@@ -789,6 +789,10 @@ def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
                 if how.startswith("registered") and hand in read_catalog()[1]:
                     continue  # a surface match is an estimate; an entry reviewed in the client outranks it
                 gap = np.linalg.norm(catalog_move(hand) - move)
+                if gap > DERIVED_TOLERANCE and side == "l" and hand in read_catalog()[1]:
+                    mirrored = mirrored_move(hand)  # a reviewed left hand answers to its own right hand
+                    if mirrored is not None and np.linalg.norm(catalog_move(hand) - mirrored) <= MIRROR_TOLERANCE:
+                        continue
                 if gap > DERIVED_TOLERANCE:
                     problems.append(f"{hand}: the catalog is {gap * 1000:.0f} mm from the derived move "
                                     f"{entry(np.round(move, 3))} ({how})")

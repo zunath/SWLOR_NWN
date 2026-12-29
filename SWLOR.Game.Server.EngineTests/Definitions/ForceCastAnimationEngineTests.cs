@@ -199,9 +199,8 @@ public static class ForceCastAnimationEngineTests
             ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(cast.Actor), "The cast is interrupted");
             ctx.AssertEqual(string.Empty, GetLocalString(cast.Actor, PlaybackToken), "No playback owns the caster");
             ctx.AssertEqual(hitPoints, GetCurrentHitPoints(cast.Target), "The interrupted cast deals no damage");
-            // Points may regenerate meanwhile, but never drop.
-            ctx.Assert(Stat.GetCurrentFP(cast.Actor) >= forcePoints && Stat.GetCurrentStamina(cast.Actor) >= stamina,
-                $"The {name} costs no Force points or stamina: {forcePoints} to {Stat.GetCurrentFP(cast.Actor)}, {stamina} to {Stat.GetCurrentStamina(cast.Actor)}");
+            ctx.AssertEqual(forcePoints, Stat.GetCurrentFP(cast.Actor), $"The {name} leaves the Force points alone");
+            ctx.AssertEqual(stamina, Stat.GetCurrentStamina(cast.Actor), $"The {name} leaves the stamina alone");
             ctx.Assert(!Recast.IsOnRecastDelay(cast.Actor, recastGroup).Item1, $"The {name} starts no cooldown");
             ctx.Log($"{name}: pose {pose} without a cast, {ReadAnimation(cast.Actor)} after the interrupted cast");
             await RemoveControl(cast);

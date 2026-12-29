@@ -399,7 +399,15 @@ public class NamedAnimationPlaybackTests
         if (ending == "stopped") playback.StopKeepingQueue(1, first);
         if (ending == "replaced by the throw") playback.ReplaceWindup(1, () => { });
         if (ending == "creature gone") runtime.Valid = false;
-        for (var index = 0; index < runtime.Callbacks.Count; index++) runtime.Callbacks[index]();
+        // The backup timeout, a second after the clip, is registered first. Hold it back so it cannot hide a missing cleanup.
+        const float BackupSeconds = 4f;
+        for (var index = 0; index < runtime.Callbacks.Count; index++)
+            if (runtime.Delays[index] != BackupSeconds) runtime.Callbacks[index]();
+        if (authored && ending == "creature gone")
+        {
+            tracked.Should().ContainKey(1, "the normal end does nothing for a creature that is gone");
+            runtime.Callbacks[runtime.Delays.IndexOf(BackupSeconds)]();
+        }
         tracked.Should().BeEmpty();
 
         runtime.Valid = true; runtime.Token = ""; runtime.Callbacks.Clear();

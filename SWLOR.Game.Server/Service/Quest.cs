@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Enumeration;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.QuestService;
 using Player = SWLOR.Game.Server.Entity.Player;
@@ -419,7 +420,7 @@ namespace SWLOR.Game.Server.Service
             // Every player who needs this NPCGroupType for a quest will have their objective advanced if they are within range and in the same area.
             for (var member = GetFirstFactionMember(killer); GetIsObjectValid(member); member = GetNextFactionMember(killer))
             {
-                if (!GetIsPC(member) ||
+                if (!GetIsPC(member) || GetIsDMPossessed(member) ||
                     GetIsDM(member) ||
                     GetIsDead(member) ||
                     GetCurrentHitPoints(member) <= 0)
@@ -656,6 +657,7 @@ namespace SWLOR.Game.Server.Service
             // Give the player an update and reduce the item stack.
             var itemName = Cache.GetItemNameByResref(resref);
             SendMessageToPC(player, $"You need {dbPlayer.Quests[questId].ItemProgresses[resref]}x {itemName} to complete this quest.");
+            Gui.PublishRefreshEvent(player, new QuestObjectiveProgressedRefreshEvent(questId));
 
             // Attempt to advance the quest.
             // If player hasn't completed the other objectives, nothing will happen when this is called.
@@ -715,7 +717,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="triggerOrPlaceable">The trigger or placeable</param>
         public static void TriggerAndPlaceableProgression(uint player, uint triggerOrPlaceable)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
             var questMessage = GetLocalString(triggerOrPlaceable, "QUEST_MESSAGE");
             var questId = GetLocalString(triggerOrPlaceable, "QUEST_ID");
             var questState = GetLocalInt(triggerOrPlaceable, "QUEST_STATE");

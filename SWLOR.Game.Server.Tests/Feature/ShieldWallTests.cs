@@ -74,14 +74,14 @@ public class ShieldWallTests
 
     [TestCase(20)]
     [TestCase(35)]
-    public void ShieldWallChannel_IsAHiddenTransientDriver(int percent)
+    public void ShieldWallChannel_IsASilentTransientDriverWithItsOwnIcon(int percent)
     {
         var channel = new ShieldWallChannelStatusEffect(percent);
 
         channel.DamageReductionPercent.Should().Be(percent);
         channel.StatGroup.Stats.Values.Should().OnlyContain(value => value == 0,
             "the channeler takes its reduction from the Shield Wall status like everyone else");
-        channel.Icon.Should().Be(EffectIconType.Invalid);
+        channel.Icon.Should().Be(EffectIconType.ShieldWallChannelStatusEffect);
         channel.SendsApplicationMessage.Should().BeFalse();
         channel.SendsWornOffMessage.Should().BeFalse();
         channel.PersistsOnLogout.Should().BeFalse();

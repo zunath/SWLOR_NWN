@@ -234,7 +234,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
             builder.Create("jumpingjacks")
                 .Description("Play a jumping jack animation.")
                 .Permissions(AuthorizationLevel.All)
-                .AnimationAction(Animation.JumpingJacks)
+                .AnimationLoopingAction(Animation.JumpingJacks)
                 .IsEmote();
             builder.Create("squat")
                 .Description("Play a squat animation.")

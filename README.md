@@ -22,7 +22,7 @@ The first workspace downloads SWLOR assets; later workspaces reuse them. Updatin
 
 Conversation changes need a matching server build before you can test them in game. The maintainer builds and tests your contribution.
 
-No toolset release is published yet. Until one is, use the source checkout. More detail: [toolset guide](SWLOR.Toolset/README.md).
+To open a pull request from your own fork instead, use the source checkout below. More detail: [toolset guide](SWLOR.Toolset/README.md).
 
 ## Set up the source checkout
 
@@ -47,6 +47,14 @@ Setup initializes the pinned `SWLOR_Haks` submodule, prepares the native NWN too
 | `CheckSetup.cmd` | `./CheckSetup.sh` | Lists missing prerequisites without changing submodules, native tools, or containers (builds the small checker on first run) |
 | `StartToolset.cmd` | `./StartToolset.sh` | Builds and opens the toolset |
 | `StartServer.cmd` | `./StartServer.sh` | Packs the module, deploys it, and runs a local server (slow the first time; Ctrl+C stops it) |
+
+A toolset started with `StartToolset.cmd` or `./StartToolset.sh` edits this checkout's `Module/` folder unless a SWLOR toolset has already saved another folder, such as a workspace or a checkout you ran it from before. When it edits this checkout, your saves show in `git status`; commit them and open a pull request from your fork. The window title names the folder being edited (the checkout's folder name, or `SWLOR Workspace ...`); for the full path, read `moduleRoot` in the settings file named in **Output** at startup. After choosing another folder, that setting names the new folder at once, but the editor keeps the old one until you reopen the toolset. The installed toolset and a source build share one settings file, so a source build opens whatever folder was chosen last: a workspace you created earlier (including one made through **Choose workspace** on a setup error) or another checkout's `Module` folder. Saves there do not reach this checkout. If that saved folder was moved or deleted, the toolset opens its workspace window instead, where you can choose this checkout's `Module` folder.
+
+To edit this checkout, choose **File → Workspaces → Open existing workspace**, select this checkout's `Module` folder, and reopen the toolset. That only changes where later saves go. It copies nothing, so edits already saved stay in the other folder. To bring them over:
+
+- **From a downloaded workspace** (its folder holds `swlor-workspace.json`): open it again the same way and reopen the toolset (or do this before switching), choose **File → Export Contribution**, and send the ZIP to a maintainer, or apply it to a clean feature branch of this checkout as described in [Import a contribution](SWLOR.Toolset/README.md#import-a-contribution).
+- **From another checkout's `Module` folder:** Export Contribution does not work there. Commit the edits in that checkout and bring them over with Git.
+- Or redo the change after reopening this checkout.
 
 To run a local server, also install Docker Desktop (Linux containers) on Windows, or Docker Engine with the Compose plugin on Linux. Check it with `CheckSetup.cmd -Profile Server` or `./CheckSetup.sh --profile Server`. To join the server, you need NWN:EE.
 

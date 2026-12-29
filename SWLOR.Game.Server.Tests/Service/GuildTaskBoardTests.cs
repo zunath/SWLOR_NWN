@@ -196,7 +196,7 @@ public class GuildTaskBoardTests
     public void NonCraftingGuild_BoardIsTheSharedList()
     {
         var quests = new Dictionary<string, PlayerQuest>();
-        Guild.GetGuildTasksForPlayer(GuildType.HuntersGuild, quests)
+        Guild.GetGuildTasksForPlayer(GuildType.HuntersGuild, quests, _ => true)
             .Should().BeEquivalentTo(Guild.GetAllActiveGuildTasks(GuildType.HuntersGuild));
     }
 }

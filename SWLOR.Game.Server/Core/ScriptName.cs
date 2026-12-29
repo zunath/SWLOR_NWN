@@ -246,6 +246,11 @@ namespace SWLOR.Game.Server.Core
 
         // Trap events
         public const string OnPitfallTrap = "pitfalltrap";
+        // Base game gas trap clouds. The names match how the stock trap scripts spell them.
+        public const string OnMinorGasTrapCloud = "NW_T1_GasMinoC1";
+        public const string OnAverageGasTrapCloud = "NW_T1_GasAvgC1";
+        public const string OnStrongGasTrapCloud = "NW_T1_GasStrC1";
+        public const string OnDeadlyGasTrapCloud = "NW_T1_GasDeadC1";
 
         // Combat point events
         public const string OnCombatPointXPDistribute = "cp_xp_distribute";

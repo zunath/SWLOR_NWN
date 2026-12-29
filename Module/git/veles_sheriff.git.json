@@ -165584,7 +165584,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -165722,7 +165722,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "zep_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -165787,6 +165787,26 @@
         "Useable": {
           "type": "byte",
           "value": 1
+        },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.22
+              }
+            }
+          ]
         },
         "Will": {
           "type": "byte",
@@ -165802,7 +165822,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6899999976158142
+          "value": 0.0
         }
       },
       {
@@ -165813,7 +165833,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -165951,7 +165971,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "zep_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -166017,6 +166037,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -166031,7 +166071,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6700084209442139
+          "value": 0.0
         }
       },
       {
@@ -166267,7 +166307,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -166405,7 +166445,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "zep_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -166471,6 +166511,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -166485,7 +166545,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6700084209442139
+          "value": 0.0
         }
       },
       {
@@ -166721,7 +166781,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -166859,7 +166919,7 @@
         },
         "OnUsed": {
           "type": "resref",
-          "value": "zep_use_chair"
+          "value": "sit"
         },
         "OnUserDefined": {
           "type": "resref",
@@ -166925,6 +166985,26 @@
           "type": "byte",
           "value": 1
         },
+        "VarTable": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Name": {
+                "type": "cexostring",
+                "value": "SIT_HEIGHT"
+              },
+              "Type": {
+                "type": "dword",
+                "value": 2
+              },
+              "Value": {
+                "type": "float",
+                "value": 0.2
+              }
+            }
+          ]
+        },
         "Will": {
           "type": "byte",
           "value": 0
@@ -166939,7 +167019,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6700026988983154
+          "value": 0.0
         }
       },
       {
@@ -169923,7 +170003,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32128
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170141,7 +170221,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6399999856948853
+          "value": 0.0
         }
       },
       {
@@ -170152,7 +170232,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32128
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170370,7 +170450,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6700000166893005
+          "value": 0.0
         }
       },
       {
@@ -170381,7 +170461,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32128
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170389,7 +170469,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 0.1963495314121246
+          "value": 0.1919862031936646
         },
         "BodyBag": {
           "type": "byte",
@@ -170599,7 +170679,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6698185801506043
+          "value": 0.0
         }
       },
       {
@@ -170610,7 +170690,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32128
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170618,7 +170698,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": -0.3926990628242493
+          "value": -0.3141592144966126
         },
         "BodyBag": {
           "type": "byte",
@@ -170828,7 +170908,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6695895195007324
+          "value": 0.0
         }
       },
       {
@@ -170839,7 +170919,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32128
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170847,7 +170927,7 @@
         },
         "Bearing": {
           "type": "float",
-          "value": 2.945242881774902
+          "value": 2.975786209106445
         },
         "BodyBag": {
           "type": "byte",
@@ -171057,7 +171137,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6422564387321472
+          "value": 0.0
         }
       },
       {

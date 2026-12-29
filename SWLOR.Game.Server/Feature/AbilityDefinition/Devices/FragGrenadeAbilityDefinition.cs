@@ -154,7 +154,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 damageType: CombatDamageType.Fire,
                 targetVisualEffect: VisualEffect.Vfx_Com_Hit_Fire,
                 areaVisualEffect: VisualEffect.None,
-                damagePercentAdjustment: DeviceAbilityEffects.GetBlastDamageAdjustment(activator));
+                damagePercentAdjustment: DeviceAbilityEffects.GetBlastDamageAdjustment(activator),
+                baseDamageAdjustment: DeviceAbilityEffects.GetBlastGadgetBaseDamageAdjustment(activator));
         }
 
         private static Location GetFragGrenadeImpactLocation(uint activator, uint target, Location targetLocation)

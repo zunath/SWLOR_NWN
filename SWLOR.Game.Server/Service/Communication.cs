@@ -156,7 +156,8 @@ namespace SWLOR.Game.Server.Service
 
             if (string.IsNullOrWhiteSpace(message))
             {
-                // We can't handle empty messages, so skip it.
+                // A blank message has nothing to show, so the engine must not send it as a blank line either.
+                ChatPlugin.SkipMessage();
                 return;
             }
 
@@ -191,40 +192,15 @@ namespace SWLOR.Game.Server.Service
                 return;
             }
 
-            var chatComponents = new List<CommunicationComponent>();
+            // A HoloCom hologram relays its owner's words, so the owner's emote style applies.
+            var chatComponents = BuildChatComponents(message, GetEmoteStyle(GetEffectiveChatSpeaker(sender)));
 
-            // Quick early out - if we start with "//" or "((", this is an OOC message.
-            if (message.Length >= 2 && (message.Substring(0, 2) == "//" || message.Substring(0, 2) == "(("))
-            {
-                var component = new CommunicationComponent
-                {
-                    Text = message,
-                    IsCustomColor = true,
-                    IsOOC = true,
-                    IsTranslatable = false
-                };
-                chatComponents.Add(component);
-            }
-            // Another early out - a completely empty message will just be skipped.
-            else if (string.IsNullOrWhiteSpace(message.Trim()))
+            // Markup with nothing to show (empty emote brackets such as "[]", or an OOC marker
+            // with no words after it) would reach every recipient as a blank line, so it is
+            // dropped on every channel.
+            if (chatComponents.Count == 0)
             {
                 return;
-            }
-            else
-            {
-                // A HoloCom hologram relays its owner's words, so the owner's emote style applies.
-                chatComponents = GetEmoteStyle(GetEffectiveChatSpeaker(sender)) == EmoteStyle.Regular
-                    ? SplitMessageIntoComponents_Regular(message)
-                    : SplitMessageIntoComponents_Novel(message);
-
-                // For any components with color, set the emote color.
-                foreach (var component in chatComponents)
-                {
-                    if (component.IsCustomColor)
-                    {
-                        component.IsEmote = true;
-                    }
-                }
             }
 
             // Now, depending on the chat channel, we need to build a list of recipients.
@@ -730,6 +706,66 @@ namespace SWLOR.Game.Server.Service
                 : sender;
         }
 
+
+        /// <summary>
+        /// Splits a trimmed chat message into the pieces that are colored and translated separately.
+        /// </summary>
+        /// <param name="message">The trimmed chat message.</param>
+        /// <param name="emoteStyle">The speaker's emote style.</param>
+        /// <returns>The message pieces, or an empty list when the message has no visible text to send.</returns>
+        private static List<CommunicationComponent> BuildChatComponents(string message, EmoteStyle emoteStyle)
+        {
+            List<CommunicationComponent> components;
+
+            // Messages starting with "//" or "((" are OOC and keep their markers as typed.
+            if (message.StartsWith("//", StringComparison.Ordinal) || message.StartsWith("((", StringComparison.Ordinal))
+            {
+                components = new List<CommunicationComponent>
+                {
+                    new()
+                    {
+                        Text = message,
+                        IsCustomColor = true,
+                        IsOOC = true,
+                        IsTranslatable = false
+                    }
+                };
+
+                return HasOOCText(message) ? components : new List<CommunicationComponent>();
+            }
+
+            components = emoteStyle == EmoteStyle.Regular
+                ? SplitMessageIntoComponents_Regular(message)
+                : SplitMessageIntoComponents_Novel(message);
+
+            // For any components with color, set the emote color.
+            foreach (var component in components)
+            {
+                if (component.IsCustomColor)
+                {
+                    component.IsEmote = true;
+                }
+            }
+
+            // The splitters drop the emote delimiters, so "[]" or "[ ]" leaves nothing but whitespace.
+            return components.Any(component => !string.IsNullOrWhiteSpace(component.Text))
+                ? components
+                : new List<CommunicationComponent>();
+        }
+
+        /// <summary>
+        /// Whether an OOC message has any words besides its "//" or "((...))" markers.
+        /// </summary>
+        private static bool HasOOCText(string message)
+        {
+            var text = message.Substring(2);
+            if (message.StartsWith("((", StringComparison.Ordinal) && text.EndsWith("))", StringComparison.Ordinal))
+            {
+                text = text.Substring(0, text.Length - 2);
+            }
+
+            return !string.IsNullOrWhiteSpace(text);
+        }
 
         private static List<CommunicationComponent> SplitMessageIntoComponents_Regular(string message)
         {

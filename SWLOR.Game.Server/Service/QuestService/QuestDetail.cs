@@ -268,7 +268,7 @@ namespace SWLOR.Game.Server.Service.QuestService
         /// <param name="questSource">The source of the quest giver</param>
         public bool Accept(uint player, uint questSource)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return false;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return false;
 
             if (!CanAccept(player))
             {
@@ -332,7 +332,7 @@ namespace SWLOR.Game.Server.Service.QuestService
         /// <param name="questSource">The source of quest advancement</param>
         public bool Advance(uint player, uint questSource)
         {
-            if (!GetIsPC(player) ||
+            if (!GetIsPC(player) || GetIsDMPossessed(player) ||
                 GetIsDM(player) ||
                 GetIsDead(player) ||
                 GetCurrentHitPoints(player) <= 0)
@@ -435,7 +435,7 @@ namespace SWLOR.Game.Server.Service.QuestService
         /// <param name="player">The player whose quest record is marked complete.</param>
         public void ForceComplete(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return;
 
             var playerId = GetObjectUUID(player);
@@ -494,7 +494,7 @@ namespace SWLOR.Game.Server.Service.QuestService
         /// <param name="selectedReward">The reward selected by the player</param>
         public void Complete(uint player, uint questSource, IQuestReward selectedReward)
         {
-            if (!GetIsPC(player) ||
+            if (!GetIsPC(player) || GetIsDMPossessed(player) ||
                 GetIsDM(player) ||
                 GetIsDead(player) ||
                 GetCurrentHitPoints(player) <= 0)

@@ -249,6 +249,8 @@ internal sealed class DMPossessionHarness
     public IReadOnlyList<(uint Character, string Message)> Messages =>
         (List<(uint Character, string Message)>)_world.GetField("Messages")!.GetValue(null)!;
 
+    public Type TypeOf(string name) => _assembly.GetType(name)!;
+
     public T Invoke<T>(string type, string method, params object[] arguments) => (T)Invoke(type, method, arguments)!;
 
     public object Invoke(string type, string method, params object[] arguments) =>

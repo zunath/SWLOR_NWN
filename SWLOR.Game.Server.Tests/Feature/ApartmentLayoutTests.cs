@@ -154,16 +154,18 @@ public class ApartmentLayoutTests
     public void FurnishedMediumKitchenStools_FaceTheCounter()
     {
         using var git = Load("git", "v_apartment_m01");
-        var helpers = SitHelpers(git.RootElement).ToArray();
+        var seats = List(git.RootElement, "Placeable List")
+            .Where(placeable => Number(placeable, "Appearance") == StoolSeatAppearance).ToArray();
         var stools = List(git.RootElement, "Placeable List")
             .Where(placeable => Number(placeable, "Appearance") == StoolAppearance).ToArray();
 
         stools.Should().HaveCount(3);
         foreach (var stool in stools)
         {
-            var helper = helpers.Should().ContainSingle(seat => Distance(seat, stool) < 0.05).Subject;
-            // Sitters face the helper's bearing - 90 degrees; the counter runs along x 7.6-9.4, west of the stools.
-            var facing = Float(helper, "Bearing") - Math.PI / 2;
+            var seat = seats.Should().ContainSingle(seat => Distance(seat, stool) < 0.05).Subject;
+            // The stool seat's use point is on its model -Y, so sitters face its bearing - 90 degrees; the counter runs
+            // along x 7.6-9.4, west of the stools.
+            var facing = Float(seat, "Bearing") - Math.PI / 2;
             Math.Cos(facing).Should().BeApproximately(-1, 0.01);
         }
     }
@@ -171,6 +173,7 @@ public class ApartmentLayoutTests
     private const int SitHelperAppearance = 1604;
     private const int LeatherRoundChairAppearance = 32040;
     private const int StoolAppearance = 31610;
+    private const int StoolSeatAppearance = 32127;
 
     private static IEnumerable<JsonElement> SitHelpers(JsonElement area) =>
         List(area, "Placeable List").Where(placeable => Number(placeable, "Appearance") == SitHelperAppearance);

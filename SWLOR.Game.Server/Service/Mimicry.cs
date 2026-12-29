@@ -500,7 +500,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static void TryLearnTechniques(uint npc, uint player, Dictionary<string, HashSet<FeatType>> byPlayer)
         {
-            if (!GetIsPC(player) ||
+            if (!GetIsPC(player) || GetIsDMPossessed(player) ||
                 GetIsDM(player) ||
                 GetIsDead(player) ||
                 GetCurrentHitPoints(player) <= 0 ||
@@ -593,7 +593,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static int GrantAllTechniques(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return 0;
 
             var playerId = GetObjectUUID(player);
@@ -797,7 +797,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static bool UnequipTechnique(uint player, FeatType feat)
         {
-            if (!GetIsPC(player))
+            if (!GetIsPC(player) || GetIsDMPossessed(player))
                 return false;
 
             if (GetIsInCombat(player))
@@ -913,7 +913,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void UnequipAllTechniques(uint player)
         {
-            if (!GetIsPC(player))
+            if (!GetIsPC(player) || GetIsDMPossessed(player))
                 return;
 
             var playerId = GetObjectUUID(player);
@@ -1067,7 +1067,7 @@ namespace SWLOR.Game.Server.Service
         public static bool ApplyLoadout(uint player, string loadoutId, IReadOnlyCollection<FeatType> techniques, out string error)
         {
             error = string.Empty;
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 error = "Only players may apply technique builds.";
             else if (GetIsInCombat(player))
                 error = "You cannot apply a technique build while in combat.";

@@ -20,9 +20,9 @@ namespace SWLOR.Game.Server.Tests.Service;
 /// </summary>
 public class FloorCoveringPlaceableTests
 {
-    // Up-facing area allowed under the floor: covers a few chin triangles of the Trailmark wookiee head
-    // (0.003 m2), far below the 0.067 m2 strip of hide the Ashmark bear rug lost.
-    private const float HiddenAreaTolerance = 0.01f;
+    // Up-facing area allowed under the floor. None: the only covering that dipped below it was the old
+    // Trailmark wookiee rug's chin (0.003 m2), and the Ashmark bear rug lost a 0.067 m2 strip of hide.
+    private const float HiddenAreaTolerance = 0.0f;
 
     private static IEnumerable<StructureType> FloorCoverings() => Enum.GetValues<StructureType>()
         .Where(type => type.ToString() is var name

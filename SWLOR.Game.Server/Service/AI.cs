@@ -14,6 +14,8 @@ namespace SWLOR.Game.Server.Service
     public static class AI
     {
         private const float AggroRadius = 8.5f;
+        private const float RangedProximityThreatRadius =
+            AggroRadius + Combat.RangedWeaponEngagementRange - Combat.MeleeWeaponEngagementRange;
         public const float ReturnHomeRadius = 15f;
         private const float CombatLeashRadius = 45f;
         private const float LeashEvadeMovementRateFactor = 3.0f;
@@ -296,14 +298,15 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             EspionageInfiltration.Complete(exiting, self);
-            RemoveProximityEnmity(exiting, self);
+            if (!IsInProximityThreatRange(self, exiting))
+                RemoveProximityEnmity(exiting, self);
 
             if (!_creatureAllies.TryGetValue(self, out var allies))
                 return;
 
             foreach (var ally in allies)
             {
-                if (!IsAIEnabled(ally) || IsInAggroRange(ally, exiting))
+                if (!IsAIEnabled(ally) || IsInProximityThreatRange(ally, exiting))
                     continue;
 
                 RemoveProximityEnmity(exiting, ally);
@@ -846,6 +849,27 @@ namespace SWLOR.Game.Server.Service
             return GetIsObjectValid(target) &&
                    GetArea(creature) == GetArea(target) &&
                    GetDistanceBetween(creature, target) <= AggroRadius &&
+                   LineOfSightObject(target, creature);
+        }
+
+        /// <summary>
+        /// Whether a creature that only noticed a target by proximity still treats it as a threat. A melee
+        /// attacker keeps a target inside its aggro aura. A ranged attacker fires from its weapon's engagement
+        /// range, outside that aura, so it keeps the same slack beyond its firing distance that a melee attacker
+        /// has beyond its reach; otherwise it would forget a target it is shooting as soon as the target stepped
+        /// out of the aura, without ever moving after it.
+        /// </summary>
+        public static bool IsInProximityThreatRange(uint creature, uint target)
+        {
+            if (IsInAggroRange(creature, target))
+                return true;
+
+            if (!Combat.IsRangedWeaponSkill(Combat.GetEquippedWeaponSkillType(creature)))
+                return false;
+
+            return GetIsObjectValid(target) &&
+                   GetArea(creature) == GetArea(target) &&
+                   GetDistanceBetween(creature, target) <= RangedProximityThreatRadius &&
                    LineOfSightObject(target, creature);
         }
 

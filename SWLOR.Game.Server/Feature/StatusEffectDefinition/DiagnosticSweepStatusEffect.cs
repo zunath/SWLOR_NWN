@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public override bool PersistsOnLogout => false;
 
         public DiagnosticSweepStatusEffect()
-            : this(4)
+            : this(8)
         {
         }
 

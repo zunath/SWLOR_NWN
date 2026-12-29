@@ -232,7 +232,7 @@ public class PistolAnimationRemapTests
             "Service",
             "NamedAnimation.cs"));
         previewSource.Should().Contain(
-            "creature, animation, speed, 0f, immediate: true, releaseAuthoredPose: false",
+            "creature, animation, speed, durationSeconds, immediate: true, releaseAuthoredPose: false",
             "native throw previews must suspend the pistol remap without releasing their new playback token");
         System.Text.RegularExpressions.Regex.IsMatch(
             impactSource,

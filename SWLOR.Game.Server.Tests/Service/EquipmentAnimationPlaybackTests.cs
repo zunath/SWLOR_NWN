@@ -123,7 +123,12 @@ public class EquipmentAnimationPlaybackTests
         var activationBody = activation.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Single(method => method.Identifier.Text == "PlayActivationAnimation");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationClip");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationType");
-        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        // The windup for the grips the authored clip rejects suits any weapon. Its lifted hold still ends on an equipment change.
+        bool IsOtherGripWindup(InvocationExpressionSyntax call) => call.ArgumentList.Arguments.ElementAtOrDefault(1)?.ToString() == "windup";
+        var activationCalls = activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
+        AssertEquipmentPlayback(activationCalls.Where(call => !IsOtherGripWindup(call)), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "AnimationEquipmentRequirement.Unrestricted");
+        AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "NamedAnimationHold.LiftInPlace");
         AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Queue", "ability.AnimationEquipmentRequirement");
         var queued = activation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
         AssertCreatureBinding(queued.DescendantNodes().OfType<InvocationExpressionSyntax>(), "QueuedClip");
@@ -193,6 +198,9 @@ public class EquipmentAnimationPlaybackTests
         public void Replace(uint creature, string source, string replacement) => Maps[source] = replacement;
         public ActionType CurrentAction(uint creature) => ActionType.Invalid;
         public void ClearActions(uint creature) => ActionsCleared++;
+        public bool EndLeadingAnimation(uint creature) => false;
+        public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Callbacks.Add(callback);
     }
 }

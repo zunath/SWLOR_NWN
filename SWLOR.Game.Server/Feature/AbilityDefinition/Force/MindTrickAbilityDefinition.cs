@@ -105,6 +105,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             var duration = CalculateMindTrickDuration(activator, target);
             if (duration <= 0)
             {
+                PersonalCombat.Record(activator, target);
                 SendMessageToPC(activator, "Your mind trick was resisted.");
                 return;
             }

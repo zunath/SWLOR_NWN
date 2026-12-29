@@ -667,6 +667,23 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Returns true when a living enemy in the creature's area holds more than aggro proximity against it.
+        /// An enemy that moved to another area keeps its enmity table, so its entry alone is not a current fight.
+        /// </summary>
+        public static bool HasNonProximityEnmityInSameArea(uint creature)
+        {
+            if (!_creatureToEnemies.TryGetValue(creature, out var enemies))
+                return false;
+
+            var area = GetArea(creature);
+            return enemies.Any(enemy =>
+                GetIsObjectValid(enemy) &&
+                !GetIsDead(enemy) &&
+                GetArea(enemy) == area &&
+                HasNonProximityEnmity(creature, enemy));
+        }
+
+        /// <summary>
         /// Returns true when either member of a creature/enemy pair has combat enmity involving
         /// someone outside that pair. Pair-specific checks use this to distinguish an expected
         /// aggro transition from unrelated combat.

@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
-using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
 
@@ -144,7 +143,8 @@ namespace SWLOR.Game.Server.Service.AbilityService
 
         /// <summary>
         /// Plays the catalog gesture from the start of the cast, paced so the pose at
-        /// <paramref name="releaseSeconds"/> in the clip lands when the cast ends.
+        /// <paramref name="releaseSeconds"/> in the clip lands when the cast ends. An ability that also has an impact
+        /// animation uses the clip only as the windup for it.
         /// </summary>
         public AbilityBuilder ReleasesAuthoredAnimationAtCastEnd(float releaseSeconds)
         {
@@ -152,19 +152,6 @@ namespace SWLOR.Game.Server.Service.AbilityService
                 throw new ArgumentOutOfRangeException(nameof(releaseSeconds));
             UsesImmediateAuthoredAnimation(fitToCastWindow: true);
             _activeAbility.AuthoredAnimationReleaseSeconds = releaseSeconds;
-            return this;
-        }
-
-        /// <summary>
-        /// Runs a native release motion this long before the cast ends, so its release meets the impact.
-        /// An interrupted cast never runs it, and a cast shorter than the lead runs it at once.
-        /// </summary>
-        public AbilityBuilder HasCastReleaseAction(float leadSeconds, Action<uint, uint, Location> action)
-        {
-            if (!float.IsFinite(leadSeconds) || leadSeconds < 0f)
-                throw new ArgumentOutOfRangeException(nameof(leadSeconds));
-            _activeAbility.CastReleaseLeadSeconds = leadSeconds;
-            _activeAbility.CastReleaseAction = action ?? throw new ArgumentNullException(nameof(action));
             return this;
         }
 

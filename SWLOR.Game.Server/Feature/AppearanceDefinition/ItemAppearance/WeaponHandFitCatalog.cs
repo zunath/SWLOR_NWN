@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 /// male human right hand, so that hand has no body entry. Nearly every value is derived from the hand models by
 /// tools/WeaponGripFit.py, which also checks them (see Readmes/WeaponHandFit.md); the commented entries are
 /// hands it cannot derive, judged on review sheets and in the client. A rifle takes
-/// <see cref="WeaponHandFit.RifleMove"/> of the same move.
+/// <see cref="WeaponHandFit.RifleMove"/> of the same move, unless its hand has an entry in <see cref="RifleHands"/>.
 /// </summary>
 public static class WeaponHandFitCatalog
 {
@@ -297,6 +297,7 @@ public static class WeaponHandFitCatalog
         ["pmd0_handl196"] = new(0.019f, 0.004f, -0.013f),
         ["pmd0_handr201"] = new(0.011f, -0.004f, 0.023f),
         ["pmd0_handl201"] = new(-0.011f, -0.004f, 0.023f),
+        // No player can show hand 204 on a dwarf body, so these did not follow the male human hand when it was reseated.
         ["pmd0_handr204"] = new(0.007f, -0.039f, 0.004f),
         ["pmd0_handl204"] = new(-0.003f, -0.039f, 0.002f),
         ["pmd0_handr246"] = new(0.003f, -0.001f, -0.002f),
@@ -324,9 +325,9 @@ public static class WeaponHandFitCatalog
         ["pme0_handl214"] = new(0.004f, -0.028f, 0.009f),
         ["pme0_handr250"] = new(0.001f, -0.001f, -0.014f),
         ["pme0_handl250"] = new(-0.001f, -0.001f, -0.014f),
-        // Mon Calamari male: the fist sits low on the handle; the female hand derives from it.
-        ["pmh0_handr204"] = new(0.002f, -0.029f, 0.012f),
-        ["pmh0_handl204"] = new(0.002f, -0.029f, 0.01f),
+        // Mon Calamari male, judged in the client with full-size pistols. His rifles keep their own move (RifleHands).
+        ["pmh0_handr204"] = new(0.002f, 0.001f, 0.012f),
+        ["pmh0_handl204"] = new(0.002f, 0.001f, 0.01f),
         ["pmo0_handr001"] = new(0.015f, -0.005f, -0.015f),
         ["pmo0_handl001"] = new(-0.01f, 0.039f, -0.017f),
         ["pmo0_handr004"] = new(0.006f, -0.003f, -0.007f),
@@ -371,7 +372,21 @@ public static class WeaponHandFitCatalog
         ["pmz0_handl227"] = new(-0.008f, 0f, -0.012f),
     };
 
-    /// <summary>The move for a hand model such as <c>pfh0_handr204</c>, or zero when nothing is recorded.</summary>
+    /// <summary>
+    /// Right hands whose rifles and cannons must not follow the hand's pistol move. Each value stands in for the
+    /// pistol move, so <see cref="WeaponHandFit.RifleMove"/> still applies to it.
+    /// </summary>
+    public static readonly Dictionary<string, FitVector> RifleHands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Mon Calamari male: his pistol move lifts a rifle off the support palm and its scope through the hand.
+        ["pmh0_handr204"] = new(0.002f, -0.029f, 0.012f),
+    };
+
+    /// <summary>The move a rifle's own is worked out from: the hand's rifle entry, or else its pistol move.</summary>
+    public static FitVector GetForRifle(string handModel) =>
+        handModel != null && RifleHands.TryGetValue(handModel, out var move) ? move : Get(handModel);
+
+    /// <summary>The pistol move for a hand model such as <c>pfh0_handr204</c>, or zero when nothing is recorded.</summary>
     public static FitVector Get(string handModel)
     {
         if (string.IsNullOrEmpty(handModel))

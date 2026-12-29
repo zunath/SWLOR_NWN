@@ -366,6 +366,19 @@ def catalog_move(hand: str) -> np.ndarray:
     return single.get(hand, bodies.get(hand[:10], np.zeros(3)))
 
 
+def rifle_entries() -> dict[str, np.ndarray]:
+    """Right hands whose rifles are seated from a move of their own instead of the pistol move."""
+    block = re.search(r"FitVector> RifleHands = new[^{]*\{(.*?)\n    \};", CATALOG.read_text(encoding="utf-8"), re.S)
+    return {key.lower(): np.array([float(x), float(y), float(z)])
+            for key, x, y, z in ENTRY.findall(block[1] if block else "")}
+
+
+def catalog_rifle_move(hand: str) -> np.ndarray:
+    """Where the server seats a rifle or cannon in this hand (`WeaponHandFit.MoveFor`)."""
+    move = rifle_entries().get(hand.lower())
+    return rifle_move(catalog_move(hand) if move is None else move, hand)
+
+
 def geometry_key(hand: str) -> str:
     vertices, faces = load(hand).mesh()
     return hashlib.sha1(np.round(vertices, 5).tobytes() + faces.tobytes()).hexdigest()
@@ -766,6 +779,13 @@ def check() -> list[str]:
             problems.append(f"{hand}: {np.linalg.norm(move) * 1000:.0f} mm exceeds {MAX_MOVE * 1000:.0f} mm")
         if hand[:10] in bodies and np.allclose(move, bodies[hand[:10]]):
             problems.append(f"{hand}: repeats its body's move; delete the entry")
+    for hand, move in rifle_entries().items():
+        if hand not in model_index() or hand[:10] not in known or hand[9] != "r":
+            problems.append(f"{hand}: the rifle entry does not name a right hand of a playable body")
+        if np.linalg.norm(move) > MAX_MOVE:
+            problems.append(f"{hand}: the rifle entry's {np.linalg.norm(move) * 1000:.0f} mm exceeds {MAX_MOVE * 1000:.0f} mm")
+        if np.allclose(move, catalog_move(hand)):
+            problems.append(f"{hand}: the rifle entry repeats the pistol move; delete it")
     return problems
 
 

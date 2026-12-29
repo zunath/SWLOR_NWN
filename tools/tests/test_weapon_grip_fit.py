@@ -27,6 +27,13 @@ class CatalogTests(unittest.TestCase):
         np.testing.assert_allclose(fit.catalog_move("pmz0_handr009"), bodies["pmz0_handr"])
         np.testing.assert_allclose(fit.catalog_move("pmh0_handr001"), np.zeros(3))
 
+    def test_a_rifle_entry_replaces_the_pistol_move_for_rifles_only(self):
+        old = [0.002, -0.029, 0.012]
+        np.testing.assert_allclose(fit.catalog_move("pmh0_handr204"), [0.002, 0.001, 0.012])
+        np.testing.assert_allclose(fit.catalog_rifle_move("PMH0_HANDR204"), fit.rifle_move(old, "pmh0_handr204"))
+        np.testing.assert_allclose(fit.catalog_rifle_move("pmo0_handr201"),
+                                   fit.rifle_move(fit.catalog_move("pmo0_handr201"), "pmo0_handr201"))
+
     def test_moves_stay_within_the_limit(self):
         bodies, hands = fit.read_catalog()
         for key, move in {**bodies, **hands}.items():

@@ -16,7 +16,7 @@ public class GatheringCombatStateSourceTests
     {
         var source = File.ReadAllText(Path.Combine(TestRepository.FindRoot(), "SWLOR.Game.Server", "Service", folder, file));
 
-        source.Should().Contain("Combat.IsPersonallyInCombat(player)");
+        source.Should().Contain("PersonalCombat.IsInCombat(player)");
         source.Should().NotContain("GetIsInCombat(");
     }
 }

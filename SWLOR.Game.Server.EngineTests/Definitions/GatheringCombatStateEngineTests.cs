@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
     /// The engine puts every party member within 30 m in combat when one of them deals damage. A gatherer must only be stopped by a fight
-    /// of their own, in the harvesting window and in the Search window.
+    /// of their own or their companion's, in the harvesting window and in the Search window.
     /// </summary>
     public static class GatheringCombatStateEngineTests
     {
@@ -23,47 +23,127 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             using var gatherer = await PlayerAbilityFixture.CreateAsync(ctx);
             using var fighter = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
             await JoinPartyAsync(ctx, fighter.Creature, gatherer.Creature);
-            // The engine does not spread combat from a plot creature.
+            var enemy = await SpawnHeldEnemyAsync(ctx, 6f);
+            await WaitUntilCalmAsync(ctx, gatherer.Creature);
+
+            // The engine does not spread combat from a plot creature, and test players are plot.
             SetPlotFlag(fighter.Creature, false);
-            var enemy = await SpawnHeldEnemyAsync(ctx);
-            await ctx.WaitUntilAsync(() => !GetIsInCombat(gatherer.Creature), 15f, "the gatherer to start out of combat");
-
-            Enmity.ModifyEnmity(fighter.Creature, enemy, 10);
+            await ctx.WaitUntilAsync(() => !GetIsInCombat(gatherer.Creature), 15f, "the engine's combat flag to drop");
             SpreadCombatToParty(fighter.Creature);
+            ctx.Assert(GetIsInCombat(gatherer.Creature), "the party member's blow raises the gatherer's combat flag");
+            Combat.ApplyDamageTakenEffects(enemy, fighter.Creature, 1);
+            AssertGathering(ctx, fighter.Creature, true, "for the party member who damages the enemy");
             AssertGathering(ctx, gatherer.Creature, false, "while a party member fights");
-            ctx.Assert(Combat.IsPersonallyInCombat(fighter.Creature), "the party member is in the fight");
 
-            // Standing near the enemy is not a fight either, as long as the enemy is after someone else.
+            // Standing near the enemy is not a fight either.
             Enmity.ModifyProximityEnmity(gatherer.Creature, enemy, 1);
-            AssertGathering(ctx, gatherer.Creature, false, "while an enemy that is after the party member has noticed the gatherer");
+            AssertGathering(ctx, gatherer.Creature, false, "while the enemy has only noticed the gatherer");
+
+            Enmity.ModifyEnmity(gatherer.Creature, enemy, 10);
+            AssertGathering(ctx, gatherer.Creature, true, "while the enemy holds something against the gatherer");
         }
 
-        [EngineTest("A gatherer's own fight stops gathering until the enemy is dead", Category = "GatheringCombat", TimeoutSeconds = 90f)]
-        public static async Task OwnFightStopsGathering(EngineTestContext ctx)
+        [EngineTest("An enemy that left the area does not stop a gatherer", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task EnemyInAnotherAreaDoesNotStopGathering(EngineTestContext ctx)
+        {
+            using var gatherer = await PlayerAbilityFixture.CreateAsync(ctx);
+            var enemy = ctx.SpawnCreature(EnemyResref, 6f);
+            ctx.MakeHostile(enemy);
+            SetAILevel(enemy, AILevel.VeryLow);
+            await WaitUntilCalmAsync(ctx, gatherer.Creature);
+            Enmity.ModifyEnmity(gatherer.Creature, enemy, 10);
+            AssertGathering(ctx, gatherer.Creature, true, "while the enemy is in the area");
+
+            var elsewhere = GetFirstArea();
+            while (elsewhere == ctx.Arena)
+                elsewhere = GetNextArea();
+            AssignCommand(enemy, () =>
+            {
+                ClearAllActions(true);
+                JumpToLocation(Location(elsewhere, GetPosition(enemy), 0f));
+            });
+            await ctx.WaitUntilAsync(() => GetArea(enemy) == elsewhere, 10f, "the enemy to leave the area");
+            ctx.Assert(Enmity.HasNonProximityEnmity(gatherer.Creature, enemy), "the enemy keeps its enmity when it leaves");
+            AssertGathering(ctx, gatherer.Creature, false, "once the enemy is in another area");
+        }
+
+        [EngineTest("An enemy's attacks stop gathering, also just after it dies", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task IncomingAttacksStopGathering(EngineTestContext ctx)
         {
             using var gatherer = await PlayerAbilityFixture.CreateAsync(ctx);
             var player = gatherer.Creature;
             ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), player, 3600f);
-            await ctx.WaitUntilAsync(() => !GetIsInCombat(player), 15f, "the gatherer to start out of combat");
+            await WaitUntilCalmAsync(ctx, player);
 
-            // The enemy only noticed the gatherer, who never fights back: its attacks alone make it a fight.
+            // The gatherer never fights back, so the enemy's attacks alone must make it a fight.
             var enemy = ctx.SpawnCreature(EnemyResref, 2f);
             ctx.MakeHostile(enemy);
             SetAILevel(enemy, AILevel.High);
             await ctx.WaitFrameAsync();
             Enmity.ModifyProximityEnmity(player, enemy, 1);
-            await ctx.WaitUntilAsync(() => GetIsInCombat(player), 20f, "the enemy to attack the gatherer");
+            await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(player), 20f, "the enemy to attack the gatherer");
+            ctx.Assert(!Enmity.HasNonProximityEnmity(player, enemy), "the enemy holds nothing but proximity enmity");
             AssertGathering(ctx, player, true, "while an enemy attacks the gatherer");
 
+            // The windows look once a second, so a fight that ends in between must still count.
             AssignCommand(GetModule(), () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), enemy));
             await ctx.WaitUntilAsync(() => !GetIsObjectValid(enemy) || GetIsDead(enemy), 5f, "the enemy to die");
-            await ctx.WaitFrameAsync();
-            ctx.Assert(GetIsInCombat(player), "the engine's combat flag outlasts the enemy");
-            AssertGathering(ctx, player, false, "once the only enemy is dead");
+            AssertGathering(ctx, player, true, "right after the enemy dies");
+
+            await ctx.DelaySecondsAsync(8.5f);
+            AssertGathering(ctx, player, false, "8 seconds after the last blow");
         }
 
+        [EngineTest("Attacking another player stops the attacker's gathering", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task AttackingAPlayerStopsGathering(EngineTestContext ctx)
+        {
+            using var attacker = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var victim = await PlayerAbilityFixture.CreateAsync(ctx, 1.5f);
+            SetPCDislike(attacker.Creature, victim.Creature);
+            SetPCDislike(victim.Creature, attacker.Creature);
+            SetPlotFlag(victim.Creature, false);
+            ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), victim.Creature, 60f);
+            ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), victim.Creature, 60f);
+            await WaitUntilCalmAsync(ctx, attacker.Creature);
+
+            AssignCommand(attacker.Creature, () => ActionAttack(victim.Creature));
+            await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(attacker.Creature), 20f, "the attack on the other player");
+            AssertGathering(ctx, attacker.Creature, true, "for a player who attacks a player that does not fight back");
+            AssertGathering(ctx, victim.Creature, true, "for the player under attack");
+        }
+
+        [EngineTest("A companion's fight stops its master's gathering and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task CompanionFightStopsItsMasterOnly(EngineTestContext ctx)
+        {
+            using var master = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var other = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
+            await JoinPartyAsync(ctx, master.Creature, other.Creature);
+            var companion = ctx.SpawnCreature("civilian", 4f);
+            var enemy = await SpawnHeldEnemyAsync(ctx, 5.5f);
+            AssignCommand(master.Creature, () => AddHenchman(master.Creature, companion));
+            await ctx.WaitUntilAsync(() => GetMaster(companion) == master.Creature, 5f, "the companion to join its master");
+            await WaitUntilCalmAsync(ctx, master.Creature);
+
+            AssignCommand(companion, () => ActionAttack(enemy));
+            await ctx.WaitUntilAsync(() =>
+            {
+                SpreadCombatToParty(master.Creature);
+                return PersonalCombat.IsInCombat(master.Creature);
+            }, 20f, "the companion to attack");
+            AssertGathering(ctx, master.Creature, true, "while the gatherer's own companion fights");
+            AssertGathering(ctx, other.Creature, false, "while a party member's companion fights");
+        }
+
+        private static async Task WaitUntilCalmAsync(EngineTestContext ctx, uint player)
+        {
+            await ctx.WaitUntilAsync(() => !GetIsInCombat(player), 15f, "the player to start out of combat");
+            AssertGathering(ctx, player, false, "before the fight");
+        }
+
+        /// <summary>Asks both windows while the engine's combat flag is up, as it is whenever anyone in the party fights.</summary>
         private static void AssertGathering(EngineTestContext ctx, uint player, bool expected, string when)
         {
+            SpreadCombatToParty(player);
             ctx.Assert(GetIsInCombat(player), $"the engine's combat flag is up {when}");
             ctx.AssertEqual(expected, NwnProspectingWorld.Instance.GetPlayerState(player, OBJECT_INVALID).IsInCombat, $"harvesting is stopped {when}");
             ctx.AssertEqual(expected, NwnScavengeWorld.Instance.GetPlayerState(player, OBJECT_INVALID).IsInCombat, $"searching is stopped {when}");
@@ -73,10 +153,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static void SpreadCombatToParty(uint creature) =>
             NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSCreature().BroadcastCombatStateToParty();
 
-        private static async Task<uint> SpawnHeldEnemyAsync(EngineTestContext ctx)
+        private static async Task<uint> SpawnHeldEnemyAsync(EngineTestContext ctx, float xOffset)
         {
-            var enemy = ctx.SpawnCreature(EnemyResref, 6f);
+            var enemy = ctx.SpawnCreature(EnemyResref, xOffset);
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), enemy, 600f);
+            ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), enemy, 600f);
             ctx.MakeHostile(enemy);
             await ctx.WaitFrameAsync();
             return enemy;
@@ -85,7 +166,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static async Task JoinPartyAsync(EngineTestContext ctx, uint leader, uint member)
         {
             await ctx.ExecuteInCreatureContextAsync(member, () => AddToParty(member, leader));
-            await ctx.WaitUntilAsync(() => GetFactionLeader(member) == leader, 5f, "the gatherer to join the party");
+            await ctx.WaitUntilAsync(() => GetFactionLeader(member) == leader, 5f, "the player to join the party");
             // Accepting an invitation fills the Party caches; a script-driven join skips that handler.
             await ctx.ExecuteInCreatureContextAsync(member, () =>
                 typeof(Party).GetMethod("AddToParty", BindingFlags.NonPublic | BindingFlags.Static)!

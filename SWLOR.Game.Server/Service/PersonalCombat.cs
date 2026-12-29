@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using SWLOR.Game.Server.Core;
+
+namespace SWLOR.Game.Server.Service
+{
+    /// <summary>
+    /// Tells a player's own fight from a party member's. The engine's combat flag (<c>GetIsInCombat</c>) goes up on every party
+    /// member within 30 m each time one of them attacks or deals damage, and stays up for 8 seconds after the last blow, so a beacon
+    /// that fires every 3 seconds keeps the whole party "in combat".
+    /// </summary>
+    public static class PersonalCombat
+    {
+        /// <summary>How long a blow keeps a player in combat: the same as the engine's flag (CNWSCreature::SetCombatState).</summary>
+        private const double CombatSeconds = 8.0;
+
+        private static readonly Dictionary<uint, (DateTime Time, uint Area)> _lastBlows = new();
+
+        /// <summary>
+        /// Records an attack, hostile ability or damage for the players on both sides. A companion's fight is its master's.
+        /// </summary>
+        public static void Record(uint attacker, uint defender)
+        {
+            var attackingPlayer = PvpCombat.GetControllingPlayer(attacker);
+            var defendingPlayer = PvpCombat.GetControllingPlayer(defender);
+            // Damage without a creature behind it, and damage players do to themselves, is not a fight.
+            if (!GetIsObjectValid(attacker) || !GetIsObjectValid(defender) || attacker == defender || attackingPlayer == defendingPlayer)
+                return;
+
+            var blow = (DateTime.UtcNow, GetArea(defender));
+            if (GetIsObjectValid(attackingPlayer))
+                _lastBlows[attackingPlayer] = blow;
+            if (GetIsObjectValid(defendingPlayer))
+                _lastBlows[defendingPlayer] = blow;
+        }
+
+        /// <summary>
+        /// True while the engine has the player in combat and the fight is the player's own: they or their companion traded a blow here
+        /// in the last 8 seconds, or an enemy here holds more against them than their standing nearby.
+        /// </summary>
+        public static bool IsInCombat(uint player) =>
+            GetIsObjectValid(player) &&
+            GetIsInCombat(player) &&
+            (HasRecentBlow(player) || Enmity.HasNonProximityEnmityInSameArea(player));
+
+        private static bool HasRecentBlow(uint player) =>
+            _lastBlows.TryGetValue(player, out var blow) &&
+            (DateTime.UtcNow - blow.Time).TotalSeconds <= CombatSeconds &&
+            blow.Area == GetArea(player);
+
+        [NWNEventHandler(ScriptName.OnModuleExit)]
+        public static void ForgetExitingPlayer() => _lastBlows.Remove(GetExitingObject());
+    }
+}

@@ -2941,6 +2941,7 @@ namespace SWLOR.Game.Server.Service
                 damageType = ResolveWeaponAbilityDamageType(activator, skillType, damageType, trackedImpact);
             Combat.TrackHostileAbilityActivity(activator);
             Combat.TrackHostileDefensiveCombatEntryActivity(target, activator);
+            PersonalCombat.Record(activator, target);
             // Before the hit roll, so a missed ability still starts the battle theme.
             Music.StartBattleTheme(target, activator);
             var perkType = trackedImpact?.Ability?.EffectiveLevelPerkType ?? PerkType.Invalid;

@@ -305,7 +305,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             return new ScavengePlayerState(
                 true,
                 GetIsDead(player),
-                Combat.IsPersonallyInCombat(player),
+                PersonalCombat.IsInCombat(player),
                 Gui.IsWindowOpen(player, GuiWindowType.Search),
                 GetIsObjectValid(site) ? GetDistanceBetween(player, site) : 0f,
                 GetIsObjectValid(site));

@@ -667,15 +667,20 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// True while an enemy has more against the creature than its standing nearby, or has chosen it as the one to attack.
+        /// Returns true when a living enemy in the creature's area holds more than aggro proximity against it.
+        /// An enemy that moved to another area keeps its enmity table, so its entry alone is not a current fight.
         /// </summary>
-        public static bool IsFightingAnyEnemy(uint creature)
+        public static bool HasNonProximityEnmityInSameArea(uint creature)
         {
             if (!_creatureToEnemies.TryGetValue(creature, out var enemies))
                 return false;
 
+            var area = GetArea(creature);
             return enemies.Any(enemy =>
-                HasNonProximityEnmity(creature, enemy) || GetHighestEnmityAttackTarget(enemy) == creature);
+                GetIsObjectValid(enemy) &&
+                !GetIsDead(enemy) &&
+                GetArea(enemy) == area &&
+                HasNonProximityEnmity(creature, enemy));
         }
 
         /// <summary>

@@ -167,7 +167,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
-            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             _suppressSearch = true;
             SelectedScope = (int)DMPlayerSearchScope.Online;
             SearchText = string.Empty;

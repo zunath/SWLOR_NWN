@@ -438,6 +438,9 @@ namespace SWLOR.Game.Server.Service
             {
                 //Console.WriteLine(JsonDump(template.Window));
 
+                if (template.HasCloseButton && DMPresence.IsControlledByDM(uiTarget))
+                    playerWindow.ViewModel.Geometry = DMToolbarViewModel.PlaceBelowToolbar(uiTarget, playerWindow.ViewModel.Geometry);
+
                 playerWindow.WindowToken = NuiCreate(uiTarget, template.Window, template.WindowId);
                 playerWindow.ViewModel.Bind(uiTarget, playerWindow.WindowToken, template.InitialGeometry, type, payload, tetherObject);
             }

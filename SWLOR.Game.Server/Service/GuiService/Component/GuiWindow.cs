@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Service.GuiService.Component
         private bool IsClosable { get; set; }
         private string IsClosableBindName { get; set; }
         private bool IsClosableBound => !string.IsNullOrWhiteSpace(IsClosableBindName);
+        public bool HasCloseButton => IsClosable || IsClosableBound;
 
         private bool IsTransparent { get; set; }
         private string IsTransparentBindName { get; set; }

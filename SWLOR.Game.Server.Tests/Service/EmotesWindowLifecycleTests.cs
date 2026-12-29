@@ -51,7 +51,13 @@ public class EmotesWindowLifecycleTests
                 public object Window = new();
                 public string WindowId = "GUI_WINDOW_Emotes";
                 public bool KeepsOpenOnAreaChange;
+                public static bool Closable = true;
+                public bool HasCloseButton => Closable;
                 public Func<GuiPlayerWindow> CreatePlayerWindowAction = () => new();
+            }
+            public static class DMToolbarViewModel
+            {
+                public static GuiRectangle PlaceBelowToolbar(uint dm, GuiRectangle geometry) => new() { Y = 37 };
             }
             public static class NativeGui
             {
@@ -140,7 +146,7 @@ public class EmotesWindowLifecycleTests
             {
                 public static void Reset()
                 {
-                    Gui.Reset(); DMPresence.Reset(); NativeGui.Windows.Clear(); DB.Records.Clear();
+                    Gui.Reset(); DMPresence.Reset(); Template.Closable = true; NativeGui.Windows.Clear(); DB.Records.Clear();
                     new SystemChatCommand();
                     new DiceChatCommand().BuildChatCommands();
                     new CharacterChatCommand();
@@ -166,6 +172,8 @@ public class EmotesWindowLifecycleTests
                     { "dice" => GuiWindowType.Dice, "customize" => GuiWindowType.AppearanceEditor, _ => GuiWindowType.Emotes };
                 public static object Window(uint owner, string alias) => Gui.GetPlayerWindow(owner, TypeOf(alias));
                 public static uint BoundTo(uint owner, string alias) => Gui.GetPlayerWindow(owner, TypeOf(alias)).ViewModel.BoundTo;
+                public static float TopOf(uint owner, string alias) => Gui.GetPlayerWindow(owner, TypeOf(alias)).ViewModel.Geometry.Y;
+                public static void MakeWindowsUnclosable() => Template.Closable = false;
                 public static int Owners() => Gui.Owners;
                 public static int OpenWindows() => NativeGui.Windows.Count;
                 public static int Binds(uint owner) => Gui.GetPlayerWindow(owner, GuiWindowType.Emotes).ViewModel.Binds;
@@ -198,6 +206,38 @@ public class EmotesWindowLifecycleTests
         OpenWindows.Should().Be(1);
         Window(Player).Should().BeSameAs(window);
         Owners.Should().Be(1);
+    }
+
+    [TestCase("emotesgui")]
+    [TestCase("dice")]
+    [TestCase("customize")]
+    public void OnlyADMsWindowsArePlacedBelowTheToolbar(string alias)
+    {
+        Login(Player);
+        Command(Player, alias);
+        TopOf(Player, alias).Should().Be(0f, "a player's window opens exactly where it was");
+
+        Login(DM, isDM: true);
+        Command(DM, alias);
+        TopOf(DM, alias).Should().Be(37f);
+    }
+
+    [Test]
+    public void APossessingDMsWindowIsPlacedBelowTheToolbar()
+    {
+        Login(DM, isDM: true);
+        _harness.Possess(DM, Creature, DMPossess);
+        Command(Creature);
+        TopOf(DM).Should().Be(37f);
+    }
+
+    [Test]
+    public void AWindowWithoutACloseButtonKeepsItsPlaceForADM()
+    {
+        Login(DM, isDM: true);
+        _harness.Invoke("Driver", "MakeWindowsUnclosable");
+        Command(DM);
+        TopOf(DM).Should().Be(0f);
     }
 
     [TestCase(false)]
@@ -288,6 +328,7 @@ public class EmotesWindowLifecycleTests
     private void Command(uint actor, string alias = "emotesgui") => _harness.Invoke("Driver", "Command", actor, alias);
     private object Window(uint owner, string alias = "emotesgui") => _harness.Invoke("Driver", "Window", owner, alias);
     private uint BoundTo(uint owner, string alias = "emotesgui") => _harness.Invoke<uint>("Driver", "BoundTo", owner, alias);
+    private float TopOf(uint owner, string alias = "emotesgui") => _harness.Invoke<float>("Driver", "TopOf", owner, alias);
     private int OpenWindows => _harness.Invoke<int>("Driver", "OpenWindows");
     private int Owners => _harness.Invoke<int>("Driver", "Owners");
 }

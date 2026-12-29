@@ -56,7 +56,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             // Settings apply to whatever the DM controls, so resolve it from the avatar on every change.
             _dm = DMPresence.GetDM(Player);
-            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             ChangePartialView(MainContentElement, MainContentPartial);
             LoadSettings();
 

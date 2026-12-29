@@ -49,7 +49,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
             EnsureMinimumSize();
-            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             _selectedEventId = string.Empty;
             FeedbackText = string.Empty;
             LoadForm(null);

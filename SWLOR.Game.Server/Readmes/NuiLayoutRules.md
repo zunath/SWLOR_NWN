@@ -236,6 +236,9 @@ the smallest amount and reports that spot through the `Geometry` watch, which
   on, and moves with the screen edges it sits nearest when the screen changes
   (`ExtraHotbarViewModel.FollowScreen`). Treat a `Geometry` report that arrives with a
   new screen size as the client's push, not a drag.
+- A click on a window's `[X]` also presses whatever window lies underneath. `Gui` therefore
+  opens every closable window below the toolbar for a DM (`DMToolbarViewModel.PlaceBelowToolbar`),
+  so a window definition needs nothing of its own.
 
 ### R9 — Never put a tooltip on a combo box (verified in the real client 2026-11)
 

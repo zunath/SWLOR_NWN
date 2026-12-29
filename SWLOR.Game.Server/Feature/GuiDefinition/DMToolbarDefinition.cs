@@ -32,9 +32,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     col.AddRow(row =>
                     {
                         row.SetMargin(0f);
-                        // Closing a window that covers the toolbar can also click the button under its [X]. These three must
-                        // stay first, where no window opens with its [X] over them: Appear shows the DM to players, and
-                        // closing Placeable Tools or Area Notes from here skips their cleanup and the unsaved note.
+                        // Closing a window that covers the toolbar also clicks the button under its [X], so Gui opens a DM's
+                        // windows below it. These three stay first as a second safeguard, out of reach of almost every [X]:
+                        // Appear shows the DM to players, and closing Placeable Tools or Area Notes from here skips their
+                        // cleanup and the unsaved note.
                         row.AddButton()
                             .BindText(model => model.AppearText)
                             .BindTooltip(model => model.AppearTooltip)

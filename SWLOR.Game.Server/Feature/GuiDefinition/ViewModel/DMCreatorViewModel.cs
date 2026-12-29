@@ -178,7 +178,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
-            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             _suppressSearch = true;
             SelectedType = (int)DMBlueprintCategory.Creatures;
             SelectedSource = (int)DMBlueprintSource.Custom;

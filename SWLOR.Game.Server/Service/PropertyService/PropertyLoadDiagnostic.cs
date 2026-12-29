@@ -11,6 +11,8 @@ namespace SWLOR.Game.Server.Service.PropertyService
         public string QueuePriority { get; set; }
         public int SpawnedChildCount { get; set; }
         public int ExpectedChildCount { get; set; }
+        /// <summary>Saved children not spawned because this build does not define their structure type.</summary>
+        public int SkippedChildCount { get; set; }
         public bool IsLoadedAreaValid { get; set; }
         public string LastPhase { get; set; }
         public string Failure { get; set; }

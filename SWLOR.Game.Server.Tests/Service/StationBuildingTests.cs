@@ -520,7 +520,8 @@ public class StationBuildingTests
     {
         var property = ReadServer("Service", "Property.cs");
         property.Should().Contain("StationBuildingRules.GetPlacementError(");
-        property.Should().Contain("CityBuildingRules.CountsAsBuilding(x.StructureType)");
+        property.Should().Contain("UndefinedStructureRules.CountCityBuildings(structures, _activeStructures)");
+        ReadServer("Service", "PropertyService", "UndefinedStructureRules.cs").Should().Contain("CityBuildingRules.CountsAsBuilding(x.StructureType)");
         ReadServer("Service", "PropertyService", "CityBuildingRules.cs").Should().Contain("StationBuildingRules.IsStationBuilding(structureType)");
 
         var changed = ReadServer("Service", "PropertyService", "StructureChangedAction.cs");

@@ -56,6 +56,8 @@ internal sealed class FakeCraftSessionWorld : ICraftSessionWorld
 
     public RecipeDetail GetRecipe(RecipeType recipe) => Recipes[recipe];
 
+    public bool RecipeExists(RecipeType recipe) => Recipes.ContainsKey(recipe);
+
     public bool CanCraft(uint player, RecipeType recipe) => MeetsRequirements;
 
     /// <summary>What the fake says a failing requirement of the recipe is, in its own words. Empty for a plain refusal.</summary>

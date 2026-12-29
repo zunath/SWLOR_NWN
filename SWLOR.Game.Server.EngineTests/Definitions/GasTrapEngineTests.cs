@@ -13,6 +13,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     {
         // A literal, so a change to the production duration fails here.
         private const float ExpectedPoisonSeconds = 30f;
+        private const int PoisonDefensePenalty = 2;
         private const int OtherDefensePenalty = 3;
 
         [EngineTest("Stock gas traps apply timed, treatable Poison instead of permanent Vitality loss", Category = "GasTrap", TimeoutSeconds = 180f)]
@@ -54,8 +55,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Log($"{type}: cloud script {cloudScript}, {remaining:F1}s of Poison");
 
                 DestroyObject(trap);
-                DestroyObject(cloud);
-                await ctx.WaitUntilAsync(() => !GetIsObjectValid(cloud), 5f, $"{type} cloud is gone");
+                await RemoveCloudAsync(ctx, cloud);
                 DestroyObject(target);
                 await ctx.WaitFrameAsync();
             }
@@ -127,14 +127,52 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(!IsPoisoned(resistant), "full Poison Resistance stops gas");
         }
 
-        [EngineTest("Curing a replaced Poison removes the Defense penalty its earlier source applied", Category = "GasTrap", TimeoutSeconds = 120f)]
+        [EngineTest("Poison Resistance changes the duration of gas Poison like an enemy's Poison", Category = "GasTrap", TimeoutSeconds = 90f)]
+        public static async Task ResistanceChangesDuration(EngineTestContext ctx)
+        {
+            var enemy = await SpawnTargetAsync(ctx, -12f);
+            ChangeToStandardFaction(enemy, StandardFaction.Hostile);
+            foreach (var (resistance, expectedSeconds) in new[] { (50, 12f), (-40, 42f) })
+            {
+                var gassed = await SpawnTargetAsync(ctx, 5f);
+                var poisonedByEnemy = await SpawnTargetAsync(ctx, -6f);
+                foreach (var creature in new[] { gassed, poisonedByEnemy })
+                {
+                    var effect = new Antitoxin1StatusEffect();
+                    effect.StatGroup.Resists[ResistanceType.Poison] = resistance;
+                    ctx.Assert(StatusEffect.ApplyStatusEffect(creature, creature, effect, 80f), "the resistance applies");
+                    ctx.AssertEqual(resistance, Resistance.GetResistance(creature, ResistanceType.Poison), "Poison Resistance");
+                }
+
+                ctx.Assert(GetIsReactionTypeHostile(poisonedByEnemy, enemy), "the enemy is hostile");
+                ctx.Assert(StatusEffect.ApplyStatusEffect(enemy, poisonedByEnemy, typeof(PoisonStatusEffect), ExpectedPoisonSeconds), "the enemy poisons");
+                var enemySeconds = RemainingPoison(poisonedByEnemy);
+                var cloud = await CreateCloudAsync(ctx, gassed, 12f);
+                await ctx.WaitUntilAsync(() => IsPoisoned(gassed), 10f, "gas poisons");
+                var gasSeconds = RemainingPoison(gassed);
+
+                ctx.Assert(enemySeconds > expectedSeconds - 2f && enemySeconds <= expectedSeconds,
+                    $"an enemy's Poison lasts {expectedSeconds}s at {resistance} resistance, {enemySeconds}s left");
+                ctx.Assert(gasSeconds > expectedSeconds - 2f && gasSeconds <= expectedSeconds,
+                    $"gas Poison lasts {expectedSeconds}s at {resistance} resistance, {gasSeconds}s left");
+
+                await RemoveCloudAsync(ctx, cloud);
+                DestroyObject(gassed);
+                DestroyObject(poisonedByEnemy);
+                await ctx.WaitFrameAsync();
+            }
+        }
+
+        [EngineTest("A replaced Poison keeps one Defense penalty, and the cure removes it whoever applied it", Category = "GasTrap", TimeoutSeconds = 180f)]
         public static async Task CureRemovesPenaltyFromEarlierSource(EngineTestContext ctx)
         {
             var firstEnemy = await SpawnTargetAsync(ctx, -12f);
             var secondEnemy = await SpawnTargetAsync(ctx, -14f);
-            foreach (var replacedByGas in new[] { true, false })
+            foreach (var (replacedByGas, cureAfterTick) in new[] { (true, false), (true, true), (false, false), (false, true) })
             {
+                var scenario = $"replaced by gas: {replacedByGas}, cured after the next tick: {cureAfterTick}";
                 var target = await SpawnTargetAsync(ctx, 5f);
+                var normalDefense = Stat.GetStatAdjustment(target, StatType.Defense);
                 ctx.Assert(StatusEffect.ApplyStatusEffect(firstEnemy, target, typeof(PoisonStatusEffect), 30f), "the first enemy poisons");
                 await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), firstEnemy),
                     15f, "the first tick lowers Defense");
@@ -148,20 +186,30 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(IsPoisoned(target) && StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), firstEnemy),
                     "the new Poison has not ticked yet, so the penalty is still the first enemy's");
 
+                if (cureAfterTick)
+                {
+                    var newSource = replacedByGas ? GetArea(target) : secondEnemy;
+                    await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), newSource),
+                        15f, "the new Poison ticks");
+                }
+
+                ctx.AssertEqual(normalDefense - PoisonDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), $"one Defense penalty ({scenario})");
+
                 // Defense lost to anything else must survive the cure.
-                var defenseBefore = Stat.GetStatAdjustment(target, StatType.Defense);
                 TemporaryStatModifier.Add(target, StatType.Defense, -OtherDefensePenalty, 60f);
                 var other = new WeakenedStatusEffect();
                 other.StatGroup.Stats[StatType.Defense] = -OtherDefensePenalty;
                 ctx.Assert(StatusEffect.ApplyStatusEffect(secondEnemy, target, other, 60f), "an unrelated effect lowers Defense");
-                ctx.AssertEqual(defenseBefore - 2 * OtherDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), "Defense before the cure");
+                ctx.AssertEqual(normalDefense - PoisonDefensePenalty - 2 * OtherDefensePenalty,
+                    Stat.GetStatAdjustment(target, StatType.Defense), $"Defense before the cure ({scenario})");
 
                 StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
                 ctx.Assert(!IsPoisoned(target), "Poison is cured");
-                ctx.Assert(!StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect)),
-                    $"no Defense penalty outlives the cure (replaced by gas: {replacedByGas})");
-                ctx.AssertEqual(-2 * OtherDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), "the other Defense penalties stay");
-                DestroyObject(cloud);
+                ctx.Assert(!StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect)), $"no Defense penalty outlives the cure ({scenario})");
+                ctx.AssertEqual(normalDefense - 2 * OtherDefensePenalty, Stat.GetStatAdjustment(target, StatType.Defense), $"the other Defense penalties stay ({scenario})");
+
+                if (replacedByGas)
+                    await RemoveCloudAsync(ctx, cloud);
                 DestroyObject(target);
                 await ctx.WaitFrameAsync();
             }
@@ -197,6 +245,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var cloud = FindCloud(creature);
             ctx.Track(cloud);
             return cloud;
+        }
+
+        private static async Task RemoveCloudAsync(EngineTestContext ctx, uint cloud)
+        {
+            DestroyObject(cloud);
+            await ctx.WaitUntilAsync(() => !GetIsObjectValid(cloud), 5f, "the cloud is gone");
         }
 
         private static bool IsPoisoned(uint creature) => StatusEffect.HasStatusEffect(creature, typeof(PoisonStatusEffect));

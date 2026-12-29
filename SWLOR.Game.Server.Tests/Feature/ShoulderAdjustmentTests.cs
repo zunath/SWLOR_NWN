@@ -139,7 +139,7 @@ public class ShoulderAdjustmentTests
     public void EveryPlayableBodyUsesItsOwnSourceCenterEvenUnderARobe()
     {
         var centers = (IReadOnlyDictionary<string, Vector3>)Pivot.GetField("Centers", Internal)!.GetValue(null)!;
-        Assert.That(centers.Keys.All(key => key[3] == '0' && key.Length == 12), Is.True);
+        var expected = new HashSet<string>();
         var styles = new GeneralArmorAppearanceDefinition().Shoulder.Where(style => style > 2).ToArray();
         foreach (var gender in "fm")
         foreach (var race in "hdeo")
@@ -150,7 +150,9 @@ public class ShoulderAdjustmentTests
             var key = $"{family}0_sho{(side == AppearanceArmor.LeftShoulder ? 'l' : 'r')}{style:D3}";
             var resolved = ArmorPartAppearance.ResolveModel(family + "219", side, style, _ => 0, centers.ContainsKey);
             Assert.That(resolved, Is.EqualTo(key));
+            expected.Add(key);
         }
+        Assert.That(centers.Keys, Is.EquivalentTo(expected));
     }
 
     [TestCase("PMH0_SHOL058", .203070004f, .023355003f, .242694996f)]

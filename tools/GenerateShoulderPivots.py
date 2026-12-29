@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HAKS = ROOT / "SWLOR_Haks"
 APPEARANCE = ROOT / "SWLOR.Game.Server/Feature/AppearanceDefinition"
 OUTPUT = APPEARANCE / "TintMap/ShoulderPivot.Generated.cs"
+SHOULDER_FAMILIES = "hdeo"
 
 sys.path.insert(0, str(HAKS / "tools"))
 from GeneratePartSkinModels import read_table
@@ -68,7 +69,7 @@ def collect_centers() -> dict[str, tuple[float, float, float]]:
     for side in "lr":
         for path in (HAKS / f"sw_pt_{side}shoul").iterdir():
             name = path.stem.lower()
-            match = re.fullmatch(rf"p[fm][a-z]0_sho{side}(\d{{3,}})", name)
+            match = re.fullmatch(rf"p[fm][{SHOULDER_FAMILIES}]0_sho{side}(\d{{3,}})", name)
             if path.suffix.lower() != ".mdl" or not match:
                 continue
             if name in models:
@@ -77,7 +78,7 @@ def collect_centers() -> dict[str, tuple[float, float, float]]:
             if len(match[1]) == 3 and int(match[1]) in styles:
                 sources.add(name)
 
-    required = {f"p{gender}{race}0_sho{side}{style:03d}" for gender in "fm" for race in "hdeo"
+    required = {f"p{gender}{race}0_sho{side}{style:03d}" for gender in "fm" for race in SHOULDER_FAMILIES
                 for side in "lr" for style in styles}
     if missing := sorted(required - sources):
         raise ValueError(f"Missing {len(missing)} normal shoulder models, starting with {missing[0]}")

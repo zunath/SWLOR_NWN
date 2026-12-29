@@ -424,7 +424,7 @@ public class PerksWindowTests
 
     [TestCase(true, PerkCategoryType.BeastDamage, PerkCategoryType.Smithery)]
     [TestCase(false, PerkCategoryType.Smithery, PerkCategoryType.BeastDamage)]
-    public void CategoryFromTheOtherPerkList_FallsBackToAllCategoriesOnTheClient(
+    public void CategoryPickedOnTheClient_IsSentBackAsTheOneTheListShows(
         bool isInBeastPerksMode, PerkCategoryType listedCategory, PerkCategoryType otherCategory)
     {
         var model = new PerksViewModel
@@ -447,7 +447,9 @@ public class PerksWindowTests
 
         ApplyClientCategory(model, (int)listedCategory);
         model.SelectedPerkCategoryId.Should().Be((int)listedCategory);
-        sentToClient.Should().BeEmpty("the client already shows the category it picked");
+        sentToClient.Should().Equal(new[] { (int)listedCategory },
+            "a list switch can reset the combo box while this pick is on its way");
+        sentToClient.Clear();
 
         ApplyClientCategory(model, (int)otherCategory);
         model.SelectedPerkCategoryId.Should().Be(0);

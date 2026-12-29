@@ -122,11 +122,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 // A pick made just before switching between player and beast perks can arrive after the
                 // switch. It belongs to the list that was replaced, so fall back to all categories.
-                var categoryId = IsListedCategory(value) ? value : 0;
-                Set(categoryId);
-                // Set stays silent for values sent by the client, whose combo box still holds the stale pick.
-                if (categoryId != value)
-                    OnPropertyChanged();
+                Set(IsListedCategory(value) ? value : 0);
+                // Set stays silent for values sent by the client. The switch also reset the combo box, so
+                // always send the category back or the box can name a different one than the list shows.
+                OnPropertyChanged();
                 ResetPerkList();
             }
         }

@@ -275,6 +275,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(DMPlayerExaminePayload initialPayload)
         {
+            if (DMPresence.IsControlledByDM(Player))
+                Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
+
             _initialized = false;
             _selectedIndex = -1;
             _target = initialPayload.Target;

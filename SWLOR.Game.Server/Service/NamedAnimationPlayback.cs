@@ -5,23 +5,6 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service;
 
-/// <summary>The native operations required for a temporary per-creature animation replacement.</summary>
-public interface INamedAnimationRuntime
-{
-    bool IsValid(uint creature);
-    string GetToken(uint creature);
-    void SetToken(uint creature, string token);
-    void Replace(uint creature, string source, string replacement);
-    ActionType CurrentAction(uint creature);
-    void ClearActions(uint creature);
-    /// <summary>Ends the animation at the head of the action queue, keeping the actions behind it. False when another action leads.</summary>
-    bool EndLeadingAnimation(uint creature);
-    void MoveQueuedAnimationToFront(uint creature);
-    /// <summary>True when anything is queued besides an animation at the head.</summary>
-    bool HasOtherActions(uint creature);
-    void Schedule(float seconds, Action callback);
-}
-
 /// <summary>Owns temporary replacements; callbacks from superseded playbacks cannot clear a newer one.</summary>
 public sealed class NamedAnimationPlayback
 {
@@ -161,7 +144,8 @@ public sealed class NamedAnimationPlayback
             _runtime.Schedule(duration + 1f, () =>
             {
                 Complete(creature, token);
-                ForgetWindup(creature, token);
+                // A creature that is still here owns its entries until the exit that just started is over.
+                if (!OwnsExit(creature, EndingPrefix + token)) ForgetPlayback(creature, token);
             });
             if (completeAtDuration)
                 _runtime.Schedule(duration, () => Complete(creature, token, releasePose:
@@ -193,7 +177,7 @@ public sealed class NamedAnimationPlayback
             _runtime.Schedule(ownershipSeconds, () =>
             {
                 if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
-                ForgetWindup(creature, token);
+                ForgetPlayback(creature, token);
             });
             return token;
         }
@@ -229,24 +213,20 @@ public sealed class NamedAnimationPlayback
 
     private void Restore(uint creature, string endingToken)
     {
-        if (!OwnsExit(creature, endingToken)) return;
-        if (_restrictedPlaybackTokens.TryGetValue(creature, out var activeToken) &&
-            (activeToken == endingToken || EndingPrefix + activeToken == endingToken))
-            _restrictedPlaybackTokens.Remove(creature);
-        if (_heldPlaybackTokens.TryGetValue(creature, out var heldToken) &&
-            (heldToken == endingToken || EndingPrefix + heldToken == endingToken))
-            _heldPlaybackTokens.Remove(creature);
-        if (_equipmentRequests.TryGetValue(creature, out var request) &&
-            (request.PlaybackToken == endingToken || EndingPrefix + request.PlaybackToken == endingToken))
-            _equipmentRequests.Remove(creature);
-        ForgetWindup(creature, endingToken);
+        if (!OwnsExit(creature, endingToken))
+        {
+            ForgetPlayback(creature, endingToken);
+            return;
+        }
+        var liftedTorch = _torchPlaybackTokens.Remove(creature);
+        ForgetPlayback(creature, endingToken);
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
         _runtime.Replace(creature, HoldCarrierSource, "");
         _runtime.Replace(creature, RifleHoldSource, "");
         _runtime.Replace(creature, ShoulderHoldSource, "");
-        if (_torchPlaybackTokens.Remove(creature))
+        if (liftedTorch)
             _runtime.Replace(creature, TorchHoldSource, "");
         _runtime.SetToken(creature, "");
     }
@@ -284,13 +264,22 @@ public sealed class NamedAnimationPlayback
         else _windupTokens[creature] = token;
     }
 
-    private bool IsTrackedWindup(uint creature, string token) =>
-        _windupTokens.TryGetValue(creature, out var tracked) && (tracked == token || EndingPrefix + tracked == token);
+    private bool IsTrackedWindup(uint creature, string token) => IsPlayback(_windupTokens, creature, token);
 
-    // The scheduled ends also call this, because a creature that logged out or despawned restores nothing.
-    private void ForgetWindup(uint creature, string token)
+    private static bool IsPlayback(Dictionary<uint, string> tokens, uint creature, string token) =>
+        tokens.TryGetValue(creature, out var active) && (active == token || EndingPrefix + active == token);
+
+    /// <summary>
+    /// Drops everything remembered for this playback and nothing of a newer one. The scheduled ends also call this, because
+    /// a creature that logged out or despawned restores nothing.
+    /// </summary>
+    private void ForgetPlayback(uint creature, string token)
     {
-        if (IsTrackedWindup(creature, token)) _windupTokens.Remove(creature);
+        foreach (var tokens in new[] { _restrictedPlaybackTokens, _heldPlaybackTokens, _torchPlaybackTokens, _windupTokens })
+            if (IsPlayback(tokens, creature, token)) tokens.Remove(creature);
+        if (_equipmentRequests.TryGetValue(creature, out var request) &&
+            (request.PlaybackToken == token || EndingPrefix + request.PlaybackToken == token))
+            _equipmentRequests.Remove(creature);
     }
 
     /// <summary>

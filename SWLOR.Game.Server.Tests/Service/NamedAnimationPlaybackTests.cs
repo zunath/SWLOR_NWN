@@ -386,16 +386,23 @@ public class NamedAnimationPlaybackTests
     public void AFinishedCastClipIsForgottenButNotTheNextOne(string ending, bool authored)
     {
         var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
+        NamedAnimationPlayback.EquipmentRequest request = null;
         string Start()
         {
-            var token = authored ? playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true) : playback.BeginNative(1, 2f);
+            // An authored cast clip owns an entry of every kind: a request, a lifted weapon hold, a lifted torch and the windup.
+            request = authored ? playback.ReserveEquipmentPlayback(1) : null;
+            var token = authored
+                ? playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true, AnimationWeaponHold.Shoulder, request,
+                    liftTorchHoldInPlace: true)
+                : playback.BeginNative(1, 2f);
             playback.TrackWindup(1, token);
             return token;
         }
-        var tracked = (Dictionary<uint, string>)typeof(NamedAnimationPlayback)
-            .GetField("_windupTokens", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
+        string[] Remembered() => Entries(playback);
+        var kinds = authored ? 5 : 1;
 
         var first = Start();
+        Remembered().Should().HaveCount(kinds);
         if (ending == "stopped") playback.StopKeepingQueue(1, first);
         if (ending == "replaced by the throw") playback.ReplaceWindup(1, () => { });
         if (ending == "creature gone") runtime.Valid = false;
@@ -405,17 +412,54 @@ public class NamedAnimationPlaybackTests
             if (runtime.Delays[index] != BackupSeconds) runtime.Callbacks[index]();
         if (authored && ending == "creature gone")
         {
-            tracked.Should().ContainKey(1, "the normal end does nothing for a creature that is gone");
+            Remembered().Should().HaveCount(kinds, "the normal end does nothing for a creature that is gone");
             runtime.Callbacks[runtime.Delays.IndexOf(BackupSeconds)]();
         }
-        tracked.Should().BeEmpty();
+        Remembered().Should().BeEmpty();
 
         runtime.Valid = true; runtime.Token = ""; runtime.Callbacks.Clear();
         Start();
         var late = runtime.Callbacks.ToArray();
         var next = Start();
         foreach (var callback in late) callback();
-        tracked.Should().ContainSingle().Which.Value.Should().Be(next, "late callbacks of an older cast must not forget it");
+        Remembered().Should().HaveCount(kinds).And.OnlyContain(token => token == next, "late callbacks of an older cast must not forget it");
+        if (authored) playback.CanStartEquipmentPlayback(1, request).Should().BeTrue();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AClipEndedByTheBackupTimeoutKeepsItsEntriesUntilItsExitIsOver(bool leavesDuringTheExit)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        void EndByBackup()
+        {
+            runtime.Callbacks.Clear();
+            playback.Begin(1, new AnimationClip("sw_cast", 2), 3, weaponHold: AnimationWeaponHold.Shoulder,
+                equipmentRequest: playback.ReserveEquipmentPlayback(1), liftTorchHoldInPlace: true);
+            runtime.Callbacks.Single()();
+        }
+
+        EndByBackup();
+        playback.InvalidateEquipmentPlayback(1).Should().BeTrue("a weapon change still ends the exit at once");
+        EndByBackup();
+        if (leavesDuringTheExit) runtime.Valid = false;
+        runtime.Callbacks[^1]();
+
+        Entries(playback).Should().BeEmpty();
+        if (!leavesDuringTheExit)
+            runtime.Replacements.Values.Should().OnlyContain(value => value == "", "the torch hold comes back too");
+    }
+
+    /// <summary>The playback token of every entry, of any kind, that is remembered for any creature.</summary>
+    private static string[] Entries(NamedAnimationPlayback playback)
+    {
+        object Field(string name) => typeof(NamedAnimationPlayback)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
+        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens" }
+            .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
+        var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
+            .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));
+        return tokens.Concat(requests).ToArray();
     }
 
     [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()

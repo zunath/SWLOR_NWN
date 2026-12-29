@@ -7,7 +7,9 @@ using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.Engine;
@@ -347,11 +349,15 @@ public static class ForceCastAnimationEngineTests
         });
     }
 
-    [EngineTest("Throw Lightsaber winds up with a second saber, and with a saberstaff by pointing",
-        Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    [EngineTest("Throw Lightsaber winds up with a second saber, and with a saberstaff or pistol by pointing",
+        Category = "ForceCastAnimation", TimeoutSeconds = 80f)]
     public static async Task ThrowGrips(EngineTestContext ctx)
     {
-        foreach (var (right, left) in new[] { ("darklord_wp", "darklord_wp"), ("npcsaberstaff001", "") })
+        var pointing = AbilityAnimationBinding.PointingWindup.Name;
+        foreach (var (right, left, clip) in new[]
+                 {
+                     ("darklord_wp", "darklord_wp", AuthoredAnimation.ThrowLightsaber.Name), ("npcsaberstaff001", "", pointing), ("b_pistol", "", pointing)
+                 })
         {
             var npc = await SpawnNpc(ctx, "civilian");
             await ctx.EquipItemAsync(npc, right, InventorySlot.RightHand);
@@ -359,10 +365,31 @@ public static class ForceCastAnimationEngineTests
             await RunCast(ctx, npc, null, async cast =>
             {
                 var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f);
-                // The authored clip and the pointing gesture share one engine animation, which the throw can follow.
+                // Both windups play through one engine animation, which the throw can follow, so check the clip mapped onto it.
                 cast.AssertPlays(frames, cast.Carrier, Settled, 1.3f, $"{right}+{left} winds up");
+                ctx.Assert(frames.Where(frame => frame.Seconds is >= Settled and < 1.3f).All(frame => frame.Clip == clip),
+                    $"{right}+{left} plays {clip}: {string.Join(", ", frames.Select(frame => frame.Clip).Distinct())}");
                 ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
                     $"{right}+{left} throws as the cast ends: {Describe(frames)}");
+            });
+        }
+    }
+
+    [EngineTest("Putting the weapon away mid-cast drops the pointing windup, whatever the weapon",
+        Category = "ForceCastAnimation", TimeoutSeconds = 80f)]
+    public static async Task WeaponChangeDropsTheWindup(EngineTestContext ctx)
+    {
+        foreach (var weapon in new[] { "npcsaberstaff001", "b_pistol", "b_rifle" })
+        {
+            var npc = await SpawnNpc(ctx, "civilian");
+            await ctx.EquipItemAsync(npc, weapon, InventorySlot.RightHand);
+            await RunCast(ctx, npc, null, async cast =>
+            {
+                var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.4f, EarlyInCast,
+                    () => CreaturePlugin.RunUnequip(npc, GetItemInSlot(InventorySlot.RightHand, npc)));
+                ctx.Assert(!GetIsObjectValid(GetItemInSlot(InventorySlot.RightHand, npc)), $"{weapon} is put away");
+                cast.AssertPlays(frames, cast.Carrier, Settled, EarlyInCast, $"{weapon} winds up");
+                cast.AssertNeverPlays(frames.Where(frame => frame.Seconds >= EarlyInCast + .3f), cast.Carrier, $"{weapon} no longer points");
             });
         }
     }
@@ -491,9 +518,13 @@ public static class ForceCastAnimationEngineTests
     private static int ReadAnimation(uint creature) =>
         NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject().m_nAnimation;
 
+    private static string ReadClip(uint creature) => WeaponAttackAnimation.ReadAnimationReplacements(
+        NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject()).GetValueOrDefault(NamedAnimationPlayback.LoopSource, "");
+
     /// <param name="Animation">The animation the server is playing on the creature, not what the cast asked for.</param>
     /// <param name="Owned">A started playback still owns the creature.</param>
-    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting);
+    /// <param name="Clip">The clip mapped onto the carrier's loop.</param>
+    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip);
 
     private sealed class Cast
     {
@@ -550,7 +581,7 @@ public static class ForceCastAnimationEngineTests
                 var elapsed = (float)(DateTime.UtcNow - started).TotalSeconds;
                 var token = GetLocalString(Actor, PlaybackToken);
                 frames.Add(new Frame(elapsed, ReadAnimation(Actor), token != "" && !token.StartsWith("ending:"),
-                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty));
+                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor)));
                 if (disturb != null && elapsed >= disturbAt)
                 {
                     Context.Assert(frames[^1].Casting, "The cast is still running when it is disturbed");

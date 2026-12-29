@@ -884,7 +884,7 @@ namespace SWLOR.Game.Server.Feature
                         if (nativeGesture > 0f)
                             gesture.PlaybackToken = AbilityAnimationBinding.OtherGripWindup(ability, activator) is { } windup
                                 ? NamedAnimation.Play(activator, windup, nativeGesture, AnimationEquipmentRequirement.Unrestricted,
-                                    holdMode: NamedAnimationHold.LiftInPlace)
+                                    holdMode: NamedAnimationHold.LiftInPlace, endOnEquipmentChange: true)
                                 : NamedAnimation.PlayNative(activator,
                                     AbilityAnimationBinding.ActivationType(ability, activator, animationLength), nativeGesture);
                         return;

@@ -86,6 +86,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
+            if (DMPresence.IsControlledByDM(Player))
+                Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
+
             SearchText = string.Empty;
             FavoritesFilterText = ShowFavoritesText;
             _favorites = DMCreatureManagerFavorite.Get(Player);

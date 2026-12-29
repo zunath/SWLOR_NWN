@@ -56,9 +56,10 @@ public static class AbilityAnimationBinding
     public static readonly AnimationClip PointingWindup = new("castpointlp", 1f);
 
     /// <summary>
-    /// The windup of a thrown weapon that does not fit the authored clip, such as a saberstaff. It plays on the carrier the
-    /// authored clip uses: filmed after CastOutAnimation, the native throw sent the weapon out twice. Null for other
-    /// abilities, and for creatures that lack the player animations and keep the native gesture.
+    /// The windup of a thrown weapon that does not fit the authored clip. This is for every such grip on purpose, from
+    /// saberstaffs to rifles: after CastOutAnimation, which has no end phase, the client played the native throw's flight
+    /// twice, while the carrier the authored clip uses leads into it once. Null for other abilities, and for creatures that
+    /// lack the player animations and keep the native gesture.
     /// </summary>
     public static AnimationClip OtherGripWindup(AbilityDetail ability, bool playsAuthoredClips) =>
         playsAuthoredClips && IsReleasePaced(ability) && ImpactOwnsRelease(ability) ? PointingWindup : null;

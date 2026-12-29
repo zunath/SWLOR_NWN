@@ -138,7 +138,9 @@ headless Avalonia view checks. These test references do not change the productio
    switching, or reopen it first), then follow [Import a contribution](#import-a-contribution); from
    another checkout, use Git. The window title names only the folder that holds the open root, so
    two checkouts with the same folder name look alike; the full path is `moduleRoot` in the settings
-   file, which **Output** names at startup ("Settings loaded from ...").
+   file, which **Output** names at startup ("Settings loaded from ..."). After choosing another
+   folder, that setting names the new folder at once, but the editor keeps the old one until you
+   reopen the toolset.
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including

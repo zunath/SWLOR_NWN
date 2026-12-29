@@ -123,7 +123,12 @@ public class EquipmentAnimationPlaybackTests
         var activationBody = activation.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Single(method => method.Identifier.Text == "PlayActivationAnimation");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationClip");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationType");
-        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        // The windup for the grips the authored clip rejects suits any weapon. Its lifted hold still ends on an equipment change.
+        bool IsOtherGripWindup(InvocationExpressionSyntax call) => call.ArgumentList.Arguments.ElementAtOrDefault(1)?.ToString() == "windup";
+        var activationCalls = activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
+        AssertEquipmentPlayback(activationCalls.Where(call => !IsOtherGripWindup(call)), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "AnimationEquipmentRequirement.Unrestricted");
+        AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "NamedAnimationHold.LiftInPlace");
         AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Queue", "ability.AnimationEquipmentRequirement");
         var queued = activation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
         AssertCreatureBinding(queued.DescendantNodes().OfType<InvocationExpressionSyntax>(), "QueuedClip");

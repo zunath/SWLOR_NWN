@@ -86,7 +86,7 @@ private static void SmokeBomb(AbilityBuilder builder)
 - `HasMaxRange(float)` - Sets maximum range
 - `UsesAnimation(Animation)` - Sets casting animation
 - `UsesImmediateAuthoredAnimation()` - Plays the catalog clip from the start of the cast at its own speed
-- `ReleasesAuthoredAnimationAtCastEnd(float)` - Plays the catalog clip from the start of the cast, paced so the release pose at that clip time lands as the cast ends; pass `playImpactAnimation: false` to the combat impact. With an impact animation, the clip is only the windup for it (Throw Lightsaber). Creatures without the player skeleton hold the native cast gesture for the cast instead
+- `ReleasesAuthoredAnimationAtCastEnd(float)` - Plays the catalog clip from the start of the cast, paced so the release pose at that clip time lands as the cast ends; pass `playImpactAnimation: false` to the combat impact. With an impact animation, the clip is only the windup for it (Throw Lightsaber). Creatures without the player skeleton hold the native cast gesture for the cast instead, and a weapon grip the windup clip does not fit points at the target
 
 ### 2. Weapon Abilities
 

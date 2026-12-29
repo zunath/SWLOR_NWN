@@ -114,6 +114,7 @@ public class ForceAbilityAnimationTests
             AbilityAnimationBinding.ImpactClip(ability, true).Should().BeNull();
             AbilityAnimationBinding.ActivationType(ability, false, cast).Should().Be(Animation.CastOutAnimation,
                 "NPCs gesture during the cast too");
+            AbilityAnimationBinding.OtherGripWindup(ability, true).Should().BeNull("nothing follows this gesture");
             ability.ImpactAnimationType.Should().Be(Animation.Invalid, "the impact must not play a second gesture");
         }
 
@@ -188,7 +189,9 @@ public class ForceAbilityAnimationTests
         {
             AbilityAnimationBinding.ActivationClip(ability, true, 1.5f).Should().BeSameAs(ability.AuthoredAnimation);
             AbilityAnimationBinding.ActivationType(ability, false, 1.5f).Should().Be(Animation.CastOutAnimation, "creatures without the clip still gesture");
-            AbilityAnimationBinding.ActivationType(ability, true, 1.5f, false).Should().Be(Animation.CastOutAnimation, "other grips still gesture");
+            // CastOutAnimation makes the client play the throw's flight twice, so no player or humanoid may lead into it from there.
+            AbilityAnimationBinding.OtherGripWindup(ability, true).Should().BeSameAs(AbilityAnimationBinding.PointingWindup, "other grips still gesture");
+            AbilityAnimationBinding.OtherGripWindup(ability, false).Should().BeNull("other models lack the clip");
             ability.ImpactAnimationType.Should().Be(Animation.SaberThrow);
             ability.AnimationEquipmentRequirement.Should().Be(AnimationEquipmentRequirement.OneHandedWithOffHand,
                 "dual wielders and shield users wind up too");

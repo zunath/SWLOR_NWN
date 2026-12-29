@@ -878,12 +878,15 @@ namespace SWLOR.Game.Server.Feature
                     if (AbilityAnimationBinding.ActivationType(ability, activator, animationLength) == Animation.Invalid)
                         return;
 
-                    // A creature without the release-paced clip gestures natively for the same cast.
+                    // A creature or grip without the release-paced clip gestures natively for the same cast.
                     if (AbilityAnimationBinding.NativeGestureDuration(ability, delay) is { } nativeGesture)
                     {
                         if (nativeGesture > 0f)
-                            gesture.PlaybackToken = NamedAnimation.PlayNative(activator,
-                                AbilityAnimationBinding.ActivationType(ability, activator, animationLength), nativeGesture);
+                            gesture.PlaybackToken = AbilityAnimationBinding.OtherGripWindup(ability, activator) is { } windup
+                                ? NamedAnimation.Play(activator, windup, nativeGesture, AnimationEquipmentRequirement.Unrestricted,
+                                    holdMode: NamedAnimationHold.LiftInPlace)
+                                : NamedAnimation.PlayNative(activator,
+                                    AbilityAnimationBinding.ActivationType(ability, activator, animationLength), nativeGesture);
                         return;
                     }
 

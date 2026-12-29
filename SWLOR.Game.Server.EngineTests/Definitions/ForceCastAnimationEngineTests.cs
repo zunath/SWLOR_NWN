@@ -271,7 +271,7 @@ public static class ForceCastAnimationEngineTests
         });
     }
 
-    [EngineTest("Throw Lightsaber winds up with a second saber, and with a saberstaff through the native gesture",
+    [EngineTest("Throw Lightsaber winds up with a second saber, and with a saberstaff by pointing",
         Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
     public static async Task ThrowGrips(EngineTestContext ctx)
     {
@@ -283,7 +283,8 @@ public static class ForceCastAnimationEngineTests
             await RunCast(ctx, npc, null, async cast =>
             {
                 var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f);
-                cast.AssertPlays(frames, left != "" ? cast.Carrier : cast.CastOut, Settled, 1.3f, $"{right}+{left} winds up");
+                // The authored clip and the pointing gesture share one engine animation, which the throw can follow.
+                cast.AssertPlays(frames, cast.Carrier, Settled, 1.3f, $"{right}+{left} winds up");
                 ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
                     $"{right}+{left} throws as the cast ends: {Describe(frames)}");
             });

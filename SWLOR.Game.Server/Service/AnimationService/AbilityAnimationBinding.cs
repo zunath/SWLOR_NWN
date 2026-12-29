@@ -52,6 +52,20 @@ public static class AbilityAnimationBinding
         return ImpactOwnsRelease(ability) ? window + NativeWindupMarginSeconds : window;
     }
 
+    /// <summary>The free arm pointing at the target, from the native spell casts. It leaves the weapon in its hand.</summary>
+    public static readonly AnimationClip PointingWindup = new("castpointlp", 1f);
+
+    /// <summary>
+    /// The windup of a thrown weapon that does not fit the authored clip, such as a saberstaff. It plays on the carrier the
+    /// authored clip uses: filmed after CastOutAnimation, the native throw sent the weapon out twice. Null for other
+    /// abilities, and for creatures that lack the player animations and keep the native gesture.
+    /// </summary>
+    public static AnimationClip OtherGripWindup(AbilityDetail ability, bool playsAuthoredClips) =>
+        playsAuthoredClips && IsReleasePaced(ability) && ImpactOwnsRelease(ability) ? PointingWindup : null;
+
+    public static AnimationClip OtherGripWindup(AbilityDetail ability, uint creature) =>
+        OtherGripWindup(ability, PlaysAuthoredClips(ability, creature));
+
     public static bool IsReleasePaced(AbilityDetail ability) => ability?.AuthoredAnimationReleaseSeconds != null;
 
     // The clip is only the windup when the impact plays the release itself, such as the thrown saber.

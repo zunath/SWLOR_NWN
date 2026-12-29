@@ -7,6 +7,46 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class EshanModuleWiringTests
 {
+    [Test]
+    public void WhiteCraneEstates_IsRegisteredAsABuildableTreetopSettlement()
+    {
+        const string area = "esh_skycourt";
+        using var module = Read("Module/ifo/module.ifo.json");
+        var areas = Value(module.RootElement, "Mod_Area_list").EnumerateArray();
+        Assert.That(areas.Count(entry => Value(entry, "Area_Name").GetString() == area), Is.EqualTo(1));
+
+        using var terrain = Read($"Module/are/{area}.are.json");
+        Assert.That(Value(terrain.RootElement, "Tileset").GetString(), Is.EqualTo("thf02"));
+        Assert.That(Value(terrain.RootElement, "Width").GetInt32(), Is.EqualTo(32));
+        Assert.That(Value(terrain.RootElement, "Height").GetInt32(), Is.EqualTo(32));
+        Assert.That(Value(terrain.RootElement, "Tile_List").GetArrayLength(), Is.EqualTo(32 * 32));
+
+        using var instances = Read($"Module/git/{area}.git.json");
+        var buildable = Value(instances.RootElement, "VarTable").EnumerateArray()
+            .Single(variable => Value(variable, "Name").GetString() == "IS_BUILDABLE");
+        Assert.That(Value(buildable, "Value").GetInt32(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void WhiteCraneEstates_LabelsTheLandmarksAndReturnGateOnTheMap()
+    {
+        using var instances = Read("Module/git/esh_skycourt.git.json");
+        var pins = Value(instances.RootElement, "WaypointList").EnumerateArray()
+            .Where(p => Value(p, "HasMapNote").GetInt32() == 1 &&
+                        Value(p, "MapNoteEnabled").GetInt32() == 1)
+            .ToArray();
+
+        Assert.That(pins.Select(p => Value(p, "Tag").GetString()), Is.Unique);
+        var labels = pins.Select(p => Value(p, "MapNote").GetProperty("0").GetString());
+        Assert.That(labels, Is.SupersetOf(new[]
+        {
+            "Sand and Stone Garden", "Meditation Pavilion", "Guardian Pool",
+            "Training Courtyard", "Dueling Circle", "Crane Falls", "Tea House",
+            "Meditation Hall", "East Terrace", "To Verdant Crown",
+            "Cherry Blossom Pavilion", "Bathhouse Terrace", "Wayside Shrine"
+        }));
+    }
+
     [TestCase("pw_ar_sc_eshanto", "vc_access")]
     public void ShuttleAccess_HasPairedUsableExitsAndSeparateArrivals(string area, string prefix)
     {
@@ -28,6 +68,7 @@ public class EshanModuleWiringTests
     }
 
     [TestCase("pw_ar_sc_eshancm", "pw_ar_sc_eshanto", "eshan_uppercity", "eshan_lowercity")]
+    [TestCase("pw_ar_sc_eshanto", "esh_skycourt", "wp_esh_crane", "wp_esh_crown")]
     [TestCase("pw_sc_eskeshpeak", "pw_sc_eshspa", "ESHAN_INSIDE_SPA", "ESHAN_KESH_SPA_EXIT")]
     public void PublicTeleportEntrances_HaveUsableReturnRoutes(string outside, string inside, string entrance, string exit)
     {
@@ -148,6 +189,7 @@ public class EshanModuleWiringTests
 
     [TestCase("esh_prismgrotto", 1)]
     [TestCase("esh_sluicemkt", 1)]
+    [TestCase("esh_skycourt", 12)]
     [TestCase("pw_ar_sc_eshanci", 3)]
     [TestCase("pw_ar_sc_eshancm", 2)]
     [TestCase("pw_sc_es_cmd", 18)]

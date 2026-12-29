@@ -513,6 +513,7 @@ public sealed class WeatherSettlementTests
     [TestCase("pw_sc_eshanfield")]
     [TestCase("pw_sc_esh_riverw")]
     [TestCase("pw_sc_eshhouse")]
+    [TestCase("esh_skycourt")]
     public void EshanSettlements_AuthoredSafetyPreventsSnowstormDamage(string resref)
     {
         var path = Path.Combine(FindRoot(), "Module", "git", $"{resref}.git.json");

@@ -47,6 +47,7 @@ public static class QueuedAttackAnimation
         // Swing keys play inside the attack action, so they never hold the queue themselves.
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }

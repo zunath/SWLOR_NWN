@@ -26,6 +26,8 @@ public static class ForceCastAnimationEngineTests
     private const string PlaybackToken = "_NAMED_ANIMATION_PLAYBACK";
     private const float CastSeconds = 1.5f;
     private const float ShortCastSeconds = 1f;
+    private const string Saberstaff = "npcsaberstaff001";
+    private const string Unarmed = "";
     // Later than the 1.3 seconds at which a throw timed to look right would have to start before the cast is over.
     private const float LateInCast = 1.4f;
     private const float EarlyInCast = .6f;
@@ -244,46 +246,72 @@ public static class ForceCastAnimationEngineTests
     public static Task WeakenResolveGestures(EngineTestContext ctx) => CastGesture(ctx, FeatType.WeakenResolve1, PerkType.WeakenResolve, ShortCastSeconds,
         cast => StatusEffect.HasStatusEffect<WeakenResolve1StatusEffect>(cast.Target));
 
+    [EngineTest("Force Spark gestures the same with a saberstaff", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static Task ForceSparkWithASaberstaff(EngineTestContext ctx) => CastGesture(ctx, FeatType.ForceSpark1, PerkType.ForceSpark, ShortCastSeconds,
+        cast => StatusEffect.HasStatusEffect<ForceSpark1StatusEffect>(cast.Target), Saberstaff);
+
+    [EngineTest("Force Spark gestures the same unarmed", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static Task ForceSparkUnarmed(EngineTestContext ctx) => CastGesture(ctx, FeatType.ForceSpark1, PerkType.ForceSpark, ShortCastSeconds,
+        cast => StatusEffect.HasStatusEffect<ForceSpark1StatusEffect>(cast.Target), Unarmed);
+
+    [EngineTest("Force Choke gestures the same with a saberstaff", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static Task ForceChokeWithASaberstaff(EngineTestContext ctx) => CastGesture(ctx, FeatType.ForceChoke1, PerkType.ForceChoke, CastSeconds,
+        cast => StatusEffect.HasStatusEffect<ForceChokeDamageStatusEffect>(cast.Target), Saberstaff);
+
+    [EngineTest("Force Choke gestures the same unarmed", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static Task ForceChokeUnarmed(EngineTestContext ctx) => CastGesture(ctx, FeatType.ForceChoke1, PerkType.ForceChoke, CastSeconds,
+        cast => StatusEffect.HasStatusEffect<ForceChokeDamageStatusEffect>(cast.Target), Unarmed);
+
     /// <summary>
     /// Casts one ability three times: refused as it ends, knocked down halfway, then completed. Neither of the first two
     /// starts a cooldown, so the last can follow them.
     /// </summary>
-    private static Task CastGesture(EngineTestContext ctx, FeatType feat, PerkType perk, float castSeconds, Func<Cast, bool> landed) =>
-        PlayerCast(ctx, async cast =>
+    private static Task CastGesture(EngineTestContext ctx, FeatType feat, PerkType perk, float castSeconds, Func<Cast, bool> landed,
+        string weapon = "b_longsword") => PlayerCast(ctx, async cast =>
         {
-            cast.Player.Update(record =>
-            {
-                record.Perks[perk] = 1;
-                record.Skills[SkillType.Espionage].Rank = 50;
-            });
-            await ctx.ExecuteInCreatureContextAsync(cast.Actor, () =>
-            {
-                CreaturePlugin.AddFeat(cast.Actor, feat);
-                SetPlotFlag(cast.Actor, false);
-                // Within the five metre areas centred on the caster.
-                ObjectPlugin.SetPosition(cast.Target, GetPosition(cast.Actor) + new Vector3(3f, 0f, 0f));
-            });
+            await PrepareGesture(cast, feat, perk, landed);
             var forcePoints = Stat.GetCurrentFP(cast.Actor);
             var late = castSeconds - .1f;
 
             var refused = await cast.StartAndWatch(feat, castSeconds + 1f, late, cast.EmptyForcePoints);
-            cast.AssertCancelled(refused, cast.Carrier, late, castSeconds + .3f);
-            ctx.Assert(!landed(cast), "A refused cast has no effect");
+            cast.AssertCancelled(refused, cast.Gesture, late, castSeconds + .3f);
+            cast.AssertGestureEndsWithTheCast(refused);
+            ctx.Assert(refused.All(frame => !frame.Landed), "A refused cast has no effect");
             cast.Player.Update(record => record.FP = forcePoints);
 
             var knockedDown = await cast.StartAndWatch(feat, castSeconds + 1f, EarlyInCast, () =>
                 ApplyEffectToObject(DurationType.Temporary, TagEffect(IgnoreEffectImmunity(EffectKnockdown()), ControlTag), cast.Actor, 20f));
-            cast.AssertCancelled(knockedDown, cast.Carrier, EarlyInCast, EarlyInCast + .3f);
-            ctx.Assert(!landed(cast), "An interrupted cast has no effect");
+            cast.AssertCancelled(knockedDown, cast.Gesture, EarlyInCast, EarlyInCast + .3f);
+            cast.AssertGestureEndsWithTheCast(knockedDown);
+            ctx.Assert(knockedDown.All(frame => !frame.Landed), "An interrupted cast has no effect");
             ctx.AssertEqual(forcePoints, Stat.GetCurrentFP(cast.Actor), "An interrupted cast costs nothing");
             await RemoveControl(cast);
 
-            var landedEarly = false;
-            var completed = await cast.StartAndWatch(feat, castSeconds + 1f, late, () => landedEarly = landed(cast));
-            cast.AssertPlays(completed, cast.Carrier, Settled, castSeconds + .5f, "The gesture runs from the cast start through its release");
-            ctx.Assert(!landedEarly, "The effect waits for the cast to end");
-            ctx.Assert(landed(cast), "The effect lands as the cast ends");
+            var completed = await cast.StartAndWatch(feat, castSeconds + 1f);
+            cast.AssertPlays(completed, cast.Gesture, Settled, castSeconds + .5f, "The gesture runs from the cast start through its release");
+            cast.AssertLandsAsTheCastEnds(completed, castSeconds);
+        }, weapon: weapon);
+
+    private static async Task PrepareGesture(Cast cast, FeatType feat, PerkType perk, Func<Cast, bool> landed)
+    {
+        cast.Player.Update(record =>
+        {
+            record.Perks[perk] = 1;
+            record.Skills[SkillType.Espionage].Rank = 50;
         });
+        await cast.Context.ExecuteInCreatureContextAsync(cast.Actor, () =>
+        {
+            CreaturePlugin.AddFeat(cast.Actor, feat);
+            SetPlotFlag(cast.Actor, false);
+            // Within the five metre areas centred on the caster.
+            ObjectPlugin.SetPosition(cast.Target, GetPosition(cast.Actor) + new Vector3(3f, 0f, 0f));
+        });
+        cast.Landed = () => landed(cast);
+        // A weapon carried in both hands is posed through another engine animation.
+        cast.Gesture = AbilityAnimationEquipment.ReadHold(cast.Actor) == AnimationWeaponHold.None
+            ? cast.Carrier
+            : await Calibrate(cast.Context, cast.Actor, () => PlayAnimation(Animation.FireForgetDodgeSide, 1f, 1f));
+    }
 
     private const string ControlTag = "FORCE_CAST_TEST_CONTROL";
 
@@ -330,6 +358,39 @@ public static class ForceCastAnimationEngineTests
     [EngineTest("An NPC without the player skeleton gestures natively for the cast and stops when interrupted",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task CreatureNpc(EngineTestContext ctx) => NpcInterruption(ctx, "nw_rat001", cast => cast.CastOut);
+
+    [EngineTest("An NPC plays Force Choke's clip during the cast and stops it when interrupted",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static async Task NpcForceChoke(EngineTestContext ctx)
+    {
+        async Task Choke(Func<Cast, Task> test)
+        {
+            var npc = await SpawnNpc(ctx, "civilian");
+            ctx.SetNPCPerkLevel(npc, PerkType.ForceChoke, 1);
+            await RunCast(ctx, npc, null, async cast =>
+            {
+                await ctx.ExecuteInCreatureContextAsync(npc, () => CreaturePlugin.AddFeat(npc, FeatType.ForceChoke1));
+                cast.Gesture = cast.Carrier;
+                cast.Landed = () => StatusEffect.HasStatusEffect<ForceChokeDamageStatusEffect>(cast.Target);
+                await test(cast);
+            });
+        }
+
+        await Choke(async cast =>
+        {
+            var completed = await cast.StartAndWatch(FeatType.ForceChoke1, CastSeconds + 1f);
+            cast.AssertPlays(completed, cast.Gesture, Settled, 1.3f, "The gesture covers the cast");
+            cast.AssertLandsAsTheCastEnds(completed, CastSeconds);
+        });
+        await Choke(async cast =>
+        {
+            var interrupted = await cast.StartAndWatch(FeatType.ForceChoke1, CastSeconds + 1f, EarlyInCast,
+                () => UsePerkFeat.InterruptAbilityActivation(cast.Actor));
+            cast.AssertCancelled(interrupted, cast.Gesture, EarlyInCast, EarlyInCast + .3f);
+            cast.AssertGestureEndsWithTheCast(interrupted);
+            ctx.Assert(interrupted.All(frame => !frame.Landed), "An interrupted cast has no effect");
+        });
+    }
 
     private static async Task NpcInterruption(EngineTestContext ctx, string resref, Func<Cast, int> gesture)
     {
@@ -394,6 +455,53 @@ public static class ForceCastAnimationEngineTests
         }
     }
 
+    [EngineTest("Putting a saberstaff away during Force Choke ends the pose and keeps the cast and the queued move",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task WeaponChangeKeepsTheQueue(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        await PrepareGesture(cast, FeatType.ForceChoke1, PerkType.ForceChoke,
+            choke => StatusEffect.HasStatusEffect<ForceChokeDamageStatusEffect>(choke.Target));
+        var frames = await cast.StartAndWatch(FeatType.ForceChoke1, CastSeconds + .3f, EarlyInCast, () => QueueMoveAndPutWeaponAway(cast));
+        cast.AssertPlays(frames, cast.Gesture, Settled, EarlyInCast, "The gesture plays until the weapon changes");
+        cast.AssertNeverPlays(frames.Where(frame => frame.Seconds >= EarlyInCast + .15f), cast.Gesture, "The gesture ends with the weapon");
+        cast.AssertLandsAsTheCastEnds(frames, CastSeconds);
+        await AssertMoves(cast);
+    }, weapon: Saberstaff);
+
+    [EngineTest("Putting a saberstaff away during Throw Lightsaber still throws before the queued move",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task WeaponChangeKeepsTheThrowFirst(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () => QueueMoveAndPutWeaponAway(cast));
+        cast.AssertPlays(frames, cast.Carrier, Settled, EarlyInCast, "The windup plays until the weapon changes");
+        cast.AssertNeverPlays(frames.Where(frame => frame.Seconds >= EarlyInCast + .15f), cast.Carrier, "The windup ends with the weapon");
+        ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
+            $"The throw does not wait for the queued move: {Describe(frames)}");
+        await AssertMoves(cast);
+    }, weapon: Saberstaff);
+
+    private static void QueueMoveAndPutWeaponAway(Cast cast)
+    {
+        QueueMove(cast);
+        cast.Context.Assert(CreaturePlugin.RunUnequip(cast.Actor, GetItemInSlot(InventorySlot.RightHand, cast.Actor)), "The weapon is put away");
+    }
+
+    [EngineTest("Drawing a rifle during an unarmed Force Spark ends the gesture and keeps the cast",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task DrawingAWeaponEndsAnUnarmedGesture(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        await PrepareGesture(cast, FeatType.ForceSpark1, PerkType.ForceSpark,
+            spark => StatusEffect.HasStatusEffect<ForceSpark1StatusEffect>(spark.Target));
+        var rifle = OBJECT_INVALID;
+        await ctx.ExecuteInCreatureContextAsync(cast.Actor, () => rifle = CreateItemOnObject("b_rifle", cast.Actor));
+        await ctx.DelaySecondsAsync(.5f);
+        var frames = await cast.StartAndWatch(FeatType.ForceSpark1, ShortCastSeconds + 1f, EarlyInCast,
+            () => ctx.Assert(CreaturePlugin.RunEquip(cast.Actor, rifle, InventorySlot.RightHand), "The rifle is drawn"));
+        cast.AssertPlays(frames, cast.Gesture, Settled, EarlyInCast, "The gesture plays until the weapon changes");
+        cast.AssertNeverPlays(frames.Where(frame => frame.Seconds >= EarlyInCast + .15f), cast.Gesture, "The gesture ends with the weapon");
+        cast.AssertLandsAsTheCastEnds(frames, ShortCastSeconds);
+    }, weapon: Unarmed);
+
     private static string Describe(List<Frame> frames)
     {
         var changes = new List<Frame>();
@@ -404,7 +512,8 @@ public static class ForceCastAnimationEngineTests
             $"{frame.Seconds:0.00}s anim {frame.Animation}{(frame.Owned ? " owned" : "")}{(frame.Casting ? " casting" : "")}"));
     }
 
-    private static async Task PlayerCast(EngineTestContext ctx, Func<Cast, Task> test, int throwRank = 1)
+    private static async Task PlayerCast(EngineTestContext ctx, Func<Cast, Task> test, int throwRank = 1,
+        string weapon = "b_longsword")
     {
         using var player = await PlayerAbilityFixture.CreateAsync(ctx);
         player.Update(record =>
@@ -412,7 +521,7 @@ public static class ForceCastAnimationEngineTests
             record.Perks[PerkType.ThrowLightsaber] = throwRank;
             record.Perks[PerkType.ForceJudgment] = 1;
         });
-        await ctx.EquipItemAsync(player.Creature, "b_longsword", InventorySlot.RightHand);
+        if (weapon != Unarmed) await ctx.EquipItemAsync(player.Creature, weapon, InventorySlot.RightHand);
         await RunCast(ctx, player.Creature, player, test);
     }
 
@@ -524,7 +633,8 @@ public static class ForceCastAnimationEngineTests
     /// <param name="Animation">The animation the server is playing on the creature, not what the cast asked for.</param>
     /// <param name="Owned">A started playback still owns the creature.</param>
     /// <param name="Clip">The clip mapped onto the carrier's loop.</param>
-    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip);
+    /// <param name="Landed">The ability has taken effect, when the test says how to tell.</param>
+    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip, bool Landed);
 
     private sealed class Cast
     {
@@ -537,6 +647,9 @@ public static class ForceCastAnimationEngineTests
         public int CastOut { get; set; }
         /// <summary>The animation an authored clip plays through.</summary>
         public int Carrier { get; set; }
+        /// <summary>The animation this caster's gesture plays through, which depends on the weapon.</summary>
+        public int Gesture { get; set; }
+        public Func<bool> Landed { get; set; } = () => false;
 
         public void EmptyForcePoints() => Player.Update(record => record.FP = 0);
 
@@ -563,6 +676,22 @@ public static class ForceCastAnimationEngineTests
             Context.AssertEqual(TargetHitPoints, GetCurrentHitPoints(Target), "A cancelled cast deals no damage");
         }
 
+        /// <summary>
+        /// The gesture is paced to reach its release exactly as the cast ends, so one that outlives a cancelled cast by even
+        /// a frame shows its release.
+        /// </summary>
+        public void AssertGestureEndsWithTheCast(List<Frame> frames) =>
+            AssertNeverPlays(frames.Where(frame => !frame.Casting), Gesture, "The gesture stops before its release");
+
+        public void AssertLandsAsTheCastEnds(List<Frame> frames, float castSeconds)
+        {
+            Context.Assert(frames.All(frame => !frame.Casting || !frame.Landed), $"The effect waits for the cast to end: {Describe(frames)}");
+            var ended = frames.FirstOrDefault(frame => !frame.Casting).Seconds;
+            var landed = frames.FirstOrDefault(frame => frame.Landed).Seconds;
+            Context.Assert(ended >= castSeconds - .05f && ended < castSeconds + .3f, $"The cast ends on time: {Describe(frames)}");
+            Context.Assert(landed >= ended && landed < ended + .1f, $"The effect lands as the cast ends, {ended:0.00}s, not {landed:0.00}s");
+        }
+
         public async Task<List<Frame>> StartAndWatch(FeatType feat, float seconds, float disturbAt = 0f, Action disturb = null)
         {
             var started = DateTime.MinValue;
@@ -581,7 +710,7 @@ public static class ForceCastAnimationEngineTests
                 var elapsed = (float)(DateTime.UtcNow - started).TotalSeconds;
                 var token = GetLocalString(Actor, PlaybackToken);
                 frames.Add(new Frame(elapsed, ReadAnimation(Actor), token != "" && !token.StartsWith("ending:"),
-                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor)));
+                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor), Landed()));
                 if (disturb != null && elapsed >= disturbAt)
                 {
                     Context.Assert(frames[^1].Casting, "The cast is still running when it is disturbed");

@@ -15,6 +15,11 @@ public interface INamedAnimationRuntime
     /// <summary>Ends the animation at the head of the action queue, keeping the actions behind it. False when another action leads.</summary>
     bool EndLeadingAnimation(uint creature);
     void MoveQueuedAnimationToFront(uint creature);
+    /// <summary>
+    /// Stands the creature ready while the animation at the head of the action queue keeps its place and time. False when
+    /// another action leads.
+    /// </summary>
+    bool ShowReadyPose(uint creature);
     /// <summary>True when anything is queued besides an animation at the head.</summary>
     bool HasOtherActions(uint creature);
     void Schedule(float seconds, Action callback);

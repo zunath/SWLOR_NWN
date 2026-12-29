@@ -360,6 +360,43 @@ public class NamedAnimationPlaybackTests
         releases.Should().Be(hasQueuedAction ? 0 : 1, "a ready pose would erase the queued action");
     }
 
+    [TestCase(true, true, true)]
+    [TestCase(true, true, false)]
+    [TestCase(true, false, true)]
+    [TestCase(false, true, true)]
+    public void AWeaponChangeMidCastErasesNothingQueuedBehindTheClip(bool tracked, bool hasQueuedAction, bool stillLeading)
+    {
+        var runtime = new Runtime { LeadingAnimation = stillLeading }; var playback = new NamedAnimationPlayback(runtime);
+        var cast = playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true, AnimationWeaponHold.Shoulder,
+            playback.ReserveEquipmentPlayback(1), liftTorchHoldInPlace: true);
+        playback.TrackWindup(1, tracked ? cast : null);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
+        var keepsQueue = tracked && hasQueuedAction;
+
+        playback.InvalidateEquipmentPlayback(1).Should().Be(!keepsQueue, "true makes the caller play an idle, which erases the queue");
+
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "", "the hold mappings fit the old weapon only");
+        runtime.Actions.Should().HaveCount(hasQueuedAction ? 1 : 0);
+        runtime.ReadyPose.Should().Be(keepsQueue && stillLeading, "an action that replaced the clip keeps its own animation");
+        runtime.LeadingAnimation.Should().Be(stillLeading, "the clip's place holds the queued action back until the cast is over");
+        playback.IsCurrent(1, cast).Should().Be(keepsQueue && stillLeading, "the cast must still be able to end what holds the queue");
+        playback.InvalidateEquipmentPlayback(1).Should().BeFalse("equipping the next weapon finds nothing left to end");
+    }
+
+    [Test] public void AThrowStillGoesFirstAfterAWeaponChangeWithSomethingQueued()
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime); var order = new List<string>();
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20, equipmentRequest: playback.ReserveEquipmentPlayback(1)));
+        runtime.Actions.Enqueue(() => order.Add("move"));
+        playback.InvalidateEquipmentPlayback(1);
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
+
+        runtime.RunActions();
+        order.Should().Equal("throw", "move");
+        runtime.Token.Should().BeEmpty();
+    }
+
     [TestCase(true, true)]
     [TestCase(true, false)]
     [TestCase(false, true)]
@@ -670,6 +707,8 @@ public class NamedAnimationPlaybackTests
         {
             for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
         }
+        public bool ReadyPose;
+        public bool ShowReadyPose(uint creature) => LeadingAnimation && (ReadyPose = true);
         public bool HasOtherActions(uint creature) => Actions.Count > 0;
         public void RunActions() { while (Actions.TryDequeue(out var action)) action(); }
         public void Schedule(float seconds, Action callback)

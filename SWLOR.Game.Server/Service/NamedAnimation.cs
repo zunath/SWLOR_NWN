@@ -223,6 +223,7 @@ public static class NamedAnimation
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
         public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
         public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public bool ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }

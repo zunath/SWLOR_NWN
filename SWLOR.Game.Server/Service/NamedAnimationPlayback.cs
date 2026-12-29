@@ -49,7 +49,8 @@ public sealed class NamedAnimationPlayback
 
     /// <summary>
     /// Invalidates pending requests and immediately releases an owned restricted or weapon-held pose
-    /// without cancelling gameplay actions.
+    /// without cancelling gameplay actions. True when the caller must play an idle to end the pose, which erases what the
+    /// creature has queued. A cast's clip with something queued behind it therefore ends without one.
     /// </summary>
     public bool InvalidateEquipmentPlayback(uint creature)
     {
@@ -60,6 +61,14 @@ public sealed class NamedAnimationPlayback
         var token = _runtime.GetToken(creature);
         bool Owns(string active) => active != null && (token == active || token == EndingPrefix + active);
         if (!Owns(restrictedToken) && !Owns(heldToken)) return false;
+        if (IsTrackedWindup(creature, token) && _runtime.HasOtherActions(creature))
+        {
+            // The clip keeps its place at the head of the queue, so the next action cannot break the cast by starting early,
+            // and the cast still ends or replaces it through its token.
+            if (IsCurrent(creature, token) && _runtime.ShowReadyPose(creature)) ClearMappings(creature);
+            else ReleaseForNativePlayback(creature);
+            return false;
+        }
         ReleaseForNativePlayback(creature);
         return true;
     }
@@ -218,17 +227,21 @@ public sealed class NamedAnimationPlayback
             ForgetPlayback(creature, endingToken);
             return;
         }
-        var liftedTorch = _torchPlaybackTokens.Remove(creature);
+        ClearMappings(creature);
         ForgetPlayback(creature, endingToken);
+        _runtime.SetToken(creature, "");
+    }
+
+    private void ClearMappings(uint creature)
+    {
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
         _runtime.Replace(creature, HoldCarrierSource, "");
         _runtime.Replace(creature, RifleHoldSource, "");
         _runtime.Replace(creature, ShoulderHoldSource, "");
-        if (liftedTorch)
+        if (_torchPlaybackTokens.Remove(creature))
             _runtime.Replace(creature, TorchHoldSource, "");
-        _runtime.SetToken(creature, "");
     }
 
     public void Stop(uint creature, bool cancelQueuedAnimation = false)

@@ -129,6 +129,9 @@ public class EquipmentAnimationPlaybackTests
         AssertEquipmentPlayback(activationCalls.Where(call => !IsOtherGripWindup(call)), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
         AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "AnimationEquipmentRequirement.Unrestricted");
         activationCalls.Where(IsOtherGripWindup).Should().OnlyContain(call => call.ArgumentList.Arguments.Any(arg => arg.ToString() == "endOnEquipmentChange: true"));
+        activationCalls.Where(call => call.Expression.ToString() == "NamedAnimation.Play" && !IsOtherGripWindup(call)).Should().OnlyContain(call =>
+            call.ArgumentList.Arguments.Any(arg => arg.ToString() == "endOnEquipmentChange: AbilityAnimationBinding.IsReleasePaced(ability)"),
+            "a cast begun unarmed must end its clip like any other when a rifle is drawn");
         AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Queue", "ability.AnimationEquipmentRequirement");
         var queued = activation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
         AssertCreatureBinding(queued.DescendantNodes().OfType<InvocationExpressionSyntax>(), "QueuedClip");
@@ -200,6 +203,7 @@ public class EquipmentAnimationPlaybackTests
         public void ClearActions(uint creature) => ActionsCleared++;
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool ShowReadyPose(uint creature) => false;
         public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Callbacks.Add(callback);
     }

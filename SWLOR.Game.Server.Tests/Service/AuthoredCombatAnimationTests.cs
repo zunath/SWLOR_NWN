@@ -155,6 +155,7 @@ public class AuthoredCombatAnimationTests
         public void ClearActions(uint creature) => throw new InvalidOperationException("Swing remapping must not clear the action queue.");
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool ShowReadyPose(uint creature) => false;
         public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Timeouts.Add(callback);
     }

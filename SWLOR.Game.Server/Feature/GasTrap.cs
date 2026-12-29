@@ -1,6 +1,7 @@
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature
@@ -30,6 +31,10 @@ namespace SWLOR.Game.Server.Feature
             {
                 return;
             }
+
+            // The status effect pipeline checks immunity only against a hostile source, which the area is not.
+            if (GetIsImmune(creature, ImmunityType.Poison) || Resistance.HasImmunity(creature, ResistanceType.Poison))
+                return;
 
             // The cloud and a one-shot trap vanish before the poison ends. The area lasts, and it has no Agility to scale the damage.
             StatusEffect.ApplyStatusEffect(GetArea(cloud), creature, typeof(PoisonStatusEffect), PoisonDurationSeconds);

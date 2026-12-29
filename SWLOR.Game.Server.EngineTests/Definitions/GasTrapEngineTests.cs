@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Area;
@@ -9,6 +10,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     public static class GasTrapEngineTests
     {
+        // A literal, so a change to the production duration fails here.
+        private const float ExpectedPoisonSeconds = 30f;
         private const string LastingPenaltyTag = "GAS_TRAP_TEST_TAGGED";
 
         [EngineTest("Stock gas traps apply timed, treatable Poison instead of permanent Vitality loss", Category = "GasTrap", TimeoutSeconds = 180f)]
@@ -34,12 +37,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssignCommand(target, () => ActionForceMoveToLocation(trapLocation, true));
                 await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(target)), 15f, $"{type} creates its cloud");
                 var cloud = FindCloud(target);
+                ctx.Track(cloud);
                 ctx.AssertEqual(cloudScript, GetEventScript(cloud, EventScript.AreaOfEffect_OnObjectEnter), $"{type} cloud script");
 
                 await ctx.WaitUntilAsync(() => IsPoisoned(target), 10f, $"{type} poisons");
                 var remaining = RemainingPoison(target);
-                ctx.Assert(remaining > GasTrap.PoisonDurationSeconds - 2f && remaining <= GasTrap.PoisonDurationSeconds,
-                    $"{type} poison lasts {GasTrap.PoisonDurationSeconds}s, {remaining}s left on arrival");
+                ctx.Assert(remaining > ExpectedPoisonSeconds - 2f && remaining <= ExpectedPoisonSeconds,
+                    $"{type} poison lasts {ExpectedPoisonSeconds}s, {remaining}s left on arrival");
                 ctx.AssertEqual(vitality, GetAbilityScore(target, AbilityType.Vitality), $"{type} leaves Vitality alone");
                 ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.AbilityDecrease), $"{type} ability decreases");
                 ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.Poison), $"{type} native poison");
@@ -62,8 +66,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var cured = await SpawnTargetAsync(ctx, 5f);
             var occupant = await SpawnTargetAsync(ctx, 6f);
             var entrant = await SpawnTargetAsync(ctx, -12f);
-            ApplyEffectAtLocation(DurationType.Temporary,
-                EffectAreaOfEffect(AreaOfEffect.FogAcid, ScriptName.OnDeadlyGasTrapCloud, "****", "****"), GetLocation(cured), 40f);
+            await CreateCloudAsync(ctx, cured, 40f);
             await ctx.WaitUntilAsync(() => IsPoisoned(cured) && IsPoisoned(occupant), 10f, "both occupants are poisoned");
             ctx.Assert(!IsPoisoned(entrant), "the entrant starts outside the cloud");
 
@@ -89,17 +92,69 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var target = await SpawnTargetAsync(ctx, 5f);
             var health = GetCurrentHitPoints(target);
-            ApplyEffectAtLocation(DurationType.Temporary,
-                EffectAreaOfEffect(AreaOfEffect.FogAcid, ScriptName.OnDeadlyGasTrapCloud, "****", "****"), GetLocation(target), 12f);
+            await CreateCloudAsync(ctx, target, 12f);
 
             await ctx.WaitUntilAsync(() => IsPoisoned(target), 10f, "gas poisons");
             var started = DateTime.UtcNow;
             await ctx.WaitUntilAsync(() => GetCurrentHitPoints(target) < health, 15f, "Poison deals damage");
             await ctx.WaitUntilAsync(() => !IsPoisoned(target), 45f, "Poison expires");
             var elapsed = (DateTime.UtcNow - started).TotalSeconds;
-            ctx.Assert(elapsed >= GasTrap.PoisonDurationSeconds - 2f && elapsed <= GasTrap.PoisonDurationSeconds + 8f,
+            ctx.Assert(elapsed >= ExpectedPoisonSeconds - 2f && elapsed <= ExpectedPoisonSeconds + 8f,
                 $"Poison lasted {elapsed:F1}s");
             ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.AbilityDecrease), "ability decreases after expiry");
+        }
+
+        [EngineTest("Gas does not poison creatures immune to poison", Category = "GasTrap", TimeoutSeconds = 60f)]
+        public static async Task ImmuneCreaturesAreNotPoisoned(EngineTestContext ctx)
+        {
+            var native = await SpawnTargetAsync(ctx, 4f);
+            var resistant = await SpawnTargetAsync(ctx, 5f);
+            var ordinary = await SpawnTargetAsync(ctx, 6f);
+            ApplyEffectToObject(DurationType.Permanent, EffectImmunity(ImmunityType.Poison), native);
+            var immunity = new Antitoxin1StatusEffect();
+            immunity.StatGroup.Resists[ResistanceType.Poison] = Resistance.MaximumResistance;
+            ctx.Assert(StatusEffect.ApplyStatusEffect(resistant, resistant, immunity, 60f), "SWLOR immunity applies");
+            await ctx.WaitFrameAsync();
+            ctx.Assert(GetIsImmune(native, ImmunityType.Poison) && !Resistance.HasImmunity(native, ResistanceType.Poison), "native immunity only");
+            ctx.Assert(!GetIsImmune(resistant, ImmunityType.Poison) && Resistance.HasImmunity(resistant, ResistanceType.Poison), "SWLOR immunity only");
+
+            await CreateCloudAsync(ctx, resistant, 12f);
+            await ctx.WaitUntilAsync(() => IsPoisoned(ordinary), 10f, "the ordinary creature is poisoned");
+            await ctx.DelaySecondsAsync(2f);
+
+            ctx.Assert(!IsPoisoned(native), "native poison immunity stops gas");
+            ctx.Assert(!IsPoisoned(resistant), "full Poison Resistance stops gas");
+        }
+
+        [EngineTest("Curing a replaced Poison removes the Defense penalty its earlier source applied", Category = "GasTrap", TimeoutSeconds = 120f)]
+        public static async Task CureRemovesPenaltyFromEarlierSource(EngineTestContext ctx)
+        {
+            var firstEnemy = await SpawnTargetAsync(ctx, -12f);
+            var secondEnemy = await SpawnTargetAsync(ctx, -14f);
+            foreach (var replacedByGas in new[] { true, false })
+            {
+                var target = await SpawnTargetAsync(ctx, 5f);
+                ctx.Assert(StatusEffect.ApplyStatusEffect(firstEnemy, target, typeof(PoisonStatusEffect), 30f), "the first enemy poisons");
+                await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), firstEnemy),
+                    15f, "the first tick lowers Defense");
+
+                var cloud = OBJECT_INVALID;
+                if (replacedByGas)
+                    cloud = await CreateCloudAsync(ctx, target, 12f);
+                else
+                    ctx.Assert(StatusEffect.ApplyStatusEffect(secondEnemy, target, typeof(PoisonStatusEffect), 30f), "the second enemy poisons");
+                await ctx.WaitUntilAsync(() => !StatusEffect.HasStatusEffect(target, typeof(PoisonStatusEffect), firstEnemy), 5f, "Poison is replaced");
+                ctx.Assert(IsPoisoned(target) && StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect), firstEnemy),
+                    "the new Poison has not ticked yet, so the penalty is still the first enemy's");
+
+                StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
+                ctx.Assert(!IsPoisoned(target), "Poison is cured");
+                ctx.Assert(!StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect)),
+                    $"no Defense penalty outlives the cure (replaced by gas: {replacedByGas})");
+                DestroyObject(cloud);
+                DestroyObject(target);
+                await ctx.WaitFrameAsync();
+            }
         }
 
         [EngineTest("Login cleanup removes native poison drain and keeps tagged and timed penalties", Category = "GasTrap", TimeoutSeconds = 60f)]
@@ -140,6 +195,18 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             AssignCommand(target, () => ClearAllActions());
             return target;
+        }
+
+        /// <summary>Creates the cloud of the stock Deadly Gas trap script. The context removes it, so it never reaches the next test.</summary>
+        private static async Task<uint> CreateCloudAsync(EngineTestContext ctx, uint creature, float seconds)
+        {
+            ctx.Assert(!GetIsObjectValid(FindCloud(creature)), "no earlier cloud is left");
+            ApplyEffectAtLocation(DurationType.Temporary,
+                EffectAreaOfEffect(AreaOfEffect.FogAcid, ScriptName.OnDeadlyGasTrapCloud, "****", "****"), GetLocation(creature), seconds);
+            await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(creature)), 5f, "the cloud appears");
+            var cloud = FindCloud(creature);
+            ctx.Track(cloud);
+            return cloud;
         }
 
         private static bool IsPoisoned(uint creature) => StatusEffect.HasStatusEffect(creature, typeof(PoisonStatusEffect));

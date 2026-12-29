@@ -108,7 +108,7 @@ public static class QuickCastEngineTests
         ctx.Assert(!CreaturePlugin.GetKnowsFeat(player, FeatType.AutoCastInnervate1), "disabling removes automatic native feat");
     }
 
-    [EngineTest("Quick cast refuses while dazed and allows a cast once the daze is being removed", Category = "QuickCast", TimeoutSeconds = 30f)]
+    [EngineTest("Quick cast refuses while paralyzed and allows a cast once the paralysis is being removed", Category = "QuickCast", TimeoutSeconds = 30f)]
     public static async Task DazeBlocksQuickCastUntilRemoved(EngineTestContext ctx)
     {
         using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
@@ -121,25 +121,29 @@ public static class QuickCastEngineTests
         CreaturePlugin.AddFeat(player, FeatType.Innervate1);
         ctx.SetResources(player, 100, 100);
         QuickCast.ApplyPreferences(player);
-        var dazedError = string.Empty;
-        var dazedCast = true;
+        var blockedWhileApplied = false;
+        var heldError = string.Empty;
+        var heldCast = true;
         var removedCast = false;
         var removedError = string.Empty;
         await ctx.ExecuteInCreatureContextAsync(player, () =>
         {
-            ApplyEffectToObject(DurationType.Temporary, EffectDazed(), player, 10f);
-            dazedCast = QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out dazedError);
+            // Not a mind effect, so no immunity of the test character can stop it landing.
+            ApplyEffectToObject(DurationType.Temporary, TagEffect(EffectCutsceneParalyze(), "QUICK_CAST_TEST_HOLD"), player, 10f);
+            blockedWhileApplied = QuickCast.IsBlockedFromCasting(player);
+            heldCast = QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out heldError);
             // The engine keeps a removed effect in its applied-effect array until the script ends.
             for (var effect = GetFirstEffect(player); GetIsEffectValid(effect); effect = GetNextEffect(player))
             {
-                if (GetEffectType(effect) == EffectTypeScript.Dazed)
+                if (GetEffectTag(effect) == "QUICK_CAST_TEST_HOLD")
                     RemoveEffect(player, effect);
             }
             removedCast = QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out removedError);
         });
-        ctx.Assert(!dazedCast, "A dazed player cannot quick cast");
-        ctx.AssertEqual("You cannot use an ability while incapacitated.", dazedError, "Daze is the reason");
-        ctx.Assert(removedCast, $"A daze being removed no longer blocks quick cast: {removedError}");
+        ctx.Assert(blockedWhileApplied, "The paralysis landed and blocks quick cast");
+        ctx.Assert(!heldCast, "A paralyzed player cannot quick cast");
+        ctx.AssertEqual("You cannot use an ability while incapacitated.", heldError, "Paralysis is the reason");
+        ctx.Assert(removedCast, $"A paralysis being removed no longer blocks quick cast: {removedError}");
     }
 
     [EngineTest("Normal hostile feat events use a live queued enemy and reject missing or stale targets", Category = "QuickCast", TimeoutSeconds = 45f)]

@@ -116,11 +116,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 // Lift the daze: the cancelled ability must not come back on the attacker's next landed hit
                 // (the pending second end, or the next swing if that end was dropped while dazed).
-                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                {
-                    StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker);
-                    ActionAttack(target);
-                });
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker));
+                // An attack ordered while the native daze is still on fails at once and leaves the queue.
+                await ctx.WaitUntilAsync(() => !Ability.IsIncapacitated(attacker), 5f, "the daze to be fully removed");
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => { ClearAllActions(); ActionAttack(target); });
                 await ctx.WaitUntilAsync(() => _hits.Count > 0, 10f, "the attacker's next ordinary hit");
                 ctx.AssertEqual(0, impactCount, "The next hit does not deliver the cancelled ability");
                 ctx.AssertEqual(weapon, _hits[0].Weapon, "The next hit strikes with the double weapon");

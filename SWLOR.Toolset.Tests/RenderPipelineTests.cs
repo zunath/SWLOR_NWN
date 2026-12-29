@@ -571,8 +571,7 @@ namespace SWLOR.Toolset.Tests
         public void HelmetTwoTwoThree_ViewportReleasesOldHoodColors()
         {
             var viewport = new SwlorAreaViewportMaterialProvider(BuildHakOnlyIndex());
-            // Even colors are preset dyes and odd ones custom, each over its own preset.
-            RgbaImage Hood(int color) => viewport.Resolve(new AreaViewportMaterialRequest(
+            RgbaImage DyedHood(int preset, int saved) => viewport.Resolve(new AreaViewportMaterialRequest(
                 "helm_223",
                 "helm_223",
                 new RenderMesh
@@ -586,17 +585,29 @@ namespace SWLOR.Toolset.Tests
                 {
                     Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
                     Position = default, Orientation = System.Numerics.Vector2.UnitX,
-                    LayerColorIndices = new Dictionary<int, int> { [4] = color },
-                    TintMapOverrides = color % 2 == 0
+                    LayerColorIndices = new Dictionary<int, int> { [4] = preset },
+                    TintMapOverrides = saved == 0
                         ? new Dictionary<string, int>()
                         : new Dictionary<string, int>
                         {
-                            [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] =
-                                new TintMapColor(200, 40, (byte)color).ToStoredValue()
+                            [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] = saved
                         }
                 },
                 null,
                 default)).Diffuse!;
+
+            // Even colors are preset dyes and odd ones custom, each over its own preset.
+            RgbaImage Hood(int color) =>
+                DyedHood(color, color % 2 == 0 ? 0 : new TintMapColor(200, 40, (byte)color).ToStoredValue());
+
+            // One texture per color drawn, however the item stores it.
+            var custom = new TintMapColor(10, 200, 90).ToStoredValue();
+            DyedHood(5, custom).Should().BeSameAs(DyedHood(9, custom), "a custom color hides the preset");
+            DyedHood(5, 21).Should().BeSameAs(DyedHood(20, 0), "a saved preset draws that preset");
+            const int Invalid = 100_000;
+            DyedHood(5, Invalid).Should().BeSameAs(DyedHood(5, 0), "an invalid saved color is ignored");
+            DyedHood(5, Invalid).Should().NotBeSameAs(DyedHood(9, Invalid), "the preset still shows then");
+            viewport.Invalidate();
 
             // The packaged viewport resolves a request once and keeps its texture until the revision changes.
             var uploaded = new Dictionary<int, RgbaImage>();
@@ -754,6 +765,8 @@ namespace SWLOR.Toolset.Tests
             var sphere = reflection!.CopyRgbaBytes();
             (int R, int G, int B) Reflected(double right, double up, double back)
             {
+                var length = Math.Sqrt(right * right + up * up + back * back);
+                (right, up, back) = (right / length, up / length, back / length);
                 var scale = 2 * Math.Sqrt(right * right + up * up + (back + 1) * (back + 1));
                 var x = (int)((right / scale + 0.5) * reflection.Width);
                 var y = (int)((0.5 - up / scale) * reflection.Height);

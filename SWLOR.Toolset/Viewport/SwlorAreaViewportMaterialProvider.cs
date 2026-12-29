@@ -229,11 +229,10 @@ public sealed class SwlorAreaViewportMaterialProvider :
         // Only Cloth 1 takes a color, so nothing else may split the cache.
         var savedColor = TintMapOverrides.GetMaterialColor(
             overrides, materialName, TintMapLayerType.Cloth1, armorPart);
-        var layer = (int)TintMapLayerType.Cloth1;
-        var paletteColor = colors is not null && colors.TryGetValue(layer, out var color) ? color : 0;
+        var hoodColor = TintMapTextureRenderer.SelectDrawnColor(savedColor, colors, (int)TintMapLayerType.Cloth1);
         var key = new TextureSurfaceKey(
             "authored-mask|" + materialName.Trim().ToLowerInvariant(),
-            $"{savedColor}|{paletteColor}");
+            hoodColor.ToString());
         lock (_cacheLock)
         {
             if (_textureCache.TryGetValue(key, out var cached))

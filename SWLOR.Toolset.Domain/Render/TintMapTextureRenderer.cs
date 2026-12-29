@@ -34,6 +34,26 @@ namespace SWLOR.Toolset.Domain.Render
         }
 
         /// <summary>
+        /// The one color a layer is drawn with: a custom RGB stored value, or else a palette index.
+        /// Selections that return the same value draw the same pixels.
+        /// </summary>
+        public static int SelectDrawnColor(
+            int savedValue,
+            IReadOnlyDictionary<int, int>? layerColorIndices,
+            int layerValue)
+        {
+            if (TintMapColor.TryFromStoredValue(savedValue, out _))
+                return savedValue;
+
+            var paletteIndex = savedValue > 0 && savedValue <= TintMapMaterialRegistry.PaletteColorCount
+                ? savedValue - 1
+                : layerColorIndices != null && layerColorIndices.TryGetValue(layerValue, out var standardIndex)
+                    ? standardIndex
+                    : 0;
+            return Math.Clamp(paletteIndex, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
+        }
+
+        /// <summary>
         /// Whether only Cloth 1 takes dyes and every other layer shows the texture0 artwork
         /// (helmet 223's hood and mask).
         /// </summary>
@@ -143,17 +163,12 @@ namespace SWLOR.Toolset.Domain.Render
                     tintLayer,
                     armorPart);
 
-                var isCustom = TintMapColor.TryFromStoredValue(savedValue, out var customColor);
+                var drawnColor = SelectDrawnColor(savedValue, layerColorIndices, layerValue);
+                var isCustom = TintMapColor.TryFromStoredValue(drawnColor, out var customColor);
                 var paletteIndex = isCustom
                     // Custom RGB is shaded with its nearest palette swatch's row, like the tint shaders.
                     ? TintMapPaletteColors.GetClosestColorId(tintLayer, customColor)
-                    : savedValue > 0 &&
-                      savedValue <= TintMapMaterialRegistry.PaletteColorCount
-                        ? savedValue - 1
-                        : layerColorIndices != null &&
-                          layerColorIndices.TryGetValue(layerValue, out var standardIndex)
-                            ? standardIndex
-                            : 0;
+                    : drawnColor;
                 paletteIndex = Math.Clamp(paletteIndex, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
                 var definition = TintMapMaterialRegistry.GetLayer(tintLayer);
                 var imageRow = PaletteImageRow(palette, definition.PaletteBaseRow + paletteIndex);

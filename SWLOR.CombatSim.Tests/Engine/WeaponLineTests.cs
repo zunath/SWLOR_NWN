@@ -357,6 +357,27 @@ public class WeaponLineTests
         Diagnostic(sim, "Victim", "OrdinaryAttempts").Should().BeGreaterThan(swings);
     }
 
+    [Test]
+    public void GroundQuake_ConversionDoesNotPullForwardASwingDueAfterTheKnockdown()
+    {
+        const double swingDue = 10;
+        var attacker = Fighter("Attacker");
+        attacker.Abilities.Add(new() { Feat = "GroundQuake2", Target = AbilityTarget.Self });
+        var victim = Fighter("Victim");
+        victim.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
+        var sim = Duel(attacker, victim);
+        var target = sim.Get("Victim");
+        target.NextAttackAt = swingDue;
+        target.Weapon.Control.TryDaze(0, 15).Should().BeTrue();
+        SimulationClock.RunUntil(sim, () => Diagnostic(sim, "Attacker", "DazesConverted") == 1, 5, "a converted daze");
+        target.Weapon.Control.KnockdownUntil.Should().BeLessThan(swingDue - 1);
+        target.NextAttackAt.Should().Be(swingDue);
+        SimulationClock.RunUntil(sim, swingDue - 0.1);
+        Diagnostic(sim, "Victim", "OrdinaryAttempts").Should().Be(0);
+        SimulationClock.RunUntil(sim, swingDue + 0.2);
+        Diagnostic(sim, "Victim", "OrdinaryAttempts").Should().Be(1);
+    }
+
     [TestCase("None", 0, 0, 0)]
     [TestCase("Hamstring", 1, 1, 0)]
     [TestCase("Dazed", 1, 0, 1)]

@@ -406,6 +406,11 @@ public class NamedAnimationPlaybackTests
         playback.IsCurrent(1, next).Should().BeTrue();
         runtime.Replacements[NamedAnimationPlayback.HoldCarrierSource].Should().Be("sw_next");
         playback.InvalidateEquipmentPlayback(1).Should().BeTrue("the newer clip still ends with its weapon");
+
+        Lift();
+        runtime.Valid = false;
+        runtime.Callbacks[^1]();
+        Entries(playback).Should().BeEmpty("a caster who left mid-throw is forgotten");
     }
 
     [TestCase(true)]
@@ -525,7 +530,7 @@ public class NamedAnimationPlaybackTests
     {
         object Field(string name) => typeof(NamedAnimationPlayback)
             .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
-        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens" }
+        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens", "_holdLiftTokens" }
             .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
         var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
             .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));

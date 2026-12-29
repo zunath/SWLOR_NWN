@@ -568,6 +568,47 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public void HelmetTwoTwoThree_ViewportKeepsOnlyRecentHoodColors()
+        {
+            var viewport = new SwlorAreaViewportMaterialProvider(BuildHakOnlyIndex());
+            RgbaImage Hood(int blue) => viewport.Resolve(new AreaViewportMaterialRequest(
+                "helm_223",
+                "helm_223",
+                new RenderMesh
+                {
+                    NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                    Positions = [], Normals = [], TexCoords = [], Indices = [],
+                    Transform = System.Numerics.Matrix4x4.Identity
+                },
+                null,
+                new InstanceMarker
+                {
+                    Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
+                    Position = default, Orientation = System.Numerics.Vector2.UnitX,
+                    LayerColorIndices = new Dictionary<int, int>(),
+                    TintMapOverrides = new Dictionary<string, int>
+                    {
+                        [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] =
+                            new TintMapColor(200, 40, (byte)blue).ToStoredValue()
+                    }
+                },
+                null,
+                default)).Diffuse!;
+
+            var kept = Hood(0);
+            var dropped = Hood(1);
+            for (var blue = 2; blue < 17; blue++)
+            {
+                Hood(blue);
+                Hood(0).Should().BeSameAs(kept, "a color still in use is not composed again");
+            }
+
+            var again = Hood(1);
+            again.Should().NotBeSameAs(dropped, "colors no longer in use are released");
+            again.CopyRgbaBytes().Should().Equal(dropped.CopyRgbaBytes());
+        }
+
+        [Test]
         public void HelmetTwoTwoThree_PreviewsDyeOnlyTheHoodOverItsArtwork()
         {
             var index = BuildHakOnlyIndex();

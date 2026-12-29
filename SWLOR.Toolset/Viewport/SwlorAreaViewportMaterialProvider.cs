@@ -15,11 +15,15 @@ public sealed class SwlorAreaViewportMaterialProvider :
     IAreaViewportMaterialProvider,
     IAreaViewportMeshMetadataProvider
 {
+    // Every custom color composes a full texture, so color editing must not keep them all.
+    private const int MaxCachedAuthoredMasks = 16;
+
     private readonly ResourceIndex _resources;
     private readonly object _cacheLock = new();
     private readonly Dictionary<string, MtrDocument?> _parsedMaterialCache =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TextureSurfaceKey, CachedTextureSurface?> _textureCache = new();
+    private readonly LinkedList<TextureSurfaceKey> _authoredMaskOrder = new();
     private readonly Dictionary<SurfaceKey, ResolvedSurface?> _surfaceCache = new();
     private long _revision;
 
@@ -36,6 +40,7 @@ public sealed class SwlorAreaViewportMaterialProvider :
         {
             _parsedMaterialCache.Clear();
             _textureCache.Clear();
+            _authoredMaskOrder.Clear();
             _surfaceCache.Clear();
         }
         Interlocked.Increment(ref _revision);
@@ -216,8 +221,16 @@ public sealed class SwlorAreaViewportMaterialProvider :
             $"{savedColor}|{paletteColor}");
         lock (_cacheLock)
         {
+            _authoredMaskOrder.Remove(key);
+            _authoredMaskOrder.AddFirst(key);
             if (_textureCache.TryGetValue(key, out var cached))
                 return cached?.Pixels;
+
+            if (_authoredMaskOrder.Count > MaxCachedAuthoredMasks)
+            {
+                _textureCache.Remove(_authoredMaskOrder.Last!.Value);
+                _authoredMaskOrder.RemoveLast();
+            }
 
             CachedTextureSurface? surface;
             try

@@ -51,8 +51,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             if (IsBeingReplaced)
                 return;
 
-            var source = GetIsObjectValid(Source) ? Source : creature;
-            StatusEffect.RemoveStatusEffect(creature, typeof(PoisonDefensePenaltyStatusEffect), source, false);
+            // Poison does not stack, but its replacement can have another source than the tick that applied the penalty.
+            StatusEffect.RemoveStatusEffect(creature, typeof(PoisonDefensePenaltyStatusEffect), false);
         }
     }
 }

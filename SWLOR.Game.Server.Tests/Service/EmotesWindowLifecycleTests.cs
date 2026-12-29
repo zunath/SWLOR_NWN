@@ -34,6 +34,7 @@ public class EmotesWindowLifecycleTests
             public class ViewModel
             {
                 public GuiRectangle Geometry = new();
+                public GuiRectangle GeometryToSave => Geometry;
                 public uint BoundTo;
                 public int Binds, Closes;
                 public void Bind(uint player, int token, GuiRectangle initial, GuiWindowType type,

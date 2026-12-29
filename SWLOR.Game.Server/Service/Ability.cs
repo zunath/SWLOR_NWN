@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
@@ -777,6 +778,16 @@ namespace SWLOR.Game.Server.Service
             return _lastActivationDenial;
         }
 
+        /// <summary>
+        /// Returns true while the creature carries an incapacitating status effect (dazed, stunned or
+        /// knocked down) or a native effect that stops it from using abilities, such as sleep.
+        /// </summary>
+        public static bool IsIncapacitated(uint creature)
+        {
+            return StatusEffect.HasStatusEffectCategory(creature, StatusEffectCategory.Incapacitating) ||
+                   AppliedEffects.HasScriptType(creature, AbilityIncapacitationPolicy.BlocksAbilityUse);
+        }
+
         public static bool CanUseAbility(
             uint activator,
             uint target,
@@ -833,6 +844,14 @@ namespace SWLOR.Game.Server.Service
             if (!GetCommandable(activator))
             {
                 return Deny("You cannot take actions at this time.");
+            }
+
+            // Dazed, stunned, asleep, paralyzed, petrified and knocked down creatures cannot use
+            // abilities. Nothing else stops them: a dazed player's hotbar feat use still reaches
+            // UsePerkFeat.UseFeat, and NPC AI and quick cast start abilities here directly.
+            if (IsIncapacitated(activator))
+            {
+                return Deny(AbilityIncapacitationPolicy.DenialMessage);
             }
 
             // Must be within line of sight.
@@ -2740,6 +2759,7 @@ namespace SWLOR.Game.Server.Service
                 trackedImpact.Sequence.TryTriggerDamageRider($"TechniqueHitProcs:{target}");
             // Hostile abilities raise no attack or damage events when they only apply status effects.
             Music.StartBattleTheme(target, activator);
+            PersonalCombat.Record(activator, target);
 
             // Register the combat point before applying damage. A lethal hit resolves the target's
             // death (and its skill XP distribution) synchronously during EffectDamage below, so
@@ -2941,6 +2961,7 @@ namespace SWLOR.Game.Server.Service
                 damageType = ResolveWeaponAbilityDamageType(activator, skillType, damageType, trackedImpact);
             Combat.TrackHostileAbilityActivity(activator);
             Combat.TrackHostileDefensiveCombatEntryActivity(target, activator);
+            PersonalCombat.Record(activator, target);
             // Before the hit roll, so a missed ability still starts the battle theme.
             Music.StartBattleTheme(target, activator);
             var perkType = trackedImpact?.Ability?.EffectiveLevelPerkType ?? PerkType.Invalid;

@@ -846,11 +846,12 @@ out.append("Each style at the tier's Piloting rank, with every row it has by the
            "landed shots miss), Concussion Barrage (on the target only, with fragmentation), Proximity Warheads (15% of "
            "launcher cycle hits add 8 damage) and Saturation Fire (the second area launcher hit within 30 s leaves the "
            "target Exposed, -15% Defense, for 30 s); Bulwark's Bulwark trait (+Defense %); Command's Focus Fire (+damage "
-           "dealt, 30 s on a 24 s cooldown, so always on, its capacitor cost taken off the regen). Not modeled, so style output there is unvalidated: area hits on "
+           "dealt, 30 s on a 36 s cooldown, 45 s at rank III, 4 s longer with Command Presence from rank 35, so averaged over its "
+           "uptime, its capacitor cost taken off the regen). Not modeled, so style output there is unvalidated: area hits on "
            "other ships, Cluster Warheads, Dazed, Point Blank Burst's Evasion, Double Shot's crit capacitor refund, High Noon, "
            "the stances, "
            "Evasive Reload, Mobile Footwork, Bombardier's Rhythm, Defiance and Shield Ram riders, Critical Ward, "
-           "Unbreakable, Invincible, goads and threat, Emergency Repair, Mark Target, Break Formation, Formation and the "
+           "Unbreakable, Invincible, goads and threat, Focus Fire III's Accuracy, Emergency Repair, Mark Target, Break Formation, Formation and the "
            "capstones.\n")
 
 # R2. Ace against the other styles at T5 on the three Small combat hulls (the review's Sustained Fire band)

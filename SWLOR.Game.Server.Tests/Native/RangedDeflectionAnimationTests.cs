@@ -24,6 +24,7 @@ public class RangedDeflectionAnimationTests
     [TestCase(BaseItem.Katana, BaseItem.Invalid, TestName = "A katana parries")]
     [TestCase(BaseItem.Longsword, BaseItem.Longsword, TestName = "Two vibroblades parry")]
     [TestCase(BaseItem.Longsword, BaseItem.Lightsaber, TestName = "A vibroblade and an off-hand lightsaber parry")]
+    [TestCase(BaseItem.Katar, BaseItem.Dagger, TestName = "A katar and an off-hand vibroknife parry")]
     [TestCase(BaseItem.Dagger, BaseItem.Invalid, TestName = "A vibroknife parries")]
     [TestCase(BaseItem.Whip, BaseItem.Invalid, TestName = "A whip parries")]
     [TestCase(BaseItem.GreatSword, BaseItem.Invalid, TestName = "A heavy vibroblade parries")]

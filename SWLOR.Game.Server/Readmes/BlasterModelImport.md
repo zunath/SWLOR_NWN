@@ -937,8 +937,8 @@ space uses barrel **-Z** and grip **-Y**. The approved example's grip pivot is
 `(0, 0.03, 0.015)`; its six-degree pitch correction rotates around that pivot.
 Do not normalize every blaster to a compact pistol's total length. The example
 scale 9.6 is a starting point, not a batch-wide fit guarantee: source grip sizes
-vary. Refit oversized grips uniformly around the contact pivot and review both
-sides. Widen the review camera for long barrels rather than truncating the check.
+vary. Choose a new import's scale from the length its reference should have, then
+seat it by moving it, and review both sides. Widen the review camera for long barrels rather than truncating the check.
 
 The male human right-hand reference is `pmh0_handr001`. Custom pistol animation
 uses **bowshot**, whose hook retains its rest orientation; generic **xbowshot**
@@ -954,9 +954,19 @@ body families in the client. Some hand meshes have permanently open fingers.
 
 Measure each actual handle's butt, neck, width and depth. Compare sections at
 the fingers' contact positions; a sample near the butt or a single Z threshold
-does not establish palm contact. An oversized handle needs a uniform scale
-correction about its grip before seating it. Keep the weapon's proportions and
-inspect the palm, back of the hand and reverse side for gaps and penetration.
+does not establish palm contact.
+
+**Never resize a pistol that players already have to fit a hand.** Seat it by
+moving its root. Handles are drawn for guns of many sizes, so a big gun's handle
+may be thicker than the fist or show below it; that is accepted, a gap or a hand
+through the gun's body is not. If a gun cannot be seated at its own size, ask
+the owner. `PistolGripAssetTests` holds every selectable pistol to its length;
+record the approved length there when adding one. Good starting values on the
+male human fist: trigger about 65 mm above the hook (lower on a short handle, so
+its butt still reaches 26 mm below the hook), handle centred across the hand and
+5 to 10 mm behind the hook at finger height. The left hand sits about 25 mm
+higher on the gun than the right, so check both before settling the height.
+Inspect the palm, back of the hand and reverse side for gaps and penetration.
 Positive weapon-space Z raises a hanging pistol toward the wrist; choose its
 offset from those contact views rather than a common catalog-wide Z target.
 Preserve muzzle attachments and model animation tracks as well as visible

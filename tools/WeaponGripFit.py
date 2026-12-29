@@ -122,9 +122,9 @@ class Model:
     def _u32(self, offset: int) -> int:
         return struct.unpack_from("<I", self.data, offset)[0]
 
-    def _controllers(self, offset: int) -> tuple[tuple, tuple]:
-        """First position and orientation key of a node header."""
-        position, rotation = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0)
+    def _controllers(self, offset: int) -> tuple[tuple, tuple, float]:
+        """First position, orientation and scale key of a node header."""
+        position, rotation, scale = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), 1.0
         keys, count, values = self._u32(offset + 0x54), self._u32(offset + 0x58), self._u32(offset + 0x60)
         for index in range(count):
             kind, rows, _, start, columns = struct.unpack_from("<IHHHB", self.data, 12 + keys + index * 12)
@@ -132,13 +132,15 @@ class Model:
                 position = struct.unpack_from("<3f", self.data, 12 + values + start * 4)
             if kind == 20 and rows and columns == 4:
                 rotation = struct.unpack_from("<4f", self.data, 12 + values + start * 4)
-        return position, rotation
+            if kind == 36 and rows:
+                scale = struct.unpack_from("<f", self.data, 12 + values + start * 4)[0]
+        return position, rotation, scale
 
     def _walk(self, pointer: int, parent: int | None) -> None:
         offset, data = 12 + pointer, self.data
         name = data[offset + 32:offset + 64].split(b"\0", 1)[0].decode("latin1").lower()
-        position, rotation = self._controllers(offset)
-        local = transform(quaternion_matrix(rotation), position)
+        position, rotation, scale = self._controllers(offset)
+        local = transform(scale * quaternion_matrix(rotation), position)
         world = local if parent is None else self.nodes[parent]["world"] @ local
         node = dict(name=name, parent=parent, local=local, world=world, vertices=None, faces=None)
         is_mesh = self._u32(offset + 0x6C) & 0x20
@@ -231,7 +233,7 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
         key = parts[0].lower()
         if key == "node" and len(parts) >= 3:
             current = dict(kind=parts[1].lower(), name=parts[2].lower(), parent=None, position=np.zeros(3),
-                           rotation=np.eye(3), vertices=None, faces=None, render=True)
+                           rotation=np.eye(3), scale=1.0, vertices=None, faces=None, render=True)
             nodes.setdefault(current["name"], current)
             order.append(current)
         elif current is None:
@@ -242,6 +244,8 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
             current["position"] = np.array([float(value) for value in parts[1:4]])
         elif key == "orientation":
             current["rotation"] = axis_angle_matrix(*[float(value) for value in parts[1:5]])
+        elif key == "scale":
+            current["scale"] = float(parts[1])
         elif key == "render":
             current["render"] = parts[1] != "0"
         elif key == "verts":
@@ -254,7 +258,7 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
             current = None
 
     def world(node, depth=0) -> np.ndarray:
-        local = transform(node["rotation"], node["position"])
+        local = transform(node["scale"] * node["rotation"], node["position"])
         parent = nodes.get(node["parent"])
         if parent is None or parent is node or depth > 64:  # a root, or a model whose parents loop
             return local

@@ -1,5 +1,6 @@
 """Run with: python -m unittest discover -s tools/tests -p test_weapon_grip_fit.py"""
 import importlib.util
+import struct
 import unittest
 from pathlib import Path
 
@@ -123,6 +124,66 @@ endmodelgeom gun
         vertices, faces = fit.ascii_mesh(text)
         self.assertEqual(faces.tolist(), [[0, 1, 2]])
         np.testing.assert_allclose(vertices, [[0, 0.1, 0], [1, 0.1, 0], [0, -0.4, 0]], atol=1e-6)
+
+    def test_an_uncompiled_models_node_scale_is_applied_before_its_position(self):
+        text = """node dummy gun
+  parent NULL
+  position 0 0 1
+  scale 0.5
+endnode
+node trimesh body
+  parent gun
+  position 0 2 0
+  verts 3
+    0 0 0
+    1 0 0
+    0 1 0
+  faces 1
+    0 1 2 1 0 0 0 0
+endnode
+endmodelgeom gun
+"""
+        vertices, _ = fit.ascii_mesh(text)
+        np.testing.assert_allclose(vertices, [[0, 1, 1], [0.5, 1, 1], [0, 1.5, 1]], atol=1e-6)
+
+
+def compiled_triangle(root: dict[int, tuple], child: dict[int, tuple]) -> bytes:
+    """A compiled model of a dummy root and one triangle; each argument maps a controller kind to its values."""
+    size, nodes, keys = 0x800, (0x100, 0x300), (0x600, 0x700)
+    model = bytearray(size)
+    struct.pack_into("<I", model, 0x48, nodes[0])
+    for node, key, controllers in zip(nodes, keys, (root, child)):
+        values = key + 0x40
+        struct.pack_into("<II", model, node + 0x54, key, len(controllers))
+        struct.pack_into("<I", model, node + 0x60, values)
+        start = 0
+        for index, (kind, row) in enumerate(controllers.items()):
+            struct.pack_into("<IHHHB", model, key + 12 * index, kind, 1, 0, start, len(row))
+            struct.pack_into(f"<{len(row)}f", model, values + 4 * start, *row)
+            start += len(row)
+    struct.pack_into("<II", model, nodes[0] + 0x48, 0x5F0, 1)
+    struct.pack_into("<I", model, 0x5F0, nodes[1])
+    mesh = nodes[1]
+    struct.pack_into("<I", model, mesh + 0x6C, 0x21)
+    struct.pack_into("<II", model, mesh + 0x78, 0x5A0, 1)
+    struct.pack_into("<I", model, mesh + 0xDC, 1)
+    struct.pack_into("<IH", model, mesh + 0x22C, 0, 3)
+    struct.pack_into("<3H", model, 0x5A0 + 26, 0, 1, 2)
+    raw = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    return struct.pack("<III", 0, size, len(raw)) + bytes(model) + raw
+
+
+class CompiledScaleTests(unittest.TestCase):
+    def test_a_scaled_root_shrinks_everything_under_it_about_its_own_position(self):
+        data = compiled_triangle({8: (0, 0, 1), 36: (0.5,)}, {8: (0, 2, 0)})
+        vertices, _ = fit.Model(data).mesh()
+        np.testing.assert_allclose(vertices, [[0, 1, 1], [0.5, 1, 1], [0, 1.5, 1]], atol=1e-6)
+
+    def test_nested_scales_multiply_and_an_unscaled_model_keeps_its_size(self):
+        vertices, _ = fit.Model(compiled_triangle({36: (0.5,)}, {36: (0.5,)})).mesh()
+        np.testing.assert_allclose(vertices[1], [0.25, 0, 0], atol=1e-6)
+        vertices, _ = fit.Model(compiled_triangle({8: (0, 0, 1)}, {})).mesh()
+        np.testing.assert_allclose(vertices[1], [1, 0, 1], atol=1e-6)
 
 
 class RifleMoveTests(unittest.TestCase):

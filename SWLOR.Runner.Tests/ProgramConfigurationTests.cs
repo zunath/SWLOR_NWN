@@ -9,6 +9,7 @@ namespace SWLOR.Runner.Tests;
 public class ProgramConfigurationTests
 {
     private const string ValidSettings = "{ \"Logging\": { \"LogLevel\": { \"Ductus.FluentDocker\": \"Warning\" } } }";
+    private const string SourceSettings = "{ \"Logging\": { \"LogLevel\": { \"Ductus.FluentDocker\": \"Debug\" } } }";
     private const string BrokenSettings = "{ \"Logging\": ";
 
     private string _root = null!;
@@ -24,7 +25,7 @@ public class ProgramConfigurationTests
         _project = Directory.CreateDirectory(Path.Combine(_repository, "SWLOR.Runner")).FullName;
         _buildOutput = Directory.CreateDirectory(Path.Combine(_project, "bin", "Debug", "net10.0")).FullName;
         File.WriteAllText(Path.Combine(_project, "SWLOR.Runner.csproj"), "<Project />");
-        File.WriteAllText(Path.Combine(_project, "appsettings.json"), ValidSettings);
+        File.WriteAllText(Path.Combine(_project, "appsettings.json"), SourceSettings);
         File.WriteAllText(Path.Combine(_buildOutput, "appsettings.json"), ValidSettings);
     }
 
@@ -62,6 +63,14 @@ public class ProgramConfigurationTests
         using var host = BuildFrom(_repository);
 
         Configuration(host)["Logging:LogLevel:Ductus.FluentDocker"].Should().Be("Warning");
+    }
+
+    [Test]
+    public void Build_FromRunnerProjectFolder_LoadsSourceSettings()
+    {
+        using var host = BuildFrom(_project);
+
+        Configuration(host)["Logging:LogLevel:Ductus.FluentDocker"].Should().Be("Debug");
     }
 
     [Test]

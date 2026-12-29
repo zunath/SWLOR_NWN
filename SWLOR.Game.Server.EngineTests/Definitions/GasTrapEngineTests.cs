@@ -125,16 +125,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var target = await SpawnTargetAsync(ctx, 5f);
             var health = GetCurrentHitPoints(target);
+            var normalDefense = Stat.GetStatAdjustment(target, StatType.Defense);
             await CreateCloudAsync(ctx, target, 12f);
 
             await ctx.WaitUntilAsync(() => IsPoisoned(target), 10f, "gas poisons");
             var started = DateTime.UtcNow;
             await ctx.WaitUntilAsync(() => GetCurrentHitPoints(target) < health, 15f, "Poison deals damage");
+            await ctx.WaitUntilAsync(() => Stat.GetStatAdjustment(target, StatType.Defense) == normalDefense - PoisonDefensePenalty,
+                5f, "the damaging tick lowers Defense");
             await ctx.WaitUntilAsync(() => !IsPoisoned(target), 45f, "Poison expires");
             var elapsed = (DateTime.UtcNow - started).TotalSeconds;
             ctx.Assert(elapsed >= ExpectedPoisonSeconds - 2f && elapsed <= ExpectedPoisonSeconds + 8f,
                 $"Poison lasted {elapsed:F1}s");
             ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.AbilityDecrease), "ability decreases after expiry");
+            ctx.Assert(!StatusEffect.HasStatusEffect(target, typeof(PoisonDefensePenaltyStatusEffect)), "no Defense penalty outlives the Poison");
+            ctx.AssertEqual(normalDefense, Stat.GetStatAdjustment(target, StatType.Defense), "Defense after expiry");
         }
 
         [EngineTest("Gas does not poison creatures immune to poison", Category = "GasTrap", TimeoutSeconds = 60f)]

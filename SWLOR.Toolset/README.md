@@ -128,9 +128,9 @@ headless Avalonia view checks. These test references do not change the productio
 1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux, or auto-detected from the
    repo layout. A valid root contains `are/` and `utc/` subfolders. If neither works the status bar
    says so; set `moduleRoot` in that settings file and restart. The saved root wins over
-   auto-detection, and installed and source builds share this file: a source build opens a
-   workspace created earlier rather than its own checkout's `Module/`, and edits there stay out of
-   Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
+   auto-detection, and installed and source builds share this file: a source build opens the root
+   saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
+   checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
    checkout's `Module` folder, and reopen. That only changes where later saves go and copies
    nothing: edits already saved stay in the earlier folder. Move them from a downloaded workspace
    with **File → Export Contribution** and [Import a contribution](#import-a-contribution), or from

@@ -13,6 +13,7 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class SittablePlaceableWalkmeshTests
 {
     private const int StoolSeatAppearance = 32127;
+    private const int ChairSeatAppearance = 32128;
 
     [Test]
     public void GizkaDeluxeCounter_UsesTheFourVisibleChairsAsSeats()
@@ -54,6 +55,32 @@ public class SittablePlaceableWalkmeshTests
             "a point past the stool edge lands under the counter or table, and players walking up from behind stall");
         File.ReadLines(walkmesh).Should().NotContain(line => line.TrimStart().StartsWith("node trimesh", StringComparison.Ordinal),
             "the stool carries the collision; a seat footprint would block its own use point");
+    }
+
+    [Test]
+    public void ChairSeat_UsesAPointAtTheSeatCentreAndBlocksWalkingThroughTheChair()
+    {
+        var root = FindRoot();
+        var model = TwoDAReader.Read(Path.Combine(root, "SWLOR_Haks", "sw_2da", "placeables.2da")).GetValue(ChairSeatAppearance, "ModelName");
+        model.Should().Be("zlc_x94_chair");
+        var walkmesh = ModelWalkmesh(root, model!);
+
+        var useNode = ReadEngineUseNodes(walkmesh).Should().ContainSingle(
+            "a sitter faces from the seat toward its use point and faces east without one").Subject;
+        useNode.X.Should().Be(0f, "the sitter faces straight out of the seat front");
+        useNode.Y.Should().BeInRange(-0.1f, -0.01f, "a point past the chair edge lands under the table, and players walking up stall");
+
+        var lines = File.ReadAllLines(walkmesh).Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var verts = lines.FindIndex(parts => parts.Length == 2 && parts[0] == "verts");
+        verts.Should().BeGreaterThan(-1, "the chair models have no walkmesh, so without a box here players walk through the chairs");
+        var corners = lines.Skip(verts + 1).Take(int.Parse(lines[verts][1], CultureInfo.InvariantCulture))
+            .Select(parts => parts.Take(3).Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()).ToArray();
+        for (var axis = 0; axis < 2; axis++)
+        {
+            corners.Min(corner => corner[axis]).Should().Be(-0.25f);
+            corners.Max(corner => corner[axis]).Should().Be(0.25f);
+        }
+        corners.Max(corner => corner[2]).Should().BeGreaterThan(0.5f);
     }
 
     [Test]
@@ -100,10 +127,10 @@ public class SittablePlaceableWalkmeshTests
         seatCount.Should().Be(159, "every seat on the bar stool is covered");
     }
 
-    [TestCase("veles_sheriff", 37, 9)]
+    [TestCase("veles_sheriff", 37, 5)]
     [TestCase("jeditemp_int", 49, 8)]
     [TestCase("pw_ar_undrnasha", 10, 1)]
-    public void InvisibleSeats_StandLowEnoughToKeepTheirUsePoint(string area, int seatCount, int seatsUsedAtTheirCentre)
+    public void InvisibleSeats_StandLowEnoughToKeepTheirUsePoint(string area, int seatCount, int solidChairSeats)
     {
         static JsonElement Value(JsonElement placeable, string field) => placeable.GetProperty(field).GetProperty("value");
 
@@ -117,7 +144,7 @@ public class SittablePlaceableWalkmeshTests
             return MathF.Tan(MathF.PI / 3f) * MathF.Sqrt(useNode.X * useNode.X + useNode.Y * useNode.Y);
         }
 
-        var highest = new Dictionary<int, float> { [invisibleChair] = HighestKept("zlc_x94"), [StoolSeatAppearance] = HighestKept("zlc_x94_stool") };
+        var highest = new Dictionary<int, float> { [invisibleChair] = HighestKept("zlc_x94"), [StoolSeatAppearance] = HighestKept("zlc_x94_stool"), [ChairSeatAppearance] = HighestKept("zlc_x94_chair") };
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Module", "git", $"{area}.git.json"), System.Text.Encoding.Latin1));
         var seats = Value(json.RootElement, "Placeable List").EnumerateArray()
             .Where(p => highest.ContainsKey(Value(p, "Appearance").GetInt32()) && Value(p, "Useable").GetInt32() == 1)
@@ -125,7 +152,8 @@ public class SittablePlaceableWalkmeshTests
 
         seats.Should().HaveCount(seatCount);
         // Chairs tucked against a table need the point at their centre: 0.35 m in front of them the table blocks it and players stall.
-        seats.Count(p => Value(p, "Appearance").GetInt32() == StoolSeatAppearance).Should().Be(seatsUsedAtTheirCentre);
+        // They also need the solid helper, because the chair models themselves do not stop anyone walking through them.
+        seats.Count(p => Value(p, "Appearance").GetInt32() == ChairSeatAppearance).Should().Be(solidChairSeats);
         foreach (var seat in seats)
             Value(seat, "Z").GetSingle().Should().BeLessThan(highest[Value(seat, "Appearance").GetInt32()],
                 $"the seat at ({Value(seat, "X").GetSingle():0.00}, {Value(seat, "Y").GetSingle():0.00}) must keep its use point to turn the sitter to the chair's front");
@@ -138,7 +166,7 @@ public class SittablePlaceableWalkmeshTests
         // Plasteel, leather and cockpit chairs: every model has its back at +Y and opens toward -Y.
         int[] chairs = { 32039, 32041, 32042 };
         var placeables = ReadPlacements(area);
-        var seats = placeables.Where(p => p.Appearance is 1604 or StoolSeatAppearance)
+        var seats = placeables.Where(p => p.Appearance is 1604 or StoolSeatAppearance or ChairSeatAppearance)
             .Select(seat => (Seat: seat, Chair: placeables.Where(p => chairs.Contains(p.Appearance)).MinBy(p => Distance(p, seat))!))
             .Where(pair => Distance(pair.Chair, pair.Seat) < 0.3f)
             .ToArray();
@@ -158,7 +186,7 @@ public class SittablePlaceableWalkmeshTests
     {
         const int table = 31608;
         var placeables = ReadPlacements("pw_ar_undrnasha");
-        var seat = placeables.Single(p => p.Appearance == StoolSeatAppearance);
+        var seat = placeables.Single(p => p.Appearance == ChairSeatAppearance);
         var nearest = placeables.Where(p => p.Appearance == table).MinBy(p => Distance(p, seat))!;
 
         Distance(nearest, seat).Should().BeLessThan(1f);
@@ -180,7 +208,8 @@ public class SittablePlaceableWalkmeshTests
     // The engine turns a sitter from the seat toward its use point, which turns with the seat's bearing.
     private static float SitterFacing(Placement seat)
     {
-        var useNode = ReadEngineUseNodes(ModelWalkmesh(FindRoot(), seat.Appearance == StoolSeatAppearance ? "zlc_x94_stool" : "zlc_x94")).Should().ContainSingle().Subject;
+        var model = seat.Appearance switch { StoolSeatAppearance => "zlc_x94_stool", ChairSeatAppearance => "zlc_x94_chair", _ => "zlc_x94" };
+        var useNode = ReadEngineUseNodes(ModelWalkmesh(FindRoot(), model)).Should().ContainSingle().Subject;
         return seat.Bearing + MathF.Atan2(useNode.Y, useNode.X);
     }
 

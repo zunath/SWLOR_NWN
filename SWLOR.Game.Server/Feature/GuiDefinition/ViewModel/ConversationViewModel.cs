@@ -72,8 +72,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _lastDialogueSegmentLimit = 0;
 
             // Older saved sizes predate the fixed-height reply list; a shorter window would squeeze the portrait.
-            if (Geometry != null && Geometry.Height < ConversationWindowDefinition.MinimumWindowHeight)
-                Geometry = new GuiRectangle(Geometry.X, Geometry.Y, Geometry.Width, ConversationWindowDefinition.MinimumWindowHeight);
+            var minimumHeight = HeightOnScreen(ConversationWindowDefinition.MinimumWindowHeight);
+            if (Geometry != null && Geometry.Height < minimumHeight)
+                Geometry = new GuiRectangle(Geometry.X, Geometry.Y, Geometry.Width, minimumHeight);
 
             try
             {

@@ -61,6 +61,12 @@ public static class TwinPistolCompanionArrivalEngineTests
     [EngineTest("A weapon swap cancels only the old queued companion projectile", Category = "TwinPistolCompanionArrival", TimeoutSeconds = 40f)]
     public static Task QueuedWeaponSwap(EngineTestContext ctx) => VerifyQueued(ctx, "gear");
 
+    [EngineTest("Daze while a queued companion projectile is in flight still lets that shot deliver its ability", Category = "TwinPistolCompanionArrival", TimeoutSeconds = 40f)]
+    public static Task QueuedDaze(EngineTestContext ctx) => VerifyQueued(ctx, "daze");
+
+    [EngineTest("Daze clears a queued companion ability whose projectile is discarded, so the next shot is ordinary", Category = "TwinPistolCompanionArrival", TimeoutSeconds = 40f)]
+    public static Task QueuedDazeDiscarded(EngineTestContext ctx) => VerifyQueued(ctx, "dazedeath");
+
     [EngineTest("Target death releases a discarded companion reservation for the next queued hit", Category = "TwinPistolCompanionArrival", TimeoutSeconds = 40f)]
     public static Task QueuedTargetDeath(EngineTestContext ctx) => VerifyQueued(ctx, "death");
 
@@ -178,7 +184,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         var actor = player.Creature;
         var (target, main, companion) = await Prepare(ctx, player);
         var departure = outcome == "area" ? await DepartureLocation(ctx) : null;
-        var nextTarget = outcome is "replacement" or "death" or "area" ? ctx.SpawnCreature("nw_rat001", 10f, 1f) : OBJECT_INVALID;
+        var nextTarget = outcome is "replacement" or "death" or "area" or "dazedeath" ? ctx.SpawnCreature("nw_rat001", 10f, 1f) : OBJECT_INVALID;
         if (GetIsObjectValid(nextTarget))
         {
             // Do not let the newly spawned Defender attack the already-hostile original
@@ -256,19 +262,26 @@ public static class TwinPistolCompanionArrivalEngineTests
                 }
                 else if (outcome == "reset") UsePerkFeat.ClearQueuedAbility(actor);
                 else if (outcome == "gear") CreaturePlugin.RunUnequip(actor, main);
+                else if (outcome is "daze" or "dazedeath")
+                {
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(actor, actor, 10f),
+                        "Daze lands on the player while the companion projectile is in flight");
+                    if (outcome == "dazedeath") DiscardTarget(ctx, actor, target, "death", departure, flight);
+                }
                 else DiscardTarget(ctx, actor, target, outcome, departure, flight);
             });
             await WaitFrames(ctx, () => sampledAt > 0, "the native half-flight queued sample");
             // DelayCommand runs due events in scheduled order, so this half-flight sample precedes the
             // production arrival even when a server hitch makes both due in the same frame.
-            ctx.AssertEqual(outcome is not "reset" and not "gear", sampledQueued, "Only an explicit queue reset or gear event clears readiness before arrival");
+            ctx.AssertEqual(outcome is not "reset" and not "gear", sampledQueued,
+                "Only an explicit queue reset or gear event clears readiness before arrival; a daze waits for the shot");
             ctx.Assert(!sampledSummary, "The launched replacement resolves no ability impact before arrival");
-            if (outcome != "death") ctx.AssertEqual(health, sampledHealth, "The queued projectile removes no HP before arrival");
+            if (outcome is not "death" and not "dazedeath") ctx.AssertEqual(health, sampledHealth, "The queued projectile removes no HP before arrival");
             ctx.AssertEqual(0, sampledLeadership, "The queued projectile grants no Leadership before arrival");
             ctx.AssertEqual(0, sampledRare, "The queued projectile marks no loot bonus before arrival");
             await ctx.DelaySecondsAsync(flight + .15f);
             ctx.AssertEqual(paidStamina, Stat.GetCurrentStamina(actor), "Arrival never pays the already readied ability again");
-            if (outcome == "arrival")
+            if (outcome is "arrival" or "daze")
             {
                 var summary = Ability.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.Assert(summary != null && summary.AttributedDamage > 0 && summary.SkillType == SkillType.Rifle,
@@ -311,6 +324,17 @@ public static class TwinPistolCompanionArrivalEngineTests
                     ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "The next valid hit consumes the retained queue");
                     ctx.AssertEqual(paidStamina, Stat.GetCurrentStamina(actor), "Retrying the retained queue charges no additional stamina");
                 }
+                else if (outcome == "dazedeath")
+                {
+                    ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor),
+                        "Once the reserved shot is discarded, the daze-cancelled queue is cleared");
+                    await ctx.ExecuteInCreatureContextAsync(actor, () =>
+                    {
+                        UsePerkFeat.BeginWeaponAttackRoll(actor);
+                        ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, 0),
+                            "The next shot after the discarded one cannot use the cancelled ability");
+                    });
+                }
                 else ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "Explicit cancellation leaves no old queue readied");
             }
         }
@@ -328,7 +352,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         }).ToArray();
         var recordedActor = events.First(e => e.GetProperty("type").GetString() == "ability_queued")
             .GetProperty("caster").GetInt32();
-        var impactCount = outcome is "arrival" or "death" or "area" ? 1 : 0;
+        var impactCount = outcome is "arrival" or "daze" or "death" or "area" ? 1 : 0;
         ctx.AssertEqual(impactCount, events.Count(e => e.GetProperty("type").GetString() == "ability_impact" &&
                                                      e.GetProperty("caster").GetInt32() == recordedActor),
             "The recorder observes exactly the valid arriving queued impact");

@@ -11,6 +11,7 @@ using SWLOR.Game.Server.Service.StatService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using NWNXLib = NWN.Native.API.NWNXLib;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
@@ -70,6 +71,66 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ability.ImpactAction = originalImpact;
                 UsePerkFeat.ClearQueuedAbility(attacker);
                 Ability.ClearLastCompletedAbilityImpactSummary(attacker);
+                Stop(attacker);
+                ResetObservation();
+            }
+        }
+
+        [EngineTest("Daze between double weapon ends cancels the queued ability and the next hit lands as an ordinary hit", Category = "DoubleWeapon", TimeoutSeconds = 30f)]
+        public static async Task DazeBetweenEndsCancelsQueuedAbility(EngineTestContext ctx)
+        {
+            var (attacker, target, weapon) = await CreateFixture(ctx, "trn_saberstaff_1");
+            var ability = Ability.GetAbilityDetail(FeatType.ForceSheath1);
+            var originalImpact = ability.ImpactAction;
+            var impactCount = 0;
+            var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(attacker).AsNWSCreature();
+            try
+            {
+                ability.ImpactAction = (activator, selectedTarget, level, location) =>
+                {
+                    if (activator == attacker)
+                        impactCount++;
+                    originalImpact(activator, selectedTarget, level, location);
+                };
+                Observe(attacker);
+                // The first end misses, so the queued ability is still waiting for the second end.
+                Combat.SetAutoAttackHitResolutionOverride(false);
+                Combat.SetAbilityHitResolutionOverride(true);
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.SetNPCResources(attacker, 100, 100);
+                    ctx.SetNPCPerkLevel(attacker, PerkType.ForceSheath, 1);
+                    CreaturePlugin.AddFeat(attacker, FeatType.ForceSheath1);
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.ForceSheath1, GetLocation(target)),
+                        "Force Sheath queues through normal activation");
+                    ActionAttack(target);
+                });
+                await ctx.WaitUntilAsync(() => native.m_pcCombatRound.m_nCurrentAttack >= 1, 5f, "the first end's missed roll");
+                ctx.AssertEqual(0, _hits.Count, "The first end misses");
+                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The missed first end leaves Force Sheath queued");
+
+                Combat.SetAutoAttackHitResolutionOverride(true);
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands between the ends"));
+                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Daze cancels the queued ability before the second end.");
+
+                // Lift the daze: the cancelled ability must not come back on the attacker's next landed hit
+                // (the pending second end, or the next swing if that end was dropped while dazed).
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker));
+                await ctx.WaitFrameAsync();
+                // An attack ordered while the native daze is still on fails at once and leaves the queue.
+                await ctx.WaitUntilAsync(() => !Ability.IsIncapacitated(attacker), 5f, "the daze to be fully removed");
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => { ClearAllActions(); ActionAttack(target); });
+                await ctx.WaitUntilAsync(() => _hits.Count > 0, 10f, "the attacker's next ordinary hit");
+                ctx.AssertEqual(0, impactCount, "The next hit does not deliver the cancelled ability");
+                ctx.AssertEqual(weapon, _hits[0].Weapon, "The next hit strikes with the double weapon");
+                ctx.AssertEqual(CombatDamageType.Ice, _hits[0].Type, "The next hit deals its ordinary elemental damage");
+                ctx.Assert(_hits[0].Damage > 0, "The next hit lands as an ordinary hit");
+            }
+            finally
+            {
+                ability.ImpactAction = originalImpact;
+                UsePerkFeat.ClearQueuedAbility(attacker);
                 Stop(attacker);
                 ResetObservation();
             }

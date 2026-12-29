@@ -250,16 +250,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void EnsureUsableWindowGeometry()
         {
             var current = Geometry;
-            if (current == null ||
-                current.Width >= SlicingDefinition.MinimumWindowWidth &&
-                current.Height >= SlicingDefinition.MinimumWindowHeight)
+            var minimumWidth = WidthOnScreen(SlicingDefinition.MinimumWindowWidth);
+            var minimumHeight = HeightOnScreen(SlicingDefinition.MinimumWindowHeight);
+            if (current == null || current.Width >= minimumWidth && current.Height >= minimumHeight)
                 return;
 
             Geometry = new GuiRectangle(
                 current.X,
                 current.Y,
-                Math.Max(current.Width, SlicingDefinition.MinimumWindowWidth),
-                Math.Max(current.Height, SlicingDefinition.MinimumWindowHeight));
+                Math.Max(current.Width, minimumWidth),
+                Math.Max(current.Height, minimumHeight));
         }
 
         private void Refresh()

@@ -2826,6 +2826,7 @@ public class TintMapReviewTests
     [TestCase("fs_head_plain")]
     [TestCase("fs_head_mapped")]
     [TestCase("fs_head_hair")]
+    [TestCase("fs_rv_kotor223")]
     public void TintShadersRebuildSpecularityFromFinalPaletteInputs(string shaderName)
     {
         if (shaderName.StartsWith("fs_head_", StringComparison.Ordinal))
@@ -2936,7 +2937,7 @@ public class TintMapReviewTests
         var materialRoot = Path.Combine(FindRepositoryRoot().FullName, "SWLOR_Haks", "sw_tint_mtr");
         var shaderNames = new HashSet<string>(StringComparer.Ordinal)
         {
-            "fs_plt_tinter", "fs_plt_tinter_nm", "fs_plt_hair_nm", "fs_hav_emit",
+            "fs_plt_tinter", "fs_plt_tinter_nm", "fs_plt_hair_nm", "fs_hav_emit", "fs_rv_kotor223",
             "fs_head_legacy", "fs_head_plain", "fs_head_mapped", "fs_head_hair"
         };
         var materialPaths = Directory.GetFiles(materialRoot, "*.mtr");

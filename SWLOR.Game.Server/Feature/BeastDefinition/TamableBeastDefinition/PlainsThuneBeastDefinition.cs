@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.BeastDefinition.TamableBeastDefinition
         {
             _builder.Create(BeastType.PlainsThune)
                 .Name("Plains Thune")
-                .Appearance(AppearanceType.ElephantProjectQDraygothTheAmethystDragon)
+                .Appearance(AppearanceType.SWLORThune)
                 .AppearanceScale(0.66f)
                 .SoundSetId(7)
                 .PortraitId(279)

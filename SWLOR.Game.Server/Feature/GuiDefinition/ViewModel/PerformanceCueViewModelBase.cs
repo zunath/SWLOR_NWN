@@ -143,7 +143,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void SetWindowHeight(float height)
         {
             var geometry = Geometry;
-            Geometry = new GuiRectangle(geometry.X, geometry.Y, geometry.Width, height);
+            Geometry = new GuiRectangle(geometry.X, geometry.Y, geometry.Width, HeightOnScreen(height));
         }
 
         public override Action OnWindowClosed() => () => _isOpen = false;

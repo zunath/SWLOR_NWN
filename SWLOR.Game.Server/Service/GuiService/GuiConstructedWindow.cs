@@ -10,7 +10,19 @@ namespace SWLOR.Game.Server.Service.GuiService
         public string WindowId { get; set; }
         public Json Window { get; set; }
         public CreatePlayerWindowDelegate CreatePlayerWindowAction { get; set; }
-        public GuiRectangle InitialGeometry { get; set; }
+
+        /// <summary>
+        /// The window's default geometry. Every read returns a separate copy: the template is shared by all players, so a
+        /// window that changed the rectangle it was given would change the default size for everyone until a restart.
+        /// </summary>
+        public GuiRectangle InitialGeometry
+        {
+            get => _initialGeometry?.Copy();
+            set => _initialGeometry = value?.Copy();
+        }
+
+        private GuiRectangle _initialGeometry;
+
         public Dictionary<string, Json> PartialViews { get; set; }
         public IReadOnlyList<string> LayoutFindings { get; set; }
 

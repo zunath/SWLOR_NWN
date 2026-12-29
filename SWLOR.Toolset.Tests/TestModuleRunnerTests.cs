@@ -28,13 +28,15 @@ namespace SWLOR.Toolset.Tests
             public int ResolvedPort = 5122;
             public string ResolvedPassword = "pw1";
             public string? ResolveError;
+            public bool AdminKey;
+            public string DmPassword = "";
             public string? ResolvedFrom;
             public Task<(LocalServerConfig? Config, string Error)> ResolveConfigAsync(LocalServerConfig config)
             {
                 ResolvedFrom = config.Folder;
                 return Task.FromResult<(LocalServerConfig?, string)>(ResolveError != null
                     ? (null, ResolveError)
-                    : (config with { Port = ResolvedPort, Password = ResolvedPassword }, string.Empty));
+                    : (config with { Port = ResolvedPort, Password = ResolvedPassword, DmPassword = DmPassword, HasAdminKey = AdminKey }, string.Empty));
             }
             public Task<string?> StartAsync(LocalServerConfig config) { Steps.Add("start"); return Task.FromResult(StartError); }
             public Task<string?> RestartAsync(LocalServerConfig config) { Steps.Add("restart"); return Task.FromResult(RestartError); }
@@ -65,7 +67,8 @@ namespace SWLOR.Toolset.Tests
 
         private TestModuleRunner Runner(
             bool saveOk = true, bool packOk = true, string? client = "C:\\nwn\\nwmain.exe", bool moduleOpen = true,
-            bool serverFound = true, string? serverFolder = null) =>
+            bool serverFound = true, string? serverFolder = null,
+            Func<string, string, Task<string?>>? prepare = null) =>
             new(
                 saveAll: () => { _steps.Add("save"); return Task.FromResult(saveOk); },
                 pack: folder => { _steps.Add("pack"); PackedTo = folder; return Task.FromResult(packOk); },
@@ -75,7 +78,8 @@ namespace SWLOR.Toolset.Tests
                 resolveClient: () => { _steps.Add("client"); return Task.FromResult(client); },
                 server: _fakes,
                 launcher: _fakes,
-                log: line => _steps.Add("log:" + line));
+                log: line => _steps.Add("log:" + line),
+                prepare: prepare);
 
         private string? PackedTo;
 
@@ -105,6 +109,50 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public async Task FirstTestPreparesTheChosenServerBeforeComposeAndStopsForMissingClientContent()
+        {
+            var compose = Path.Combine(_repo, "debugserver", "docker-compose.yml");
+            File.Delete(compose);
+            var runner = Runner(prepare: (module, folder) =>
+            {
+                module.Should().Be(_moduleRoot);
+                folder.Should().Be(Path.GetDirectoryName(compose));
+                _steps.Add("prepare");
+                File.WriteAllText(compose, "services: {}");
+                return Task.FromResult<string?>("Missing client HAKs");
+            });
+            (await runner.RunAsync()).Should().BeFalse();
+            Actions.Should().Equal("client", "docker", "prepare");
+            runner.LastError.Should().Be("Missing client HAKs");
+
+            (await Runner().RunAsync()).Should().BeTrue();
+            PackedTo.Should().Be(Path.GetDirectoryName(compose));
+        }
+
+        [Test]
+        public async Task DmModeUsesTheDmPasswordAndKeepsItOutOfTheLog()
+        {
+            _fakes.AdminKey = true;
+            _fakes.DmPassword = "dm credential";
+            (await Runner().RunAsync(asDm: true)).Should().BeTrue();
+            _fakes.LaunchedWith.Should().Equal("-dmc", "+connect", "127.0.0.1:5122", "+password", "dm credential");
+            _steps.Should().NotContain(step => step.Contains("dm credential"));
+        }
+
+        [TestCase(true, "")]
+        [TestCase(false, "example")]
+        public async Task IncompleteDmSetupExplainsTheLocalFileAndDoesNotPack(bool adminKey, string password)
+        {
+            _fakes.AdminKey = adminKey;
+            _fakes.DmPassword = password;
+            var runner = Runner();
+            (await runner.RunAsync(asDm: true)).Should().BeFalse();
+            runner.LastError.Should().Contain(Path.Combine(_repo, "debugserver", "swlor.env"))
+                .And.Contain("SWLOR_SUPER_ADMIN_CD_KEY").And.Contain("NWN_DMPASSWORD");
+            Actions.Should().Equal("client", "docker");
+        }
+
+        [Test]
         public async Task NoModuleStopsBeforeAnyStep()
         {
             (await Runner(moduleOpen: false).RunAsync()).Should().BeFalse();
@@ -120,7 +168,7 @@ namespace SWLOR.Toolset.Tests
 
             (await Runner().RunAsync()).Should().BeFalse();
 
-            Actions.Should().BeEmpty();
+            Actions.Should().Equal("client", "docker");
             LastLog.Should().Contain("No local server is deployed");
         }
 
@@ -130,7 +178,7 @@ namespace SWLOR.Toolset.Tests
             (await Runner(serverFound: false).RunAsync()).Should().BeFalse();
 
             Actions.Should().BeEmpty();
-            LastLog.Should().Contain("No local SWLOR server was found or chosen").And.Contain("localServerPath");
+            LastLog.Should().Contain("No local SWLOR server was found or chosen").And.Contain("Open the repository module");
         }
 
         [Test]
@@ -159,7 +207,7 @@ namespace SWLOR.Toolset.Tests
 
             (await Runner().RunAsync()).Should().BeFalse();
 
-            Actions.Should().BeEmpty();
+            Actions.Should().Equal("client", "docker");
             LastLog.Should().Contain("has no modules folder");
         }
 
@@ -172,7 +220,7 @@ namespace SWLOR.Toolset.Tests
             (await Runner().RunAsync()).Should().BeFalse();
 
             Actions.Should().Equal("client", "docker", "save", "pack");
-            LastLog.Should().Contain("was created from").And.Contain("set localServerPath");
+            LastLog.Should().Contain("was created from").And.Contain("Stop the other local server");
         }
 
         [Test]
@@ -195,6 +243,15 @@ namespace SWLOR.Toolset.Tests
                 .Should().Be(Path.Combine(_repo, "debugserver"));
             LocalServerConfig.IsServerFolder(Path.Combine(_repo, "debugserver")).Should().BeTrue();
             LocalServerConfig.IsServerFolder(Path.Combine(_repo, "missing")).Should().BeFalse();
+        }
+
+        [Test]
+        public void ACheckoutNeverDeploysIntoAPreviouslyChosenWorkspaceServer()
+        {
+            Directory.CreateDirectory(Path.Combine(_repo, "SWLOR.CLI"));
+            File.WriteAllText(Path.Combine(_repo, "SWLOR.CLI", "SWLOR.CLI.csproj"), "");
+            LocalServerConfig.ResolveFolder(_moduleRoot, Path.Combine(_repo, "other", "debugserver"))
+                .Should().Be(Path.Combine(_repo, "debugserver"));
         }
 
         [Test]
@@ -404,11 +461,11 @@ namespace SWLOR.Toolset.Tests
             {
                 Respond = args => args[0] == "inspect" ? new ProcessResult(0, "true") : new ProcessResult(1, "log driver error")
             };
-            (await new DockerServerControl(noLogs, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10))
+            (await new DockerServerControl(noLogs, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(10))
                 .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("log driver error");
 
             var unknown = new FakeRunner { Respond = _ => new ProcessResult(1, "permission denied") };
-            (await new DockerServerControl(unknown, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10))
+            (await new DockerServerControl(unknown, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(10))
                 .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("Could not read the state");
         }
 
@@ -423,7 +480,7 @@ namespace SWLOR.Toolset.Tests
 
             // Compose recreates the server when its file changed (a new port, say); restart loads the module.
             runner.Calls.Should().Equal(
-                "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml up -d",
+                "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml up -d swlor-server",
                 "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml up -d swlor-server",
                 "docker restart debugserver-swlor-server-1");
 
@@ -439,7 +496,7 @@ namespace SWLOR.Toolset.Tests
         {
             const string rendered = """
                 {"name":"debugserver","services":{"swlor-server":{
-                  "environment":{"NWN_PLAYERPASSWORD":"from-interpolation","OTHER":"1"},
+                  "environment":{"NWN_PLAYERPASSWORD":"from-interpolation","NWN_DMPASSWORD":"dm-only","SWLOR_SUPER_ADMIN_CD_KEY":"ABCD1234"},
                   "ports":[{"mode":"ingress","target":5121,"published":"5199","protocol":"udp"}]}}}
                 """;
             // Compose prints warnings on standard error; only standard output is parsed.
@@ -453,6 +510,9 @@ namespace SWLOR.Toolset.Tests
             error.Should().BeEmpty();
             config!.Port.Should().Be(5199);
             config.Password.Should().Be("from-interpolation");
+            config.HasAdminKey.Should().BeTrue();
+            config.ClientArguments(true).Should().Equal("-dmc", "+connect", "127.0.0.1:5199", "+password", "dm-only");
+            config.ClientArguments().Should().Equal("+connect", "127.0.0.1:5199", "+password", "from-interpolation");
             runner.Calls.Single().Should().Be(
                 "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml config --format json");
         }
@@ -488,22 +548,28 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public async Task ReadyMeansRunningWithAQuietLog()
+        public async Task ReadyRequiresTheCurrentBootsModuleLoadedMessage()
         {
+            const string started = "2026-12-29T22:07:43.123456789Z";
+            var polls = 0;
             var runner = new FakeRunner
             {
-                Respond = args => args[0] == "inspect" ? new ProcessResult(0, "true") : new ProcessResult(0, "same log")
+                Respond = args => args[0] == "inspect" ? new ProcessResult(0, started)
+                    : new ProcessResult(0, ++polls < 3 ? "Loading..." : "Server: Module loaded")
             };
-            var control = new DockerServerControl(runner, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10));
+            var control = new DockerServerControl(runner, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(10));
 
             (await control.WaitUntilReadyAsync(Config, CancellationToken.None)).Should().BeNull();
+            polls.Should().Be(3);
+            runner.Calls.Where(c => c.Contains("docker logs")).Should().OnlyContain(
+                c => c.Contains("--since " + started));
         }
 
         [Test]
         public async Task AContainerThatStopsOrNeverSettlesIsReported()
         {
-            var stopped = new FakeRunner { Respond = _ => new ProcessResult(0, "false") };
-            (await new DockerServerControl(stopped, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(10))
+            var stopped = new FakeRunner { Respond = _ => new ProcessResult(0, "stopped") };
+            (await new DockerServerControl(stopped, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(10))
                 .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("stopped");
 
             var counter = 0;
@@ -511,7 +577,7 @@ namespace SWLOR.Toolset.Tests
             {
                 Respond = args => args[0] == "inspect" ? new ProcessResult(0, "true") : new ProcessResult(0, new string('x', ++counter))
             };
-            (await new DockerServerControl(chatty, TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(5))
+            (await new DockerServerControl(chatty, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(5))
                 .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("did not finish starting");
         }
     }

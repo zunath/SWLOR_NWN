@@ -19,8 +19,8 @@ public class WorkspaceSetupWindowTests
         try
         {
             window.Show();
-            window.Content.Should().BeOfType<StackPanel>();
-            var panel = (StackPanel)window.Content!;
+            var scroll = window.Content.Should().BeOfType<ScrollViewer>().Subject;
+            var panel = scroll.Content.Should().BeOfType<StackPanel>().Subject;
             panel.Children.OfType<Button>().Select(button => button.Content)
                 .Should().Contain(new object[] { "Create SWLOR workspace", "Open existing workspace", "Locate Neverwinter Nights" });
             var output = Environment.GetEnvironmentVariable("SWLOR_TOOLSET_SETUP_SCREENSHOT");

@@ -50,6 +50,7 @@
         <MenuItem Header="_Pack Module" Command="{Binding PackModuleCommand}" />
         <MenuItem Header="_Test Module" Command="{Binding TestModuleCommand}" InputGesture="Ctrl+F9"
                   ToolTip.Tip="Save all, pack the module, make sure the local Docker server runs it, then launch the NWN game client against it" />
+        <MenuItem Header="Test Module as _DM" Command="{Binding TestModuleAsDmCommand}" />
       </MenuItem>
       <MenuItem Header="_Tools">
         <MenuItem Header="_Native Model Preview..." Command="{Binding NativeModelPreviewCommand}" />
@@ -78,6 +79,7 @@
             Background="{DynamicResource ChromeBrush}"
             BorderBrush="{DynamicResource RuleBrush}"
             BorderThickness="0,1,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
       <StackPanel Orientation="Horizontal" Spacing="2">
         <Button Classes="tool" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)">
           <Path Data="M4,4 H16 L20,8 V20 H4 Z M8,4 V10 H15 V4 M7,20 V14 H17 V20" />
@@ -123,6 +125,19 @@
           <Path Data="M4,12 A8,8 0 1 0 20,12 A8,8 0 1 0 4,12 Z M7.5,9.5 A3.5,3.5 0 0 1 11,7 M4.5,15 C8,13 16,13 19.5,15" />
         </ToggleButton>
       </StackPanel>
+      <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+        <TextBlock Text="{Binding EditingPath}" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding EditingPath}" FontSize="12" />
+        <TextBlock Text="{Binding DeploymentPath}" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding DeploymentPath}" FontSize="12" Foreground="{DynamicResource InkSecondaryBrush}" />
+        <TextBlock Text="{Binding SettingsWarning}" IsVisible="{Binding SettingsWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SettingsWarning}" />
+      </StackPanel>
+      <Button Grid.Column="2" Command="{Binding TestModuleCommand}" Content="Test Module" VerticalAlignment="Center"
+              ToolTip.Tip="Save, pack, deploy, restart and join as a player (Ctrl+F9)" />
+      <Button Grid.Column="3" Margin="5,0,0,0" Command="{Binding TestModuleAsDmCommand}" Content="Test as DM"
+              VerticalAlignment="Center" ToolTip.Tip="Save, pack, deploy, restart and join as a Dungeon Master" />
+      </Grid>
     </Border>
     <Grid Grid.Row="2">
       <!-- Do not instantiate DockControl until the shell has a real layout. Dock's theme binds several

@@ -15,6 +15,8 @@ namespace SWLOR.Toolset.Services.TestModule
         private readonly ILocalServerControl _server;
         private readonly IGameClientLauncher _launcher;
         private readonly Action<string> _log;
+        private readonly Func<string, string, Task<string?>>? _prepare;
+        public string? LastError { get; private set; }
 
         public TestModuleRunner(
             Func<Task<bool>> saveAll,
@@ -24,7 +26,8 @@ namespace SWLOR.Toolset.Services.TestModule
             Func<Task<string?>> resolveClient,
             ILocalServerControl server,
             IGameClientLauncher launcher,
-            Action<string> log)
+            Action<string> log,
+            Func<string, string, Task<string?>>? prepare = null)
         {
             _saveAll = saveAll ?? throw new ArgumentNullException(nameof(saveAll));
             _pack = pack ?? throw new ArgumentNullException(nameof(pack));
@@ -33,12 +36,14 @@ namespace SWLOR.Toolset.Services.TestModule
             _resolveClient = resolveClient ?? throw new ArgumentNullException(nameof(resolveClient));
             _server = server ?? throw new ArgumentNullException(nameof(server));
             _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+            _prepare = prepare;
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
         /// <summary>Returns true when the client was launched.</summary>
-        public async Task<bool> RunAsync(CancellationToken cancellation = default)
+        public async Task<bool> RunAsync(CancellationToken cancellation = default, bool asDm = false)
         {
+            LastError = null;
             _log("[test] Test Module started.");
 
             // Cheap prerequisites first, so a missing client or a stopped Docker does not cost a pack.
@@ -50,13 +55,9 @@ namespace SWLOR.Toolset.Services.TestModule
             var serverFolder = await _resolveServerFolder(moduleRoot).ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(serverFolder))
                 return Stop("No local SWLOR server was found or chosen. Test Module needs a deployed debugserver " +
-                            "folder: build SWLOR.Game.Server once in a source checkout to create it, then choose " +
-                            "that folder when Test Module asks, or put it in the toolset settings as localServerPath.");
+                            "folder. Open the repository module and run Test Module once to create it, then choose it here.");
 
-            var config = LocalServerConfig.TryRead(serverFolder, out var configError);
-            if (config == null)
-                return Stop(configError);
-
+            _log($"[test] Editing {moduleRoot}. Deploying to {serverFolder}.");
             var clientPath = await _resolveClient().ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(clientPath))
                 return Stop("No NWN:EE game client was found or chosen. Set it when Test Module asks, " +
@@ -66,11 +67,23 @@ namespace SWLOR.Toolset.Services.TestModule
             if (dockerError != null)
                 return Stop(dockerError);
 
+            if (_prepare != null)
+            {
+                var problem = await _prepare(moduleRoot, serverFolder).ConfigureAwait(true);
+                if (problem != null) return Stop(problem);
+            }
+            var config = LocalServerConfig.TryRead(serverFolder, out var configError);
+            if (config == null) return Stop(configError);
+
             // The client needs the port and password the server really gets, as Compose resolves them.
             var (resolved, resolveError) = await _server.ResolveConfigAsync(config).ConfigureAwait(true);
             if (resolved == null)
                 return Stop(resolveError);
             config = resolved;
+            if (asDm && (!config.HasAdminKey || string.IsNullOrWhiteSpace(config.DmPassword)))
+                return Stop($"For DM testing, set NWN_DMPASSWORD and SWLOR_SUPER_ADMIN_CD_KEY in " +
+                            $"{Path.Combine(config.Folder, "swlor.env")}. Use your 8-character public key from the local server's " +
+                            "Joined as Player log entry. Never enter your private key. Test as a player first if needed.");
 
             _log("[test] Saving all open documents...");
             if (!await _saveAll().ConfigureAwait(true))
@@ -96,8 +109,7 @@ namespace SWLOR.Toolset.Services.TestModule
                                 "was created from, so it was not restarted. Stop it and try again.");
                 if (!LocalServerConfig.IsSameFolder(runningFrom, config.Folder))
                     return Stop($"The running server container {config.ServerContainer} was created from {runningFrom}, " +
-                                $"not {config.Folder}, so restarting it would not load the packed module. Stop that " +
-                                $"server, or set localServerPath to {runningFrom}, and try again.");
+                                $"not {config.Folder}. Stop the other local server and try again.");
 
                 _log("[test] The local server is running; restarting it to load the packed module...");
                 serverError = await _server.RestartAsync(config).ConfigureAwait(true);
@@ -119,7 +131,7 @@ namespace SWLOR.Toolset.Services.TestModule
             _log($"[test] Launching the game client against 127.0.0.1:{config.Port}...");
             try
             {
-                _launcher.Launch(clientPath, config.ClientArguments());
+                _launcher.Launch(clientPath, config.ClientArguments(asDm));
             }
             catch (Exception exception)
             {
@@ -132,6 +144,7 @@ namespace SWLOR.Toolset.Services.TestModule
 
         private bool Stop(string reason)
         {
+            LastError = reason;
             _log($"[test] Test Module stopped: {reason}");
             return false;
         }

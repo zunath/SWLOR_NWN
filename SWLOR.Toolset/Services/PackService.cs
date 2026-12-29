@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using SWLOR.NWN.Formats.Common;
 using SWLOR.Toolset.Domain.Workspace;
+using SWLOR.Toolset.Services.TestModule;
+using SWLOR.Toolset.Settings;
 using SWLOR.Toolset.Workspace;
 
 namespace SWLOR.Toolset.Services
@@ -22,6 +24,25 @@ namespace SWLOR.Toolset.Services
         }
 
         public bool IsPacking => _isPacking != 0;
+        public bool LastPackDeployed { get; private set; }
+
+        internal async Task<bool> PrepareLocalServerAsync(string moduleRoot)
+        {
+            var repo = Directory.GetParent(moduleRoot)!.FullName;
+            _log.AppendLine("[test] Preparing debugserver and building HAKs. The first build can take several minutes.");
+            if (await BuildCliAsync(repo).ConfigureAwait(false) != 0) return false;
+
+            var info = new ProcessStartInfo(ResolveCli(repo) ?? throw new FileNotFoundException("Build SWLOR.CLI first."))
+            {
+                WorkingDirectory = Path.Combine(repo, "Build"),
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            info.ArgumentList.Add("--prepare-test-server");
+            return await RunBuildAsync(info, "deploy").ConfigureAwait(false) == 0;
+        }
 
         /// <summary>Runs a pack for the module under the given module root and deploys it to the
         /// debugserver folder (<paramref name="serverFolder"/>, else the one beside the module). Returns
@@ -36,6 +57,7 @@ namespace SWLOR.Toolset.Services
 
             try
             {
+                LastPackDeployed = false;
                 var repoRoot = Directory.GetParent(moduleRoot)?.FullName;
                 if (repoRoot == null)
                 {
@@ -60,8 +82,15 @@ namespace SWLOR.Toolset.Services
                         () => ModuleWriteLock.Acquire(conversationDataRoot))
                     .ConfigureAwait(false);
 
-                var sourceCheckout = File.Exists(Path.Combine(repoRoot, "SWLOR.CLI", "SWLOR.CLI.csproj"));
-                var cliBuildExitCode = sourceCheckout ? await BuildCliAsync(repoRoot).ConfigureAwait(false) : 0;
+                var sourceCheckout = LocalServerConfig.IsCheckout(moduleRoot);
+                // A source build can also open a downloaded workspace. Only installed builds ship a packer.
+                var cliPath = Path.Combine(AppContext.BaseDirectory, "tools", "SWLOR.CLI", NativeToolPath.ExecutableName("SWLOR.CLI"));
+                var cliRoot = sourceCheckout ? repoRoot : null;
+                if (!sourceCheckout && !File.Exists(cliPath) &&
+                    ToolsetSettings.AutoDetectModuleRoot() is { } checkout && LocalServerConfig.IsCheckout(checkout))
+                    cliRoot = Directory.GetParent(checkout)!.FullName;
+
+                var cliBuildExitCode = cliRoot != null ? await BuildCliAsync(cliRoot).ConfigureAwait(false) : 0;
                 if (cliBuildExitCode != 0)
                 {
                     _log.AppendLine(
@@ -69,8 +98,8 @@ namespace SWLOR.Toolset.Services
                     return cliBuildExitCode;
                 }
 
-                var cliPath = sourceCheckout ? ResolveCli(repoRoot) : Path.Combine(
-                    AppContext.BaseDirectory, "tools", "SWLOR.CLI", NativeToolPath.ExecutableName("SWLOR.CLI"));
+                if (cliRoot != null)
+                    cliPath = ResolveCli(cliRoot);
                 if (cliPath == null || !File.Exists(cliPath))
                 {
                     _log.AppendLine("The module packer was not found. Reinstall the toolset or rebuild SWLOR.CLI.");
@@ -120,8 +149,7 @@ namespace SWLOR.Toolset.Services
                     _log.AppendLine("Module packed. Conversation edits need a server build; export your contribution for review and testing.");
                     // A downloaded workspace has no server build, so only the module goes to a server
                     // the builder pointed the toolset at.
-                    if (Directory.Exists(Path.Combine(debugServerRoot, "modules")) &&
-                        !DeployToDebugServer(debugServerRoot, moduleRoot, moduleFileName, serverOutput: null))
+                    if (!DeployToDebugServer(debugServerRoot, moduleRoot, moduleFileName, serverOutput: null))
                         return -2;
                 }
 
@@ -170,18 +198,27 @@ namespace SWLOR.Toolset.Services
             startInfo.ArgumentList.Add(projectPath);
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add("Debug");
+            // Reused MSBuild nodes can retain the redirected pipes after dotnet exits.
+            // WaitForExitAsync cannot finish reading them until those nodes eventually stop.
+            startInfo.ArgumentList.Add("--disable-build-servers");
             startInfo.ArgumentList.Add("-p:RunPostBuildEvent=Never");
+            startInfo.ArgumentList.Add("-v:q");
+            startInfo.ArgumentList.Add("-clp:ErrorsOnly");
+            return await RunBuildAsync(startInfo, "cli-build").ConfigureAwait(false);
+        }
 
+        private async Task<int> RunBuildAsync(ProcessStartInfo startInfo, string label)
+        {
             using var process = new Process { StartInfo = startInfo };
             process.OutputDataReceived += (_, e) =>
             {
                 if (!string.IsNullOrWhiteSpace(e.Data))
-                    _log.AppendLine($"[cli-build] {e.Data}");
+                    _log.AppendLine($"[{label}] {e.Data}");
             };
             process.ErrorDataReceived += (_, e) =>
             {
                 if (!string.IsNullOrWhiteSpace(e.Data))
-                    _log.AppendLine($"[cli-build:err] {e.Data}");
+                    _log.AppendLine($"[{label}:err] {e.Data}");
             };
 
             process.Start();
@@ -205,7 +242,7 @@ namespace SWLOR.Toolset.Services
                 if (!Directory.Exists(modulesDirectory))
                 {
                     _log.AppendLine(
-                        "debugserver\\modules not found - skipping deploy copy (run the CLI's full deploy (-o) once to create it).");
+                        $"Packed only. Missing {modulesDirectory}. Use Test Module to prepare a local server.");
                     return true;
                 }
 
@@ -295,6 +332,7 @@ namespace SWLOR.Toolset.Services
                 }
 
                 TryDeleteTransactionDirectory(transactionRoot);
+                LastPackDeployed = true;
                 _log.AppendLine($"Deployed '{moduleFileName}' to {modulesDirectory}.");
                 if (serverOutput != null)
                     _log.AppendLine($"Deployed the rebuilt server assembly to {dotnetDirectory}.");

@@ -5,6 +5,8 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using SWLOR.Toolset.Domain.Distribution;
 using SWLOR.Toolset.Settings;
+using SWLOR.Toolset.Domain.Workspace;
+using SWLOR.Toolset.Services.TestModule;
 
 namespace SWLOR.Toolset.Distribution;
 
@@ -19,38 +21,86 @@ public sealed class WorkspaceSetupWindow : Window
     private CancellationTokenSource _cancellation = new();
     private bool _busy;
 
-    public WorkspaceSetupWindow(ToolsetSettings settings)
+    internal static string? RepositoryModule()
+    {
+        var module = ToolsetSettings.AutoDetectModuleRoot();
+        return module != null && LocalServerConfig.IsCheckout(module) ? module : null;
+    }
+
+    internal static bool NeedsChoice(string saved, string? repository) =>
+        string.IsNullOrWhiteSpace(saved) || !ModuleWorkspace.LooksLikeModuleRoot(saved) ||
+        (repository != null && !LocalServerConfig.IsSameFolder(saved, repository));
+
+    public WorkspaceSetupWindow(ToolsetSettings settings) : this(settings, RepositoryModule()) { }
+
+    internal WorkspaceSetupWindow(ToolsetSettings settings, string? repository)
     {
         _settings = settings;
         Title = "SWLOR Toolset — Workspaces";
         Width = 560;
         SizeToContent = SizeToContent.Height;
-        CanResize = false;
+        CanResize = true;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var cancel = new Button { Content = "Cancel", HorizontalAlignment = HorizontalAlignment.Right };
-        Content = new StackPanel
+        var panel = new StackPanel
         {
-            Margin = new Thickness(24), Spacing = 16,
+            Margin = new Thickness(20), Spacing = 10,
             Children =
             {
                 new TextBlock { Text = "Start building", FontSize = 22, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = "Create an editable copy of SWLOR content, or open a workspace you already have. Your work stays separate from application updates.", TextWrapping = TextWrapping.Wrap },
-                _download, _open, _game,
+                new TextBlock { Text = "For a Git contribution, open the repository's Module folder. Create downloads a separate copy for ZIP contributions. Switching folders never moves previous edits.", TextWrapping = TextWrapping.Wrap },
+                _open, _download, _game,
                 new TextBlock { Text = "Neverwinter Nights supplies base-game models and tiles. SWLOR assets are downloaded separately and shared between workspaces.", TextWrapping = TextWrapping.Wrap },
                 _status, cancel
             }
         };
+        Content = new ScrollViewer { Content = panel, MaxHeight = 600 };
+        var index = 1;
+        if (repository != null)
+        {
+            var checkout = new Button { Content = "Open repository module" };
+            checkout.Click += (_, _) => SelectModule(repository);
+            panel.Children.Insert(index++, checkout);
+            panel.Children.Insert(index++, new TextBlock { Text = repository, TextWrapping = TextWrapping.Wrap });
+        }
+        var saved = settings.ModuleRoot;
+        if (!string.IsNullOrWhiteSpace(saved) && ModuleWorkspace.LooksLikeModuleRoot(saved) &&
+            (repository == null || !LocalServerConfig.IsSameFolder(saved, repository)))
+        {
+            var previous = new Button { Content = "Open last workspace" };
+            previous.Click += (_, _) => SelectModule(saved);
+            panel.Children.Insert(index++, previous);
+            panel.Children.Insert(index, new TextBlock { Text = saved, TextWrapping = TextWrapping.Wrap });
+        }
+        _choices = panel.Children.OfType<Button>().ToArray();
         _download.Click += async (_, _) => await DownloadAsync();
         _open.Click += async (_, _) => await OpenAsync();
         _game.Click += async (_, _) =>
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select the Neverwinter Nights installation folder", AllowMultiple = false });
             var path = folders.FirstOrDefault()?.TryGetLocalPath();
-            if (path != null) { _settings.NwnInstallOverride = path; _status.Text = "Game installation selected."; }
+            if (path != null)
+            {
+                _settings.NwnInstallOverride = path;
+                _status.Text = _settings.LastSaveError == null ? "Game installation selected."
+                    : $"Could not save the game installation. {_settings.LastSaveError}";
+            }
         };
         cancel.Click += (_, _) => { if (_busy) _cancellation.Cancel(); else Close(false); };
         Closing += (_, args) => { if (_busy) { args.Cancel = true; _cancellation.Cancel(); } };
         Closed += (_, _) => _cancellation.Dispose();
+    }
+
+    private readonly Button[] _choices;
+
+    private void SelectModule(string module)
+    {
+        if (!_settings.SelectModule(module))
+        {
+            _status.Text = $"Could not save the workspace to {ToolsetSettings.SettingsFilePath}. {_settings.LastSaveError}";
+            return;
+        }
+        Close(true);
     }
 
     private async Task OpenAsync()
@@ -59,10 +109,12 @@ public sealed class WorkspaceSetupWindow : Window
         var path = folders.FirstOrDefault()?.TryGetLocalPath();
         if (path == null) return;
         var module = Directory.Exists(Path.Combine(path, "Module")) ? Path.Combine(path, "Module") : path;
-        if (!Directory.Exists(Path.Combine(module, "are")) || !Directory.Exists(Path.Combine(module, "utc")))
-        { _status.Text = "This folder does not contain an unpacked module. Select its workspace or Module folder."; return; }
-        _settings.ModuleRoot = module;
-        Close(true);
+        if (!ModuleWorkspace.LooksLikeModuleRoot(module))
+        {
+            _status.Text = "Select the checkout's Module folder (contains are and utc), not SWLOR.Toolset or debugserver/modules.";
+            return;
+        }
+        SelectModule(module);
     }
 
     private async Task DownloadAsync()
@@ -74,7 +126,7 @@ public sealed class WorkspaceSetupWindow : Window
         _cancellation.Dispose();
         _cancellation = new CancellationTokenSource();
         _busy = true;
-        _download.IsEnabled = _open.IsEnabled = _game.IsEnabled = false;
+        foreach (var button in _choices) button.IsEnabled = false;
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(60) };
@@ -83,13 +135,12 @@ public sealed class WorkspaceSetupWindow : Window
             var feed = await download.ReadFeedAsync(_cancellation.Token);
             await download.CreateAsync(feed, destination, WorkspaceDownload.AssetCacheDirectory,
                 new Progress<string>(message => _status.Text = message), _cancellation.Token);
-            _settings.ModuleRoot = Path.Combine(destination, "Module");
             _busy = false;
-            Close(true);
+            SelectModule(Path.Combine(destination, "Module"));
         }
         catch (OperationCanceledException) { _status.Text = "Download cancelled. You can retry or open an existing workspace."; }
         catch (Exception exception) { _status.Text = "Workspace download failed: " + exception.Message; }
-        finally { _busy = false; _download.IsEnabled = _open.IsEnabled = _game.IsEnabled = true; }
+        finally { _busy = false; foreach (var button in _choices) button.IsEnabled = true; }
     }
 
     public static Task<bool> ShowAsync(Window owner, ToolsetSettings settings) =>

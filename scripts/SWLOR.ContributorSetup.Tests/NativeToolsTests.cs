@@ -49,6 +49,15 @@ public class NativeToolsTests
     }
 
     [Test]
+    public void SuppliedLinuxLibraryCanBeStagedWithoutASystemInstall()
+    {
+        var library = Path.Combine(_root, "libpcre.so.3");
+        File.WriteAllText(library, "test");
+        Assert.That(NativeTools.FindLibrary("relative" + Path.PathSeparator + _root, "libpcre.so.3"), Is.EqualTo(library));
+        Assert.That(NativeTools.FindLibrary(_root, "absent.so"), Is.Null);
+    }
+
+    [Test]
     public void LinuxCacheRequiresEveryLibraryAndItsOriginalHash()
     {
         var cache = Path.Combine(_root, "cache");
@@ -58,13 +67,15 @@ public class NativeToolsTests
         {
             var path = Path.Combine(cache, name);
             File.WriteAllText(path, name);
-            if (OperatingSystem.IsLinux()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            if (OperatingSystem.IsLinux()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
         var hashes = files.ToDictionary(name => name, name => NativeTools.Hash(Path.Combine(cache, name)));
         var marker = Path.Combine(cache, "native-tools.json");
         File.WriteAllText(marker, JsonSerializer.Serialize(new NativeToolReceipt(Configuration.Version, "", "", hashes)));
-        var native = new NativeTools(_root, new CommandRunner(), Configuration, cache, windows: false);
+        var native = new NativeTools(_root, new CommandRunner(), Configuration, cache, windows: false,
+            libraryAvailable: _ => false);
         Assert.That(native.IsPrepared(), Is.True);
+        Assert.That(native.CheckPrerequisites("Server"), Is.Empty);
         File.WriteAllText(Path.Combine(cache, "libnwnscriptcomp.so"), "changed");
         Assert.That(native.IsPrepared(), Is.False);
         File.WriteAllText(Path.Combine(cache, "libnwnscriptcomp.so"), "libnwnscriptcomp.so");

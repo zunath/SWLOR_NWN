@@ -671,6 +671,11 @@ namespace SWLOR.Toolset.Tests
             }
             var gold = Reflected(0, -0.25, 1);
             gold.R.Should().BeGreaterThan(gold.B + 60, "the gold lamp is below the middle");
+            // A grey lamp hangs left of the camera and the white one right, so a mirrored bake swaps these.
+            var grey = Reflected(-0.83, 0.532, 0.169);
+            var white = Reflected(0.83, 0.532, 0.169);
+            white.B.Should().BeGreaterThan(200, "the white lamp is on the right");
+            grey.B.Should().BeInRange(30, 120, "the grey lamp is on the left");
 
             var helmet = new RenderModel
             {

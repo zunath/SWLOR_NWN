@@ -48,6 +48,8 @@ namespace SWLOR.Game.Server.Service.AbilityService
         public AnimationService.AnimationClip AuthoredImpactAnimation { get; set; }
         public bool UsesImmediateAuthoredAnimation { get; set; }
         public bool FitsAuthoredAnimationToCastWindow { get; set; }
+        /// <summary>Clip time of the release pose that lands at the end of the cast; null fits the whole clip instead.</summary>
+        public float? AuthoredAnimationReleaseSeconds { get; set; }
         public bool UsesAuthoredImpactAnimation { get; set; }
         public float ImmediateNativeImpactAnimationDuration { get; set; }
         public bool HasGeneratedAnimationBinding { get; set; }

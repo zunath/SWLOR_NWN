@@ -637,6 +637,22 @@ namespace SWLOR.Toolset.Tests
             }
 
             hoods.Should().OnlyHaveUniqueItems("each hood dye must show");
+
+            var helmet = new RenderModel
+            {
+                Name = "helm_223",
+                Meshes =
+                [
+                    new RenderMesh
+                    {
+                        NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                        Positions = [], Normals = [], TexCoords = [], Indices = [],
+                        Transform = System.Numerics.Matrix4x4.Identity
+                    }
+                ]
+            };
+            TintMapCatalog.Load(index)!.FindMaterials(helmet).Single().Layers
+                .Should().Equal([TintMapLayerType.Cloth1], "the editor must not offer dyes the mask ignores");
         }
     }
 }

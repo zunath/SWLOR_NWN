@@ -104,7 +104,8 @@ Helmet 223 (Darth Revan's mask and hood) mixes both kinds. Its hood is Cloth 1 a
 takes preset dyes and custom RGB like any palette material. Its mask and eye strip
 (every other layer) always show the `rv_kotor223` artwork, reflecting the `rv_k1metal`
 environment in `texture9` by the artwork's alpha (opaque does not reflect), and take no
-dye. Its `authoredDiffuse` and `diffuseSha256` source fields keep the generator from
+dye. `offered_layers` in the generator therefore lists only Cloth 1 for it in
+`tintmap.2da`. Its `authoredDiffuse` and `diffuseSha256` source fields keep the generator from
 returning the mask to the dye palette.
 After regenerating controls, run `GenerateTintMapAssets.py --refresh-model-bindings`
 and `GenerateHelmetRgbModels.py --apply`. Rebuild `sw_shader`, `sw_item`,

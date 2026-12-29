@@ -78,13 +78,13 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             var isManifested = GetIsManifested(dm);
-            _avatarFadeReplies.Expect(dm, isManifested, Environment.TickCount64);
+            _avatarFadeReplies.RecordMessage(dm, isManifested, Environment.TickCount64);
             server.GetNWSMessage().SendServerToPlayerDungeonMasterLoginState(player, 1, isManifested ? 1 : 0);
         }
 
         /// <summary>
-        /// Returns true when an Appear or Disappear command is the DM's client answering <see cref="RefreshAvatarFade"/>
-        /// rather than the DM's own choice. Each message is answered once.
+        /// Returns true when an Appear or Disappear command counts as the DM's client answering
+        /// <see cref="RefreshAvatarFade"/> rather than the DM's own choice.
         /// </summary>
         /// <param name="actor">The DM avatar or the creature they possess.</param>
         /// <param name="isManifested">true for an Appear command, false for a Disappear command.</param>
@@ -94,9 +94,8 @@ namespace SWLOR.Game.Server.Service
             if (!_avatarFadeReplies.IsReply(dm, isManifested, Environment.TickCount64))
                 return false;
 
-            // The last reply tells what the DM's screen shows. It is out of date when the DM used a native command
-            // while the message it answers was on its way.
-            if (!_avatarFadeReplies.IsReplyExpected(dm) && isManifested != GetIsManifested(dm))
+            // The DM's screen changes with every command their client sends, so bring it back in line.
+            if (isManifested != GetIsManifested(dm))
                 RefreshAvatarFade(dm);
 
             return true;

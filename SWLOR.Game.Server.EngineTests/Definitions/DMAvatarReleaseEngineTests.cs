@@ -64,24 +64,24 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.ExecuteInCreatureContextAsync(dm.Creature, () =>
             {
-                DMPresence.SetIsManifested(dm.Creature, true);
-                DMPresence.SetIsManifested(dm.Creature, false);
+                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID), "the DM's own Appear is not skipped");
+                ctx.Assert(DMPresence.GetIsManifested(dm.Creature), "the native Appear shows the avatar");
+                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "the DM's own Disappear is not skipped");
+                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the native Disappear hides the avatar");
 
+                DMPresence.SetIsManifested(dm.Creature, true);
+                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "a native Disappear is not skipped while an Appear reply is due");
                 DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID);
-                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the reply to Appear arrives after Disappear and changes nothing");
+                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the Appear reply does not undo the native Disappear");
+                ctx.Assert(DMPresence.IsAvatarFadeReply(dm.Creature, false), "the DM's client, which now shows the avatar, is told it is hidden");
+
+                DMPresence.SetIsManifested(dm.Creature, true);
+                DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID);
+                DMPresence.SetIsManifested(dm.Creature, false);
+                DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID);
+                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "a second Appear command arriving after Disappear changes nothing");
                 DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID);
                 ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the avatar stays hidden");
-
-                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID), "the DM's own Appear is not skipped");
-                ctx.Assert(DMPresence.GetIsManifested(dm.Creature), "the native Appear still shows the avatar");
-                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "the DM's own Disappear is not skipped");
-                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the native Disappear still hides the avatar");
-
-                DMPresence.SetIsManifested(dm.Creature, true);
-                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "a native Disappear is not skipped while a reply is due");
-                DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID);
-                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the reply does not undo the native Disappear");
-                ctx.Assert(DMPresence.IsAvatarFadeReply(dm.Creature, false), "the DM's client, which now shows the avatar, is told it is hidden");
             });
         }
     }

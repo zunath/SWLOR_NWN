@@ -6,13 +6,15 @@ namespace SWLOR.Game.Server.Service.DMToolService
     /// Tells a DM client's automatic replies apart from a DM's own Appear and Disappear commands. The message that
     /// fades the avatar on the DM's screen makes their client send the matching command back, and the engine applies
     /// it to whatever the DM controls when it arrives, even if the DM has changed their mind since.
+    /// A reply looks exactly like the DM's own command, so for a short time after a message every matching command
+    /// counts as a reply. Counting replies instead would let one through after a DM's own command took its place.
     /// </summary>
     public class DMAvatarFadeReplies
     {
-        /// <summary>How long a reply can take before the same command counts as the DM's own.</summary>
-        public const long ReplyTimeoutMilliseconds = 10000;
+        /// <summary>How long after a message a matching command counts as its reply.</summary>
+        public const long ReplyWindowMilliseconds = 10000;
 
-        private readonly Dictionary<uint, List<(bool IsManifested, long SentAt)>> _expected = new();
+        private readonly Dictionary<(uint DM, bool IsManifested), long> _sentAt = new();
 
         /// <summary>
         /// Records a fade message sent to a DM's client.
@@ -20,44 +22,27 @@ namespace SWLOR.Game.Server.Service.DMToolService
         /// <param name="dm">The DM avatar.</param>
         /// <param name="isManifested">true when the message shows the avatar, false when it fades it.</param>
         /// <param name="now">The current time in milliseconds.</param>
-        public void Expect(uint dm, bool isManifested, long now)
+        public void RecordMessage(uint dm, bool isManifested, long now)
         {
-            if (!_expected.TryGetValue(dm, out var replies))
-                _expected[dm] = replies = new List<(bool, long)>();
-
-            replies.Add((isManifested, now));
+            _sentAt[(dm, isManifested)] = now;
         }
 
         /// <summary>
-        /// Returns true when a command from a DM's client is the reply to a fade message, and forgets that message.
-        /// Messages the command does not match stay expected: the DM can use a native command while one is on its way.
+        /// Returns true when a command from a DM's client counts as the reply to a fade message.
         /// </summary>
         /// <param name="dm">The DM avatar.</param>
         /// <param name="isManifested">true for an Appear command, false for a Disappear command.</param>
         /// <param name="now">The current time in milliseconds.</param>
         public bool IsReply(uint dm, bool isManifested, long now)
         {
-            if (!_expected.TryGetValue(dm, out var replies))
+            if (!_sentAt.TryGetValue((dm, isManifested), out var sentAt))
                 return false;
 
-            replies.RemoveAll(message => now - message.SentAt > ReplyTimeoutMilliseconds);
-            var match = replies.FindIndex(message => message.IsManifested == isManifested);
-            if (match >= 0)
-                replies.RemoveAt(match);
+            if (now - sentAt <= ReplyWindowMilliseconds)
+                return true;
 
-            if (replies.Count == 0)
-                _expected.Remove(dm);
-
-            return match >= 0;
-        }
-
-        /// <summary>
-        /// Returns true while a reply from a DM's client is still expected.
-        /// </summary>
-        /// <param name="dm">The DM avatar.</param>
-        public bool IsReplyExpected(uint dm)
-        {
-            return _expected.ContainsKey(dm);
+            _sentAt.Remove((dm, isManifested));
+            return false;
         }
     }
 }

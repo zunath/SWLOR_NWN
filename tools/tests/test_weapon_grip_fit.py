@@ -120,6 +120,9 @@ class MirrorToleranceTests(unittest.TestCase):
     def test_eight_millimetres_is_allowed_including_a_reviewed_nudge(self):
         self.assertEqual([], self.check_left(4, -4))
         self.assertEqual([], self.check_left(8, 0, reviewed=True))
+        # In metres 0.017 - 0.009 is a fraction above 0.008 in binary floating point.
+        self.assertEqual([], self.check_left(17, 9, reviewed=True))
+        self.assertTrue(self.check_left(17.001, 9, reviewed=True))
 
     def test_over_limit_gap_is_not_displayed_as_eight_millimetres(self):
         problems = self.check_left(4, -4.38, reviewed=True)

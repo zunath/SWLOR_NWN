@@ -32,12 +32,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var vitality = GetAbilityScore(target, AbilityType.Vitality);
                 ctx.Assert(!GetIsObjectValid(FindCloud(target)), $"no cloud is left before {type}");
 
-                // Traps do not go off for creatures in the arena, so another area effect runs the trap's own stock script on entry.
-                // That script creates the cloud and names the cloud's script, exactly as a sprung trap does.
-                var trapScript = Get2DAString("traps", "TrapScript", (int)type);
-                ApplyEffectAtLocation(DurationType.Temporary,
-                    EffectAreaOfEffect(AreaOfEffect.FogAcid, trapScript, "****", "****"), GetLocation(target), 6f);
-                await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(target)), 15f, $"{trapScript} creates its cloud");
+                // The sprung trap runs its stock script from traps.2da, and that script creates the cloud and names the cloud's script.
+                var trapLocation = ctx.GetArenaLocation(6f);
+                var trap = CreateTrapAtLocation(type, trapLocation);
+                ctx.Track(trap);
+                // At the arena's default AI level the creature stops at the obstacle in front of the trap instead of walking around it.
+                SetAILevel(target, AILevel.High);
+                AssignCommand(target, () => ActionForceMoveToLocation(trapLocation, true));
+                await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(target)), 15f, $"{type} creates its cloud");
                 var cloud = FindCloud(target);
                 ctx.Track(cloud);
                 ctx.AssertEqual(cloudScript, GetEventScript(cloud, EventScript.AreaOfEffect_OnObjectEnter), $"{type} cloud script");
@@ -52,12 +54,43 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
                 ctx.Assert(!IsPoisoned(target), $"a Treatment Kit cures {type}");
-                ctx.Log($"{type}: {trapScript} made a cloud running {cloudScript}, {remaining:F1}s of Poison");
+                ctx.Log($"{type}: made a cloud running {cloudScript}, {remaining:F1}s of Poison");
 
+                DestroyObject(trap);
                 await RemoveCloudAsync(ctx, cloud);
                 DestroyObject(target);
                 await ctx.WaitFrameAsync();
             }
+        }
+
+        [EngineTest("The trapped door in the Veles sewers applies timed, treatable Poison", Category = "GasTrap", TimeoutSeconds = 60f)]
+        public static async Task VelesSewerDoorAppliesStatusPoison(EngineTestContext ctx)
+        {
+            var area = ctx.CreateInstancedArea("veles_sewers");
+            await ctx.WaitFrameAsync();
+            var door = GetFirstObjectInArea(area);
+            while (GetIsObjectValid(door) && !(GetObjectType(door) == ObjectType.Door && GetIsTrapped(door)))
+                door = GetNextObjectInArea(area);
+            ctx.AssertEqual(TrapBaseType.DeadlyGas, GetTrapBaseType(door), "the door's trap");
+
+            var target = await SpawnTargetAsync(ctx, 0f);
+            var vitality = GetAbilityScore(target, AbilityType.Vitality);
+            SetAILevel(target, AILevel.High);
+            var position = GetPosition(door);
+            position.Y += 4f;
+            AssignCommand(target, () => ActionJumpToLocation(Location(area, position, 0f)));
+            await ctx.WaitUntilAsync(() => GetArea(target) == area, 10f, "the creature reaches the sewers");
+            SetLocked(door, false);
+            AssignCommand(target, () => ActionOpenDoor(door));
+
+            await ctx.WaitUntilAsync(() => IsPoisoned(target), 15f, "opening the door poisons");
+            ctx.Assert(!GetIsTrapped(door), "the trap went off");
+            ctx.AssertEqual(vitality, GetAbilityScore(target, AbilityType.Vitality), "Vitality");
+            ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.AbilityDecrease), "ability decreases");
+            ctx.AssertEqual(0, CountEffects(target, EffectTypeScript.Poison), "native poison");
+
+            StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
+            ctx.Assert(!IsPoisoned(target), "a Treatment Kit cures it");
         }
 
         [EngineTest("Entering a gas cloud poisons only the creature that enters", Category = "GasTrap", TimeoutSeconds = 90f)]

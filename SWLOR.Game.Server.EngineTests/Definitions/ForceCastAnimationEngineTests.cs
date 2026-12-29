@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.NWN.API.NWNX;
@@ -89,7 +90,7 @@ public static class ForceCastAnimationEngineTests
         // The chosen target is hit wherever it stands, so bystanders on the old and the new line show where the blade goes.
         var oldLine = await SpawnTarget(ctx, 3f);
         var newLine = await SpawnTarget(ctx, 2f, -2f);
-        ctx.AssertEqual(cast.TargetHitPoints, GetCurrentHitPoints(oldLine), "The bystanders start unhurt");
+        var (oldLineHitPoints, newLineHitPoints) = (GetCurrentHitPoints(oldLine), GetCurrentHitPoints(newLine));
         var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber3, 1.9f, LateInCast, () => SidestepInView(cast, newLine));
         ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow), $"The cast completes and throws: {Describe(frames)}");
         var line = GetPosition(cast.Target) - GetPosition(cast.Actor);
@@ -97,8 +98,8 @@ public static class ForceCastAnimationEngineTests
         var off = MathF.Abs((GetFacing(cast.Actor) - expected + 540f) % 360f - 180f);
         ctx.Assert(off < 5f, $"The caster faces {GetFacing(cast.Actor):0} but the damage line runs at {expected:0}");
         ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The sidestepping target is hit");
-        ctx.Assert(GetCurrentHitPoints(newLine) < cast.TargetHitPoints, "A bystander on the line to its new position is hit");
-        ctx.AssertEqual(cast.TargetHitPoints, GetCurrentHitPoints(oldLine), "A bystander on the line to its old position is not");
+        ctx.Assert(GetCurrentHitPoints(newLine) < newLineHitPoints, "A bystander on the line to its new position is hit");
+        ctx.AssertEqual(oldLineHitPoints, GetCurrentHitPoints(oldLine), "A bystander on the line to its old position is not");
     }, throwRank: 3);
 
     [EngineTest("A move queued during the windup happens after the throw", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
@@ -130,25 +131,32 @@ public static class ForceCastAnimationEngineTests
         await AssertMoves(cast);
     });
 
-    [EngineTest("An attack queued during the windup happens after the throw", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
-    public static async Task QueuedAttackFollowsTheThrow(EngineTestContext ctx)
+    // Both attack tests need a player: other creatures get a fresh attack order after every cast, which replaces their queue.
+    // The player was not attacking before the cast, so the cast has no attack of its own to resume.
+    [EngineTest("An attack a script queues during the windup happens after the throw", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task QueuedAttackFollowsTheThrow(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
-        // The fixture's player never swings, so a creature the player controls attacks. It picks no targets of its own.
-        using var owner = await PlayerAbilityFixture.CreateAsync(ctx, -2f);
-        var npc = await SpawnNpc(ctx, "civilian");
-        SetAILevel(npc, AILevel.VeryLow);
-        await ctx.ExecuteInCreatureContextAsync(owner.Creature, () => AddHenchman(owner.Creature, npc));
-        await ctx.EquipItemAsync(npc, "b_longsword", InventorySlot.RightHand);
-        await RunCast(ctx, npc, null, async cast =>
+        var distance = GetDistanceBetween(cast.Actor, cast.Target);
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () =>
+            ActionDoCommand(() => ActionAttack(cast.Target)));
+        ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
+            $"The throw does not wait for the queued attack: {Describe(frames)}");
+        await ctx.WaitUntilAsync(() => GetDistanceBetween(cast.Actor, cast.Target) < distance - 1f, 8f, "the player to close in for the queued attack");
+        ctx.AssertEqual(cast.Target, ActionInterruption.GetQueuedAttackTarget(cast.Actor), "The player closes in to attack");
+    });
+
+    [EngineTest("An attack ordered on an enemy in reach during the windup continues after the cast", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task OrderedAttackContinues(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        // The engine starts a player's attack order at once instead of queueing it, so it ends the windup itself.
+        await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () =>
         {
-            var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () => ActionAttack(cast.Target));
-            ctx.Assert(!Combat.HasRecentAttackActivity(npc, 2f), "The attack waits for the cast");
-            ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
-                $"The throw does not wait for the queued attack: {Describe(frames)}");
-            await ctx.WaitUntilAsync(() => GetAttackTarget(npc) == cast.Target && Combat.HasRecentAttackActivity(npc, 1f),
-                10f, "the queued attack to happen");
+            ObjectPlugin.SetPosition(cast.Target, GetPosition(cast.Actor) + new Vector3(1.2f, 0f, 0f));
+            ActionAttack(cast.Target);
         });
-    }
+        ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The cast completes and deals its damage");
+        ctx.AssertEqual(cast.Target, ActionInterruption.GetQueuedAttackTarget(cast.Actor), "The player is still attacking");
+    });
 
     private static void QueueMove(Cast cast) => ActionMoveToLocation(cast.Context.GetArenaLocation(2f));
 

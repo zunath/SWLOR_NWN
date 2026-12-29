@@ -263,12 +263,6 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   1920x1080 and 200% at 2560x1440. It never draws below 100%. Never shrink a window because of `GuiScale`; `GuiScreenFit.Measure`
   reads the real scale from the client's push. The screen size can still be unknown when a window
   opens, so a pushed window is checked again until the client reports it.
-  One exception: `DMToolbarViewModel.PlaceBelowToolbar` shortens a DM window taller than the room
-  below the DM toolbar, because the client would push it up until its close button is hidden behind
-  the toolbar. It estimates the drawn scale as the lower of the setting and screen height / 720,
-  never below 1. The 720 comes from the recorded clients above, not from documentation. A client that
-  draws lower than that shows the window a little shorter than needed; one that draws higher can
-  still push it up.
 - A view model that enforces a minimum size limits it with `HeightOnScreen` or `WidthOnScreen`,
   or it undoes the fit. This includes a minimum applied again after a delay.
 - Save `GeometryToSave`, never `Geometry`, so a window shrunk for a small screen keeps the size
@@ -279,6 +273,8 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   taller height reported in another place is read as the real one.
 - Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
   player's window cannot change the default for everyone.
+- A window that opens below the DM toolbar is at most 680 tall by default. The client pushes a taller
+  one up at 1280x720 until its close button is behind the toolbar, where a click presses a toolbar button.
 
 `GuiWindowGeometryTests` and `GuiGeometryReportTests` guard these; the second runs the view model
 through recorded client reports.

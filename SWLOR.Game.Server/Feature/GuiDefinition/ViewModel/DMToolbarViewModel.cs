@@ -64,8 +64,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>
-        /// Moves a DM window below the toolbar when it would open on top of it, and shortens one too tall for the room
-        /// left there, which the client would push back up over the toolbar.
+        /// Moves a DM window below the toolbar when it would open on top of it.
         /// DM window positions are not saved, so the search windows otherwise open over the toolbar.
         /// </summary>
         /// <param name="player">The DM.</param>
@@ -78,23 +77,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 scale = 1f;
 
             var toolbarBottom = ToolbarY + ToolbarHeight * scale + 4f;
-            var y = Math.Max(geometry.Y, toolbarBottom);
-            var height = Math.Min(geometry.Height, TallestBelow(toolbarBottom, player));
-            return y == geometry.Y && height == geometry.Height
+            return geometry.Y >= toolbarBottom
                 ? geometry
-                : new GuiRectangle(geometry.X, y, geometry.Width, height);
-        }
-
-        private static float TallestBelow(float toolbarBottom, uint player)
-        {
-            var screenHeight = GetPlayerDeviceProperty(player, PlayerDevicePropertyType.GuiHeight);
-            var scaleSetting = GetPlayerDeviceProperty(player, PlayerDevicePropertyType.GuiScale);
-            if (screenHeight <= toolbarBottom || scaleSetting <= 0)
-                return float.MaxValue;
-
-            // The client often draws below its setting, but was never recorded above height / 720 (NuiLayoutRules R10).
-            var highestScale = Math.Max(1f, Math.Min(scaleSetting / 100f, screenHeight / 720f));
-            return (float)Math.Floor((screenHeight - toolbarBottom) / highestScale);
+                : new GuiRectangle(geometry.X, toolbarBottom, geometry.Width, geometry.Height);
         }
 
         private void RefreshAppearText()

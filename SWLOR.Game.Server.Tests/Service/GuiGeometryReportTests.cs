@@ -151,7 +151,6 @@ public class GuiGeometryReportTests
         """;
 
     private static readonly string Toolbar = $$"""
-        using System;
         using SWLOR.Game.Server.Service.GuiService.Component;
         using SWLOR.NWN.API.NWScript.Enum;
 
@@ -160,7 +159,6 @@ public class GuiGeometryReportTests
             private const float ToolbarY = {{DMToolbarViewModel.ToolbarY}};
             private const float ToolbarHeight = {{DMToolbarViewModel.ToolbarHeight}};
             {{DMPossessionHarness.Method("Feature/GuiDefinition/ViewModel/DMToolbarViewModel.cs", "PlaceBelowToolbar")}}
-            {{DMPossessionHarness.Method("Feature/GuiDefinition/ViewModel/DMToolbarViewModel.cs", "TallestBelow")}}
         }
         """;
 
@@ -470,12 +468,11 @@ public class GuiGeometryReportTests
         ShouldBe(_client.Shown, 5f, 0f, 650f, 1020f);
     }
 
-    [TestCase(1920, 1080, 100, 638f, 638f, 37f, 638f)]
-    [TestCase(1920, 1080, 150, 638f, 638f, 53f, 638f)]
-    [TestCase(1920, 1080, 150, 640f, 710f, 53f, 684f, Description = "Too tall for the room below the toolbar.")]
-    [TestCase(1280, 720, 100, 640f, 710f, 37f, 683f, Description = "Too tall for the room below the toolbar.")]
+    [TestCase(1920, 1080, 100, 638f, 638f, 37f, 37f)]
+    [TestCase(1920, 1080, 150, 638f, 638f, 53f, 53f)]
+    [TestCase(1280, 720, 100, 640f, 710f, 37f, 10f, Description = "Too tall to fit below the toolbar: the client pushes it up.")]
     public void AWindowReopenedBelowTheToolbar_KeepsItsHeightAndPlace(
-        int screenWidth, int screenHeight, int scale, float width, float height, float opensAt, float shownHeight)
+        int screenWidth, int screenHeight, int scale, float width, float height, float opensAt, float clientShows)
     {
         _client.SetScreen(screenWidth, screenHeight, scale);
         _client.OpenBelowToolbar();
@@ -483,84 +480,12 @@ public class GuiGeometryReportTests
         for (var open = 0; open < 50; open++)
         {
             _client.Open(0f, 0f, width, height);
-            ShouldBe(_client.Shown, 0f, opensAt, width, shownHeight);
+            ShouldBe(_client.Shown, 0f, opensAt, width, height);
 
-            _client.ReportRedraw(0f, opensAt, width, shownHeight);
-            _client.Report(0f, opensAt, width, shownHeight);
-            ShouldBe(_client.Shown, 0f, opensAt, width, shownHeight);
+            _client.ReportRedraw(0f, clientShows, width, height);
+            _client.Report(0f, clientShows, width, height);
+            ShouldBe(_client.Shown, 0f, clientShows, width, height);
         }
-    }
-
-    // The scales the client drew at were recorded from real clients (NuiLayoutRules R10).
-    [TestCase(1280, 720, 100, 1f, 683f)]
-    [TestCase(1280, 720, 140, 1f, 670f)]
-    [TestCase(1280, 720, 200, 1f, 651f)]
-    [TestCase(1136, 1020, 200, 1.2f, 671f)]
-    [TestCase(1600, 1020, 200, 1020f / 728f, 671f)]
-    [TestCase(1920, 1080, 150, 1.5f, 684f)]
-    [TestCase(1920, 1080, 200, 1.5f, 674f)]
-    [TestCase(2560, 1440, 200, 2f, 685f)]
-    public void AWindowTooTallForTheRoomBelowTheToolbar_IsShortenedSoTheClientDoesNotPushItUp(
-        int screenWidth, int screenHeight, int scale, float drawnScale, float tallest)
-    {
-        _client.SetScreen(screenWidth, screenHeight, scale);
-        _client.OpenBelowToolbar();
-
-        _client.Open(0f, 0f, 640f, 2000f);
-
-        var (_, y, width, height) = ((float, float, float, float))_client.Shown;
-        width.Should().Be(640f);
-        height.Should().Be(tallest);
-        (y + height * drawnScale).Should().BeLessThanOrEqualTo(screenHeight);
-    }
-
-    [TestCase(1280, 720, 100, 37f)]
-    [TestCase(1280, 720, 200, 69f)]
-    [TestCase(1920, 1080, 150, 53f)]
-    [TestCase(1920, 1080, 200, 69f, Description = "The DM Chooser, DM Creator and Player Search are 600 tall and fit.")]
-    public void AWindowThatFitsBelowTheToolbar_KeepsItsHeight(int screenWidth, int screenHeight, int scale, float opensAt)
-    {
-        _client.SetScreen(screenWidth, screenHeight, scale);
-        _client.OpenBelowToolbar();
-
-        _client.Open(0f, 0f, 890f, 600f);
-
-        ShouldBe(_client.Shown, 0f, opensAt, 890f, 600f);
-    }
-
-    [Test]
-    public void AWindowAlreadyBelowTheToolbar_IsShortenedWhereItIs()
-    {
-        _client.SetScreen(1280, 720, 100);
-        _client.OpenBelowToolbar();
-
-        _client.Open(80f, 100f, 640f, 710f);
-
-        ShouldBe(_client.Shown, 80f, 100f, 640f, 683f);
-    }
-
-    [TestCase(0, 0, 100, 37f)]
-    [TestCase(-1, -1, -1, 37f)]
-    [TestCase(1280, 720, 0, 37f, Description = "The scale the client picked itself is not reported.")]
-    public void AWindowBelowTheToolbar_KeepsItsHeightWhileTheScreenOrScaleIsUnknown(
-        int screenWidth, int screenHeight, int scale, float opensAt)
-    {
-        _client.SetScreen(screenWidth, screenHeight, scale);
-        _client.OpenBelowToolbar();
-
-        _client.Open(0f, 0f, 640f, 710f);
-
-        ShouldBe(_client.Shown, 0f, opensAt, 640f, 710f);
-    }
-
-    [Test]
-    public void AWindowOpenedByAPlayer_KeepsItsHeightAndPlace()
-    {
-        _client.SetScreen(1280, 720, 100);
-
-        _client.Open(0f, 0f, 640f, 710f);
-
-        ShouldBe(_client.Shown, 0f, 0f, 640f, 710f);
     }
 
     private static void ShouldBe((float, float, float, float) actual, float x, float y, float width, float height)

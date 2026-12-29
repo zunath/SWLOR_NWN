@@ -75,6 +75,38 @@ public static class WeaponHandFitEngineTests
         AssertMove(ctx, rifle, FitVector.Zero, "A rifle that left the hand carries no move");
     }
 
+    [EngineTest("Swapping a pistol for a rifle and back leaves no move behind on a Mon Calamari", Category = "WeaponHandFit", TimeoutSeconds = 90f)]
+    public static async Task SwappingPistolAndRifleLeavesNoMoveBehind(EngineTestContext ctx)
+    {
+        const string hand = "pmh0_handr204";
+        var wearer = ctx.SpawnCreature("civilian");
+        await ctx.ExecuteInCreatureContextAsync(wearer, () => SetBody(wearer, AppearanceType.MonCalamari, 204));
+        var pistolMove = WeaponHandFitCatalog.Get(hand);
+        var rifleMove = WeaponHandFit.RifleMove(new FitVector(.002f, -.029f, .012f), hand);
+
+        var pistol = await ctx.EquipItemAsync(wearer, "b_pistol", InventorySlot.RightHand);
+        await ctx.ExecuteInCreatureContextAsync(wearer, () => WeaponHandFit.Apply(wearer));
+        AssertMove(ctx, pistol, pistolMove, "The pistol takes the hand's pistol move");
+
+        var rifle = await ctx.EquipItemAsync(wearer, "b_rifle", InventorySlot.RightHand);
+        await ctx.ExecuteInCreatureContextAsync(wearer, () => WeaponHandFit.Apply(wearer));
+        AssertMove(ctx, rifle, rifleMove, "The rifle takes the hand's own rifle move");
+        AssertMove(ctx, pistol, FitVector.Zero, "The pistol it replaced carries no move");
+
+        // The equip validator refuses an occupied hand, so the rifle leaves it first.
+        await ctx.ExecuteInCreatureContextAsync(wearer, () =>
+        {
+            ClearAllActions();
+            ActionUnequipItem(rifle);
+        });
+        await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.RightHand, wearer) != rifle, 10f, "the rifle to leave the hand");
+        await ctx.ExecuteInCreatureContextAsync(wearer, () => ActionEquipItem(pistol, InventorySlot.RightHand));
+        await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.RightHand, wearer) == pistol, 10f, "the pistol to return to the hand");
+        await ctx.ExecuteInCreatureContextAsync(wearer, () => WeaponHandFit.Apply(wearer));
+        AssertMove(ctx, pistol, pistolMove, "The pistol takes its move again");
+        AssertMove(ctx, rifle, FitVector.Zero, "The rifle it replaced carries no move");
+    }
+
     [EngineTest("A copy of a fitted pistol takes its own wearer's hand move", Category = "WeaponHandFit", TimeoutSeconds = 60f)]
     public static async Task CopiedPistolTakesItsOwnWearersMove(EngineTestContext ctx)
     {

@@ -18,6 +18,9 @@ namespace SWLOR.Toolset.Services.TestModule
         /// <summary>The Compose service that runs the game server.</summary>
         public const string ServerService = "swlor-server";
 
+        public string DmPassword { get; init; } = string.Empty;
+        public bool HasAdminKey { get; init; }
+
         /// <summary>The server environment variable holding the player password.</summary>
         public const string PasswordKey = "NWN_PLAYERPASSWORD";
 
@@ -33,26 +36,28 @@ namespace SWLOR.Toolset.Services.TestModule
         }
 
         /// <summary>The game client's command line for this server.</summary>
-        public IReadOnlyList<string> ClientArguments()
+        public IReadOnlyList<string> ClientArguments(bool asDm = false)
         {
             var arguments = new List<string> { "+connect", $"127.0.0.1:{Port}" };
-            if (!string.IsNullOrEmpty(Password))
+            if (asDm) arguments.Insert(0, "-dmc");
+            var password = asDm ? DmPassword : Password;
+            if (!string.IsNullOrEmpty(password))
             {
                 arguments.Add("+password");
-                arguments.Add(Password);
+                arguments.Add(password);
             }
 
             return arguments;
         }
 
-        /// <summary>
-        /// The debugserver folder Pack deploys to and Test Module runs: the configured folder when one
-        /// is set, else the <c>debugserver</c> folder beside the module (a source checkout's layout).
-        /// Null when neither can be named.
-        /// </summary>
+        internal static bool IsCheckout(string moduleRoot) =>
+            Directory.GetParent(moduleRoot) is { } parent &&
+            File.Exists(Path.Combine(parent.FullName, "SWLOR.CLI", "SWLOR.CLI.csproj"));
+
+        // A server selected for a downloaded workspace must never redirect a different checkout.
         public static string? ResolveFolder(string moduleRoot, string? configuredFolder)
         {
-            if (!string.IsNullOrWhiteSpace(configuredFolder))
+            if (!IsCheckout(moduleRoot) && !string.IsNullOrWhiteSpace(configuredFolder))
                 return configuredFolder.Trim();
 
             var repoRoot = Directory.GetParent(moduleRoot)?.FullName;
@@ -75,7 +80,7 @@ namespace SWLOR.Toolset.Services.TestModule
             if (!File.Exists(composeFile))
             {
                 error = $"No local server is deployed in {serverFolder}: it has no docker-compose.yml. " +
-                        "Build SWLOR.Game.Server once in a source checkout (or run the CLI deploy) to create it.";
+                        "Run Test Module from a source checkout to prepare its debugserver folder.";
                 return null;
             }
 
@@ -83,7 +88,7 @@ namespace SWLOR.Toolset.Services.TestModule
             if (!Directory.Exists(Path.Combine(serverFolder, "modules")))
             {
                 error = $"The local server in {serverFolder} has no modules folder, so it cannot receive the packed " +
-                        "module. Run the CLI's full deploy (-o) once to create it.";
+                        "module. Run Test Module from the source checkout to prepare it.";
                 return null;
             }
 

@@ -12,7 +12,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 /// <summary>
 /// Seats a held pistol or rifle in the wearer's hand. Both are fitted to the male human body; other bodies and
 /// hand models hold the handle somewhere else, so the weapon is moved by the amount recorded in
-/// <see cref="WeaponHandFitCatalog"/>. The move depends only on the hand, never on the weapon or the player.
+/// <see cref="WeaponHandFitCatalog"/>. The move depends only on the hand and on
+/// whether it holds a pistol or a rifle, never on the individual weapon or the player.
 /// </summary>
 public static class WeaponHandFit
 {
@@ -65,6 +66,11 @@ public static class WeaponHandFit
 
     public static bool IsRifle(BaseItem type) => type is BaseItem.Rifle or BaseItem.Cannon;
 
+    /// <summary>The move a weapon of this type takes in this hand model.</summary>
+    public static FitVector MoveFor(BaseItem type, string handModel) => IsRifle(type)
+        ? RifleMove(WeaponHandFitCatalog.GetForRifle(handModel), handModel)
+        : WeaponHandFitCatalog.Get(handModel);
+
     /// <summary>
     /// The move for a rifle held in a hand whose pistol move is <paramref name="move"/>. A held item takes one
     /// fixed move, but the ready and attack clips turn the rifle against the hand, so the same hand needs a
@@ -114,8 +120,7 @@ public static class WeaponHandFit
         }
         SetLocalObject(creature, variable, item);
         var hand = PowerGloveFit.GetHandModels(creature, part, side).Worn;
-        var move = WeaponHandFitCatalog.Get(hand);
-        SetMove(item, IsRifle(GetBaseItemType(item)) ? RifleMove(move, hand) : move);
+        SetMove(item, MoveFor(GetBaseItemType(item), hand));
     }
 
     /// <summary>A weapon on the ground or in a pack carries no move.</summary>

@@ -9,7 +9,7 @@ namespace SWLOR.Toolset.Tests;
 public class PackServiceTests
 {
     [Test]
-    public void ConversationLeaseAcquisitionRunsOffTheCallingThread()
+    public void PackDoesNotBlockOnTheConversationLeaseOrReusableBuildWorkers()
     {
         var source = File.ReadAllText(Path.Combine(
                 FindRepositoryRoot().FullName,
@@ -18,6 +18,8 @@ public class PackServiceTests
                 "PackService.cs"))
             .Replace("\r\n", "\n");
 
+        source.Should().Contain("--disable-build-servers",
+            "a reusable build worker can hold the output pipes open after the CLI build finishes");
         source.Should().Contain(
             "using var conversationSourceLock = await Task.Run(\n" +
             "                        () => ModuleWriteLock.Acquire(conversationDataRoot))",

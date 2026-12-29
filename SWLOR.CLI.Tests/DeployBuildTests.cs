@@ -7,7 +7,7 @@ using SWLOR.CLI;
 
 namespace SWLOR.CLI.Tests;
 
-[TestFixture, Platform("Win")]
+[TestFixture]
 public sealed class DeployBuildTests
 {
     private string _root = null!;
@@ -41,6 +41,28 @@ public sealed class DeployBuildTests
     public void TearDown() => Directory.Delete(_root, true);
 
     [Test]
+    public async Task PreparingForTestPreservesLocalSettingsAndWaitsForPackBeforeDeploying()
+    {
+        // No native packer is required to check the bootstrap and TLK copy.
+        File.WriteAllText(Path.Combine(_root, "Build/hakbuilder.json"), JsonSerializer.Serialize(new
+        {
+            TlkPath = "../test.tlk", OutputPath = "../debugserver/", HakList = Array.Empty<object>()
+        }));
+        var server = Directory.CreateDirectory(Path.Combine(_root, "debugserver")).FullName;
+        File.WriteAllText(Path.Combine(server, "swlor.env"), "LOCAL=true");
+        File.WriteAllText(Path.Combine(server, "docker-compose.yml"), "custom compose");
+        File.WriteAllText(Path.Combine(_root, "SWLOR.Game.Server/Docker/launcher"), "missing support file");
+        var result = await Deploy(prepare: true);
+        result.ExitCode.Should().Be(0, result.Output);
+        File.ReadAllText(Path.Combine(server, "swlor.env")).Should().Be("LOCAL=true");
+        File.ReadAllText(Path.Combine(server, "docker-compose.yml")).Should().Be("custom compose");
+        File.ReadAllText(Path.Combine(server, "launcher")).Should().Be("missing support file");
+        File.ReadAllText(Path.Combine(server, "tlk/test.tlk")).Should().Be("tlk fixture");
+        Directory.GetFiles(Path.Combine(server, "modules")).Should().BeEmpty();
+        Directory.GetFiles(Path.Combine(server, "dotnet")).Should().BeEmpty();
+    }
+
+    [Test, Platform("Win")]
     public async Task DeploymentUsesInitiatingOutputAndRebuildsChangedHakResources()
     {
         var first = await Deploy();
@@ -59,7 +81,7 @@ public sealed class DeployBuildTests
         File.ReadAllText(deployed).Should().Be("newer Debug build");
     }
 
-    [Test]
+    [Test, Platform("Win")]
     public async Task MissingModuleStillDeploysBinariesDockerAndHaks()
     {
         File.Delete(Path.Combine(_root, "Module/Star Wars LOR v2.mod"));
@@ -111,7 +133,7 @@ public sealed class DeployBuildTests
         Directory.Exists(Path.Combine(_root, "debugserver")).Should().BeFalse();
     }
 
-    private async Task<(int ExitCode, string Output)> Deploy()
+    private async Task<(int ExitCode, string Output)> Deploy(bool prepare = false)
     {
         var info = new ProcessStartInfo("dotnet")
         {
@@ -119,9 +141,14 @@ public sealed class DeployBuildTests
             RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
         };
         info.ArgumentList.Add(typeof(HakBuilder).Assembly.Location);
-        info.ArgumentList.Add("-o");
-        info.ArgumentList.Add("--server-output");
-        info.ArgumentList.Add(_output);
+        if (prepare)
+            info.ArgumentList.Add("--prepare-test-server");
+        else
+        {
+            info.ArgumentList.Add("-o");
+            info.ArgumentList.Add("--server-output");
+            info.ArgumentList.Add(_output);
+        }
         using var process = Process.Start(info)!;
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();

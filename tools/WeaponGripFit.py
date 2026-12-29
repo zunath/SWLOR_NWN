@@ -65,6 +65,9 @@ GRIP_ANCHOR = (0.008, -0.010, 0.020)
 DERIVED_TOLERANCE = 0.005  # the catalog may differ from a derived move by this much
 DERIVED_ENTRY = 0.003      # a derived hand this far from its body's move gets its own entry
 REGISTERED_MISS = 0.004    # a looser surface match than this is another shape; that hand is judged by eye
+MIRROR_TOLERANCE = 0.008   # a left hand may hold the handle this far from where the right hand does
+# Only the Mon Calamari wears hand 204, so its dwarf copy did not follow when the male human one was reseated.
+UNREACHABLE_HANDS = frozenset({"pmd0_handr204"})
 REGISTERED_SCALE = (0.5, 2.0)  # a match outside this size range is a stub or a different part
 # The rifle ready and attack clips turn the weapon hook against the hand (x y z w); the idle clip leaves it
 # at rest. The female dwarf and half-orc frames inherit clips that turn it less. `WeaponHandFit.cs` holds
@@ -122,9 +125,9 @@ class Model:
     def _u32(self, offset: int) -> int:
         return struct.unpack_from("<I", self.data, offset)[0]
 
-    def _controllers(self, offset: int) -> tuple[tuple, tuple]:
-        """First position and orientation key of a node header."""
-        position, rotation = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0)
+    def _controllers(self, offset: int) -> tuple[tuple, tuple, float]:
+        """First position, orientation and scale key of a node header."""
+        position, rotation, scale = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), 1.0
         keys, count, values = self._u32(offset + 0x54), self._u32(offset + 0x58), self._u32(offset + 0x60)
         for index in range(count):
             kind, rows, _, start, columns = struct.unpack_from("<IHHHB", self.data, 12 + keys + index * 12)
@@ -132,13 +135,15 @@ class Model:
                 position = struct.unpack_from("<3f", self.data, 12 + values + start * 4)
             if kind == 20 and rows and columns == 4:
                 rotation = struct.unpack_from("<4f", self.data, 12 + values + start * 4)
-        return position, rotation
+            if kind == 36 and rows:
+                scale = struct.unpack_from("<f", self.data, 12 + values + start * 4)[0]
+        return position, rotation, scale
 
     def _walk(self, pointer: int, parent: int | None) -> None:
         offset, data = 12 + pointer, self.data
         name = data[offset + 32:offset + 64].split(b"\0", 1)[0].decode("latin1").lower()
-        position, rotation = self._controllers(offset)
-        local = transform(quaternion_matrix(rotation), position)
+        position, rotation, scale = self._controllers(offset)
+        local = transform(scale * quaternion_matrix(rotation), position)
         world = local if parent is None else self.nodes[parent]["world"] @ local
         node = dict(name=name, parent=parent, local=local, world=world, vertices=None, faces=None)
         is_mesh = self._u32(offset + 0x6C) & 0x20
@@ -231,7 +236,7 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
         key = parts[0].lower()
         if key == "node" and len(parts) >= 3:
             current = dict(kind=parts[1].lower(), name=parts[2].lower(), parent=None, position=np.zeros(3),
-                           rotation=np.eye(3), vertices=None, faces=None, render=True)
+                           rotation=np.eye(3), scale=1.0, vertices=None, faces=None, render=True)
             nodes.setdefault(current["name"], current)
             order.append(current)
         elif current is None:
@@ -242,6 +247,8 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
             current["position"] = np.array([float(value) for value in parts[1:4]])
         elif key == "orientation":
             current["rotation"] = axis_angle_matrix(*[float(value) for value in parts[1:5]])
+        elif key == "scale":
+            current["scale"] = float(parts[1])
         elif key == "render":
             current["render"] = parts[1] != "0"
         elif key == "verts":
@@ -254,7 +261,7 @@ def ascii_mesh(text: str) -> tuple[np.ndarray, np.ndarray]:
             current = None
 
     def world(node, depth=0) -> np.ndarray:
-        local = transform(node["rotation"], node["position"])
+        local = transform(node["scale"] * node["rotation"], node["position"])
         parent = nodes.get(node["parent"])
         if parent is None or parent is node or depth > 64:  # a root, or a model whose parents loop
             return local
@@ -361,6 +368,19 @@ def catalog_move(hand: str) -> np.ndarray:
     return single.get(hand, bodies.get(hand[:10], np.zeros(3)))
 
 
+def rifle_entries() -> dict[str, np.ndarray]:
+    """Right hands whose rifles are seated from a move of their own instead of the pistol move."""
+    block = re.search(r"FitVector> RifleHands = new[^{]*\{(.*?)\n    \};", CATALOG.read_text(encoding="utf-8"), re.S)
+    return {key.lower(): np.array([float(x), float(y), float(z)])
+            for key, x, y, z in ENTRY.findall(block[1] if block else "")}
+
+
+def catalog_rifle_move(hand: str) -> np.ndarray:
+    """Where the server seats a rifle or cannon in this hand (`WeaponHandFit.MoveFor`)."""
+    move = rifle_entries().get(hand.lower())
+    return rifle_move(catalog_move(hand) if move is None else move, hand)
+
+
 def geometry_key(hand: str) -> str:
     vertices, faces = load(hand).mesh()
     return hashlib.sha1(np.round(vertices, 5).tobytes() + faces.tobytes()).hexdigest()
@@ -435,12 +455,17 @@ def registered_map(source: str, target: str):
 @lru_cache(maxsize=None)
 def registered_fit(source: str, target: str, keep: float = 0.85, rounds: int = 40):
     """(map, mean miss in metres) of the best scale and shift between two models' surfaces, or (None, inf)."""
-    from scipy.spatial import cKDTree
     try:
         a = surface_samples(*hand_mesh(target, "pistol"), 0.003)
         b = surface_samples(*hand_mesh(source, "pistol"), 0.003)
     except (ValueError, FileNotFoundError):
         return None, math.inf
+    return lay_over(a, b, keep, rounds)
+
+
+def lay_over(a: np.ndarray, b: np.ndarray, keep: float = 0.85, rounds: int = 40):
+    """(map, mean miss in metres) of the best scale and shift laying surface points `b` on `a`, or (None, inf)."""
+    from scipy.spatial import cKDTree
     low_a, high_a = np.percentile(a, 2, axis=0), np.percentile(a, 98, axis=0)
     low_b, high_b = np.percentile(b, 2, axis=0), np.percentile(b, 98, axis=0)
     if np.any(high_b - low_b < 1e-6) or np.any(high_a - low_a < 1e-6):
@@ -467,6 +492,33 @@ def registered_fit(source: str, target: str, keep: float = 0.85, rounds: int = 4
 
 
 @lru_cache(maxsize=None)
+def mirrored_move(hand: str) -> np.ndarray | None:
+    """The move that rests the handle in a left hand where the same body's right hand of that style holds it.
+
+    Left hand meshes do not all sit on their hook the way the right ones do (the male human, elf, dwarf and
+    half-orc bare hands sit 2 to 4 cm higher), so the two hands are compared by surface. None when there is no right hand of the same shape.
+    """
+    hand = hand.lower()
+    right = f"{hand[:9]}r{hand[10:]}"
+    if hand[9] != "l" or right not in model_index():
+        return None
+    try:
+        left_mesh, (vertices, faces) = hand_mesh(hand, "pistol"), hand_mesh(right, "pistol")
+    except (ValueError, FileNotFoundError):
+        return None
+    flip = np.array([-1.0, 1.0, 1.0])
+    found, miss = lay_over(surface_samples(*left_mesh, 0.003), surface_samples(vertices * flip, faces, 0.003))
+    if found is None or miss > REGISTERED_MISS or not REGISTERED_SCALE[0] <= found[0, 0] <= REGISTERED_SCALE[1]:
+        return None
+    return np.append((anchor("r") + catalog_move(right)) * flip, 1) @ found - anchor("l")
+
+
+def exceeds_mirror_tolerance(gap: float) -> bool:
+    # The limit is inclusive. Subtracting two metre offsets can round an exact 8 mm gap up.
+    return gap > MIRROR_TOLERANCE + 1e-12
+
+
+@lru_cache(maxsize=None)
 def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     """(move in metres, how it was found). A hand that cannot be tied to the reference body gives (None, "by eye").
 
@@ -474,8 +526,19 @@ def derived_move(hand: str) -> tuple[np.ndarray | None, str]:
     this model. A reference hand normally has no move; the few that hold the handle badly themselves carry a
     reviewed catalog entry, and every model tied to them inherits it. A female or non-human model is tied to
     the reference through its own human-frame model when it cannot be tied directly; a human-frame model with
-    its own catalog entry, or one judged by eye, passes its catalog move along.
+    its own catalog entry, or one judged by eye, passes its catalog move along. A left hand that would then hold
+    the handle elsewhere than its own right hand does takes the right hand's hold instead.
     """
+    move, how = body_move(hand)
+    if move is not None and how != "reference":
+        mirrored = mirrored_move(hand)
+        if mirrored is not None and exceeds_mirror_tolerance(np.linalg.norm(move - mirrored)):
+            return mirrored, "mirrors the right hand"
+    return move, how
+
+
+def body_move(hand: str) -> tuple[np.ndarray | None, str]:
+    """`derived_move` before the two hands of the body are compared."""
     hand = hand.lower()
     body, side, style = hand[:4], hand[9], hand[-3:]
     point = anchor(side)
@@ -723,24 +786,43 @@ def check() -> list[str]:
             problems.append(f"{hand}: {np.linalg.norm(move) * 1000:.0f} mm exceeds {MAX_MOVE * 1000:.0f} mm")
         if hand[:10] in bodies and np.allclose(move, bodies[hand[:10]]):
             problems.append(f"{hand}: repeats its body's move; delete the entry")
+    for hand, move in rifle_entries().items():
+        if hand not in model_index() or hand[:10] not in known or hand[9] != "r":
+            problems.append(f"{hand}: the rifle entry does not name a right hand of a playable body")
+        if np.linalg.norm(move) > MAX_MOVE:
+            problems.append(f"{hand}: the rifle entry's {np.linalg.norm(move) * 1000:.0f} mm exceeds {MAX_MOVE * 1000:.0f} mm")
+        if np.allclose(move, catalog_move(hand)):
+            problems.append(f"{hand}: the rifle entry repeats the pistol move; delete it")
     return problems
 
 
 def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
-    """Hands whose catalog move is not the move derived from the reference body. Needs the hak models."""
+    """Hands whose catalog move is not the derived move, and left hands that do not hold like the right one."""
     problems = []
     for body in bodies:
         for side in sides:
             for hand in hands(body, side):
+                if hand.lower() in UNREACHABLE_HANDS:
+                    continue
                 try:
                     move, how = derived_move(hand)
                 except ValueError:
                     continue  # no rendered mesh, so no hand to fit
-                if move is None:
+                # The fitted move and the catalog can each be close to their target yet end up
+                # on opposite sides of it. Compare the actual grip to its mirror independently.
+                catalog = catalog_move(hand)
+                mirrored = mirrored_move(hand)
+                if mirrored is not None:
+                    gap = np.linalg.norm(catalog - mirrored)
+                    if exceeds_mirror_tolerance(gap):
+                        problems.append(f"{hand}: holds the handle {gap * 1000:.2f} mm from where the right hand "
+                                        f"does; {entry(np.round(mirrored, 3))} matches it")
+                        continue
+                if move is None or how == "reference":
                     continue
-                if how.startswith("registered") and hand in read_catalog()[1]:
-                    continue  # a surface match is an estimate; an entry reviewed in the client outranks it
-                gap = np.linalg.norm(catalog_move(hand) - move)
+                if hand in read_catalog()[1] and (how.startswith("registered") or mirrored is not None):
+                    continue  # a reviewed grip outranks a surface estimate or a less accurate body match
+                gap = np.linalg.norm(catalog - move)
                 if gap > DERIVED_TOLERANCE:
                     problems.append(f"{hand}: the catalog is {gap * 1000:.0f} mm from the derived move "
                                     f"{entry(np.round(move, 3))} ({how})")

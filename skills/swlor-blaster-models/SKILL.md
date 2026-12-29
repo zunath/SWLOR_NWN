@@ -89,7 +89,8 @@ Follow the guide's shield fit and export schema.
 
 ## Fit and review
 
-- Fit the grip with uniform scale and preserve natural proportions. Keep approved
+- Set a new import's size from its reference with one uniform scale. Never resize
+  a shipped weapon to fit a hand: seat it by moving its root. Keep approved
   scale for position/pitch changes and approved orientation for size changes.
   Rotate around the fitted grip so hand contact remains fixed. Do not reapply raw
   GR2 transforms to an already fitted MDL.

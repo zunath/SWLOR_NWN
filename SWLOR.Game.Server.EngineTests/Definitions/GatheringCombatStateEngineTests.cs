@@ -10,6 +10,7 @@ using SWLOR.Game.Server.Service.ScavengeService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.NWN.API.NWScript.Enum.Associate;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
@@ -150,6 +151,16 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(!Enmity.HasNonProximityEnmity(master.Creature, enemy), "the enemy holds nothing against the master");
             AssertGathering(ctx, master.Creature, true, "while an enemy is fighting the gatherer's own companion");
             AssertGathering(ctx, other.Creature, false, "while an enemy is fighting a party member's companion");
+
+            // Beasts and droids have their own death scripts, which do not clear enmity. Keep the body to hold that state.
+            SetEventScript(companion, EventScript.Creature_OnDeath, string.Empty);
+            AssignCommand(companion, () => SetIsDestroyable(false));
+            AssignCommand(GetModule(), () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), companion));
+            await ctx.WaitUntilAsync(() => GetIsDead(companion), 5f, "the companion to die");
+            await ctx.DelaySecondsAsync(8.5f);
+            ctx.Assert(GetAssociate(AssociateType.Henchman, master.Creature) == companion, "the dead companion is still its master's");
+            ctx.Assert(Enmity.HasNonProximityEnmityInSameArea(companion), "the enemy still holds enmity against the dead companion");
+            AssertGathering(ctx, master.Creature, false, "once the companion is dead");
         }
 
         [EngineTest("A missed attack stops gathering", Category = "GatheringCombat", TimeoutSeconds = 60f)]

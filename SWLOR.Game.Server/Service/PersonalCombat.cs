@@ -61,7 +61,8 @@ namespace SWLOR.Game.Server.Service
             GetIsInCombat(player) &&
             (HasRecentBlow(player) || Enmity.HasNonProximityEnmityInSameArea(player) || HasCompanionEnmity(player));
 
-        // Enemies hold a companion's enmity against the companion, not its master.
+        // Enemies hold a companion's enmity against the companion, not its master. Beasts and droids have their own death scripts,
+        // which leave that enmity behind until the body is gone.
         private static bool HasCompanionEnmity(uint player)
         {
             var area = GetArea(player);
@@ -70,7 +71,7 @@ namespace SWLOR.Game.Server.Service
                 var index = 1;
                 for (var companion = GetAssociate(type, player, index); GetIsObjectValid(companion); companion = GetAssociate(type, player, ++index))
                 {
-                    if (GetArea(companion) == area && Enmity.HasNonProximityEnmityInSameArea(companion))
+                    if (!GetIsDead(companion) && GetArea(companion) == area && Enmity.HasNonProximityEnmityInSameArea(companion))
                         return true;
                 }
             }

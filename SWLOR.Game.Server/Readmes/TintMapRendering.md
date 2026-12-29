@@ -256,7 +256,7 @@ The Toolset's CPU previews (`TintMapTextureRenderer`) shade RGB with
 `TintRgbShading`, a port of `TintRgbShading.py` that `TintRgbShadingTests`
 checks against the reference, including every swatch sent as RGB and the
 reported black and dark neutral dyes. Its area viewport (NWN.Toolset
-`AreaViewportControl`, package 0.1.0-preview.6) still shades RGB with the
+`AreaViewportControl`, package 0.1.0-preview.11) still shades RGB with the
 2026-11-17 offset formula in the package's shader and does not yet apply the
 chroma-relative shading or the dark-swatch rule, so near-black and dark neutral
 custom colors look different there than in the game until the package changes.
@@ -270,7 +270,9 @@ Helmet 223 is composed on the CPU in both paths, because the package's shader dy
 every layer: Cloth 1 is dyed and the other layers show the artwork. In the area
 viewport and the editors' model previews `AuthoredMaskReflection` adds the mask's
 reflection, baked from `texture9` for a level camera facing north, so it only
-approximates the game from other angles. Thumbnails draw no reflection for any item.
+approximates the game from other angles. The package also adds reflections after diffuse
+lighting, while the game shader lights them with the artwork, so in dim light the mask's
+metal looks brighter there than in the game. Thumbnails draw no reflection for any item.
 
 Run `TestTintRgb.py --game-data <NWN data directory>` for GPU RGB and metal
 material checks. `TestTintShaderMaterials.py` validates native engine shader/MTR

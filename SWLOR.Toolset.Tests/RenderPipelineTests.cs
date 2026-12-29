@@ -676,6 +676,8 @@ namespace SWLOR.Toolset.Tests
             var white = Reflected(0.83, 0.532, 0.169);
             white.B.Should().BeGreaterThan(200, "the white lamp is on the right");
             grey.B.Should().BeInRange(30, 120, "the grey lamp is on the left");
+            // Straight up the faces differ by compass direction: only a north-facing bake has this lamp here.
+            Reflected(-0.08149, 0.80425, -0.58868).B.Should().BeGreaterThan(200, "the bake faces north");
 
             var helmet = new RenderModel
             {

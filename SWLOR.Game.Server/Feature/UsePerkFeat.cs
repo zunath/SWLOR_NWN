@@ -66,7 +66,10 @@ namespace SWLOR.Game.Server.Feature
             public int AttackIndex { get; init; }
             public uint Weapon { get; init; }
             public uint Target { get; init; } = OBJECT_INVALID;
-            public DateTime ReservedAtUtc { get; init; } = DateTime.UtcNow;
+            // Captured paired shots report their own arrival or discard.
+            public bool IsCaptured { get; set; }
+            // Set once a native hit can no longer arrive; see ReservedHitArrivalMarginSeconds.
+            public bool CanNoLongerArrive { get; set; }
             public uint Projectile { get; init; } = OBJECT_INVALID;
             public int? TriggeringWeaponDamage { get; init; }
             public CombatDamageType? TriggeringWeaponDamageType { get; init; }
@@ -339,44 +342,39 @@ namespace SWLOR.Game.Server.Feature
             if (!_queuedWeaponAttacks.TryGetValue(creature, out var reservation) && !_resolvingQueuedWeaponAbilities.Contains(creature))
                 return false;
 
-            // Effects keep landing on a dazed creature; one deadline per reserved attack is enough.
-            if (_cancelledQueuedWeaponAbilities.TryGetValue(creature, out var pendingId) && pendingId == abilityId)
-                return true;
-
             _cancelledQueuedWeaponAbilities[creature] = abilityId;
-            if (reservation != null)
-                ScheduleReservedHitDeadline(creature, abilityId, reservation);
+            if (reservation is { CanNoLongerArrive: true })
+            {
+                // A hit dropped long ago, such as one whose target died first: nothing waits on it.
+                _queuedWeaponAttacks.Remove(creature);
+                ReleaseReservedQueuedWeaponAbility(creature);
+            }
             return true;
         }
 
         // The engine drops the on-hit of a native attack whose target dies or leaves before the hit lands, and
-        // nothing reports it. Once the reserved hit can no longer arrive (its flight time plus this margin,
-        // counted from when it was made), a queue cancelled meanwhile is cleared. Captured paired shots
-        // report a discard directly.
+        // nothing reports it. Each native reservation is therefore marked as unable to arrive once its flight
+        // time at launch plus this margin has passed on the game timer, and a queue cancelled while it waited
+        // is cleared then. Captured paired shots report their own arrival or discard instead.
         private const float ReservedHitArrivalMarginSeconds = 3f;
 
-        private static void ScheduleReservedHitDeadline(uint creature, string abilityId, QueuedWeaponAttackReservation reservation)
+        private static void ScheduleReservedHitDeadline(uint creature, QueuedWeaponAttackReservation reservation)
         {
             var distance = GetIsObjectValid(reservation.Target) ? GetDistanceBetween(creature, reservation.Target) : 0f;
-            var elapsed = (float)(DateTime.UtcNow - reservation.ReservedAtUtc).TotalSeconds;
-            var remaining = PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds - elapsed;
-            if (remaining <= 0f)
+            var deadline = PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds;
+            AssignCommand(creature, () => DelayCommand(deadline, () =>
             {
-                // Already too late for it to arrive, such as a hit dropped long ago.
-                _queuedWeaponAttacks.Remove(creature);
-                ReleaseReservedQueuedWeaponAbility(creature);
-                return;
-            }
+                if (!_queuedWeaponAttacks.TryGetValue(creature, out var current) || !ReferenceEquals(current, reservation) ||
+                    reservation.IsCaptured)
+                    return;
 
-            DelayCommand(remaining, () =>
-            {
-                if (!_cancelledQueuedWeaponAbilities.TryGetValue(creature, out var pendingId) || pendingId != abilityId ||
-                    !_queuedWeaponAttacks.TryGetValue(creature, out var current) || !ReferenceEquals(current, reservation))
+                reservation.CanNoLongerArrive = true;
+                if (!_cancelledQueuedWeaponAbilities.ContainsKey(creature))
                     return;
 
                 _queuedWeaponAttacks.Remove(creature);
                 ReleaseReservedQueuedWeaponAbility(creature);
-            });
+            }));
         }
 
         /// <summary>
@@ -1358,7 +1356,7 @@ namespace SWLOR.Game.Server.Feature
             // the companion supplies the first landed roll. Freeze it before flight.
             var paired = TwinPistolEquipment.IsActivePair(activator);
             var damageWeapon = paired ? GetItemInSlot(InventorySlot.RightHand, activator) : weapon;
-            _queuedWeaponAttacks.TryAdd(activator, new QueuedWeaponAttackReservation
+            var reservation = new QueuedWeaponAttackReservation
             {
                 AttackIndex = attackIndex,
                 Weapon = weapon,
@@ -1366,7 +1364,9 @@ namespace SWLOR.Game.Server.Feature
                 Projectile = GetAttackProjectile(activator, weapon),
                 TriggeringWeaponDamage = paired ? WeaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
                 TriggeringWeaponDamageType = paired ? WeaponDamage.GetDamageType(damageWeapon) : null,
-            });
+            };
+            if (_queuedWeaponAttacks.TryAdd(activator, reservation))
+                ScheduleReservedHitDeadline(activator, reservation);
         }
 
         private static uint GetAttackProjectile(uint activator, uint weapon)
@@ -1662,6 +1662,7 @@ namespace SWLOR.Game.Server.Feature
                 !_queuedWeaponAttacks.TryGetValue(activator, out var reservation)) return null;
             var abilityId = GetLocalString(activator, ActiveAbilityIdName);
             if (string.IsNullOrWhiteSpace(abilityId)) return null;
+            reservation.IsCaptured = true;
             var launchArea = GetArea(activator);
             return () =>
             {

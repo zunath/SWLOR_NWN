@@ -62,14 +62,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private bool EnsureMinimumSize()
         {
             var current = Geometry;
-            if (current == null || current.Width >= EventsDefinition.MinimumWindowWidth && current.Height >= EventsDefinition.MinimumWindowHeight)
+            if (current == null || current.Width >= WidthOnScreen(EventsDefinition.MinimumWindowWidth) && current.Height >= HeightOnScreen(EventsDefinition.MinimumWindowHeight))
                 return false;
 
             Geometry = new GuiRectangle(
                 current.X,
                 current.Y,
-                Math.Max(current.Width, EventsDefinition.MinimumWindowWidth),
-                Math.Max(current.Height, EventsDefinition.MinimumWindowHeight));
+                Math.Max(current.Width, WidthOnScreen(EventsDefinition.MinimumWindowWidth)),
+                Math.Max(current.Height, HeightOnScreen(EventsDefinition.MinimumWindowHeight)));
             return true;
         }
 

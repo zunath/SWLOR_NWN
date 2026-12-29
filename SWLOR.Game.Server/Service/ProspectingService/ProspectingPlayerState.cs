@@ -3,7 +3,7 @@ namespace SWLOR.Game.Server.Service.ProspectingService
     /// <summary>What a session needs to know about the player to carry on: whether they are still there, still, safe, holding the harvester and watching.</summary>
     /// <param name="IsValid">False once the player has logged out.</param>
     /// <param name="IsDead">True while the player is dead.</param>
-    /// <param name="IsInCombat">True while the player is in combat.</param>
+    /// <param name="IsInCombat">True while the player is in a fight themselves, not only near a party member who is.</param>
     /// <param name="Position">Where the player stands.</param>
     /// <param name="HasWindowOpen">True while the Prospecting window is open on their screen.</param>
     /// <param name="HasHarvester">True while the harvester is still in the player's inventory.</param>

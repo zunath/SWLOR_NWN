@@ -2659,6 +2659,8 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(defender) || damage <= 0)
                 return;
 
+            PersonalCombat.Record(attacker, defender);
+
             // A lethal hit interrupts too: subdual can stand the caster back up before the cast would finish.
             Feature.UsePerkFeat.InterruptActivationOnDamage(defender, attacker);
             if (GetIsDead(defender))

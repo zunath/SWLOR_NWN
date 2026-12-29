@@ -40,6 +40,9 @@ The generated tint materials share three fragment shaders in
 `SWLOR_Haks/sw_shader`: `fs_plt_tinter`, `fs_plt_tinter_nm`, and
 `fs_plt_hair_nm`. A change to palette lighting must cover all three, including
 materials shared by multiple models through `tintmap.2da`.
+Helmet 223 alone uses a fourth, `fs_rv_kotor223`: `fs_plt_tinter_nm` for its hood
+plus an undyed mask with an environment reflection. Make every `fs_plt_tinter_nm`
+change there too; `TestTintMaterialProfiles` fails if anything but the mask code differs.
 
 The current item catalog includes helmet and cloak materials; weapons
 continue to use their native model/color choices. Hand-slot resolver support
@@ -95,7 +98,15 @@ left shin ignored dyes the right one took. `MIRRORED_MATERIAL_PROFILES` in
 The mapped shader's opt-in `useAuthoredDiffuse` preserves original colors for
 native presets and reset. Explicit RGB replaces the hue using the original
 luminance detail, without sampling the obsolete PLT. Helmet 101 retains its
-generated render heads and RGB editor support. Other materials leave this mode off.
+generated render heads and RGB editor support.
+Other materials leave this mode off.
+Helmet 223 (Darth Revan's mask and hood) mixes both kinds. Its hood is Cloth 1 and
+takes preset dyes and custom RGB like any palette material. Its mask and eye strip
+(every other layer) always show the `rv_kotor223` artwork, reflecting the `rv_k1metal`
+environment in `texture9` by the artwork's alpha (opaque does not reflect), and take no
+dye. `offered_layers` in the generator therefore lists only Cloth 1 for it in
+`tintmap.2da`. Its `authoredDiffuse` and `diffuseSha256` source fields keep the generator from
+returning the mask to the dye palette.
 After regenerating controls, run `GenerateTintMapAssets.py --refresh-model-bindings`
 and `GenerateHelmetRgbModels.py --apply`. Rebuild `sw_shader`, `sw_item`,
 `sw_pt_helm`, `sw_pt_neck`, `sw_pt_lshin`, `sw_pt_head`, `sw_tint_mtr`, the changed
@@ -245,7 +256,7 @@ The Toolset's CPU previews (`TintMapTextureRenderer`) shade RGB with
 `TintRgbShading`, a port of `TintRgbShading.py` that `TintRgbShadingTests`
 checks against the reference, including every swatch sent as RGB and the
 reported black and dark neutral dyes. Its area viewport (NWN.Toolset
-`AreaViewportControl`, package 0.1.0-preview.6) still shades RGB with the
+`AreaViewportControl`, package 0.1.0-preview.11) still shades RGB with the
 2026-11-17 offset formula in the package's shader and does not yet apply the
 chroma-relative shading or the dark-swatch rule, so near-black and dark neutral
 custom colors look different there than in the game until the package changes.
@@ -255,6 +266,13 @@ swatch, so the 0.2% of colors the atlas lookup resolves to a farther swatch can
 differ slightly from the game in both Toolset paths. The cloak material sets
 `CustomColorsUseLayerCoverage`, which keeps the reflective cloak coverage rule;
 the viewport does not model cutout cloaks.
+Helmet 223 is composed on the CPU in both paths, because the package's shader dyes
+every layer: Cloth 1 is dyed and the other layers show the artwork. In the area
+viewport and the editors' model previews `AuthoredMaskReflection` adds the mask's
+reflection, baked from `texture9` for a level camera facing north, so it only
+approximates the game from other angles. The package also adds reflections after diffuse
+lighting, while the game shader lights them with the artwork, so in dim light the mask's
+metal looks brighter there than in the game. Thumbnails draw no reflection for any item.
 
 Run `TestTintRgb.py --game-data <NWN data directory>` for GPU RGB and metal
 material checks. `TestTintShaderMaterials.py` validates native engine shader/MTR

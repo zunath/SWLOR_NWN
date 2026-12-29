@@ -546,5 +546,10 @@ namespace SWLOR.NWN.API.NWScript.Enum
         PilotingAceStance = 540,
         PilotingBulwarkStance = 541,
         PilotingOrdnanceStance = 542,
+
+        // Focus Fire's names for the ground Press the Attack statuses it applies (PilotingOrderStatusNames).
+        PilotingFocusFire1 = 545,
+        PilotingFocusFire2 = 546,
+        PilotingFocusFire3 = 547,
     }
 }

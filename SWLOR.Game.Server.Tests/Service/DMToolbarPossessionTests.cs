@@ -70,14 +70,9 @@ public class DMToolbarPossessionTests
                 {{Method("Service/DMPresence.cs", "CloseWindow")}}
                 {{Method("Service/DMPresence.cs", "GetWindowTargets")}}
 
-                // The engine finds the DM's client from the avatar only while the DM controls it.
+                // Records every request, so a test fails when the caller asks for one it should not.
                 public static readonly List<uint> AvatarFadesSent = new();
-                public static void RefreshAvatarFade(uint dm)
-                {
-                    dm = GetDM(dm);
-                    if (ReceivingPlayer(dm) != OBJECT_INVALID)
-                        AvatarFadesSent.Add(dm);
-                }
+                public static void RefreshAvatarFade(uint dm) => AvatarFadesSent.Add(dm);
             }
 
             {{Type("Enumeration/AuthorizationLevel.cs", "AuthorizationLevel")}}

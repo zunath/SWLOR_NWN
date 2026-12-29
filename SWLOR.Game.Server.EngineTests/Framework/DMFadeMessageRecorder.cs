@@ -16,7 +16,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         private static DMFadeMessageRecorder _active;
 
         private readonly uint _playerId;
-        private readonly List<bool> _sent = new();
+        private readonly List<(bool IsLoggedIn, bool IsManifested)> _sent = new();
 
         public DMFadeMessageRecorder(uint avatar)
         {
@@ -34,9 +34,10 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         }
 
         /// <summary>
-        /// Returns the messages sent since the last call, oldest first: true shows the avatar, false fades it.
+        /// Returns the messages sent since the last call, oldest first. IsLoggedIn keeps the client in DM mode, and
+        /// IsManifested shows the avatar or fades it.
         /// </summary>
-        public bool[] Take()
+        public (bool IsLoggedIn, bool IsManifested)[] Take()
         {
             var sent = _sent.ToArray();
             _sent.Clear();
@@ -55,7 +56,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             try
             {
                 if (_active != null && CNWSPlayer.FromPointer(player).m_nPlayerID == _active._playerId)
-                    _active._sent.Add(isManifested != 0);
+                    _active._sent.Add((isLoggedIn != 0, isManifested != 0));
             }
             catch
             {

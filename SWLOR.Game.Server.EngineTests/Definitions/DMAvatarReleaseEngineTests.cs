@@ -74,7 +74,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     if (dies)
                         ApplyEffectToObject(DurationType.Instant, EffectDeath(), npc);
                     else
-                        DungeonMasterMessage.Send(ctx, npc, PossessMinor, OBJECT_INVALID);
+                        DungeonMasterMessage.Send(ctx, npc, minor, OBJECT_INVALID);
                 });
                 await AssertToldAsync(ctx, dm.Creature, fades, manifested, label);
             }
@@ -85,7 +85,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitUntilAsync(() => GetIsDM(dm), 5f, $"{label}: the DM returns to the avatar");
             await ctx.DelaySecondsAsync(0.5f);
             ctx.AssertEqual(manifested, DMPresence.GetIsManifested(dm), $"{label}: visible to players");
-            ctx.AssertEqual(manifested.ToString(), string.Join(",", fades.Take()), $"{label}: states sent to the DM's client");
+            ctx.AssertEqual((true, manifested).ToString(), string.Join(",", fades.Take()), $"{label}: logged in and visible states sent to the DM's client");
         }
     }
 }

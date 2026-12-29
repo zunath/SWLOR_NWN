@@ -29,6 +29,15 @@ public sealed class SwlorAreaViewportMaterialProvider :
 
     public long Revision => Interlocked.Read(ref _revision);
 
+    internal int CachedTextureCount
+    {
+        get
+        {
+            lock (_cacheLock)
+                return _textureCache.Count;
+        }
+    }
+
     public SwlorAreaViewportMaterialProvider(ResourceIndex resources)
     {
         _resources = resources ?? throw new ArgumentNullException(nameof(resources));
@@ -64,7 +73,9 @@ public sealed class SwlorAreaViewportMaterialProvider :
         var hasMaterial = !string.IsNullOrWhiteSpace(request.MaterialName);
         var metadata = request.MeshMetadata ?? (request.Mesh is null ? null : GetMetadata(request.Mesh));
         var colors = SelectLayerColors(metadata, request.Instance, request.Model);
-        var surface = ResolveSurface(surfaceName, hasMaterial, colors);
+        // An authored mask's artwork takes no color, so a dye must not load another copy of it.
+        var surfaceColors = TintMapTextureRenderer.HasAuthoredMask(TryParseMaterial(surfaceName)) ? null : colors;
+        var surface = ResolveSurface(surfaceName, hasMaterial, surfaceColors);
         if (surface is null)
             return new AreaViewportMaterial();
 

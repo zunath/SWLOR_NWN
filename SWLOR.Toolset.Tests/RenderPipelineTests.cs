@@ -571,7 +571,8 @@ namespace SWLOR.Toolset.Tests
         public void HelmetTwoTwoThree_ViewportKeepsOnlyRecentHoodColors()
         {
             var viewport = new SwlorAreaViewportMaterialProvider(BuildHakOnlyIndex());
-            RgbaImage Hood(int blue) => viewport.Resolve(new AreaViewportMaterialRequest(
+            // Even colors are preset dyes and odd ones custom, each over its own preset.
+            RgbaImage Hood(int color) => viewport.Resolve(new AreaViewportMaterialRequest(
                 "helm_223",
                 "helm_223",
                 new RenderMesh
@@ -585,27 +586,40 @@ namespace SWLOR.Toolset.Tests
                 {
                     Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
                     Position = default, Orientation = System.Numerics.Vector2.UnitX,
-                    LayerColorIndices = new Dictionary<int, int>(),
-                    TintMapOverrides = new Dictionary<string, int>
-                    {
-                        [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] =
-                            new TintMapColor(200, 40, (byte)blue).ToStoredValue()
-                    }
+                    LayerColorIndices = new Dictionary<int, int> { [4] = color },
+                    TintMapOverrides = color % 2 == 0
+                        ? new Dictionary<string, int>()
+                        : new Dictionary<string, int>
+                        {
+                            [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] =
+                                new TintMapColor(200, 40, (byte)color).ToStoredValue()
+                        }
                 },
                 null,
                 default)).Diffuse!;
 
-            var kept = Hood(0);
-            var dropped = Hood(1);
-            for (var blue = 2; blue < 17; blue++)
-            {
-                Hood(blue);
-                Hood(0).Should().BeSameAs(kept, "a color still in use is not composed again");
-            }
+            const int Limit = 16;
+            var first = Hood(0);
+            var shared = viewport.CachedTextureCount - 1;
+            var hoods = new[] { first }.Concat(Enumerable.Range(1, Limit - 1).Select(Hood)).ToArray();
+            for (var color = 0; color < Limit; color++)
+                Hood(color).Should().BeSameAs(hoods[color], "all recent colors stay composed");
+            viewport.CachedTextureCount.Should().Be(shared + Limit, "a color adds its hood and nothing else");
 
+            // Color 1 is now the oldest, because color 0 was just used again.
+            Hood(0);
+            Hood(Limit);
+            viewport.CachedTextureCount.Should().Be(shared + Limit, "an old color makes room for a new one");
+            Hood(0).Should().BeSameAs(hoods[0]);
+            for (var color = 2; color < Limit; color++)
+                Hood(color).Should().BeSameAs(hoods[color]);
             var again = Hood(1);
-            again.Should().NotBeSameAs(dropped, "colors no longer in use are released");
-            again.CopyRgbaBytes().Should().Equal(dropped.CopyRgbaBytes());
+            again.Should().NotBeSameAs(hoods[1], "the oldest color was released");
+            again.CopyRgbaBytes().Should().Equal(hoods[1].CopyRgbaBytes());
+
+            for (var color = Limit + 1; color < 60; color++)
+                Hood(color);
+            viewport.CachedTextureCount.Should().Be(shared + Limit, "color editing must not grow the cache");
         }
 
         [Test]

@@ -105,29 +105,42 @@ public class DMToolWindowTests
         new KeyItemsDefinition().BuildWindow().KeepsOpenOnAreaChange.Should().BeFalse();
     }
 
+    // A stray click on these buttons shows the DM to players, or closes a window without its cleanup.
+    private static readonly string[] ProtectedButtons =
+    {
+        nameof(DMToolbarViewModel.OnClickToggleAppear),
+        nameof(DMToolbarViewModel.OnClickPlaceableTools),
+        nameof(DMToolbarViewModel.OnClickAreaNotes)
+    };
+
     [Test]
-    public void AppearIsTheFirstToolbarButton()
+    public void ProtectedButtonsComeFirstOnTheToolbar()
     {
         using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
         var definition = new DMToolbarDefinition();
         definition.BuildWindow();
 
-        var firstButton = Descendants(((GuiWindow<DMToolbarViewModel>)ActiveWindow(definition)).PartialViews["%%WINDOW_MAIN%%"].Elements)
+        var window = (GuiWindow<DMToolbarViewModel>)ActiveWindow(definition);
+        var handlers = Descendants(window.PartialViews["%%WINDOW_MAIN%%"].Elements)
             .OfType<GuiButton<DMToolbarViewModel>>()
-            .First();
-        var textBind = typeof(GuiButton<DMToolbarViewModel>)
-            .GetProperty("TextBindName", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(firstButton);
+            .Take(ProtectedButtons.Length)
+            .Select(button => button.Events["click"].Method.Name);
 
-        textBind.Should().Be(nameof(DMToolbarViewModel.AppearText));
+        handlers.Should().Equal(ProtectedButtons);
     }
 
     [Test]
-    public void NoWindowOpensWithItsCloseButtonOverTheFirstToolbarButton()
+    public void NoWindowOpensWithItsCloseButtonOverAProtectedButton()
     {
-        // The window's padding, then the button. Window sizes scale with the toolbar, so this holds at every UI scale.
-        const float firstButtonRight = DMToolbarViewModel.ToolbarX + 14f + DMToolbarViewModel.ButtonSlotWidth;
-        const float closeButtonWidth = 40f;
+        // Default window positions only, measured in the client: the toolbar's padding before its first button, and
+        // where a window's close button ends and starts from the window's right edge.
+        const float toolbarPadding = 14f;
+        const float closeButtonRight = 9f;
+        const float closeButtonLeft = 25f;
+        var protectedRight = DMToolbarViewModel.ToolbarX + toolbarPadding + ProtectedButtons.Length * DMToolbarViewModel.ButtonSlotWidth;
+        // These two open below the toolbar for DMs, which DMToolbarEngineTests covers.
+        var movedForDMs = new[] { nameof(DiceDefinition), nameof(EmotesDefinition) };
+
         using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
         var definitions = typeof(DMToolbarDefinition).Assembly.GetTypes()
             .Where(type => typeof(IGuiWindowDefinition).IsAssignableFrom(type) && type is { IsAbstract: false, IsInterface: false })
@@ -139,10 +152,11 @@ public class DMToolWindowTests
             .Select(definition => (Definition: definition, definition.BuildWindow().InitialGeometry))
             .Where(window => IsClosable(ActiveWindow(window.Definition)) &&
                              window.InitialGeometry.Y <= DMToolbarViewModel.ToolbarY + DMToolbarViewModel.ToolbarHeight &&
-                             window.InitialGeometry.X + window.InitialGeometry.Width - closeButtonWidth < firstButtonRight)
+                             window.InitialGeometry.X + window.InitialGeometry.Width - closeButtonRight > DMToolbarViewModel.ToolbarX &&
+                             window.InitialGeometry.X + window.InitialGeometry.Width - closeButtonLeft < protectedRight)
             .Select(window => window.Definition.GetType().Name);
 
-        covering.Should().BeEmpty();
+        covering.Should().BeEquivalentTo(movedForDMs);
     }
 
     private static IEnumerable<IGuiWidget> Descendants(IEnumerable<IGuiWidget> widgets) =>

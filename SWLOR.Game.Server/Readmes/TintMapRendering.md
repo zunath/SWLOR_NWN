@@ -90,7 +90,16 @@ material; the male export's `pmh0_neck012.001` bitmap once left it on the unrela
 torso-skin atlas. `TestTintMaterialProfiles` guards each model's respirator mesh.
 `GenerateAuthoredDiffuseTintMaps.py` registers a uniform channel selector while
 retaining the full-resolution diffuse and normal/specular textures. Cloth 1
-controls helmet 101; Skin controls the necks' authored surfaces. Female left shin
+controls helmet 101. The neck 12 respirator takes no dye: the server writes skin,
+hair and tattoo colors to every material of a creature (the blank-name wildcard),
+so while its selector was Skin a custom RGB skin recolored the whole mask. Its
+selector is now an equipment layer that `tintmap.2da` does not offer
+(`UNDYED_AUTHORED_SOURCES` in `GenerateTintMapAssets.py`), and `progfxcoat.2da`
+lists it so coatings still reach it. The male human throat draws the same raster but
+does follow the skin color, so the two use different materials: the throat keeps
+`ad_mh_neck012` (`MESH_SOURCES` in `GenerateAuthoredDiffuseTintMaps.py`), because
+players' saved colors are stored under the material name, and the male respirator uses
+`ad_mh_mask012`. Female left shin
 264 is not one of them: its leftover DDS repeats the shared shin 264 palette's art
 (identical UVs, correlation 0.996), but it overrode the palette natively, so the
 left shin ignored dyes the right one took. `MIRRORED_MATERIAL_PROFILES` in
@@ -1334,9 +1343,10 @@ map, like the client's legacy path. At zero the palette path is unchanged.
 The coat reaches only the materials the server writes. Those are the tint
 selections from `tintmap.2da`, plus the undyed materials that
 `progfxcoat.2da` lists for a model that binds them: the Havoc lamp box
-`havoc_box` on chest 316. Such a material binds the same `progfx_coat` texture
-and `progFxCoat` parameter, and its shader (`fs_hav_static`) replaces only the
-authored diffuse; the lamp's emission still lights. `HavocGlowAssets.py`
+`havoc_box` on chest 316 and the neck 12 respirator (`ad_fh_neck012`,
+`ad_mh_mask012`). Such a material binds the same `progfx_coat` texture
+and `progFxCoat` parameter. The lamp box's shader (`fs_hav_static`) replaces only
+the authored diffuse; the lamp's emission still lights. `HavocGlowAssets.py`
 validates the 2DA against its model bindings. The `troopbracer` overlay on
 forearm 282 draws only glow pixels, which stay lit, so it binds no coat.
 

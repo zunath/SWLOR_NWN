@@ -37,7 +37,7 @@ jobs:
       - name: Deploy game server via SSH
         uses: appleboy/scp-action@v1
         with:
-          tar_tmp_path: ~/tmp
+          strip_components: 1
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -47,7 +47,7 @@ jobs:
       - name: Deploy module via SSH
         uses: appleboy/scp-action@v1
         with:
-          tar_tmp_path: ~/tmp
+          strip_components: 1
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}

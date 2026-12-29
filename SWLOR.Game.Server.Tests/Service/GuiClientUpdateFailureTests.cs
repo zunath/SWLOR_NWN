@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 
 namespace SWLOR.Game.Server.Tests.Service;
@@ -23,12 +24,17 @@ public class GuiClientUpdateFailureTests
             root = root.Parent;
         root.Should().NotBeNull();
 
-        // Run the actual view model base with a recording NUI boundary, rather than assert its text.
-        var source = File.ReadAllText(Path.Combine(root!.FullName,
-            "SWLOR.Game.Server", "Service", "GuiService", "GuiViewModelBase.cs"));
+        // Run the actual view model base with a recording NUI boundary, rather than assert its text. The boundary is
+        // imported inside the namespace, so it wins over NWScript and every other engine call still compiles.
+        var source = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root!.FullName,
+            "SWLOR.Game.Server", "Service", "GuiService", "GuiViewModelBase.cs"))).GetCompilationUnitRoot();
+        var viewModelNamespace = source.Members.OfType<NamespaceDeclarationSyntax>().Single();
+        source = source.ReplaceNode(viewModelNamespace, viewModelNamespace.AddUsings(
+            SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("NuiBoundary"))
+                .WithStaticKeyword(SyntaxFactory.Token(SyntaxKind.StaticKeyword)).NormalizeWhitespace()));
         const string harness = """
             global using System;
-            global using static NuiBoundary;
+            global using static SWLOR.NWN.API.NWScript.NWScript;
             using System.Collections.Generic;
             using SWLOR.Game.Server.Service.GuiService;
 
@@ -48,7 +54,6 @@ public class GuiClientUpdateFailureTests
                 public static SWLOR.NWN.API.NWScript.Enum.JsonType JsonGetType(object json) =>
                     SWLOR.NWN.API.NWScript.Enum.JsonType.Integer;
                 public static object JsonInt(int value) => value;
-                public static string JsonDump(object json) => json.ToString();
                 public static object JsonParse(string json) => json;
                 public static bool GetIsObjectValid(uint target) => true;
                 public static void DelayCommand(float seconds, Action action) => action();
@@ -89,32 +94,32 @@ public class GuiClientUpdateFailureTests
 
                 public static void Open()
                 {
-                    ClientBinds.Clear();
+                    NuiBoundary.ClientBinds.Clear();
                     _model = new HarnessViewModel();
                     var type = typeof(GuiViewModelBase<HarnessViewModel, GuiPayloadBase>);
                     var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                     type.GetProperty("Player", flags).SetValue(_model, 10u);
                     type.GetProperty("WindowToken", flags).SetValue(_model, 1);
                     _model.Choice = 1;
-                    Sent.Clear();
+                    NuiBoundary.Sent.Clear();
                 }
 
                 public static void BreakSetter(bool isBroken) => _model.IsSetterBroken = isBroken;
                 public static void PickOnClient(int value)
                 {
-                    ClientBinds["Choice"] = value;
+                    NuiBoundary.ClientBinds["Choice"] = value;
                     _model.UpdatePropertyFromClient("Choice");
                 }
                 public static void ChangeOnServer(int value) => _model.Choice = value;
                 public static int Value() => _model.Choice;
                 public static int AppliedCount() => _model.Applied.Count;
-                public static (string, object)[] SentBinds() => Sent.ToArray();
+                public static (string, object)[] SentBinds() => NuiBoundary.Sent.ToArray();
             }
             """;
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create("GuiClientUpdateHarness",
-            [CSharpSyntaxTree.ParseText(harness), CSharpSyntaxTree.ParseText(source)],
+            [CSharpSyntaxTree.ParseText(harness), CSharpSyntaxTree.Create(source)],
             references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);

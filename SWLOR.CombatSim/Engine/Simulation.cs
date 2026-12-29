@@ -1275,9 +1275,9 @@ namespace SWLOR.CombatSim.Engine
                 return;
             }
             var attack = attacker.Spec.AutoAttack;
-            if (attacker.Weapon?.Control.IsIncapacitated(_now) == true)
+            if (attacker.Weapon?.Control.IsKnockedDown(_now) == true)
             {
-                attacker.NextAttackAt = Math.Max(attacker.NextAttackAt, attacker.Weapon.Control.IncapacitatedUntil);
+                attacker.NextAttackAt = Math.Max(attacker.NextAttackAt, attacker.Weapon.Control.KnockdownUntil);
                 return;
             }
             if (attack == null || attacker.Weapon == null && attack.AttacksPerSecond <= 0 || attacker.Casting != null)

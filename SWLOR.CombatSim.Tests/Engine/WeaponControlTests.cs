@@ -67,11 +67,17 @@ public class WeaponControlTests
     }
 
     [Test]
-    public void Daze_BlocksNewActionsAndSwingsUntilExpiryAndSurvivesDamage()
+    public void Daze_BlocksNewAbilitiesButNotSwingsUntilExpiryAndSurvivesDamage()
     {
         var victim = Fighter("Victim");
         victim.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
         victim.Abilities.Add(new() { Feat = "Jab4" });
+        var undazed = Fighter("Victim");
+        undazed.AutoAttack = victim.AutoAttack;
+        var baseline = TestScenarios.Spawn(TestScenarios.TwoTeams(true,new[]{undazed},new[]{Fighter("Enemy")}),RuleSets.Current(),_catalog);
+        SimulationClock.RunUntil(baseline,7.9);
+        var undazedSwings = baseline.Get("Victim").Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts");
+        undazedSwings.Should().BeGreaterThan(1);
         var sim = TestScenarios.Spawn(TestScenarios.TwoTeams(true,new[]{victim},new[]{Fighter("Enemy")}),RuleSets.Current(),_catalog);
         var target = sim.Get("Victim");
         target.Weapon.Control.TryDaze(0,8).Should().BeTrue();
@@ -79,10 +85,27 @@ public class WeaponControlTests
         target.Weapon.Control.IsDazed(1).Should().BeTrue();
         SimulationClock.RunUntil(sim,7.9);
         target.Stats.AbilitiesUsed.Should().Be(0);
-        target.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(0);
+        target.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(undazedSwings, "a dazed creature keeps its basic attacks");
         SimulationClock.RunUntil(sim,10);
         target.Stats.AbilitiesUsed.Should().BeGreaterThan(0);
-        target.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().BeGreaterThan(0);
+    }
+
+    [Test]
+    public void JointLock_DazeAppliedByAHitDoesNotDelayTheVictimsNextSwing()
+    {
+        var attacker = Fighter("Attacker");
+        attacker.Abilities.Add(new() { Feat = "JointLock3" });
+        var victim = Fighter("Victim");
+        victim.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
+        var sim = TestScenarios.Spawn(TestScenarios.TwoTeams(true,new[]{attacker},new[]{victim}),RuleSets.Current(),_catalog);
+        var target = sim.Get("Victim");
+        sim.Get("Attacker").NextActionAt = 0.1;
+        target.NextAttackAt = 2;
+        SimulationClock.RunUntil(sim, () => target.Weapon.Control.IsDazed(sim.Now), 1.9, "a landed Joint Lock");
+        target.NextAttackAt.Should().Be(2);
+        SimulationClock.RunUntil(sim,2.1);
+        target.Weapon.Control.IsDazed(sim.Now).Should().BeTrue();
+        target.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(1);
     }
 
     [Test]
@@ -122,7 +145,7 @@ public class WeaponControlTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void InterruptingSweep_ResumesAttacksBeforeTheCanceledCastEndsUnlessStillDazed(bool dazed)
+    public void InterruptingSweep_ResumesAttacksBeforeTheCanceledCastEndsEvenWhileDazed(bool dazed)
     {
         var caster = Fighter("Caster");
         caster.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
@@ -144,7 +167,7 @@ public class WeaponControlTests
         SimulationClock.RunUntil(sim, 1);
 
         sim.Now.Should().BeLessThan(originalImpactAt);
-        source.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(dazed ? 0 : 1);
+        source.Weapon.Diagnostics.GetValueOrDefault("OrdinaryAttempts").Should().Be(1);
         source.Stats.AbilitiesUsed.Should().Be(0);
         source.Stm.Should().Be(100);
     }

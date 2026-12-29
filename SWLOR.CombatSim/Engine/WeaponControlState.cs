@@ -17,9 +17,11 @@ public sealed class WeaponControlState
     public double HardControlImmunityUntil { get; private set; }
     public bool IsDazed(double now) => now < DazedUntil;
     public bool IsKnockedDown(double now) => now < KnockdownUntil;
-    /// <summary>Dazed or knocked down: no new actions or swings (native EffectDazed and EffectKnockdown).</summary>
+    /// <summary>
+    /// Dazed or knocked down: no new abilities. Only a knockdown also stops basic attacks: native EffectKnockdown pauses
+    /// the combat round until it ends, while EffectDazed leaves the creature swinging.
+    /// </summary>
     public bool IsIncapacitated(double now) => IsDazed(now) || IsKnockedDown(now);
-    public double IncapacitatedUntil => Math.Max(DazedUntil, KnockdownUntil);
     /// <summary>StatusEffect.HasStatusEffectCategory(target, Control) for the controls the weapon simulation applies.</summary>
     public bool IsControlled(double now) => IsIncapacitated(now) || now < HamstrungUntil;
 

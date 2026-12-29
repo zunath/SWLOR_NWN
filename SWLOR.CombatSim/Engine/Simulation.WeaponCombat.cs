@@ -160,8 +160,8 @@ public sealed partial class Simulation
         {
             caster.Weapon.Count("KnockdownsApplied");
             caster.Weapon.Count("DazesConverted");
-            // The daze held this swing until its own end; the shorter knockdown releases it sooner.
-            target.NextAttackAt = Math.Min(target.NextAttackAt, control.KnockdownUntil);
+            // The daze left the target swinging; the knockdown stops it like any other.
+            target.NextAttackAt = Math.Max(target.NextAttackAt, control.KnockdownUntil);
         }
         else caster.Weapon.Count("KnockdownsResisted");
     }
@@ -188,7 +188,6 @@ public sealed partial class Simulation
             if (control.TryDaze(_now, duration))
             {
                 caster.Weapon.Count("DazesApplied");
-                target.NextAttackAt = Math.Max(target.NextAttackAt, control.DazedUntil);
                 return true;
             }
             caster.Weapon.Count("DazesResisted");

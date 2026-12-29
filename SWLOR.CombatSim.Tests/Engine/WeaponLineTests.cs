@@ -340,6 +340,7 @@ public class WeaponLineTests
         attacker.Abilities.Add(new() { Feat = "GroundQuake2", Target = AbilityTarget.Self });
         var victim = Fighter("Victim");
         victim.IsNpc = !pvp;
+        victim.AutoAttack = new() { AttacksPerSecond = 1, Damage = new() { Min = 1, Max = 1 } };
         var sim = Duel(attacker, victim, pvp);
         var target = sim.Get("Victim");
         if (!undazed) target.Weapon.Control.TryDaze(0, 15).Should().BeTrue();
@@ -349,7 +350,11 @@ public class WeaponLineTests
         if (undazed) return;
         (target.Weapon.Control.KnockdownUntil - sim.Now).Should().BeApproximately(knockdown, 0.11);
         target.Weapon.Control.HardControlImmunityUntil.Should().Be(target.Weapon.Control.KnockdownUntil + 20);
-        target.NextAttackAt.Should().BeLessThanOrEqualTo(target.Weapon.Control.KnockdownUntil);
+        var swings = Diagnostic(sim, "Victim", "OrdinaryAttempts");
+        SimulationClock.RunUntil(sim, target.Weapon.Control.KnockdownUntil - 0.2);
+        Diagnostic(sim, "Victim", "OrdinaryAttempts").Should().Be(swings, "the converted knockdown stops the swings the daze allowed");
+        SimulationClock.RunUntil(sim, target.Weapon.Control.KnockdownUntil + 4);
+        Diagnostic(sim, "Victim", "OrdinaryAttempts").Should().BeGreaterThan(swings);
     }
 
     [TestCase("None", 0, 0, 0)]

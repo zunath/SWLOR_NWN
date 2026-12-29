@@ -19,7 +19,8 @@ public static class ForceCastAnimationEngineTests
 {
     private const string PlaybackToken = "_NAMED_ANIMATION_PLAYBACK";
     private const float CastSeconds = 1.5f;
-    private const float LateInCast = 1.25f;
+    // Later than the 1.3 seconds at which a throw timed to look right would have to start before the cast is over.
+    private const float LateInCast = 1.4f;
     private const float EarlyInCast = .6f;
     // An assigned animation starts within a few frames.
     private const float Settled = .3f;
@@ -82,29 +83,90 @@ public static class ForceCastAnimationEngineTests
         NamedAnimation.StopIfCurrent(cast.Actor, other);
     });
 
-    [EngineTest("The throw faces the position its damage uses when the target sidesteps late", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    [EngineTest("The throw faces and damages along the line to a target that sidesteps late", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task ThrowFacesTheDamageLine(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
-        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, LateInCast, () => SidestepInView(cast));
+        // The chosen target is hit wherever it stands, so bystanders on the old and the new line show where the blade goes.
+        var oldLine = await SpawnTarget(ctx, 3f);
+        var newLine = await SpawnTarget(ctx, 2f, -2f);
+        ctx.AssertEqual(cast.TargetHitPoints, GetCurrentHitPoints(oldLine), "The bystanders start unhurt");
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber3, 1.9f, LateInCast, () => SidestepInView(cast, newLine));
         ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow), $"The cast completes and throws: {Describe(frames)}");
         var line = GetPosition(cast.Target) - GetPosition(cast.Actor);
         var expected = MathF.Atan2(line.Y, line.X) * 180f / MathF.PI;
         var off = MathF.Abs((GetFacing(cast.Actor) - expected + 540f) % 360f - 180f);
         ctx.Assert(off < 5f, $"The caster faces {GetFacing(cast.Actor):0} but the damage line runs at {expected:0}");
-        ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The sidestepping target is still on the thrown line");
+        ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The sidestepping target is hit");
+        ctx.Assert(GetCurrentHitPoints(newLine) < cast.TargetHitPoints, "A bystander on the line to its new position is hit");
+        ctx.AssertEqual(cast.TargetHitPoints, GetCurrentHitPoints(oldLine), "A bystander on the line to its old position is not");
+    }, throwRank: 3);
+
+    [EngineTest("A move queued during the windup happens after the throw", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task QueuedMoveFollowsTheThrow(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () => QueueMove(cast));
+        ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
+            $"The throw does not wait for the queued move: {Describe(frames)}");
+        await AssertMoves(cast);
     });
 
+    [EngineTest("A move queued during the windup happens after a refused throw", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task QueuedMoveSurvivesARefusal(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.6f, EarlyInCast, () =>
+        {
+            QueueMove(cast);
+            cast.EmptyForcePoints();
+        });
+        ctx.AssertEqual(cast.TargetHitPoints, GetCurrentHitPoints(cast.Target), "The cast was refused");
+        await AssertMoves(cast);
+    });
+
+    [EngineTest("A move queued during Force Judgment happens after its clip", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task QueuedMoveFollowsJudgment(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        await cast.StartAndWatch(FeatType.ForceJudgment1, 2f, EarlyInCast, () => QueueMove(cast));
+        ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The cast deals its damage");
+        await AssertMoves(cast);
+    });
+
+    [EngineTest("An attack queued during the windup happens after the throw", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static async Task QueuedAttackFollowsTheThrow(EngineTestContext ctx)
+    {
+        // The fixture's player never swings, so a creature the player controls attacks. It picks no targets of its own.
+        using var owner = await PlayerAbilityFixture.CreateAsync(ctx, -2f);
+        var npc = await SpawnNpc(ctx, "civilian");
+        SetAILevel(npc, AILevel.VeryLow);
+        await ctx.ExecuteInCreatureContextAsync(owner.Creature, () => AddHenchman(owner.Creature, npc));
+        await ctx.EquipItemAsync(npc, "b_longsword", InventorySlot.RightHand);
+        await RunCast(ctx, npc, null, async cast =>
+        {
+            var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, EarlyInCast, () => ActionAttack(cast.Target));
+            ctx.Assert(!Combat.HasRecentAttackActivity(npc, 2f), "The attack waits for the cast");
+            ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow && frame.Seconds < CastSeconds + .25f),
+                $"The throw does not wait for the queued attack: {Describe(frames)}");
+            await ctx.WaitUntilAsync(() => GetAttackTarget(npc) == cast.Target && Combat.HasRecentAttackActivity(npc, 1f),
+                10f, "the queued attack to happen");
+        });
+    }
+
+    private static void QueueMove(Cast cast) => ActionMoveToLocation(cast.Context.GetArenaLocation(2f));
+
+    private static Task AssertMoves(Cast cast) => cast.Context.WaitUntilAsync(() =>
+        GetDistanceBetweenLocations(GetLocation(cast.Actor), cast.Context.GetArenaLocation(2f)) < .5f, 8f, "the queued move to happen");
+
     /// <summary>Moves the target around the caster to a spot the caster can see, since a hidden target refuses the cast.</summary>
-    private static void SidestepInView(Cast cast)
+    private static void SidestepInView(Cast cast, uint bystander)
     {
         var origin = GetPosition(cast.Actor);
         var line = GetPosition(cast.Target) - origin;
-        foreach (var degrees in new[] { 60f, -60f, 45f, -45f, 30f, -30f, 20f, -20f })
+        foreach (var degrees in new[] { 60f, -60f, 45f, -45f })
         {
             var turn = Matrix4x4.CreateRotationZ(degrees * MathF.PI / 180f);
             ObjectPlugin.SetPosition(cast.Target, origin + System.Numerics.Vector3.Transform(line, turn));
             if (LineOfSightObject(cast.Actor, cast.Target) && LineOfSightVector(origin, GetPosition(cast.Target)))
             {
+                ObjectPlugin.SetPosition(bystander, origin + (GetPosition(cast.Target) - origin) * .5f);
                 cast.Context.Log($"The target sidesteps {degrees:0} degrees");
                 return;
             }
@@ -167,12 +229,12 @@ public static class ForceCastAnimationEngineTests
             $"{frame.Seconds:0.00}s anim {frame.Animation}{(frame.Owned ? " owned" : "")}{(frame.Casting ? " casting" : "")}"));
     }
 
-    private static async Task PlayerCast(EngineTestContext ctx, Func<Cast, Task> test)
+    private static async Task PlayerCast(EngineTestContext ctx, Func<Cast, Task> test, int throwRank = 1)
     {
         using var player = await PlayerAbilityFixture.CreateAsync(ctx);
         player.Update(record =>
         {
-            record.Perks[PerkType.ThrowLightsaber] = 1;
+            record.Perks[PerkType.ThrowLightsaber] = throwRank;
             record.Perks[PerkType.ForceJudgment] = 1;
         });
         await ctx.EquipItemAsync(player.Creature, "b_longsword", InventorySlot.RightHand);
@@ -220,25 +282,36 @@ public static class ForceCastAnimationEngineTests
         return npc;
     }
 
-    private static async Task<Cast> Prepare(EngineTestContext ctx, uint actor, PlayerAbilityFixture player = null)
+    /// <summary>A hostile creature that stays where it is and survives every hit.</summary>
+    private static async Task<uint> SpawnTarget(EngineTestContext ctx, float xOffset, float yOffset = 0f)
     {
-        var target = ctx.SpawnCreature("nw_rat001", 5f);
+        var target = ctx.SpawnCreature("nw_rat001", xOffset, yOffset);
         await ctx.DelaySecondsAsync(1f);
-        var cast = new Cast { Context = ctx, Actor = actor, Target = target, Player = player };
-        await ctx.ExecuteInCreatureContextAsync(actor, () =>
+        await ctx.ExecuteInCreatureContextAsync(target, () =>
         {
-            foreach (var creature in new[] { actor, target })
-            {
-                SetEventScript(creature, EventScript.Creature_OnHeartbeat, "");
-                SetEventScript(creature, EventScript.Creature_OnNotice, "");
-            }
-            CreaturePlugin.AddFeat(actor, FeatType.ThrowLightsaber1);
-            CreaturePlugin.AddFeat(actor, FeatType.ForceJudgment1);
+            SetEventScript(target, EventScript.Creature_OnHeartbeat, "");
+            SetEventScript(target, EventScript.Creature_OnNotice, "");
             SetPlotFlag(target, false);
             ctx.SuppressNPCNaturalRegen(target);
             Stat.SetNPCMaxHitPoints(target, 10000, true);
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), target, 45f);
             ctx.MakeHostile(target);
+            ClearAllActions(true);
+        });
+        return target;
+    }
+
+    private static async Task<Cast> Prepare(EngineTestContext ctx, uint actor, PlayerAbilityFixture player = null)
+    {
+        var target = await SpawnTarget(ctx, 5f);
+        var cast = new Cast { Context = ctx, Actor = actor, Target = target, Player = player };
+        await ctx.ExecuteInCreatureContextAsync(actor, () =>
+        {
+            SetEventScript(actor, EventScript.Creature_OnHeartbeat, "");
+            SetEventScript(actor, EventScript.Creature_OnNotice, "");
+            CreaturePlugin.AddFeat(actor, FeatType.ThrowLightsaber1);
+            CreaturePlugin.AddFeat(actor, FeatType.ThrowLightsaber3);
+            CreaturePlugin.AddFeat(actor, FeatType.ForceJudgment1);
             ClearAllActions(true);
         });
         cast.TargetHitPoints = GetCurrentHitPoints(target);

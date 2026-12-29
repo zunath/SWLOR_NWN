@@ -140,8 +140,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void PlayThrowLightsaberAnimation(uint activator, uint target, Location targetLocation)
         {
-            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
-            NamedAnimation.ReleaseForQueuedNativePlayback(activator);
             if (GetIsObjectValid(target) && target != activator)
             {
                 BiowarePosition.TurnToFaceObject(target, activator);
@@ -151,7 +149,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 BiowarePosition.TurnToFaceLocation(targetLocation, activator);
             }
 
-            AssignCommand(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2));
+            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
+            AssignCommand(activator, () => NamedAnimation.ReplaceWindup(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2)));
         }
 
         private static IEnumerable<uint> GetPathTargets(

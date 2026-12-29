@@ -133,7 +133,10 @@ public class ForceAbilityAnimationTests
         {
             var speed = ability.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value);
             (ability.AuthoredAnimationReleaseSeconds!.Value / speed).Should().BeApproximately(cast, .001f, ability.Name);
-            AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().Be(cast, "creatures without the clip gesture for the same cast");
+            if (ability.ImpactAnimationType == Animation.Invalid)
+                AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().Be(cast, "creatures without the clip gesture for the same cast");
+            else
+                AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().BeGreaterThan(cast, "the throw replaces the windup as the cast ends");
         }
     }
 
@@ -197,9 +200,8 @@ public class ForceAbilityAnimationTests
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
-        source.IndexOf("NamedAnimation.ReleaseForQueuedNativePlayback(activator);", StringComparison.Ordinal)
-            .Should().BeInRange(0, source.IndexOf("ActionPlayAnimation(Animation.SaberThrow, 2)", StringComparison.Ordinal),
-                "the windup outlasts the cast and would hold the queued throw");
+        source.Should().Contain("NamedAnimation.ReplaceWindup(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2))",
+            "the windup outlasts the cast and would hold the queued throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

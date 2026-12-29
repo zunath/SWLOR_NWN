@@ -288,33 +288,92 @@ public class NamedAnimationPlaybackTests
         releases.Should().Be(1);
     }
 
-    [Test] public void AQueuedNativeAnimationDoesNotWaitForTheOwnedPoseItReplaces()
+    [Test] public void TheThrowTakesTheWindupsPlaceAheadOfEverythingQueuedDuringTheCast()
     {
-        var runtime = new Runtime(); var releases = 0;
+        var runtime = new Runtime(); var releases = 0; var order = new List<string>();
         var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
-        playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
-        runtime.Actions.Enqueue(() => { }); // The engine holds the played pose at the head of the queue.
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        runtime.LeadingAnimation = true;
+        runtime.Actions.Enqueue(() => order.Add("attack"));
+        runtime.Actions.Enqueue(() => order.Add("move"));
 
-        playback.ReleaseForQueuedNativePlayback(1);
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
 
-        runtime.Actions.Should().BeEmpty();
-        runtime.Token.Should().BeEmpty();
-        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
-        releases.Should().Be(0, "no ready pose may come between the windup and the native animation");
-    }
-
-    [TestCase(true, ActionType.AttackObject)]
-    [TestCase(false, ActionType.Invalid)]
-    public void AQueuedNativeAnimationKeepsActionsThePoseDoesNotOwn(bool owned, ActionType action)
-    {
-        var runtime = new Runtime { Action = action }; var playback = new NamedAnimationPlayback(runtime);
-        if (owned) playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
-        runtime.Actions.Enqueue(() => { });
-
-        playback.ReleaseForQueuedNativePlayback(1);
-
+        runtime.LeadingAnimation.Should().BeFalse("the paced windup would hold the queue far past the cast");
+        runtime.RunActions();
+        order.Should().Equal("throw", "attack", "move");
         runtime.ClearedActions.Should().Be(0);
         runtime.Token.Should().BeEmpty();
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
+        releases.Should().Be(0, "no ready pose may come between the windup and the throw");
+    }
+
+    [Test] public void TheThrowLeavesAnAnimationThatReplacedTheWindup()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        var other = playback.Begin(1, new AnimationClip("sw_other", 2), 5);
+        runtime.LeadingAnimation = true;
+        var queued = false;
+
+        playback.ReplaceWindup(1, () => queued = true);
+
+        queued.Should().BeTrue();
+        runtime.LeadingAnimation.Should().BeTrue();
+        playback.IsCurrent(1, other).Should().BeTrue();
+        runtime.Replacements[NamedAnimationPlayback.LoopSource].Should().Be("sw_other");
+    }
+
+    [Test] public void TheThrowWaitsBehindAnActionThatAlreadyEndedTheWindup()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime); var order = new List<string>();
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+        runtime.Actions.Enqueue(() => order.Add("running attack"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
+
+        runtime.RunActions();
+        order.Should().Equal("running attack", "throw");
+        runtime.Token.Should().BeEmpty();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void StoppingACastGestureKeepsWhatIsQueuedBehindIt(bool hasQueuedAction)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0; var continued = false;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var gesture = playback.Begin(1, new AnimationClip("sw_cast", 2), 20);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => continued = true);
+
+        playback.StopKeepingQueue(1, null).Should().BeFalse();
+        playback.StopKeepingQueue(1, "another playback").Should().BeFalse();
+        runtime.LeadingAnimation.Should().BeTrue();
+        playback.StopKeepingQueue(1, gesture).Should().BeTrue();
+
+        runtime.LeadingAnimation.Should().BeFalse();
+        runtime.RunActions();
+        continued.Should().Be(hasQueuedAction);
+        runtime.ClearedActions.Should().Be(0);
+        playback.IsCurrent(1, gesture).Should().BeFalse();
+        releases.Should().Be(hasQueuedAction ? 0 : 1, "a ready pose would erase the queued action");
+    }
+
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void ACastClipThatRunsOutDoesNotEraseWhatIsQueuedBehindIt(bool tracked, bool hasQueuedAction)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var token = playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true);
+        playback.TrackWindup(1, tracked ? token : null);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
+
+        runtime.Callbacks[runtime.Delays.IndexOf(3)]();
+
+        playback.IsCurrent(1, token).Should().BeFalse();
+        releases.Should().Be(tracked && hasQueuedAction ? 0 : 1);
     }
 
     [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()
@@ -517,7 +576,15 @@ public class NamedAnimationPlaybackTests
         public void SetToken(uint creature, string token) => Token = token;
         public void Replace(uint creature, string source, string replacement) => Replacements[source] = replacement;
         public ActionType CurrentAction(uint creature) => Action;
-        public void ClearActions(uint creature) { ClearedActions++; Actions.Clear(); }
+        /// <summary>The engine holds a played animation at the head of the queue, ahead of <see cref="Actions"/>.</summary>
+        public bool LeadingAnimation;
+        public void ClearActions(uint creature) { ClearedActions++; LeadingAnimation = false; Actions.Clear(); }
+        public bool EndLeadingAnimation(uint creature) { var led = LeadingAnimation; LeadingAnimation = false; return led; }
+        public void MoveQueuedAnimationToFront(uint creature)
+        {
+            for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
+        }
+        public bool HasOtherActions(uint creature) => Actions.Count > 0;
         public void RunActions() { while (Actions.TryDequeue(out var action)) action(); }
         public void Schedule(float seconds, Action callback)
         {

@@ -1,6 +1,7 @@
 using System;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -158,8 +159,26 @@ public static class NamedAnimation
 
     public static void ReleaseForNativePlayback(uint creature) => Playback.ReleaseForNativePlayback(creature);
 
-    /// <summary>Releases an authored pose so a native animation queued next starts at once, not after the pose's duration.</summary>
-    public static void ReleaseForQueuedNativePlayback(uint creature) => Playback.ReleaseForQueuedNativePlayback(creature);
+    /// <summary>Remembers a cast's windup so <see cref="ReplaceWindup"/> ends that playback and no other.</summary>
+    public static void TrackWindup(uint creature, string token) => Playback.TrackWindup(creature, token);
+
+    /// <summary>
+    /// Queues the animation a cast's windup leads into, in the windup's place. Call it in the creature's own context, with
+    /// <paramref name="queueAnimation"/> calling ActionPlayAnimation.
+    /// </summary>
+    public static void ReplaceWindup(uint creature, Action queueAnimation) => Playback.ReplaceWindup(creature, queueAnimation);
+
+    /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
+    public static void StopKeepingQueue(uint creature, string token)
+    {
+        if (!Playback.StopKeepingQueue(creature, token)) return;
+        // The playback's own release skips creatures in combat.
+        AssignCommand(creature, () =>
+        {
+            if (GetCurrentHitPoints(creature) > 0 && !CreatureActionQueue.HasActions(creature))
+                PlayAnimation(Animation.LoopingPause, 1f, .1f);
+        });
+    }
 
     /// <summary>
     /// Releases a started authored pose; optionally cancels its current scripted animation action.
@@ -200,6 +219,9 @@ public static class NamedAnimation
         public void Replace(uint creature, string source, string replacement) => ReplaceObjectAnimation(creature, source, replacement);
         public ActionType CurrentAction(uint creature) => GetCurrentAction(creature);
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
+        public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
+        public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }
 }

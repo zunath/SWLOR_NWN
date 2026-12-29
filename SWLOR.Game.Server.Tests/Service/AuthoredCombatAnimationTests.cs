@@ -153,6 +153,9 @@ public class AuthoredCombatAnimationTests
         public void Replace(uint creature, string source, string replacement) => Maps[source] = replacement;
         public ActionType CurrentAction(uint creature) => ActionType.Invalid;
         public void ClearActions(uint creature) => throw new InvalidOperationException("Swing remapping must not clear the action queue.");
+        public bool EndLeadingAnimation(uint creature) => false;
+        public void MoveQueuedAnimationToFront(uint creature) { }
+        public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Timeouts.Add(callback);
     }
 }

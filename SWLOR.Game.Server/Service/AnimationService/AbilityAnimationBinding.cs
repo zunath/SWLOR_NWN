@@ -16,6 +16,12 @@ public static class AbilityAnimationBinding
     /// </summary>
     public const float InstantReleasePlaybackSpeed = 2f;
 
+    /// <summary>
+    /// How much longer than the cast a native windup holds. The impact motion replaces it as the cast completes, so it must
+    /// not run out first and let a queued action start in between.
+    /// </summary>
+    public const float NativeWindupMarginSeconds = .5f;
+
     /// <summary>How long an instant cast holds the native gesture that stands in for a release-paced clip.</summary>
     public const float InstantNativeGestureSeconds = .5f;
 
@@ -35,13 +41,15 @@ public static class AbilityAnimationBinding
 
     /// <summary>
     /// How long a creature that cannot play a release-paced clip holds the native cast gesture: the whole cast, so it
-    /// ends as the ability lands. Null for other abilities, zero when an instant cast only plays its impact motion.
+    /// ends as the ability lands, or is replaced by the impact motion. Null for other abilities, zero when an instant cast
+    /// only plays its impact motion.
     /// </summary>
     public static float? NativeGestureDuration(AbilityDetail ability, float castWindow)
     {
         if (!IsReleasePaced(ability)) return null;
         var window = CastWindow(castWindow);
-        return window > 0f ? window : ImpactOwnsRelease(ability) ? 0f : InstantNativeGestureSeconds;
+        if (window <= 0f) return ImpactOwnsRelease(ability) ? 0f : InstantNativeGestureSeconds;
+        return ImpactOwnsRelease(ability) ? window + NativeWindupMarginSeconds : window;
     }
 
     public static bool IsReleasePaced(AbilityDetail ability) => ability?.AuthoredAnimationReleaseSeconds != null;

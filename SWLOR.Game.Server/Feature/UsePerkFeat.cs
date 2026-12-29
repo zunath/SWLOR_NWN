@@ -258,17 +258,20 @@ namespace SWLOR.Game.Server.Feature
         private static void StopActivationGesture(
             uint activator, AbilityDetail ability, ActivationGesture gesture, bool cancelQueuedAnimation = true)
         {
-            if (!NamedAnimation.StopIfCurrent(activator, gesture.PlaybackToken, cancelQueuedAnimation) ||
-                !AbilityAnimationBinding.IsReleasePaced(ability))
-                return;
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                StopReleasePacedGesture(activator, ability, gesture);
+            else
+                NamedAnimation.StopIfCurrent(activator, gesture.PlaybackToken, cancelQueuedAnimation);
+        }
 
-            // A release-paced gesture is timed to end after the cast, and the playback's own release skips creatures in
-            // combat. Return to the ready pose here unless the creature is already moving or attacking.
-            AssignCommand(activator, () =>
-            {
-                if (GetCurrentHitPoints(activator) > 0 && GetCurrentAction(activator) == ActionType.Invalid)
-                    PlayAnimation(Animation.LoopingPause, 1f, .1f);
-            });
+        /// <summary>
+        /// Ends a gesture that is timed to outlast its cast. Other gestures fit the cast, so a cast refused as it ends
+        /// has nothing to stop.
+        /// </summary>
+        private static void StopReleasePacedGesture(uint activator, AbilityDetail ability, ActivationGesture gesture)
+        {
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                NamedAnimation.StopKeepingQueue(activator, gesture.PlaybackToken);
         }
 
         /// <summary>
@@ -914,7 +917,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Other);
                     ClearAbilityActivationIdleSnapshots(activator);
-                    StopActivationGesture(activator, ability, gesture);
+                    StopReleasePacedGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -929,7 +932,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityDenied(activator, target, ability, feat, Ability.GetLastActivationDenialReason(), true);
                     ClearAbilityActivationIdleSnapshots(activator);
-                    StopActivationGesture(activator, ability, gesture);
+                    StopReleasePacedGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -1039,6 +1042,8 @@ namespace SWLOR.Game.Server.Feature
             var position = GetPosition(activator);
             var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
             var activationTelegraphIds = ProcessAnimationAndVisualEffects(activationDelay);
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                NamedAnimation.TrackWindup(activator, gesture.PlaybackToken);
             var activationAreaTelegraphs = Telegraph.CaptureGeometry(activationTelegraphIds);
             weaponTraits = PairedRangedTraits.CaptureWeaponAbility(activator, ability);
             SetLocalInt(activator, activationId, (int)ActivationStatus.Started);

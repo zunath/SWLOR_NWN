@@ -72,12 +72,20 @@ public class SittablePlaceableWalkmeshTests
 
         // The chair models have no walkmesh of their own, so the seat keeps the older helper's footprint. A raised box or a smaller
         // footprint also stopped players walking through, but left them stuck beside the chair instead of walking around it.
-        var (corners, materials) = ReadFootprint(walkmesh);
-        materials.Should().NotBeEmpty().And.OnlyContain(material => material == "7", "the chair must stop players walking through it");
+        var (corners, faces) = ReadFootprint(walkmesh);
+        faces.Should().HaveCount(2).And.OnlyContain(face => face.Material == "7", "the chair must stop players walking through it");
+        corners.Should().OnlyContain(corner => corner.Z == 0f, "the footprint lies on the floor");
         corners.Min(corner => corner.X).Should().BeApproximately(-0.447f, 0.001f);
         corners.Max(corner => corner.X).Should().BeApproximately(0.612f, 0.001f);
         corners.Min(corner => corner.Y).Should().BeApproximately(-0.396f, 0.001f);
         corners.Max(corner => corner.Y).Should().BeApproximately(0.578f, 0.001f);
+        for (var column = 0; column < 20; column++)
+        for (var row = 0; row < 20; row++)
+        {
+            var x = -0.447f + 1.059f * (column + 0.5f) / 20f;
+            var y = -0.396f + 0.974f * (row + 0.5f) / 20f;
+            faces.Should().Contain(face => Covers(corners[face.A], corners[face.B], corners[face.C], x, y), $"the footprint must have no gap at ({x:0.00}, {y:0.00})");
+        }
     }
 
     [Test]
@@ -301,28 +309,42 @@ public class SittablePlaceableWalkmeshTests
     [Test]
     public void CurvedWardrobe_BlocksWalkingThroughIt()
     {
-        var (verts, materials) = ReadFootprint(StructureWalkmesh(FindRoot(), StructureType.WardrobeCurvedWhite));
+        var (verts, faces) = ReadFootprint(StructureWalkmesh(FindRoot(), StructureType.WardrobeCurvedWhite));
 
-        materials.Should().NotBeEmpty().And.OnlyContain(material => material == "7", "every face of the cabinet's footprint is non-walkable");
+        faces.Should().NotBeEmpty().And.OnlyContain(face => face.Material == "7", "every face of the cabinet's footprint is non-walkable");
         (verts.Max(v => v.X) - verts.Min(v => v.X)).Should().BeGreaterThan(2.0f, "the cabinet is 2.1 m wide");
         (verts.Max(v => v.Y) - verts.Min(v => v.Y)).Should().BeGreaterThan(0.75f, "the cabinet is 0.8 m deep");
     }
 
-    private static (List<(float X, float Y)> Verts, List<string> Materials) ReadFootprint(string path)
+    // Reads a single-mesh walkmesh. Vertices are moved by the mesh node's own position.
+    private static (List<(float X, float Y, float Z)> Verts, List<(int A, int B, int C, string Material)> Faces) ReadFootprint(string path)
     {
-        var verts = new List<(float X, float Y)>();
-        var materials = new List<string>();
+        static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+        static int Index(string text) => int.Parse(text, CultureInfo.InvariantCulture);
+
+        var verts = new List<(float X, float Y, float Z)>();
+        var faces = new List<(int A, int B, int C, string Material)>();
+        var origin = (X: 0f, Y: 0f, Z: 0f);
         var section = string.Empty;
         foreach (var raw in File.ReadLines(path))
         {
             var parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) continue;
-            if (parts[0] is "verts" or "faces" or "tverts" or "node" or "endnode") { section = parts[0]; continue; }
-            if (section == "verts") verts.Add((float.Parse(parts[0], CultureInfo.InvariantCulture), float.Parse(parts[1], CultureInfo.InvariantCulture)));
-            else if (section == "faces") materials.Add(parts[^1]);
+            if (parts[0] is "verts" or "faces" or "tverts" or "node" or "endnode") { section = parts is ["node", "trimesh", ..] ? "mesh" : parts[0]; continue; }
+            if (section == "mesh" && parts[0] == "position") origin = (Number(parts[1]), Number(parts[2]), Number(parts[3]));
+            else if (section == "verts") verts.Add((origin.X + Number(parts[0]), origin.Y + Number(parts[1]), origin.Z + Number(parts[2])));
+            else if (section == "faces") faces.Add((Index(parts[0]), Index(parts[1]), Index(parts[2]), parts[^1]));
         }
 
-        return (verts, materials);
+        return (verts, faces);
+    }
+
+    private static bool Covers((float X, float Y, float Z) a, (float X, float Y, float Z) b, (float X, float Y, float Z) c, float x, float y)
+    {
+        float Side((float X, float Y, float Z) from, (float X, float Y, float Z) to) => (to.X - from.X) * (y - from.Y) - (to.Y - from.Y) * (x - from.X);
+
+        float[] sides = { Side(a, b), Side(b, c), Side(c, a) };
+        return sides.All(side => side >= -1e-6f) || sides.All(side => side <= 1e-6f);
     }
 
     private static string StructureWalkmesh(string root, StructureType type)

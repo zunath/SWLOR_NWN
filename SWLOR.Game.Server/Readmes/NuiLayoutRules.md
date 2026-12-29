@@ -273,8 +273,8 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   taller height reported in another place is read as the real one.
 - Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
   player's window cannot change the default for everyone.
-- A window that opens below the DM toolbar is at most 680 tall by default. The client pushes a taller
-  one up at 1280x720 until its close button is behind the toolbar, where a click presses a toolbar button.
+- A window that opens below the DM toolbar is at most 680 tall by default. The client can push a
+  taller one up until its close button is behind the toolbar, where a click presses a toolbar button.
 
 `GuiWindowGeometryTests` and `GuiGeometryReportTests` guard these; the second runs the view model
 through recorded client reports.

@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -62,10 +63,17 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             });
             ctx.Log($"Interrupted in the same script as the daze: {interruptedImmediately}");
 
-            await ctx.WaitUntilAsync(
-                () => string.IsNullOrEmpty(UsePerkFeat.GetActiveAbilityActivationId(npc)),
-                2f,
-                "Daze to interrupt the pending cast");
+            // Renewal's cast takes a second. Lift the daze well before then: only an interrupt when the
+            // daze landed can stop the cast, because its completion check no longer sees a daze.
+            await ctx.WaitFrameAsync();
+            await ctx.ExecuteInCreatureContextAsync(npc, () =>
+            {
+                StatusEffect.RemoveStatusEffect<DazedStatusEffect>(npc);
+            });
+            ctx.Assert(!Ability.IsIncapacitated(npc), "The fixture's daze must be gone before the cast would finish.");
+            ctx.Assert(string.IsNullOrEmpty(UsePerkFeat.GetActiveAbilityActivationId(npc)),
+                "Daze must interrupt the cast as it lands, before the cast would finish.");
+
             await ctx.DelaySecondsAsync(2f);
             ctx.Assert(!StatusEffect.HasStatusEffect<RegenerativeHealingStatusEffect>(npc),
                 "An interrupted cast must not apply its delayed impact.");
@@ -78,28 +86,63 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var npc = await SpawnCasterAsync(ctx);
             var fpBefore = Stat.GetCurrentFP(npc);
 
-            var usedWhileDazed = true;
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
             {
                 ctx.Assert(UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc)),
                     "Renewal must start before Daze lands.");
                 ApplyEffectToObject(DurationType.Temporary, EffectDazed(), npc, 10f);
             });
+            await ctx.WaitFrameAsync();
+            ctx.Assert(string.IsNullOrEmpty(UsePerkFeat.GetActiveAbilityActivationId(npc)),
+                "Native Daze must interrupt the cast as it lands, before the cast would finish.");
 
-            await ctx.WaitUntilAsync(
-                () => string.IsNullOrEmpty(UsePerkFeat.GetActiveAbilityActivationId(npc)),
-                2f,
-                "native Daze to interrupt the pending cast");
+            var usedWhileDazed = true;
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
             {
                 usedWhileDazed = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
+                RemoveNativeDaze(npc);
             });
-
             ctx.Assert(!usedWhileDazed, "A creature under native Daze must not start an ability.");
+            ctx.Assert(!Ability.IsIncapacitated(npc), "The fixture's native daze must be gone before the cast would finish.");
+
             await ctx.DelaySecondsAsync(2f);
             ctx.Assert(!StatusEffect.HasStatusEffect<RegenerativeHealingStatusEffect>(npc),
                 "Neither cast may apply its impact.");
             ctx.AssertEqual(fpBefore, Stat.GetCurrentFP(npc), "FP after the dazed casts");
+        }
+
+        [EngineTest("A daze being removed no longer blocks abilities", Category = "Ability", TimeoutSeconds = 30f)]
+        public static async Task DazePendingRemovalDoesNotBlock(EngineTestContext ctx)
+        {
+            var npc = await SpawnCasterAsync(ctx);
+
+            var stillInEngineArray = false;
+            var incapacitatedAfterRemoval = true;
+            var used = false;
+            await ctx.ExecuteInCreatureContextAsync(npc, () =>
+            {
+                ApplyEffectToObject(DurationType.Temporary, EffectDazed(), npc, 10f);
+                ctx.Assert(Ability.IsIncapacitated(npc), "Native Daze must count as incapacitating.");
+
+                // The engine keeps a removed effect in its applied-effect array until the script ends.
+                RemoveNativeDaze(npc);
+                stillInEngineArray = AppliedEffects.MayHaveAnyScriptType(npc, AbilityIncapacitationPolicy.BlocksAbilityUse);
+                incapacitatedAfterRemoval = Ability.IsIncapacitated(npc);
+                used = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
+            });
+            ctx.Log($"Removed daze still in the engine's applied-effect array: {stillInEngineArray}");
+
+            ctx.Assert(!incapacitatedAfterRemoval, "A daze pending removal must not count as incapacitating.");
+            ctx.Assert(used, "An ability must start once the daze is removed.");
+        }
+
+        private static void RemoveNativeDaze(uint creature)
+        {
+            for (var effect = GetFirstEffect(creature); GetIsEffectValid(effect); effect = GetNextEffect(creature))
+            {
+                if (GetEffectType(effect) == EffectTypeScript.Dazed)
+                    RemoveEffect(creature, effect);
+            }
         }
 
         private static async Task<uint> SpawnCasterAsync(EngineTestContext ctx)

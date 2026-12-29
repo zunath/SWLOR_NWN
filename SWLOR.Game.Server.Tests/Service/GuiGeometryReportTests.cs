@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
+using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -82,7 +83,13 @@ public class GuiGeometryReportTests
         public class TestWindow : GuiViewModelBase<TestWindow, GuiPayloadBase>
         {
             public float MinimumHeight;
-            protected override void Initialize(GuiPayloadBase payload) => KeepMinimum();
+            public bool OpensBelowToolbar;
+            protected override void Initialize(GuiPayloadBase payload)
+            {
+                if (OpensBelowToolbar)
+                    Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
+                KeepMinimum();
+            }
             protected override void OnClientPropertyUpdated(string name) { if (name == nameof(Geometry)) KeepMinimum(); }
             private void KeepMinimum()
             {
@@ -108,6 +115,7 @@ public class GuiGeometryReportTests
                 Device[PlayerDevicePropertyType.GuiScale] = scale;
             }
             public void SetMinimumHeight(float height) => _window.MinimumHeight = height;
+            public void OpenBelowToolbar() => _window.OpensBelowToolbar = true;
             public void Open(float x, float y, float width, float height)
             {
                 Watches.Clear(); Sent.Clear();
@@ -142,6 +150,18 @@ public class GuiGeometryReportTests
         }
         """;
 
+    private static readonly string Toolbar = $$"""
+        using SWLOR.Game.Server.Service.GuiService.Component;
+        using SWLOR.NWN.API.NWScript.Enum;
+
+        public static class DMToolbarViewModel
+        {
+            private const float ToolbarY = {{DMToolbarViewModel.ToolbarY}};
+            private const float ToolbarHeight = {{DMToolbarViewModel.ToolbarHeight}};
+            {{DMPossessionHarness.Method("Feature/GuiDefinition/ViewModel/DMToolbarViewModel.cs", "PlaceBelowToolbar")}}
+        }
+        """;
+
     private static readonly string[] ProductionFiles =
     [
         "GuiViewModelBase.cs", "GuiHelper.cs", "GuiRedrawNudge.cs", "GuiScreenFit.cs", "GuiScreenFitAxis.cs", "IGuiViewModel.cs",
@@ -157,6 +177,7 @@ public class GuiGeometryReportTests
         var trees = ProductionFiles
             .Select(file => DMPossessionHarness.ReadServerFile("Service/GuiService/" + file))
             .Append(Engine)
+            .Append(Toolbar)
             .Select(source => CSharpSyntaxTree.ParseText(source));
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path));
@@ -445,6 +466,26 @@ public class GuiGeometryReportTests
 
         ((int)_client.CountDeviceReads(report)).Should().Be(3, "width, height and scale are each read once");
         ShouldBe(_client.Shown, 5f, 0f, 650f, 1020f);
+    }
+
+    [TestCase(1920, 1080, 100, 638f, 638f, 37f, 37f)]
+    [TestCase(1920, 1080, 150, 638f, 638f, 53f, 53f)]
+    [TestCase(1280, 720, 100, 640f, 710f, 37f, 10f, Description = "Too tall to fit below the toolbar: the client pushes it up.")]
+    public void AWindowReopenedBelowTheToolbar_KeepsItsHeightAndPlace(
+        int screenWidth, int screenHeight, int scale, float width, float height, float opensAt, float clientShows)
+    {
+        _client.SetScreen(screenWidth, screenHeight, scale);
+        _client.OpenBelowToolbar();
+
+        for (var open = 0; open < 50; open++)
+        {
+            _client.Open(0f, 0f, width, height);
+            ShouldBe(_client.Shown, 0f, opensAt, width, height);
+
+            _client.ReportRedraw(0f, clientShows, width, height);
+            _client.Report(0f, clientShows, width, height);
+            ShouldBe(_client.Shown, 0f, clientShows, width, height);
+        }
     }
 
     private static void ShouldBe((float, float, float, float) actual, float x, float y, float width, float height)

@@ -178,6 +178,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
             _dm = DMPresence.GetDM(Player);
+            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             _suppressSearch = true;
             SelectedCategory = (int)DMObjectCategory.Areas;
             SelectedScope = (int)DMObjectSearchScope.CurrentArea;

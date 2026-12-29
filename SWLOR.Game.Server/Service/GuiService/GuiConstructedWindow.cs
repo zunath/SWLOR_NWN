@@ -20,11 +20,6 @@ namespace SWLOR.Game.Server.Service.GuiService
         public bool KeepsOpenOnAreaChange { get; set; }
 
         /// <summary>
-        /// When true, the window has an [X], or can be given one while it is open.
-        /// </summary>
-        public bool HasCloseButton { get; set; }
-
-        /// <summary>
         /// The JSON text of each partial view, keyed by partial name.
         /// </summary>
         public IReadOnlyDictionary<string, string> PartialViewLayouts { get; set; }

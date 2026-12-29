@@ -43,9 +43,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             GuiWindowType.DMTools,
             GuiWindowType.AreaNotes,
             GuiWindowType.MusicPicker,
-            GuiWindowType.DMBattleGrid,
-            GuiWindowType.Dice,
-            GuiWindowType.Emotes
+            GuiWindowType.DMBattleGrid
         };
 
         /// <summary>
@@ -133,26 +131,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 stats.m_bDMManifested = originalManifested;
                 WriteSnapshots();
-            }
-        }
-
-        [EngineTest("Dice and Emotes open below the toolbar for DMs only", Category = "DMToolbar", TimeoutSeconds = 60f)]
-        public static async Task NarrowWindowsOpenBelowTheToolbarForDMs(EngineTestContext ctx)
-        {
-            using var player = await PlayerAbilityFixture.CreateAsync(ctx);
-            using var windows = RegisterWindows(ctx, player);
-            foreach (var type in new[] { GuiWindowType.Dice, GuiWindowType.Emotes })
-            {
-                await InContext(ctx, player.Creature, () => Gui.TogglePlayerWindow(player.Creature, type));
-                ctx.AssertEqual(0f, windows.ViewModel(type).Geometry.Y, $"{type} keeps its place for a player");
-                await InContext(ctx, player.Creature, () => Gui.ClosePlayerWindow(player.Creature, type));
-
-                using var privileges = new DungeonMasterPrivileges(ctx, player.Creature);
-                await InContext(ctx, player.Creature, () => DMPresence.ToggleWindow(player.Creature, type));
-                ctx.Assert(Gui.IsWindowOpen(player.Creature, type), $"{type} opens for a DM");
-                ctx.Assert(windows.ViewModel(type).Geometry.Y >= DMToolbarViewModel.ToolbarY + DMToolbarViewModel.ToolbarHeight,
-                    $"{type} opens below the toolbar for a DM");
-                await InContext(ctx, player.Creature, () => DMPresence.CloseWindow(player.Creature, type));
             }
         }
 

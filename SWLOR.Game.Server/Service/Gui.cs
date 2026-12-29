@@ -217,6 +217,9 @@ namespace SWLOR.Game.Server.Service
             });
         }
 
+        // A press on a DM toolbar button that waits for its release, by player.
+        private static readonly Dictionary<string, (string EventKey, Action Click)> _pressedToolbarButtons = new();
+
         /// <summary>
         /// When a NUI event is fired, look for an associated event on the specified element
         /// and execute the cached action.
@@ -252,6 +255,18 @@ namespace SWLOR.Game.Server.Service
             else if (eventType == "mouseup")
                 viewModel.OnPointerReleased();
 
+            // The client also presses the toolbar button under a window's [X]. That "click" comes when the mouse button goes
+            // down; the window's "close" comes when it goes up, just before the toolbar's own "mouseup".
+            if (eventType == "close")
+                _pressedToolbarButtons.Remove(playerId);
+            else if (eventType == "mouseup" &&
+                     _pressedToolbarButtons.Remove(playerId, out var pressed) &&
+                     pressed.EventKey == eventKey)
+            {
+                pressed.Click();
+                return;
+            }
+
             if (!_elementEvents.ContainsKey(eventKey))
             {
                 if (eventType == "close")
@@ -283,8 +298,11 @@ namespace SWLOR.Game.Server.Service
             var methodInfo = eventGroup[eventType];
             var method = viewModel.GetType().GetMethod(methodInfo.Method.Name);
             var args = methodInfo.Arguments.Select(s => s.Value);
-            var action = method?.Invoke(playerWindow.ViewModel, args.ToArray());
-            ((Action)action)?.Invoke();
+            var action = (Action)method?.Invoke(playerWindow.ViewModel, args.ToArray());
+            if (windowType == GuiWindowType.DMToolbar && eventType == "click" && action != null)
+                _pressedToolbarButtons[playerId] = (eventKey, action);
+            else
+                action?.Invoke();
 
             // If the window was closed, save its geometry
             if (eventType == "close")
@@ -437,9 +455,6 @@ namespace SWLOR.Game.Server.Service
             if (NuiFindWindow(uiTarget, windowId) == 0)
             {
                 //Console.WriteLine(JsonDump(template.Window));
-
-                if (template.HasCloseButton && DMPresence.IsControlledByDM(uiTarget))
-                    playerWindow.ViewModel.Geometry = DMToolbarViewModel.PlaceBelowToolbar(uiTarget, playerWindow.ViewModel.Geometry);
 
                 playerWindow.WindowToken = NuiCreate(uiTarget, template.Window, template.WindowId);
                 playerWindow.ViewModel.Bind(uiTarget, playerWindow.WindowToken, template.InitialGeometry, type, payload, tetherObject);

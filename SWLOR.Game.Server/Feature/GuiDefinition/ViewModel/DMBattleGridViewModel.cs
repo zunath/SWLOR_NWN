@@ -49,6 +49,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
+            Geometry = DMToolbarViewModel.PlaceBelowToolbar(Player, Geometry);
             Refresh();
             ChangePartialView(MainContentElement, MainContentPartial);
         }

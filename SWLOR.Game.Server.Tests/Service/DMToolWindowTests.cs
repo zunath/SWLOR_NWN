@@ -1,12 +1,9 @@
-using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition;
-using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.DMToolService;
 using SWLOR.Game.Server.Service.GuiService;
-using SWLOR.Game.Server.Service.GuiService.Component;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -103,143 +100,5 @@ public class DMToolWindowTests
         using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
 
         new KeyItemsDefinition().BuildWindow().KeepsOpenOnAreaChange.Should().BeFalse();
-    }
-
-    // A stray click on these buttons shows the DM to players, or closes a window without its cleanup.
-    private static readonly string[] ProtectedButtons =
-    {
-        nameof(DMToolbarViewModel.OnClickToggleAppear),
-        nameof(DMToolbarViewModel.OnClickPlaceableTools),
-        nameof(DMToolbarViewModel.OnClickAreaNotes)
-    };
-
-    [Test]
-    public void ProtectedButtonsComeFirstOnTheToolbar()
-    {
-        using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
-        var definition = new DMToolbarDefinition();
-        definition.BuildWindow();
-
-        var window = (GuiWindow<DMToolbarViewModel>)ActiveWindow(definition);
-        var handlers = Descendants(window.PartialViews["%%WINDOW_MAIN%%"].Elements)
-            .OfType<GuiButton<DMToolbarViewModel>>()
-            .Take(ProtectedButtons.Length)
-            .Select(button => button.Events["click"].Method.Name);
-
-        handlers.Should().Equal(ProtectedButtons);
-    }
-
-    // Measured in the client at 100% UI scale: the toolbar's padding before its first button, how far down its buttons
-    // reach, and where a window's [X] sits from the window's right and top edges.
-    private const float ToolbarPadding = 14f;
-    private const float ButtonsBottom = 25f;
-    private const float CloseButtonRight = 9f;
-    private const float CloseButtonLeft = 25f;
-    private const float CloseButtonTop = 8f;
-    private const int ToolbarButtonCount = DMToolbarViewModel.PublicButtonCount + 1;
-
-    [Test]
-    public void ProtectedButtonsStayClearEvenWhereWindowsOpenByDefault()
-    {
-        // The second line of defence: without the placement below the toolbar only these two would reach the first three.
-        var covering = ClosableWindows()
-            .Where(window => IsCloseButtonOver(window.Geometry, ProtectedButtons.Length, 1f))
-            .Select(window => window.Name);
-
-        covering.Should().BeEquivalentTo(nameof(DiceDefinition), nameof(EmotesDefinition));
-    }
-
-    // The last column is the scale the client really draws at, which is below the setting on a small screen.
-    [TestCase(1280, 720, 100, 1f)]
-    [TestCase(1280, 720, 200, 1f)]
-    [TestCase(1136, 1020, 200, 1.2f)]
-    [TestCase(1920, 1080, 100, 1f)]
-    [TestCase(1920, 1080, 150, 1.5f)]
-    public void NoWindowOpensForADMWithItsCloseButtonOverTheToolbar(int screenWidth, int screenHeight, int scalePercent, float drawnScale)
-    {
-        var windows = ClosableWindows();
-        windows.Count(window => IsCloseButtonOver(window.Geometry, ToolbarButtonCount, drawnScale))
-            .Should().BeGreaterThan(20, "most windows open over the toolbar until they are placed below it");
-
-        foreach (var (name, geometry) in windows)
-        {
-            var placed = DMToolbarViewModel.PlaceBelowToolbar(geometry, screenHeight, scalePercent);
-            var shown = PushOntoScreen(placed, screenWidth, screenHeight, drawnScale);
-
-            IsCloseButtonOver(shown, ToolbarButtonCount, drawnScale).Should().BeFalse($"{name} must not close onto a toolbar button");
-            shown.Y.Should().Be(placed.Y, $"{name} must fit the screen below the toolbar");
-            placed.Width.Should().Be(geometry.Width);
-            placed.Height.Should().BeGreaterThanOrEqualTo(Math.Min(geometry.Height, 680f), $"{name} must not shrink more than it has to");
-        }
-    }
-
-    [TestCase(SettingsDefinition.MinimumWindowHeight)]
-    [TestCase(PerformanceFootworkViewModel.MainWindowHeight)]
-    public void AWindowThatKeepsItsOwnHeightStillClearsTheToolbarButtons(float height)
-    {
-        var placed = DMToolbarViewModel.PlaceBelowToolbar(new GuiRectangle(0f, 0f, 580f, height), 720, 100);
-        var shown = PushOntoScreen(new GuiRectangle(placed.X, placed.Y, placed.Width, height), 1280, 720, 1f);
-
-        IsCloseButtonOver(shown, ToolbarButtonCount, 1f).Should().BeFalse();
-    }
-
-    [Test]
-    public void PlacementKeepsAPlaceTheDMChoseUnlessItCoversTheToolbar()
-    {
-        var below = new GuiRectangle(300f, 200f, 400f, 300f);
-        var beside = new GuiRectangle(900f, 0f, 370f, 300f);
-        var over = new GuiRectangle(300f, 10f, 400f, 300f);
-
-        DMToolbarViewModel.PlaceBelowToolbar(below, 720, 100).Should().BeSameAs(below);
-        DMToolbarViewModel.PlaceBelowToolbar(beside, 720, 100).Should().BeSameAs(beside);
-        DMToolbarViewModel.PlaceBelowToolbar(over, 720, 100).Should().BeEquivalentTo(new GuiRectangle(300f, 37f, 400f, 300f));
-        DMToolbarViewModel.PlaceBelowToolbar(over, -1, -1).Should().BeEquivalentTo(new GuiRectangle(300f, 37f, 400f, 300f),
-            "the client may not have reported its screen yet");
-    }
-
-    // Positions are screen pixels and sizes are UI pixels, for the toolbar and the window alike.
-    private static bool IsCloseButtonOver(GuiRectangle window, int buttonCount, float scale)
-    {
-        var right = window.X + window.Width * scale;
-        var buttonsLeft = DMToolbarViewModel.ToolbarX + ToolbarPadding * scale;
-        return window.Y + CloseButtonTop * scale < ButtonsBottom * scale &&
-               right - CloseButtonRight * scale > buttonsLeft &&
-               right - CloseButtonLeft * scale < buttonsLeft + buttonCount * DMToolbarViewModel.ButtonSlotWidth * scale;
-    }
-
-    // What the client does with a window that hangs over the right or bottom edge.
-    private static GuiRectangle PushOntoScreen(GuiRectangle window, int screenWidth, int screenHeight, float scale) =>
-        new(Math.Min(window.X, screenWidth - window.Width * scale),
-            Math.Min(window.Y, screenHeight - window.Height * scale),
-            window.Width, window.Height);
-
-    private static List<(string Name, GuiRectangle Geometry)> ClosableWindows()
-    {
-        using var validationBuild = GuiLayoutValidator.BeginValidationOnlyBuild();
-        var windows = typeof(DMToolbarDefinition).Assembly.GetTypes()
-            .Where(type => typeof(IGuiWindowDefinition).IsAssignableFrom(type) && type is { IsAbstract: false, IsInterface: false })
-            .Select(type => (type.Name, Window: ((IGuiWindowDefinition)Activator.CreateInstance(type)!).BuildWindow()))
-            .Where(window => window.Window.HasCloseButton)
-            .Select(window => (window.Name, window.Window.InitialGeometry))
-            .ToList();
-        windows.Should().HaveCountGreaterThan(50);
-        return windows;
-    }
-
-    private static IEnumerable<IGuiWidget> Descendants(IEnumerable<IGuiWidget> widgets) =>
-        widgets.SelectMany(widget => Descendants(widget.Elements).Prepend(widget));
-
-    private static object ActiveWindow(IGuiWindowDefinition definition)
-    {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        // Definitions that share a base class keep the builder there.
-        var types = new List<Type>();
-        for (var type = definition.GetType(); type != null; type = type.BaseType)
-            types.Add(type);
-
-        var builder = types.SelectMany(type => type.GetFields(flags | BindingFlags.DeclaredOnly))
-            .Single(field => field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(GuiWindowBuilder<>))
-            .GetValue(definition)!;
-        return builder.GetType().GetField("_activeWindow", flags)!.GetValue(builder)!;
     }
 }

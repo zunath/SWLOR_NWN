@@ -207,8 +207,7 @@ namespace SWLOR.Game.Server.Service.GuiService
                         return new GuiPlayerWindow(dataModelInstance);
                     })
                 {
-                    KeepsOpenOnAreaChange = _activeWindow.KeepsOpenOnAreaChange,
-                    HasCloseButton = _activeWindow.HasCloseButton
+                    KeepsOpenOnAreaChange = _activeWindow.KeepsOpenOnAreaChange
                 };
             }
 
@@ -266,7 +265,6 @@ namespace SWLOR.Game.Server.Service.GuiService
                 return new GuiPlayerWindow(dataModelInstance);
             });
             constructedWindow.KeepsOpenOnAreaChange = _activeWindow.KeepsOpenOnAreaChange;
-            constructedWindow.HasCloseButton = _activeWindow.HasCloseButton;
 
             return constructedWindow;
         }

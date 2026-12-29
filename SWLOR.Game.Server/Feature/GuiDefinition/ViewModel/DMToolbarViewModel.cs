@@ -25,8 +25,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const float ToolbarWidth = PublicButtonCount * ButtonSlotWidth + 28f;
         public const float AdminToolbarWidth = ToolbarWidth + ButtonSlotWidth;
         public const float ToolbarHeight = 32f;
-        // The client lowers the UI scale it draws at to keep at least this many UI pixels of height.
-        private const float SmallestScreenHeight = 720f;
 
         public bool IsAdmin
         {
@@ -66,41 +64,22 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>
-        /// Moves a DM's window below the toolbar when it would open on top of it, wherever the DM last left it. The client
-        /// passes a click on a window's [X] to the window underneath, so one over the toolbar also presses a button.
+        /// Moves a DM window below the toolbar when it would open on top of it.
+        /// DM window positions are not saved, so the search windows otherwise open over the toolbar.
         /// </summary>
         /// <param name="player">The DM.</param>
         /// <param name="geometry">The window's current geometry.</param>
-        public static GuiRectangle PlaceBelowToolbar(uint player, GuiRectangle geometry) =>
-            PlaceBelowToolbar(geometry,
-                GetPlayerDeviceProperty(player, PlayerDevicePropertyType.GuiHeight),
-                GetPlayerDeviceProperty(player, PlayerDevicePropertyType.GuiScale));
-
-        /// <summary>
-        /// The placement for a given screen. A window that already sits clear of the toolbar is returned as it is.
-        /// </summary>
-        /// <param name="geometry">The window's current geometry.</param>
-        /// <param name="screenHeight">The height of the game window in pixels, or 0 or less while unknown.</param>
-        /// <param name="scalePercent">The UI scale the DM set, in percent, or 0 or less while unknown.</param>
-        public static GuiRectangle PlaceBelowToolbar(GuiRectangle geometry, int screenHeight, int scalePercent)
+        public static GuiRectangle PlaceBelowToolbar(uint player, GuiRectangle geometry)
         {
-            // Window positions are physical pixels while sizes scale with the UI scale. The client draws at a lower scale
-            // than the setting when the screen would otherwise have less than its smallest height.
-            var scale = scalePercent > 0 ? scalePercent / 100f : 1f;
-            if (screenHeight > 0)
-                scale = Math.Min(scale, Math.Max(1f, screenHeight / SmallestScreenHeight));
-
-            if (geometry.X >= ToolbarX + AdminToolbarWidth * scale)
-                return geometry;
+            // Window positions are physical pixels while sizes scale with the UI scale.
+            var scale = GetPlayerDeviceProperty(player, PlayerDevicePropertyType.GuiScale) / 100f;
+            if (scale <= 0f)
+                scale = 1f;
 
             var toolbarBottom = ToolbarY + ToolbarHeight * scale + 4f;
-            // The client pushes a window that hangs off the bottom back up, over the toolbar, so it also has to fit below it.
-            var height = screenHeight > 0
-                ? Math.Min(geometry.Height, (screenHeight - toolbarBottom) / scale)
-                : geometry.Height;
-            return geometry.Y >= toolbarBottom && geometry.Height <= height
+            return geometry.Y >= toolbarBottom
                 ? geometry
-                : new GuiRectangle(geometry.X, Math.Max(geometry.Y, toolbarBottom), geometry.Width, height);
+                : new GuiRectangle(geometry.X, toolbarBottom, geometry.Width, geometry.Height);
         }
 
         private void RefreshAppearText()

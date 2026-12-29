@@ -269,7 +269,9 @@ A native animation keeps these holding layers too. The client removes them only 
 puts the creature in combat, as dealing damage does, or when Dodge Side plays, and it puts them back
 every two seconds outside combat. A thrown saberstaff that missed therefore left over the shoulder.
 `NamedAnimation.ReplaceWindup` with `liftHoldSeconds` plays a Dodge Side mapped to `sw_nohold` just
-before such an animation and keeps the hold mapped away while it runs.
+before such an animation and keeps the hold mapped away while it runs. That Dodge Side lasts 0.25 seconds
+because the server tells clients about a creature's animation only every 0.2 seconds: at 0.05 seconds the
+client usually never heard of it and the staff still left over the shoulder.
 
 `sw_nohold` is a single shared support clip, not an ability or tester entry.
 Run `python tools/EnsureWeaponCarryOverlay.py --apply` in the HAK repository after

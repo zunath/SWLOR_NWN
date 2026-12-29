@@ -317,8 +317,12 @@ public static class ForceCastAnimationEngineTests
                 Combat.SetAbilityHitResolutionOverride(hits);
                 var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 4.3f);
                 var throwAt = frames.FindIndex(frame => frame.Animation == cast.SaberThrow);
-                ctx.Assert(throwAt > 0 && frames[throwAt].Seconds < CastSeconds + .3f, $"{name} throws as the cast ends: {Describe(frames)}");
+                ctx.Assert(throwAt > 0 && frames[throwAt].Seconds < CastSeconds + (lifts ? .55f : .3f), $"{name} throws as the cast ends: {Describe(frames)}");
                 ctx.AssertEqual(lifts, frames[throwAt - 1].Animation == cast.HoldRemoval, $"{name} drops the hold just before the throw: {Describe(frames)}");
+                // Clients are told about animations every 0.2 seconds and never hear of a shorter one.
+                if (lifts)
+                    ctx.Assert(frames[throwAt].Seconds - frames.First(frame => frame.Animation == cast.HoldRemoval).Seconds > .2f,
+                        $"{name} shows the hold removal long enough for clients to see it: {Describe(frames)}");
                 ctx.AssertEqual(lifts, frames[throwAt].Hold == NamedAnimationPlayback.NoHoldName, $"{name} keeps the hold off during the throw");
                 ctx.AssertEqual("", frames[^1].Hold, $"{name} gets the hold back afterwards");
                 ctx.AssertEqual(hits, frames[throwAt].InCombat, $"{name} leaves the combat state alone");

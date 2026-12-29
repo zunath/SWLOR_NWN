@@ -11,9 +11,10 @@ namespace SWLOR.Game.Server.Service;
 public static class NamedAnimation
 {
     private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
-    // As short as the engine sends: the client only has to see the animation start to drop the hold.
+    // The client drops the hold when it sees this animation start. The server tells clients which animation a creature
+    // plays every 0.2 seconds, so a shorter one is often over before any client hears of it.
     private const float HoldRemovalSpeed = 20f;
-    private const float HoldRemovalSeconds = .05f;
+    private const float HoldRemovalSeconds = .25f;
     private static readonly NamedAnimationPlayback Playback = new(new NativeRuntime(), ReleaseIdlePose);
 
     /// <summary>
@@ -173,14 +174,15 @@ public static class NamedAnimation
     /// </summary>
     /// <param name="liftHoldSeconds">
     /// Outside combat a two-handed weapon, polearm or rifle rests in a carrying hold, which bends the arm of any native
-    /// animation. This keeps the hold off for that long. The client drops the hold itself once the engine puts the creature
-    /// in combat, as dealing damage does, so leave this at zero when that is about to happen.
+    /// animation. This drops the hold first, which starts the animation a quarter second later, and keeps it off for that
+    /// long. The client drops the hold itself once the engine puts the creature in combat, as dealing damage does, so leave
+    /// this at zero when that is about to happen.
     /// </param>
     public static void ReplaceWindup(uint creature, Action queueAnimation, float liftHoldSeconds = 0f)
     {
         var hold = liftHoldSeconds > 0f && !GetIsInCombat(creature) && AbilityAnimationBinding.HasPlayerSkeleton(creature)
             ? AbilityAnimationEquipment.ReadHold(creature) : AnimationWeaponHold.None;
-        Playback.ReplaceWindup(creature, queueAnimation, hold, liftHoldSeconds);
+        Playback.ReplaceWindup(creature, queueAnimation, hold, HoldRemovalSeconds + liftHoldSeconds);
     }
 
     /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>

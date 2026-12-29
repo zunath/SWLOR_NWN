@@ -667,6 +667,18 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// True while an enemy has more against the creature than its standing nearby, or has chosen it as the one to attack.
+        /// </summary>
+        public static bool IsFightingAnyEnemy(uint creature)
+        {
+            if (!_creatureToEnemies.TryGetValue(creature, out var enemies))
+                return false;
+
+            return enemies.Any(enemy =>
+                HasNonProximityEnmity(creature, enemy) || GetHighestEnmityAttackTarget(enemy) == creature);
+        }
+
+        /// <summary>
         /// Returns true when either member of a creature/enemy pair has combat enmity involving
         /// someone outside that pair. Pair-specific checks use this to distinguish an expected
         /// aggro transition from unrelated combat.

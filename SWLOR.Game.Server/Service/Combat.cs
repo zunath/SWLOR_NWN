@@ -65,6 +65,8 @@ namespace SWLOR.Game.Server.Service
 
         private const int AttackDelayUnitsPerSecond = 60;
         private const int MillisecondsPerSecond = 1000;
+        /// <summary>How long the engine keeps a creature's combat flag up after the last blow (CNWSCreature::SetCombatState).</summary>
+        private const double EngineCombatStateSeconds = 8.0;
         private const int BaseAttackDelayUnits = BaseAttackDelayMilliseconds * AttackDelayUnitsPerSecond / MillisecondsPerSecond;
 
         private static readonly List<CombatDamageType> _allValidDamageTypes = new();
@@ -80,6 +82,7 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<uint, DateTime> _lastCombatActivity = new();
         private static readonly Dictionary<uint, DateTime> _lastHostileAbilityAttemptActivity = new();
         private static readonly Dictionary<uint, DateTime> _lastHostileIncomingActivity = new();
+        private static readonly Dictionary<uint, uint> _lastHostileIncomingAttacker = new();
         private static readonly HashSet<uint> _firstCombatAttackConsumed = new();
         // Short-window activity queries must preserve the timestamps used by idle-readiness callbacks.
         private static readonly Dictionary<uint, DateTime> _lastAttackActivity = new();
@@ -3468,6 +3471,7 @@ namespace SWLOR.Game.Server.Service
             // Incoming hostile actions start combat for First Strike visibility without consuming the
             // landed-opening timestamp that Venatic Recovery reads when the defender retaliates.
             _lastHostileIncomingActivity[creature] = now;
+            _lastHostileIncomingAttacker[creature] = attacker;
         }
 
         private static void ReportCombatEntryIfNeeded(uint creature, DateTime now)
@@ -3478,6 +3482,23 @@ namespace SWLOR.Game.Server.Service
             _firstCombatAttackConsumed.Remove(creature);
             ReportFirstStrikeCombatEntry(creature, now);
         }
+
+        /// <summary>
+        /// True while the creature itself is in a fight. The engine's own flag (<c>GetIsInCombat</c>) also goes up on every party member
+        /// within 30 m whenever one of them attacks or deals damage, and stays up for 8 seconds after the last blow. A beacon that fires
+        /// every 3 seconds therefore keeps the whole party "in combat". This asks as well that a living enemy is fighting this creature.
+        /// </summary>
+        public static bool IsPersonallyInCombat(uint creature) =>
+            GetIsObjectValid(creature) &&
+            GetIsInCombat(creature) &&
+            (Enmity.IsFightingAnyEnemy(creature) || IsUnderAttackByLivingEnemy(creature, DateTime.UtcNow));
+
+        private static bool IsUnderAttackByLivingEnemy(uint creature, DateTime now) =>
+            _lastHostileIncomingActivity.TryGetValue(creature, out var lastIncoming) &&
+            (now - lastIncoming).TotalSeconds <= EngineCombatStateSeconds &&
+            _lastHostileIncomingAttacker.TryGetValue(creature, out var attacker) &&
+            GetIsObjectValid(attacker) &&
+            !GetIsDead(attacker);
 
         public static bool HasRecentHostileCombatActivity(uint creature) =>
             GetIsObjectValid(creature) && (GetIsInCombat(creature) || HasRecentCombatEntryActivity(creature, DateTime.UtcNow));
@@ -5513,6 +5534,7 @@ namespace SWLOR.Game.Server.Service
             _lastCombatActivity.Remove(creature);
             _lastHostileAbilityAttemptActivity.Remove(creature);
             _lastHostileIncomingActivity.Remove(creature);
+            _lastHostileIncomingAttacker.Remove(creature);
             _firstCombatAttackConsumed.Remove(creature);
             _lastAttackActivity.Remove(creature);
             _lastCombatAbilityUse.Remove(creature);

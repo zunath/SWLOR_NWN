@@ -130,7 +130,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 incapacitatedAfterRemoval = Ability.IsIncapacitated(npc);
                 used = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
             });
-            ctx.Log($"Removed daze still in the engine's applied-effect array: {stillInEngineArray}");
+            ctx.Assert(stillInEngineArray,
+                "The removed daze must still be in the engine's applied-effect array, or this test proves nothing.");
 
             ctx.Assert(!incapacitatedAfterRemoval, "A daze pending removal must not count as incapacitating.");
             ctx.Assert(used, "An ability must start once the daze is removed.");

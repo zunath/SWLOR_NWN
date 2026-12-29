@@ -71,6 +71,10 @@ namespace SWLOR.Game.Server.Feature
             public bool IsCurrentAttack { get; set; } = true;
         }
         private static readonly Dictionary<uint, QueuedWeaponAttackReservation> _queuedWeaponAttacks = new();
+        // Queues a control cancelled while their reserved attack was already made; cleared when it resolves.
+        private static readonly Dictionary<uint, string> _incapacitatedQueuedWeaponAbilities = new();
+        // Creatures whose queued weapon ability hit is being applied right now.
+        private static readonly HashSet<uint> _resolvingQueuedWeaponAbilities = new();
 
         private static uint GetResumeAttackTarget(uint activator, uint target, AbilityDetail ability)
         {
@@ -302,9 +306,6 @@ namespace SWLOR.Game.Server.Feature
             return true;
         }
 
-        private const int QueuedAbilityCancelRetries = 6;
-        private const float QueuedAbilityCancelRetrySeconds = 0.5f;
-
         /// <summary>
         /// Cancels a queued weapon ability once its creature is incapacitated. Returns false only when the
         /// creature is not incapacitated yet, so the caller can check again after the current script.
@@ -316,24 +317,37 @@ namespace SWLOR.Game.Server.Feature
             if (!Ability.IsIncapacitated(creature))
                 return false;
 
-            CancelQueuedWeaponAbility(creature, abilityId, 0);
+            // An attack already made with the ability (a landed roll or a launched shot) has had its weapon
+            // damage replaced by it, so cancelling would lose the shot entirely: that exact reserved attack
+            // still delivers it, and so does the ability's own hit if it is resolving right now. Nothing
+            // else can: while the reservation stands no other attack can reserve the queue, and the queue
+            // is cleared as soon as that attack resolves or is discarded (ReleaseReservedQueuedWeaponAbility).
+            if (_queuedWeaponAttacks.ContainsKey(creature) || _resolvingQueuedWeaponAbilities.Contains(creature))
+            {
+                _incapacitatedQueuedWeaponAbilities[creature] = abilityId;
+                return true;
+            }
+
+            CancelQueuedWeaponAbility(creature, abilityId);
             return true;
         }
 
-        private static void CancelQueuedWeaponAbility(uint creature, string abilityId, int attempt)
+        /// <summary>
+        /// Called when a reserved queued attack ends without delivering its ability. A queue that a control
+        /// cancelled while that attack was under way is cleared now, so no later hit can deliver it.
+        /// </summary>
+        private static void ReleaseReservedQueuedWeaponAbility(uint creature)
+        {
+            if (!_incapacitatedQueuedWeaponAbilities.Remove(creature, out var abilityId))
+                return;
+
+            CancelQueuedWeaponAbility(creature, abilityId);
+        }
+
+        private static void CancelQueuedWeaponAbility(uint creature, string abilityId)
         {
             if (!GetIsObjectValid(creature) || GetLocalString(creature, ActiveAbilityIdName) != abilityId)
                 return;
-
-            // A swing that already landed has replaced its weapon damage with this ability, and a
-            // projectile in flight carries it, so that attack delivers it before the queue is cleared.
-            // Cancelling it now would cost the swing both. Its own impact is also left to finish.
-            if (attempt < QueuedAbilityCancelRetries &&
-                (_queuedWeaponAttacks.ContainsKey(creature) || Ability.IsResolvingAbilityImpact(creature)))
-            {
-                DelayCommand(QueuedAbilityCancelRetrySeconds, () => CancelQueuedWeaponAbility(creature, abilityId, attempt + 1));
-                return;
-            }
 
             // Cost and recast stay spent, the same as when a queued ability expires unused.
             var feat = (FeatType)GetLocalInt(creature, ActiveAbilityFeatIdName);
@@ -1179,8 +1193,14 @@ namespace SWLOR.Game.Server.Feature
             if (CombatRecorder.IsRecording)
                 CombatRecorder.RecordAbilityQueued(activator, target, ability, feat);
 
+            // A replaced queue never resolves, so its paid stamina context is completed here.
+            var replacedFeat = (FeatType)GetLocalInt(activator, ActiveAbilityFeatIdName);
+            if (!string.IsNullOrWhiteSpace(GetLocalString(activator, ActiveAbilityIdName)) && Ability.IsFeatRegistered(replacedFeat))
+                Combat.CompleteAbilityStaminaCostContext(activator, Ability.GetAbilityDetail(replacedFeat));
+
             _queuedWeaponAttacks.Remove(activator);
             _queuedWeaponTraits.Remove(activator);
+            _incapacitatedQueuedWeaponAbilities.Remove(activator);
             var abilityId = Guid.NewGuid().ToString();
             var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
 
@@ -1598,6 +1618,7 @@ namespace SWLOR.Game.Server.Feature
                 if (!GetIsObjectValid(activator))
                 {
                     _queuedWeaponAttacks.Remove(activator);
+                    _incapacitatedQueuedWeaponAbilities.Remove(activator);
                     return;
                 }
                 if (GetLocalString(activator, ActiveAbilityIdName) != abilityId) return;
@@ -1605,8 +1626,10 @@ namespace SWLOR.Game.Server.Feature
                     !GetIsObjectValid(target) || GetIsDead(target) || GetArea(target) != launchArea)
                 {
                     // The readied ability remains available after a discarded projectile,
-                    // but its old launcher must not reserve every later attack.
+                    // but its old launcher must not reserve every later attack. A queue a
+                    // control cancelled during the flight is cleared instead.
                     _queuedWeaponAttacks.Remove(activator);
+                    ReleaseReservedQueuedWeaponAbility(activator);
                     return;
                 }
                 ResolveQueuedWeaponAbilityHitCore(activator, target, item, abilityId, reservation, beforeImpact);
@@ -1650,6 +1673,7 @@ namespace SWLOR.Game.Server.Feature
             beforeImpact?.Invoke();
             HandleStealthBreaking(activator, abilityDetail);
             var impactEnded = false;
+            _resolvingQueuedWeaponAbilities.Add(activator);
             using var recorderAttribution = CombatRecorder.BeginAbilityAttribution(activator, abilityDetail, activeWeaponAbility);
             try
             {
@@ -1683,6 +1707,8 @@ namespace SWLOR.Game.Server.Feature
                 }
 
                 Combat.CompleteAbilityStaminaCostContext(activator, abilityDetail);
+                _resolvingQueuedWeaponAbilities.Remove(activator);
+                _incapacitatedQueuedWeaponAbilities.Remove(activator);
                 _queuedWeaponAttacks.Remove(activator);
                 _queuedWeaponTraits.Remove(activator);
                 QueuedAttackAnimation.Stop(activator);
@@ -1707,6 +1733,8 @@ namespace SWLOR.Game.Server.Feature
             var creature = OBJECT_SELF;
             _queuedWeaponTraits.Remove(creature);
             _queuedWeaponAttacks.Remove(creature);
+            _incapacitatedQueuedWeaponAbilities.Remove(creature);
+            _resolvingQueuedWeaponAbilities.Remove(creature);
         }
 
         [NWNEventHandler(ScriptName.OnModuleEnter)]
@@ -1743,6 +1771,7 @@ namespace SWLOR.Game.Server.Feature
         public static void ClearQueuedAbility(uint player)
         {
             _queuedWeaponAttacks.Remove(player);
+            _incapacitatedQueuedWeaponAbilities.Remove(player);
             _queuedWeaponTraits.Remove(player);
             QueuedAttackAnimation.Stop(player);
             Combat.ClearQueuedWeaponAbilityActivationBonuses(player);

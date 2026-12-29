@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.NWN.API.NWNX;
 
 namespace SWLOR.Game.Server.Feature
 {
@@ -48,20 +49,13 @@ namespace SWLOR.Game.Server.Feature
 
         /// <summary>
         /// The Appear button cannot fade the avatar on the DM's screen while they possess a creature, so the fade is
-        /// brought up to date when they return to the avatar.
+        /// brought up to date when they return to the avatar, however the possession ended.
         /// </summary>
-        [NWNEventHandler(ScriptName.OnDMPossessBefore)]
-        [NWNEventHandler(ScriptName.OnDMPossessFullPowerBefore)]
-        public static void RefreshAvatarFadeOnRelease()
+        /// <param name="dm">The DM avatar.</param>
+        public static void RefreshAvatarFadeOnRelease(uint dm)
         {
-            // Returning to the avatar starts on the possessed creature.
-            var creature = OBJECT_SELF;
-            if (!GetIsDMPossessed(creature))
-                return;
-
-            var dm = GetMaster(creature);
-            // Possession has not ended while the event runs, so follow it on the next tick.
-            DelayCommand(0.1f, () => DMPresence.RefreshAvatarFade(dm));
+            // The engine is still in the middle of the release, and outside any script, so follow it on the next tick.
+            AssignCommand(GetModule(), () => DelayCommand(0.1f, () => DMPresence.RefreshAvatarFade(dm)));
         }
 
         /// <summary>
@@ -106,6 +100,27 @@ namespace SWLOR.Game.Server.Feature
             var controlled = DMPresence.GetControlledCreature(dm);
             foreach (var target in DMPresence.GetShownOn(controlled, GuiWindowType.DMChooser))
                 Gui.PublishRefreshEvent(dm, new DMAreaChangedRefreshEvent(), target);
+        }
+
+        /// <summary>
+        /// A DM's client answers each fade message with an Appear command. It carries no new choice, and by the time it
+        /// arrives the DM may have disappeared again or possessed a creature, so it must not change anything.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnDMAppearBefore)]
+        public static void IgnoreAppearReply()
+        {
+            if (DMPresence.IsAvatarFadeReply(OBJECT_SELF, true))
+                EventsPlugin.SkipEvent();
+        }
+
+        /// <summary>
+        /// The same as <see cref="IgnoreAppearReply"/>, for the Disappear command.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnDMDisappearBefore)]
+        public static void IgnoreDisappearReply()
+        {
+            if (DMPresence.IsAvatarFadeReply(OBJECT_SELF, false))
+                EventsPlugin.SkipEvent();
         }
 
         /// <summary>

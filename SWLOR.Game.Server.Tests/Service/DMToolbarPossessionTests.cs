@@ -101,6 +101,8 @@ public class DMToolbarPossessionTests
                 public static readonly List<Action> Delayed = new();
                 private static uint OBJECT_SELF => Self;
                 private static void DelayCommand(float delay, Action action) => Delayed.Add(action);
+                private static void AssignCommand(uint obj, Action action) => action();
+                private static uint GetModule() => 0;
 
                 {{Method("Feature/DMToolbarWindow.cs", "MoveToolbarOnPossession")}}
                 {{Method("Feature/DMToolbarWindow.cs", "RefreshAvatarFadeOnRelease")}}
@@ -114,8 +116,10 @@ public class DMToolbarPossessionTests
                 {
                     DMToolbarWindow.Self = self;
                     DMToolbarWindow.MoveToolbarOnPossession();
-                    DMToolbarWindow.RefreshAvatarFadeOnRelease();
                 }
+
+                // The engine hook reports every release, whether or not a possess event came first.
+                public static void Released(uint dm) => DMToolbarWindow.RefreshAvatarFadeOnRelease(dm);
 
                 public static void RunDelayed()
                 {
@@ -171,10 +175,40 @@ public class DMToolbarPossessionTests
         // Returning to the avatar starts on the possessed creature.
         _harness.Invoke("Driver", "PossessEventStarts", Creature);
         _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
         _harness.Invoke("Driver", "RunDelayed");
 
         ToolbarBoundTo(DM).Should().Be(DM);
         AvatarFadesSent().Should().Equal([DM], "an Appear or Disappear click while possessing could not fade the avatar");
+    }
+
+    [TestCase(DMPossess)]
+    [TestCase(DMPossessFullPower)]
+    public void TheCreaturesDeathBringsTheAvatarFadeUpToDate(int possessionType)
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, possessionType);
+
+        // The engine releases a dying creature by itself, so no possess event starts.
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        AvatarFadesSent().Should().BeEmpty("the release is still being processed");
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().Equal([DM], "an Appear or Disappear click while possessing could not fade the avatar");
+    }
+
+    [Test]
+    public void PossessingAgainRightAwaySendsNoFadeToTheCreature()
+    {
+        _harness.AddPlayer(DM, isDM: true);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Release(DM);
+        _harness.Invoke("Driver", "Released", DM);
+        _harness.Possess(DM, Creature, DMPossess);
+        _harness.Invoke("Driver", "RunDelayed");
+
+        AvatarFadesSent().Should().BeEmpty("the client would fade the possessed creature instead");
     }
 
     [TestCase(DMPossess)]
@@ -200,16 +234,24 @@ public class DMToolbarPossessionTests
         CanUseAdminTools(DM).Should().BeFalse();
     }
 
-    [TestCase(nameof(DMToolbarWindow.MoveToolbarOnPossession))]
-    [TestCase(nameof(DMToolbarWindow.RefreshAvatarFadeOnRelease))]
-    public void PossessionHandlersRunOnTheEventsThatStillIdentifyTheDM(string handler)
+    [Test]
+    public void PossessionHandlersRunOnTheEventsThatStillIdentifyTheDM()
     {
-        var scripts = typeof(DMToolbarWindow).GetMethod(handler)!
+        ScriptsOf(nameof(DMToolbarWindow.MoveToolbarOnPossession)).Should()
+            .BeEquivalentTo(ScriptName.OnDMPossessBefore, ScriptName.OnDMPossessFullPowerBefore);
+    }
+
+    [TestCase(nameof(DMToolbarWindow.IgnoreAppearReply), ScriptName.OnDMAppearBefore)]
+    [TestCase(nameof(DMToolbarWindow.IgnoreDisappearReply), ScriptName.OnDMDisappearBefore)]
+    public void ClientRepliesAreIgnoredBeforeTheEngineAppliesThem(string handler, string script)
+    {
+        ScriptsOf(handler).Should().Equal(script);
+    }
+
+    private static IEnumerable<string> ScriptsOf(string handler) =>
+        typeof(DMToolbarWindow).GetMethod(handler)!
             .GetCustomAttributes<NWNEventHandler>()
             .Select(attribute => attribute.Script);
-
-        scripts.Should().BeEquivalentTo(ScriptName.OnDMPossessBefore, ScriptName.OnDMPossessFullPowerBefore);
-    }
 
     private uint ToolbarBoundTo(uint client) => _harness.Invoke<uint>("Driver", "ToolbarBoundTo", client);
 

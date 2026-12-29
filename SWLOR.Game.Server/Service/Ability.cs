@@ -429,6 +429,11 @@ namespace SWLOR.Game.Server.Service
             };
         }
 
+        /// <summary>
+        /// Returns true while the creature's ability impact is being applied.
+        /// </summary>
+        public static bool IsResolvingAbilityImpact(uint activator) => _trackedAbilityImpacts.ContainsKey(activator);
+
         public static AbilityImpactSummary EndAbilityImpact(uint activator)
         {
             if (!_trackedAbilityImpacts.TryGetValue(activator, out var impact))

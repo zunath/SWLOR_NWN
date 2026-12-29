@@ -258,22 +258,35 @@ namespace SWLOR.Game.Server.Feature
 
         /// <summary>
         /// Interrupts a cast or channel as soon as its creature is dazed, stunned, knocked down, put to
-        /// sleep, paralyzed or petrified, so it cannot finish an ability it can no longer use.
+        /// sleep, paralyzed or petrified, so it cannot finish an ability it can no longer use. A weapon
+        /// ability queued for the next hit is cancelled the same way; its basic attacks still land.
         /// </summary>
         [NWNEventHandler(ScriptName.OnEffectAppliedAfter)]
         public static void InterruptActivationWhenIncapacitated()
         {
             var creature = OBJECT_SELF;
             var activationId = GetActiveAbilityActivationId(creature);
-            if (string.IsNullOrEmpty(activationId))
+            var queuedAbilityId = GetLocalString(creature, ActiveAbilityIdName);
+            var hasActivation = !string.IsNullOrEmpty(activationId);
+            var hasQueuedAbility = !string.IsNullOrWhiteSpace(queuedAbilityId);
+            if (!hasActivation && !hasQueuedAbility)
                 return;
 
-            if (TryInterruptIncapacitated(creature, activationId))
+            var activationHandled = !hasActivation || TryInterruptIncapacitated(creature, activationId);
+            var queueHandled = !hasQueuedAbility || TryCancelQueuedWeaponAbilityIncapacitated(creature, queuedAbilityId);
+            if (activationHandled && queueHandled)
                 return;
 
             // A status effect's native control effect can land after the event for its tracking
-            // effect; check the same activation once more after the current script finishes.
-            DelayCommand(0f, () => TryInterruptIncapacitated(creature, activationId));
+            // effect; check the same activation and queued ability once more after the current
+            // script finishes. The ids keep a cast or ability started later from being removed.
+            DelayCommand(0f, () =>
+            {
+                if (!activationHandled)
+                    TryInterruptIncapacitated(creature, activationId);
+                if (!queueHandled)
+                    TryCancelQueuedWeaponAbilityIncapacitated(creature, queuedAbilityId);
+            });
         }
 
         private static bool TryInterruptIncapacitated(uint creature, string activationId)
@@ -287,6 +300,45 @@ namespace SWLOR.Game.Server.Feature
 
             Messaging.FloatTextNearbyToPlayers(creature, ColorToken.Combat("Interrupted!"));
             return true;
+        }
+
+        private const int QueuedAbilityCancelRetries = 6;
+        private const float QueuedAbilityCancelRetrySeconds = 0.5f;
+
+        /// <summary>
+        /// Cancels a queued weapon ability once its creature is incapacitated. Returns false only when the
+        /// creature is not incapacitated yet, so the caller can check again after the current script.
+        /// </summary>
+        private static bool TryCancelQueuedWeaponAbilityIncapacitated(uint creature, string abilityId)
+        {
+            if (!GetIsObjectValid(creature) || GetLocalString(creature, ActiveAbilityIdName) != abilityId)
+                return true;
+            if (!Ability.IsIncapacitated(creature))
+                return false;
+
+            CancelQueuedWeaponAbility(creature, abilityId, 0);
+            return true;
+        }
+
+        private static void CancelQueuedWeaponAbility(uint creature, string abilityId, int attempt)
+        {
+            if (!GetIsObjectValid(creature) || GetLocalString(creature, ActiveAbilityIdName) != abilityId)
+                return;
+
+            // A swing that already landed has replaced its weapon damage with this ability, and a
+            // projectile in flight carries it, so that attack delivers it before the queue is cleared.
+            // Cancelling it now would cost the swing both. Its own impact is also left to finish.
+            if (attempt < QueuedAbilityCancelRetries &&
+                (_queuedWeaponAttacks.ContainsKey(creature) || Ability.IsResolvingAbilityImpact(creature)))
+            {
+                DelayCommand(QueuedAbilityCancelRetrySeconds, () => CancelQueuedWeaponAbility(creature, abilityId, attempt + 1));
+                return;
+            }
+
+            // Cost and recast stay spent, the same as when a queued ability expires unused.
+            var feat = (FeatType)GetLocalInt(creature, ActiveAbilityFeatIdName);
+            var sendMessage = !Ability.IsFeatRegistered(feat) || Ability.GetAbilityDetail(feat).DisplaysActivationMessage;
+            DequeueWeaponAbility(creature, sendMessage, abilityId);
         }
 
         private static void ClearAbilityActivationIdleSnapshots(uint activator)

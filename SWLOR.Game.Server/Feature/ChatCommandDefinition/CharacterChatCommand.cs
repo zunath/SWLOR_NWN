@@ -893,7 +893,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         {
                             var playerWindow = Gui.GetPlayerWindow(owner, type);
                             var template = Gui.GetWindowTemplate(type);
-                            playerWindow.ViewModel.Geometry = template.InitialGeometry;
+                            playerWindow.ViewModel.ResetGeometry(template.InitialGeometry);
                         }
                         catch
                         {

@@ -175,16 +175,65 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             try
             {
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                {
-                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
-                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
-                });
-                // The queue expires 30 seconds after it was readied; its reserved hit arrives just after.
-                await ctx.DelaySecondsAsync(30.5f);
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues"));
+                // The queue expires 30 seconds after it was readied. A hit made just before that is still pending then.
+                await ctx.DelaySecondsAsync(29f);
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target));
+                await ctx.DelaySecondsAsync(1.5f);
                 ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "Expiry leaves a queue whose reserved hit is pending");
                 await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main));
                 ctx.AssertEqual(1, _impacts, "The reserved hit delivers the ability");
                 ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Nothing is left queued.");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
+        [EngineTest("A queued weapon ability whose reserved hit was dropped long before still expires on time", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task ExpiryClearsDroppedReservation(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var restoreImpacts = CountImpacts(attacker);
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    // The engine drops this hit's on-hit (its target died or left), so it never calls back.
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                });
+                await ctx.DelaySecondsAsync(30.5f);
+                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "The queue expires at 30 seconds");
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main));
+                ctx.AssertEqual(0, _impacts, "A later ordinary hit delivers nothing");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
+        [EngineTest("Daze long after a reserved hit was dropped clears the queue at once", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task DazeClearsLongDroppedReservation(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var restoreImpacts = CountImpacts(attacker);
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                });
+                // Longer than the hit's flight time plus the margin, so it can no longer arrive.
+                await ctx.DelaySecondsAsync(5f);
+                var queuedAfterDaze = true;
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
+                    queuedAfterDaze = UsePerkFeat.HasQueuedWeaponAbility(attacker);
+                    UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main);
+                });
+                ctx.Assert(!queuedAfterDaze, "The daze clears the queue at once");
+                ctx.AssertEqual(0, _impacts, "A later ordinary hit on the same target delivers nothing");
             }
             finally { restoreImpacts(); ResetObservation(); }
         }

@@ -66,6 +66,7 @@ namespace SWLOR.Game.Server.Feature
             public int AttackIndex { get; init; }
             public uint Weapon { get; init; }
             public uint Target { get; init; } = OBJECT_INVALID;
+            public DateTime ReservedAtUtc { get; init; } = DateTime.UtcNow;
             public uint Projectile { get; init; } = OBJECT_INVALID;
             public int? TriggeringWeaponDamage { get; init; }
             public CombatDamageType? TriggeringWeaponDamageType { get; init; }
@@ -349,14 +350,25 @@ namespace SWLOR.Game.Server.Feature
         }
 
         // The engine drops the on-hit of a native attack whose target dies or leaves before the hit lands, and
-        // nothing reports it. Once the reserved hit can no longer arrive (its flight time plus this margin),
-        // a queue cancelled meanwhile is cleared. Captured paired shots report a discard directly.
+        // nothing reports it. Once the reserved hit can no longer arrive (its flight time plus this margin,
+        // counted from when it was made), a queue cancelled meanwhile is cleared. Captured paired shots
+        // report a discard directly.
         private const float ReservedHitArrivalMarginSeconds = 3f;
 
         private static void ScheduleReservedHitDeadline(uint creature, string abilityId, QueuedWeaponAttackReservation reservation)
         {
             var distance = GetIsObjectValid(reservation.Target) ? GetDistanceBetween(creature, reservation.Target) : 0f;
-            DelayCommand(PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds, () =>
+            var elapsed = (float)(DateTime.UtcNow - reservation.ReservedAtUtc).TotalSeconds;
+            var remaining = PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds - elapsed;
+            if (remaining <= 0f)
+            {
+                // Already too late for it to arrive, such as a hit dropped long ago.
+                _queuedWeaponAttacks.Remove(creature);
+                ReleaseReservedQueuedWeaponAbility(creature);
+                return;
+            }
+
+            DelayCommand(remaining, () =>
             {
                 if (!_cancelledQueuedWeaponAbilities.TryGetValue(creature, out var pendingId) || pendingId != abilityId ||
                     !_queuedWeaponAttacks.TryGetValue(creature, out var current) || !ReferenceEquals(current, reservation))

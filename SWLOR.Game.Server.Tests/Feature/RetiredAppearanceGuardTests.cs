@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.RacialAppearance;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
+using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -53,6 +54,17 @@ public class RetiredAppearanceGuardTests
                      })
                 styles.Should().NotIntersectWith(RetiredAppearances.ArmorParts[part], $"{appearance} {part}");
         }
+    }
+
+    [TestCase(AppearanceType.Human, "pfh", 258)]
+    [TestCase(AppearanceType.Cathar, "pfo", 21)]
+    [TestCase(AppearanceType.Cathar, "pfo", 22)]
+    [TestCase(AppearanceType.Cathar, "pfo", 23)]
+    public void RetiredAppearances_PreserveApprovedCuHeads(AppearanceType appearance, string prefix, int head)
+    {
+        RacialAppearanceRegistry.TryGet(appearance, out var definition).Should().BeTrue();
+        definition.FemaleHeads.Should().Contain(head);
+        RetiredAppearances.Heads[prefix].Should().NotContain(head);
     }
 
     [Test]

@@ -302,6 +302,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _committedSlots = new List<int>();
             _recipe = initialPayload.Recipe;
             _blueprintItem = initialPayload.BlueprintItem;
+            if (RefuseUnavailableRecipe(_recipe, _blueprintItem))
+                return;
             var recipe = Craft.GetRecipe(_recipe);
             _blueprint = Craft.GetBlueprintDetails(_blueprintItem);
             _parameters = recipe.MinigameParameters as KitchenParameters;

@@ -326,7 +326,7 @@ namespace SWLOR.Game.Server.Service.ProspectingService
             return new ProspectingPlayerState(
                 true,
                 GetIsDead(player),
-                GetIsInCombat(player),
+                PersonalCombat.IsInCombat(player),
                 GetPosition(player),
                 Gui.IsWindowOpen(player, GuiWindowType.Prospecting),
                 GetIsObjectValid(harvester) && GetItemPossessor(harvester) == player,

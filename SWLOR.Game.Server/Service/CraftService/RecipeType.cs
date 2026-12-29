@@ -4467,6 +4467,10 @@ namespace SWLOR.Game.Server.Service.CraftService
         DathomirOreganoAuLait = 8113,
         SpacerHydroStew = 8114,
         SpacerMelonFizz = 8115,
+        SmugglersMoonBanquetMeatballs = 8116,
+        SmugglersMoonRunnersJuice = 8117,
+        EshanMarchesStew = 8118,
+        EshanGingerAuLait = 8119,
         ViscaraFountainStatue = 8120,
         ViscaraStreetLamp = 8121,
         ViscaraOrchardPlanter = 8122,
@@ -4499,6 +4503,14 @@ namespace SWLOR.Game.Server.Service.CraftService
         SpacerHydroponicTrough = 8177,
         SpacerCargoStack = 8178,
         SpacerCrewLocker = 8179,
+        SmugglersMoonHuttThrone = 8124,
+        SmugglersMoonHuttStatue = 8125,
+        SmugglersMoonSlotMachine = 8126,
+        SmugglersMoonBountyBoard = 8127,
+        EshanBlossomTree = 8132,
+        EshanPagodaShrine = 8133,
+        EshanFoldingScreen = 8134,
+        EshanTempleGong = 8135,
         // END planet identity
 
         // Starship Enhancement - Cargo I-V (the space revamp's cargo enhancement)

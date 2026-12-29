@@ -24005,6 +24005,94 @@
               "__struct_id": 0,
               "NAME": {
                 "type": "cexostring",
+                "value": "Hutt Throne"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5134"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Hutt Clan Statue"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5135"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Promenade Slot Machine"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5136"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Bounty Board"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5137"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Hearth Ward Blossom Tree"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5142"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Keshan Pagoda Shrine"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5143"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Highcrest Folding Screen"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5144"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
+                "value": "Temple Gong"
+              },
+              "RESREF": {
+                "type": "resref",
+                "value": "structure_5145"
+              }
+            },
+            {
+              "__struct_id": 0,
+              "NAME": {
+                "type": "cexostring",
                 "value": "City Banner, Blue"
               },
               "RESREF": {
@@ -63518,6 +63606,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Hutt Banquet Meatballs"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_smug_dish"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Hydroponic Spacer Stew"
                     },
                     "RESREF": {
@@ -64365,6 +64464,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Silver Gate Ginger Milk"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_esha_drink"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Sliced Sardine"
                     },
                     "RESREF": {
@@ -64491,6 +64601,17 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "soy_ramen"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Spice Runner's Juice"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_smug_drink"
                     }
                   },
                   {
@@ -65074,6 +65195,17 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "wild_sushi"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Winter Marches Stew"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "sig_esha_dish"
                     }
                   },
                   {

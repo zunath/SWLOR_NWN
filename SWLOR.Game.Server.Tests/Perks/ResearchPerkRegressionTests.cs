@@ -86,7 +86,7 @@ public class ResearchPerkRegressionTests
         var validation = ExtractMethod(researchViewModel, "private string ValidateJob()");
 
         validation.Should().Contain("var maxConcurrentJobs = CraftRankMilestones.GetMaxConcurrentResearchJobs(Player);");
-        validation.Should().Contain("currentJobs.Count(x => x.ParentPropertyId != _researchTerminalPropertyId)");
+        validation.Should().Contain("ResearchTerminalRules.CountTowardJobLimit(currentJobs, _researchTerminalPropertyId, Craft.RecipeExists)");
         validation.Should().Contain("if (currentJobCount >= maxConcurrentJobs)");
     }
 

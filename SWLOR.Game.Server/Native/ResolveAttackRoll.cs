@@ -163,7 +163,7 @@ namespace SWLOR.Game.Server.Native
                     if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, pCombatRound.m_nCurrentAttack))
                     {
                         UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
-                            attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
+                            attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID, targetObject.m_idSelf);
                     }
                     else
                     {
@@ -413,6 +413,9 @@ namespace SWLOR.Game.Server.Native
                     pAttackData.m_nMissedBy = DefaultMissedBy;
                 }
 
+                // Every attempted attack counts as a fight for both sides, including a miss.
+                PersonalCombat.Record(attacker.m_idSelf, defender.m_idSelf);
+
                 // Embattled ramps from every attempted hostile attack (hit, miss, or deflect), not only
                 // landed hits. Refresh no-ops unless the defender owns the trait.
                 if (GetIsReactionTypeHostile(attacker.m_idSelf, defender.m_idSelf))
@@ -452,7 +455,7 @@ namespace SWLOR.Game.Server.Native
                 if (queuedWeaponAbilityWillResolve)
                 {
                     UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
-                        attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
+                        attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID, targetObject.m_idSelf);
                     Combat.StoreQueuedWeaponAbilityCriticalRateBonus(
                         attacker.m_idSelf,
                         abilitySkillType,

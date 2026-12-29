@@ -163,7 +163,7 @@ namespace SWLOR.Game.Server.Native
                     if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, pCombatRound.m_nCurrentAttack))
                     {
                         UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
-                            attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
+                            attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID, targetObject.m_idSelf);
                     }
                     else
                     {
@@ -452,7 +452,7 @@ namespace SWLOR.Game.Server.Native
                 if (queuedWeaponAbilityWillResolve)
                 {
                     UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
-                        attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
+                        attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID, targetObject.m_idSelf);
                     Combat.StoreQueuedWeaponAbilityCriticalRateBonus(
                         attacker.m_idSelf,
                         abilitySkillType,

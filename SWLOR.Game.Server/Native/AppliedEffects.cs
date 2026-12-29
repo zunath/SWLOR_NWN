@@ -54,6 +54,26 @@ public static class AppliedEffects
     }
 
     /// <summary>
+    /// Returns true when a live effect's script effect type, including the types GetEffectType hides unless
+    /// asked for all types (such as knockdown), matches the predicate. An effect pending removal, such as a
+    /// daze removed in the current script, is still in the engine's array but does not count: the array scan
+    /// only rules objects out cheaply, and a match there is confirmed through script iteration, which skips it.
+    /// </summary>
+    public static bool HasScriptType(uint obj, Func<EffectTypeScript, bool> predicate)
+    {
+        if (!MayHaveAnyScriptType(obj, predicate))
+            return false;
+
+        for (var effect = GetFirstEffect(obj); GetIsEffectValid(effect); effect = GetNextEffect(obj))
+        {
+            if (predicate((EffectTypeScript)global::NWN.Core.NWScript.GetEffectType(effect, 1)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Returns false only when no applied effect carries the tag.
     /// </summary>
     public static bool MayHaveTag(uint obj, string tag)

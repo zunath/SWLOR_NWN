@@ -114,10 +114,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands between the ends"));
                 ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Daze cancels the queued ability before the second end.");
 
-                // The dazed attacker keeps attacking; its next landed hit (the pending second end, or
-                // the next swing if that end is dropped) must be ordinary.
-                AssignCommand(attacker, () => ActionAttack(target));
-                await ctx.WaitUntilAsync(() => _hits.Count > 0, 10f, "the dazed attacker's next ordinary hit");
+                // Lift the daze: the cancelled ability must not come back on the attacker's next landed hit
+                // (the pending second end, or the next swing if that end was dropped while dazed).
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker);
+                    ActionAttack(target);
+                });
+                await ctx.WaitUntilAsync(() => _hits.Count > 0, 10f, "the attacker's next ordinary hit");
                 ctx.AssertEqual(0, impactCount, "The next hit does not deliver the cancelled ability");
                 ctx.AssertEqual(weapon, _hits[0].Weapon, "The next hit strikes with the double weapon");
                 ctx.AssertEqual(CombatDamageType.Ice, _hits[0].Type, "The next hit deals its ordinary elemental damage");

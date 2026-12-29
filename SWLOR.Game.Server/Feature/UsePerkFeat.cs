@@ -65,6 +65,7 @@ namespace SWLOR.Game.Server.Feature
         {
             public int AttackIndex { get; init; }
             public uint Weapon { get; init; }
+            public uint Target { get; init; } = OBJECT_INVALID;
             public uint Projectile { get; init; } = OBJECT_INVALID;
             public int? TriggeringWeaponDamage { get; init; }
             public CombatDamageType? TriggeringWeaponDamageType { get; init; }
@@ -322,14 +323,35 @@ namespace SWLOR.Game.Server.Feature
             // still delivers it, and so does the ability's own hit if it is resolving right now. Nothing
             // else can: while the reservation stands no other attack can reserve the queue, and the queue
             // is cleared as soon as that attack resolves or is discarded (ReleaseReservedQueuedWeaponAbility).
-            if (_queuedWeaponAttacks.ContainsKey(creature) || _resolvingQueuedWeaponAbilities.Contains(creature))
+            if (_queuedWeaponAttacks.TryGetValue(creature, out var reservation) || _resolvingQueuedWeaponAbilities.Contains(creature))
             {
                 _incapacitatedQueuedWeaponAbilities[creature] = abilityId;
+                if (reservation != null)
+                    ScheduleReservedHitDeadline(creature, abilityId, reservation);
                 return true;
             }
 
             CancelQueuedWeaponAbility(creature, abilityId);
             return true;
+        }
+
+        // The engine drops the on-hit of a native attack whose target dies or leaves before the hit lands, and
+        // nothing reports it. Once the reserved hit can no longer arrive (its flight time plus this margin),
+        // a queue a control cancelled meanwhile is cleared. Captured paired shots report a discard directly.
+        private const float ReservedHitArrivalMarginSeconds = 3f;
+
+        private static void ScheduleReservedHitDeadline(uint creature, string abilityId, QueuedWeaponAttackReservation reservation)
+        {
+            var distance = GetIsObjectValid(reservation.Target) ? GetDistanceBetween(creature, reservation.Target) : 0f;
+            DelayCommand(PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds, () =>
+            {
+                if (!_incapacitatedQueuedWeaponAbilities.TryGetValue(creature, out var pendingId) || pendingId != abilityId ||
+                    !_queuedWeaponAttacks.TryGetValue(creature, out var current) || !ReferenceEquals(current, reservation))
+                    return;
+
+                _queuedWeaponAttacks.Remove(creature);
+                ReleaseReservedQueuedWeaponAbility(creature);
+            });
         }
 
         /// <summary>
@@ -1301,7 +1323,7 @@ namespace SWLOR.Game.Server.Feature
 
         // Native damage for the whole batch resolves before the first item_on_hit script.
         // Only the first landed roll may replace its auto-attack with the queued ability.
-        public static void ReserveQueuedWeaponAbilityAttack(uint activator, int attackIndex, uint weapon)
+        public static void ReserveQueuedWeaponAbilityAttack(uint activator, int attackIndex, uint weapon, uint target)
         {
             // Cross-trained abilities retain the real main-hand launcher even when
             // the companion supplies the first landed roll. Freeze it before flight.
@@ -1311,6 +1333,7 @@ namespace SWLOR.Game.Server.Feature
             {
                 AttackIndex = attackIndex,
                 Weapon = weapon,
+                Target = target,
                 Projectile = GetAttackProjectile(activator, weapon),
                 TriggeringWeaponDamage = paired ? WeaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
                 TriggeringWeaponDamageType = paired ? WeaponDamage.GetDamageType(damageWeapon) : null,
@@ -1651,6 +1674,11 @@ namespace SWLOR.Game.Server.Feature
             {
                 if (reservation.Weapon != item &&
                     (reservation.Projectile == OBJECT_INVALID || reservation.Projectile != item))
+                    return;
+
+                // After a control cancelled the queue, only the reserved attack may still deliver it: a hit
+                // on any other target is an ordinary hit and leaves the reservation for its own hit.
+                if (_incapacitatedQueuedWeaponAbilities.ContainsKey(activator) && reservation.Target != target)
                     return;
 
                 // Ability damage and scaling come from the launcher, even when its projectile

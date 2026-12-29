@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
                     // The landed roll reserved the ability and replaced its weapon damage.
-                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main);
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
                     queuedAfterDaze = UsePerkFeat.HasQueuedWeaponAbility(attacker);
                     // A later attack starting while the reserved hit is pending cannot use the queue.
@@ -102,6 +102,63 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(!queuedForLaterAttack, "No later attack can use the queue while the reserved hit is pending.");
                 ctx.AssertEqual(1, _impacts, "The reserved hit runs the ability's payload");
                 ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "The resolved hit leaves nothing queued.");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
+        [EngineTest("After daze, a hit on another target does not deliver the reserved queued weapon ability", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task OtherTargetHitDoesNotDeliverReservedAbility(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var other = ctx.SpawnCreature("nw_rat001", 1f, 1f);
+            await ctx.WaitFrameAsync();
+            var restoreImpacts = CountImpacts(attacker);
+            var impactsAfterOtherHit = -1;
+            var queuedAfterOtherHit = false;
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.MakeHostile(other);
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
+                    // Another hit with the same weapon arrives first, on a different target.
+                    UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, other, main);
+                    impactsAfterOtherHit = _impacts;
+                    queuedAfterOtherHit = UsePerkFeat.HasQueuedWeaponAbility(attacker);
+                    UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main);
+                });
+                ctx.AssertEqual(0, impactsAfterOtherHit, "A hit on another target does not deliver the ability");
+                ctx.Assert(queuedAfterOtherHit, "The reservation waits for its own hit.");
+                ctx.AssertEqual(1, _impacts, "The reserved target's hit delivers the ability");
+                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Nothing is left queued.");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
+        [EngineTest("Daze clears a queued weapon ability whose reserved native hit never arrives", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task DazeClearsReservedHitThatNeverArrives(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var restoreImpacts = CountImpacts(attacker);
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    // The engine drops the on-hit of a native attack whose target dies before the hit lands.
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
+                });
+                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The reserved hit keeps the ability while it can still arrive");
+                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(attacker), 8f,
+                    "the cancelled queue to clear once its reserved hit can no longer arrive");
+
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main));
+                ctx.AssertEqual(0, _impacts, "A late hit after the deadline delivers nothing");
             }
             finally { restoreImpacts(); ResetObservation(); }
         }
@@ -118,7 +175,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
                 {
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
-                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main);
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
                     arrival = UsePerkFeat.CaptureQueuedWeaponAbilityHit(attacker, target, main);
                     ctx.Assert(arrival != null, "The shot captures the queued ability at launch");
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
@@ -175,7 +232,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCPerkLevel(attacker, PerkType.VeiledStrike, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.VeiledStrike1);
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
-                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main);
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
                     oldArrival = UsePerkFeat.CaptureQueuedWeaponAbilityHit(attacker, target, main);
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
                     StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker);

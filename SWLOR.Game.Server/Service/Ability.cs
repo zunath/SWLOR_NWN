@@ -785,26 +785,7 @@ namespace SWLOR.Game.Server.Service
         public static bool IsIncapacitated(uint creature)
         {
             return StatusEffect.HasStatusEffectCategory(creature, StatusEffectCategory.Incapacitating) ||
-                   HasIncapacitatingNativeEffect(creature);
-        }
-
-        private static bool HasIncapacitatingNativeEffect(uint creature)
-        {
-            // The engine's applied-effect array still holds effects pending removal, such as a daze
-            // being removed in the current script, so a match there is confirmed through script
-            // iteration, which skips them. The array scan only rules creatures out cheaply.
-            if (!AppliedEffects.MayHaveAnyScriptType(creature, AbilityIncapacitationPolicy.BlocksAbilityUse))
-                return false;
-
-            for (var effect = GetFirstEffect(creature); GetIsEffectValid(effect); effect = GetNextEffect(creature))
-            {
-                // All types, so knockdown is reported instead of EFFECT_INVALIDEFFECT.
-                var effectType = (EffectTypeScript)global::NWN.Core.NWScript.GetEffectType(effect, 1);
-                if (AbilityIncapacitationPolicy.BlocksAbilityUse(effectType))
-                    return true;
-            }
-
-            return false;
+                   AppliedEffects.HasScriptType(creature, AbilityIncapacitationPolicy.BlocksAbilityUse);
         }
 
         public static bool CanUseAbility(

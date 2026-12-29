@@ -118,16 +118,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             var stillInEngineArray = false;
             var incapacitatedAfterRemoval = true;
+            var quickCastBlockedWhileDazed = false;
+            var quickCastBlockedAfterRemoval = true;
             var used = false;
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
             {
                 ApplyEffectToObject(DurationType.Temporary, EffectDazed(), npc, 10f);
                 ctx.Assert(Ability.IsIncapacitated(npc), "Native Daze must count as incapacitating.");
+                quickCastBlockedWhileDazed = QuickCast.IsBlockedFromCasting(npc);
 
                 // The engine keeps a removed effect in its applied-effect array until the script ends.
                 RemoveNativeDaze(npc);
                 stillInEngineArray = AppliedEffects.MayHaveAnyScriptType(npc, AbilityIncapacitationPolicy.BlocksAbilityUse);
                 incapacitatedAfterRemoval = Ability.IsIncapacitated(npc);
+                quickCastBlockedAfterRemoval = QuickCast.IsBlockedFromCasting(npc);
                 used = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
             });
             ctx.Assert(stillInEngineArray,
@@ -135,6 +139,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             ctx.Assert(!incapacitatedAfterRemoval, "A daze pending removal must not count as incapacitating.");
             ctx.Assert(used, "An ability must start once the daze is removed.");
+            ctx.Assert(quickCastBlockedWhileDazed, "Native Daze must block quick cast.");
+            ctx.Assert(!quickCastBlockedAfterRemoval, "A daze pending removal must not block quick cast.");
         }
 
         private static void RemoveNativeDaze(uint creature)

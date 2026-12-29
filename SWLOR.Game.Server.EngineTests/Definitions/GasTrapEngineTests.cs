@@ -32,12 +32,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var vitality = GetAbilityScore(target, AbilityType.Vitality);
                 ctx.Assert(!GetIsObjectValid(FindCloud(target)), $"no cloud is left before {type}");
 
-                // The trap runs its stock script from traps.2da, and that script names the cloud script.
-                var trapLocation = ctx.GetArenaLocation(6f);
-                var trap = CreateTrapAtLocation(type, trapLocation);
-                ctx.Track(trap);
-                AssignCommand(target, () => ActionForceMoveToLocation(trapLocation, true));
-                await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(target)), 15f, $"{type} creates its cloud");
+                // Traps do not go off for creatures in the arena, so another area effect runs the trap's own stock script on entry.
+                // That script creates the cloud and names the cloud's script, exactly as a sprung trap does.
+                var trapScript = Get2DAString("traps", "TrapScript", (int)type);
+                ApplyEffectAtLocation(DurationType.Temporary,
+                    EffectAreaOfEffect(AreaOfEffect.FogAcid, trapScript, "****", "****"), GetLocation(target), 6f);
+                await ctx.WaitUntilAsync(() => GetIsObjectValid(FindCloud(target)), 15f, $"{trapScript} creates its cloud");
                 var cloud = FindCloud(target);
                 ctx.Track(cloud);
                 ctx.AssertEqual(cloudScript, GetEventScript(cloud, EventScript.AreaOfEffect_OnObjectEnter), $"{type} cloud script");
@@ -52,9 +52,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 StatusEffect.RemoveCleanseableStatusEffects(target, StatusEffectCleanseType.TreatmentKit2, false);
                 ctx.Assert(!IsPoisoned(target), $"a Treatment Kit cures {type}");
-                ctx.Log($"{type}: cloud script {cloudScript}, {remaining:F1}s of Poison");
+                ctx.Log($"{type}: {trapScript} made a cloud running {cloudScript}, {remaining:F1}s of Poison");
 
-                DestroyObject(trap);
                 await RemoveCloudAsync(ctx, cloud);
                 DestroyObject(target);
                 await ctx.WaitFrameAsync();
@@ -265,7 +264,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var aoe = GetNearestObject(ObjectType.AreaOfEffect, creature, n);
                 if (!GetIsObjectValid(aoe) || GetDistanceBetween(aoe, creature) > 30f)
                     return OBJECT_INVALID;
-                if (GetEventScript(aoe, EventScript.AreaOfEffect_OnObjectEnter).StartsWith("NW_T1_Gas", StringComparison.OrdinalIgnoreCase))
+                var script = GetEventScript(aoe, EventScript.AreaOfEffect_OnObjectEnter);
+                if (script.StartsWith("NW_T1_Gas", StringComparison.OrdinalIgnoreCase) && script.EndsWith("C1", StringComparison.OrdinalIgnoreCase))
                     return aoe;
             }
         }

@@ -1436,8 +1436,7 @@ namespace SWLOR.Game.Server.Service
                 statusEffect.Id);
             effect = TagEffect(effect, statusEffect.Id);
 
-            // An effect applied by an astromech shows under the name and artwork of the astromech ability, and a
-            // piloting stance on a ship or a piloting order under the piloting ability's.
+            // An effect applied by an astromech or piloting ability shows that ability's artwork.
             var icon = GetDisplayIcon(statusEffect, creature);
             if (icon != EffectIconType.Invalid)
             {
@@ -1938,11 +1937,8 @@ namespace SWLOR.Game.Server.Service
             RemoveStatusEffect(statusEffectClass, creature, source, sendsWornOffMessage, removeNativeEffect);
         }
 
-        /// <summary>
-        /// The name a status effect shows on its holder: a piloting stance's on a ship, a piloting order's when one
-        /// applied it, an astromech ability's when an astromech applied it, and its own otherwise.
-        /// </summary>
-        private static string GetDisplayName(IStatusEffect statusEffect, uint holder, uint source)
+        /// <summary>The name a status effect shows: that of the piloting or astromech ability that applied it, otherwise its own.</summary>
+        public static string GetDisplayName(IStatusEffect statusEffect, uint holder, uint source)
         {
             if (PilotingOrderStatusNames.TryGet(statusEffect, out var orderName, out _))
                 return orderName;

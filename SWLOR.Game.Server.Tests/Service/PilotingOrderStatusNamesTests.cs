@@ -11,10 +11,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-/// <summary>
-/// Focus Fire applies the ground Press the Attack statuses. They show as Focus Fire when Focus Fire applied them and
-/// as Press the Attack when the ground ability did.
-/// </summary>
+/// <summary>The ground Leadership statuses the Piloting orders apply show under the order's name and icon.</summary>
 public class PilotingOrderStatusNamesTests
 {
     private const int CustomTlkOffset = 16777216;
@@ -24,36 +21,48 @@ public class PilotingOrderStatusNamesTests
     private const int BadgeEnd = 29;
     private static readonly string Root = FindRepositoryRoot();
 
-    private static readonly (FeatType FocusFire, FeatType PressTheAttack, Type Status, EffectIconType Icon)[] Ranks =
+    private static readonly (FeatType Order, FeatType Ground, Type Status, EffectIconType Icon, bool Ranked)[] Orders =
     {
-        (FeatType.CommandFocusFire1, FeatType.PressTheAttack1, typeof(PressTheAttack1StatusEffect), EffectIconType.PilotingFocusFire1),
-        (FeatType.CommandFocusFire2, FeatType.PressTheAttack2, typeof(PressTheAttack2StatusEffect), EffectIconType.PilotingFocusFire2),
-        (FeatType.CommandFocusFire3, FeatType.PressTheAttack3, typeof(PressTheAttack3StatusEffect), EffectIconType.PilotingFocusFire3),
+        (FeatType.CommandFocusFire1, FeatType.PressTheAttack1, typeof(PressTheAttack1StatusEffect), EffectIconType.PilotingFocusFire1, true),
+        (FeatType.CommandFocusFire2, FeatType.PressTheAttack2, typeof(PressTheAttack2StatusEffect), EffectIconType.PilotingFocusFire2, true),
+        (FeatType.CommandFocusFire3, FeatType.PressTheAttack3, typeof(PressTheAttack3StatusEffect), EffectIconType.PilotingFocusFire3, true),
+        (FeatType.CommandFormation, FeatType.WatchfulPresence2, typeof(WatchfulPresence2StatusEffect), EffectIconType.PilotingFormation, false),
+        (FeatType.CommandFleetAction, FeatType.DecisiveCommand1, typeof(DecisiveCommand1StatusEffect), EffectIconType.PilotingFleetAction, false),
     };
 
     [Test]
-    public void AStatusFocusFireApplied_ShowsAsFocusFire()
+    public void AStatusAnOrderApplied_ShowsAsTheOrder()
     {
-        var abilities = new FocusFireAbilityDefinition().BuildAbilities();
-        foreach (var rank in Ranks)
+        var abilities = BuildOrders();
+        abilities.Keys.Should().BeEquivalentTo(Orders.Select(order => order.Order));
+        foreach (var order in Orders)
         {
-            PilotingOrderStatusNames.TryGet(Applied(rank.Status, abilities[rank.FocusFire]), out var name, out var icon)
+            PilotingOrderStatusNames.TryGet(Applied(order.Status, abilities[order.Order]), out var name, out var icon)
                 .Should().BeTrue();
-            name.Should().Be(abilities[rank.FocusFire].Name);
-            icon.Should().Be(rank.Icon);
-            PilotingOrderStatusNames.ShowsIcon(rank.Status, rank.Icon).Should().BeTrue();
+            name.Should().Be(abilities[order.Order].Name);
+            icon.Should().Be(order.Icon);
+            PilotingOrderStatusNames.ShowsIcon(order.Status, order.Icon).Should().BeTrue();
         }
     }
 
     [Test]
     public void AStatusTheGroundAbilityApplied_KeepsItsOwnName()
     {
-        var abilities = new PressTheAttackAbilityDefinition().BuildAbilities();
-        foreach (var rank in Ranks)
+        var abilities = Build(new PressTheAttackAbilityDefinition(), new WatchfulPresenceAbilityDefinition(),
+            new DecisiveCommandAbilityDefinition());
+        foreach (var order in Orders)
         {
-            PilotingOrderStatusNames.TryGet(Applied(rank.Status, abilities[rank.PressTheAttack]), out _, out _).Should().BeFalse();
-            PilotingOrderStatusNames.TryGet(Applied(rank.Status, null), out _, out _).Should().BeFalse();
+            PilotingOrderStatusNames.TryGet(Applied(order.Status, abilities[order.Ground]), out _, out _).Should().BeFalse();
+            PilotingOrderStatusNames.TryGet(Applied(order.Status, null), out _, out _).Should().BeFalse();
         }
+    }
+
+    [Test]
+    public void AShipThatComesIntoRangeLater_ReadsTheAurasOwnAbility()
+    {
+        var source = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "SpaceAuras.cs"));
+        source.Should().Contain("OriginatingAbility = Ability.GetActiveAbilityImpactSummary(source)?.Ability,");
+        source.Should().Contain("statusEffect.OriginatingAbility = aura.OriginatingAbility;");
     }
 
     [Test]
@@ -64,30 +73,34 @@ public class PilotingOrderStatusNamesTests
     }
 
     [Test]
-    public void EveryFocusFireIcon_HasItsOwnEffectIconRow_WithTheFeatsNameArtworkAndRankBadge()
+    public void EveryOrderIcon_HasItsOwnEffectIconRow_WithTheFeatsNameAndArtwork()
     {
         var effectIcons = Read2da("effecticons.2da");
         var feats = Read2da("feat.2da");
         using var tlk = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "SWLOR_Haks", "sw_tlk", "sw_tlk.tlk.json")));
         var text = tlk.RootElement.GetProperty("entries").EnumerateArray()
             .ToDictionary(entry => entry.GetProperty("id").GetInt32(), entry => entry.GetProperty("text").GetString());
-        var abilities = new FocusFireAbilityDefinition().BuildAbilities();
+        var abilities = BuildOrders();
+        var badges = new HashSet<string>();
 
-        foreach (var rank in Ranks)
+        foreach (var order in Orders)
         {
-            var row = effectIcons[(int)rank.Icon];
-            var feat = feats[(int)rank.FocusFire];
-            row[1].Should().Be(rank.Icon.ToString());
+            var row = effectIcons[(int)order.Icon];
+            var feat = feats[(int)order.Order];
+            row[0].Should().Be(((int)order.Icon).ToString());
+            row[1].Should().Be(order.Icon.ToString());
             row[3].Should().Be(feat[2]);
-            text[int.Parse(row[3]) - CustomTlkOffset].Should().Be(abilities[rank.FocusFire].Name);
+            text[int.Parse(row[3]) - CustomTlkOffset].Should().Be(abilities[order.Order].Name);
             row[2].Length.Should().BeLessThanOrEqualTo(16);
 
-            // The feat's artwork, with the rank badge the ground status carries in the bottom-right corner.
-            var expected = ReadIcon(feat[4]);
-            var ground = ReadIcon(effectIcons[(int)((IStatusEffect)Activator.CreateInstance(rank.Status)!).Icon][2]);
-            for (var y = BadgeStart; y < BadgeEnd; y++)
-                Array.Copy(ground, PixelOffset(BadgeStart, y), expected, PixelOffset(BadgeStart, y), (BadgeEnd - BadgeStart) * 4);
-            ReadIcon(row[2]).Should().Equal(expected, row[2]);
+            // The feat's artwork, with a rank badge in the bottom-right corner when the order has ranks.
+            var icon = ReadIcon(row[2]);
+            var artwork = ReadIcon(feat[4]);
+            var badge = ReadBadge(icon);
+            badge.SequenceEqual(ReadBadge(artwork)).Should().Be(!order.Ranked, row[2]);
+            WithoutBadge(icon).Should().Equal(WithoutBadge(artwork), row[2]);
+            if (order.Ranked)
+                badges.Add(Convert.ToHexString(badge)).Should().BeTrue($"{row[2]} shows its own rank");
         }
     }
 
@@ -98,7 +111,15 @@ public class PilotingOrderStatusNamesTests
         source.Should().Contain("if (PilotingOrderStatusNames.TryGet(statusEffect, out var orderName, out _))");
         source.Should().Contain("if (PilotingOrderStatusNames.TryGet(statusEffect, out _, out var orderIcon))");
         source.Should().Contain("PilotingOrderStatusNames.ShowsIcon(x.Key, effectIcon)");
+        File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "DMPlayerExamineViewModel.cs"))
+            .Should().Contain("StatusEffect.GetDisplayName(effect, _target, effect.Source)");
     }
+
+    private static Dictionary<FeatType, AbilityDetail> BuildOrders() =>
+        Build(new FocusFireAbilityDefinition(), new FormationAbilityDefinition(), new FleetActionAbilityDefinition());
+
+    private static Dictionary<FeatType, AbilityDetail> Build(params IAbilityListDefinition[] definitions) =>
+        definitions.SelectMany(definition => definition.BuildAbilities()).ToDictionary(entry => entry.Key, entry => entry.Value);
 
     private static IStatusEffect Applied(Type status, AbilityDetail ability)
     {
@@ -110,15 +131,29 @@ public class PilotingOrderStatusNamesTests
     private static byte[] ReadIcon(string resref) =>
         File.ReadAllBytes(Path.Combine(Root, "SWLOR_Haks", "sw_ability", resref + ".tga"));
 
+    private static byte[] ReadBadge(byte[] icon) =>
+        BadgeRows().SelectMany(row => icon.Skip(row).Take((BadgeEnd - BadgeStart) * 4)).ToArray();
+
+    private static byte[] WithoutBadge(byte[] icon)
+    {
+        var copy = (byte[])icon.Clone();
+        foreach (var row in BadgeRows())
+            Array.Clear(copy, row, (BadgeEnd - BadgeStart) * 4);
+        return copy;
+    }
+
+    private static IEnumerable<int> BadgeRows() =>
+        Enumerable.Range(BadgeStart, BadgeEnd - BadgeStart).Select(y => PixelOffset(BadgeStart, y));
+
     /// <summary>The byte of a pixel in an uncompressed 32-bit 32x32 TGA, whose rows run bottom to top.</summary>
     private static int PixelOffset(int x, int y) => 18 + ((31 - y) * 32 + x) * 4;
 
-    private static Dictionary<int, string[]> Read2da(string name) =>
+    // The engine finds a row by its position, not its label.
+    private static string[][] Read2da(string name) =>
         File.ReadAllLines(Path.Combine(Root, "SWLOR_Haks", "sw_2da", name))
             .Skip(3)
             .Select(line => line.Split(' ', '\t').Where(token => token.Length > 0).ToArray())
-            .Where(tokens => tokens.Length >= 4 && int.TryParse(tokens[0], out _))
-            .ToDictionary(tokens => int.Parse(tokens[0]));
+            .ToArray();
 
     private static string FindRepositoryRoot()
     {

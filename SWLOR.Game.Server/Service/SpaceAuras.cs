@@ -3,6 +3,7 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
+using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StatService;
@@ -31,6 +32,9 @@ namespace SWLOR.Game.Server.Service
         {
             public Type StatusEffect { get; init; }
             public bool TargetsSelf { get; init; }
+
+            /// <summary>The ability that switched it on, kept because the refresh runs outside the ability's use.</summary>
+            public AbilityDetail OriginatingAbility { get; init; }
 
             /// <summary>The crew member who switched it on from a station, or OBJECT_INVALID for the pilot's own.</summary>
             public uint User { get; init; } = OBJECT_INVALID;
@@ -105,6 +109,7 @@ namespace SWLOR.Game.Server.Service
             {
                 StatusEffect = statusEffect,
                 TargetsSelf = targetsSelf,
+                OriginatingAbility = Ability.GetActiveAbilityImpactSummary(source)?.Ability,
                 User = SpaceAuraRules.RecordedUser(source, user),
             };
             auras.Add(aura);
@@ -229,6 +234,7 @@ namespace SWLOR.Game.Server.Service
                 return true;
 
             var statusEffect = StatusEffect.CreateStatusEffect(aura.StatusEffect);
+            statusEffect.OriginatingAbility = aura.OriginatingAbility;
             var scale = (statusEffect as AuraStatusEffectBase)?.StrengthScale ?? AuraStatusEffectBase.StandardStrengthScale;
             var sourceStrength = GetAuraStrength(source, aura.StatusEffect, scale);
             var others = StatusEffect.GetCreatureStatusEffects(ship)

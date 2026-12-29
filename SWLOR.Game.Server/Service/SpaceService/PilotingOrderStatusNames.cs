@@ -6,12 +6,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service.SpaceService
 {
-    /// <summary>
-    /// The names and icons of the statuses Focus Fire applies. Focus Fire gives party ships and their crews the ground
-    /// Press the Attack statuses. A status shows as Focus Fire when a Piloting ability applied it, whoever holds it, so
-    /// the crew inside a ship read the same name as its pilot, and a Press the Attack taken on the ground before
-    /// launching keeps its own name.
-    /// </summary>
+    /// <summary>The names and icons of the ground Leadership statuses the Piloting orders apply to ships and crews.</summary>
     public static class PilotingOrderStatusNames
     {
         private static readonly Dictionary<Type, (string Name, EffectIconType Icon)> Entries = new()
@@ -19,6 +14,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
             [typeof(PressTheAttack1StatusEffect)] = ("Focus Fire I", EffectIconType.PilotingFocusFire1),
             [typeof(PressTheAttack2StatusEffect)] = ("Focus Fire II", EffectIconType.PilotingFocusFire2),
             [typeof(PressTheAttack3StatusEffect)] = ("Focus Fire III", EffectIconType.PilotingFocusFire3),
+            [typeof(WatchfulPresence2StatusEffect)] = ("Formation", EffectIconType.PilotingFormation),
+            [typeof(DecisiveCommand1StatusEffect)] = ("Fleet Action", EffectIconType.PilotingFleetAction),
         };
 
         /// <summary>The order's name and icon for a status effect, if a Piloting ability applied it.</summary>

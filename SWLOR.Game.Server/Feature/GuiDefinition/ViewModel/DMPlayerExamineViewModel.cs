@@ -491,10 +491,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var duration = FormatDuration(effect.GetRemainingDurationSeconds(now));
                     var source = GetEffectSourceName(effect.Source);
-                    var detail = $"{effect.Name}\nRemaining: {duration}\nSource: {source}\nCategories: {effect.Categories}";
+                    var name = StatusEffect.GetDisplayName(effect, _target, effect.Source);
+                    var detail = $"{name}\nRemaining: {duration}\nSource: {source}\nCategories: {effect.Categories}";
                     if (effect.OriginatingAbility != null)
                         detail += $"\nAbility: {effect.OriginatingAbility.Name}";
-                    rows.Add((effect.Name, duration, source, detail));
+                    rows.Add((name, duration, source, detail));
                 }
 
                 for (var effect = GetFirstEffect(_target); GetIsEffectValid(effect); effect = GetNextEffect(_target))

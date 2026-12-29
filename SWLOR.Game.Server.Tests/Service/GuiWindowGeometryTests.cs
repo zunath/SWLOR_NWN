@@ -38,7 +38,8 @@ public class GuiWindowGeometryTests
 
     [TestCase(0f, 0f, 650f, 600f)]
     [TestCase(-0.4f, -0.4f, 650f, 600f, Description = "Rounding, not a push.")]
-    [TestCase(0f, -500f, 200f, 60f, Description = "A small window cannot be pushed off the screen.")]
+    [TestCase(0f, -500f, 200f, 60f, Description = "No UI scale explains this.")]
+    [TestCase(-80f, 0f, 1000f, 600f, Description = "Only the top edge counts.")]
     public void AReportThatIsNotAPush_MeasuresNothing(float x, float y, float width, float height)
     {
         var fit = OnScreen(1136, 1020, 200);

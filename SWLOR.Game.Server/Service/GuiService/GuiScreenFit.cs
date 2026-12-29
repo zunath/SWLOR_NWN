@@ -50,26 +50,21 @@ namespace SWLOR.Game.Server.Service.GuiService
         }
 
         /// <summary>
-        /// Whether the client pushed a window past the top or left edge, which it only does to one larger than the screen.
+        /// Whether the client pushed a window up past the top edge. It keeps a window that fits on the screen, so only one
+        /// taller than the screen gets there. One that is too wide keeps its close button, which is at its right end.
         /// </summary>
-        public static bool IsPushedOffScreen(GuiRectangle reported) => reported.X <= -1f || reported.Y <= -1f;
+        public static bool IsPushedOffTop(GuiRectangle reported) => reported.Y <= -1f;
 
         /// <summary>
-        /// Learns the real UI scale from a window the client pushed off the screen. It ends exactly at the opposite edge.
+        /// Learns the real UI scale from a window the client pushed off the top. It ends exactly at the bottom edge.
         /// </summary>
         /// <returns>True if the window has to be fitted.</returns>
         public bool Measure(GuiRectangle reported)
         {
-            return Measure(reported.Y, reported.Height, _screen.Height) ||
-                   Measure(reported.X, reported.Width, _screen.Width);
-        }
-
-        private bool Measure(float position, float size, int screenPixels)
-        {
-            if (position > -1f || size < 1f || screenPixels <= 0)
+            if (!IsPushedOffTop(reported) || reported.Height < 1f || _screen.Height <= 0)
                 return false;
 
-            var scale = (screenPixels - position) / size;
+            var scale = (_screen.Height - reported.Y) / reported.Height;
             var highestScale = _screen.ScalePercent > 0
                 ? System.Math.Max(1f, _screen.ScalePercent / 100f)
                 : HighestUnknownScale;

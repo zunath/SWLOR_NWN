@@ -190,26 +190,40 @@ public class GuiGeometryReportTests
     }
 
     [Test]
-    public void AResizeToTheNudgedHeight_IsKeptOnceTheNudgeIsOver()
+    public void ARedrawReportTheClientPushed_NeverAddsUp()
     {
-        _client.Open(0f, 0f, 650f, 600f);
-        _client.ReportRedraw(0f, 0f, 650f, 600f);
+        for (var open = 0; open < 50; open++)
+        {
+            _client.Open(0f, 420f, 650f, 600f);
+            _client.Report(0f, 419f, 650f, 601f);
+            _client.Report(0f, 419f, 650f, 601f);
+        }
 
-        _client.Report(0f, 0f, 650f, 640f);
-        _client.Report(0f, 0f, 650f, 601f);
-
-        ShouldBe(_client.Saved, 0f, 0f, 650f, 601f);
+        ShouldBe(_client.Saved, 0f, 419f, 650f, 600f);
     }
 
-    [TestCase(90f, 80f, 650f, 600f, Description = "Moved")]
-    [TestCase(0f, 0f, 650f, 640f, Description = "Resized")]
-    public void ALateRedrawReport_DoesNotUndoWhatThePlayerDid(float x, float y, float width, float height)
+    [Test]
+    public void AResizeToTheNudgedHeight_LosesOneUnitAtMost()
     {
         _client.Open(0f, 0f, 650f, 600f);
-        _client.Report(x, y, width, height);
-        _client.Report(0f, 0f, 650f, 601f);
+        _client.Report(0f, 0f, 650f, 640f);
+        ShouldBe(_client.Saved, 0f, 0f, 650f, 640f);
 
-        ShouldBe(_client.Saved, x, y, width, height);
+        for (var report = 0; report < 50; report++)
+            _client.Report(0f, 0f, 650f, 601f);
+
+        ShouldBe(_client.Saved, 0f, 0f, 650f, 600f);
+    }
+
+    [Test]
+    public void AMinimumOneUnitAboveTheSavedHeight_IsKept()
+    {
+        _client.SetMinimumHeight(600f);
+        _client.Open(0f, 0f, 650f, 599f);
+        _client.ReportRedraw(0f, 0f, 650f, 600f);
+        _client.Report(0f, 0f, 650f, 600f);
+
+        ShouldBe(_client.Saved, 0f, 0f, 650f, 600f);
     }
 
     [Test]
@@ -243,35 +257,54 @@ public class GuiGeometryReportTests
         _client.Open(0f, 0f, 650f, 1000f);
 
         _client.Report(0f, -420f, 650f, 1000f);
+        _client.Report(0f, -420f, 650f, 1000f);
 
         ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
         ShouldBe(_client.Saved, 0f, 0f, 650f, 1000f);
     }
 
     [Test]
-    public void AWindowPushedBeforeTheScreenIsKnown_IsBroughtBackOnceItIs()
+    public void AWindowPushedBeforeTheScreenIsKnown_KeepsItsPlaceUntilItCanBeFitted()
     {
         _client.SetScreen(0, 0, 0);
-        _client.Open(0f, 0f, 650f, 1000f);
+        _client.Open(0f, 40f, 650f, 1000f);
         _client.Report(0f, -420f, 650f, 1000f);
+        _client.Report(0f, -420f, 650f, 1000f);
+        ((int)_client.DelayedCount).Should().Be(1);
         _client.RunDelayed();
-        ShouldBe(_client.Shown, 0f, -420f, 650f, 1000f);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
 
         _client.SetScreen(1920, 1080, 150);
         _client.RunDelayed();
 
         ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
         ((int)_client.DelayedCount).Should().Be(0);
     }
 
     [Test]
-    public void AWindowAsTallAsTheScreen_IsNotShrunkByItsRedraw()
+    public void AWindowAsTallAsTheScreen_IsNotChangedByItsRedraw()
     {
-        _client.Open(0f, 0f, 650f, 1140f);
+        _client.Open(0f, 40f, 650f, 1140f);
 
-        _client.Report(0f, -1f, 650f, 1021f);
+        for (var report = 0; report < 5; report++)
+        {
+            _client.Report(0f, -1f, 650f, 1021f);
+            ShouldBe(_client.Shown, 0f, 0f, 650f, 1020f);
+            ShouldBe(_client.Saved, 0f, 40f, 650f, 1140f);
+        }
+    }
 
-        ShouldBe(_client.Shown, 0f, 0f, 650f, 1020f);
+    [Test]
+    public void AWindowPastTheLeftEdge_SaysNothingAboutTheScale()
+    {
+        _client.SetScreen(1920, 1080, 200);
+        _client.Open(0f, 0f, 1000f, 600f);
+
+        _client.Report(-80f, 0f, 1000f, 600f);
+
+        ShouldBe(_client.Shown, -80f, 0f, 1000f, 600f);
+        ShouldBe(_client.Saved, -80f, 0f, 1000f, 600f);
     }
 
     [Test]

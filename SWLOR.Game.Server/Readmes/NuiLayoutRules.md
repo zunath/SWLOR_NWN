@@ -264,8 +264,8 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   the player chose on a large one. Once the player resizes the window, the earlier size is
   forgotten. To put a window back to its default, call `ResetGeometry`, which forgets it too.
 - The redraw nudge (`GuiRedrawNudge`) sends a copy one unit taller and never changes `Geometry`.
-  The client reports the undo first and the taller window last, in one batch, so the taller report
-  is ignored until the client has reported something new after it.
+  The client reports the taller window too, usually last, so that height is always read as the
+  real one.
 - Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
   player's window cannot change the default for everyone.
 

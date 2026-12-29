@@ -407,7 +407,14 @@ public class NamedAnimationPlaybackTests
     [Test] public void ALiftedHoldNeverOutlivesTheWeaponOrClearsANewerClip()
     {
         var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
-        void Lift() => playback.ReplaceWindup(1, () => { }, AnimationWeaponHold.Shoulder, 2.3f);
+        void Lift()
+        {
+            var scheduled = runtime.Callbacks.Count;
+            playback.ReplaceWindup(1, () => { }, AnimationWeaponHold.Shoulder, 2.3f);
+            runtime.RunActions();
+            runtime.Callbacks.Should().HaveCount(scheduled + 1, "the hold is lifted anew");
+            Entries(playback).Should().Contain(runtime.Token);
+        }
 
         Lift();
         playback.InvalidateEquipmentPlayback(1).Should().BeFalse("the throw itself must not be replaced by an idle pose");

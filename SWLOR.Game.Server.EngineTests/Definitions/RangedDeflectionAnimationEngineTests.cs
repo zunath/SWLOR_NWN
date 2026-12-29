@@ -27,6 +27,7 @@ public static class RangedDeflectionAnimationEngineTests
                      ("Vibroblade", "b_longsword", "", parry),
                      ("Two vibroblades", "b_longsword", "b_longsword", parry),
                      ("Vibroknife", "b_knife", "", parry),
+                     ("Katar and off-hand vibroknife", "b_katar", "b_knife", parry),
                      ("Heavy vibroblade", "b_greatsword", "", parry),
                      ("Polearm", "clanlsupolearm", "", parry),
                      ("Twin blade", "b_twinblade", "", parry),

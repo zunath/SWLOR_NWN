@@ -32,8 +32,12 @@ namespace SWLOR.Game.Server.Native
         /// </summary>
         public const ushort ParryReaction = 207;
 
-        /// <summary>Weapons held in the hand that parry with their own grip. Katars and power gloves fight unarmed.</summary>
-        private static readonly HashSet<BaseItem> _parryingWeapons = new(Item.VibrobladeBaseItemTypes
+        /// <summary>
+        /// Weapons held in the hand that parry with their own grip. Katars and power gloves fight unarmed.
+        /// The kama trains Vibroknife but is missing from the vibroknife group.
+        /// </summary>
+        private static readonly HashSet<BaseItem> _parryingWeapons = new(new[] { BaseItem.Kama }
+            .Concat(Item.VibrobladeBaseItemTypes)
             .Concat(Item.VibroknifeBaseItemTypes)
             .Concat(Item.LightsaberBaseItemTypes)
             .Concat(Item.HeavyVibrobladeBaseItemTypes)

@@ -27,6 +27,7 @@ public class RangedDeflectionAnimationTests
     [TestCase(BaseItem.Katar, BaseItem.Dagger, TestName = "A katar and an off-hand vibroknife parry")]
     [TestCase(BaseItem.Dagger, BaseItem.Invalid, TestName = "A vibroknife parries")]
     [TestCase(BaseItem.Whip, BaseItem.Invalid, TestName = "A whip parries")]
+    [TestCase(BaseItem.Kama, BaseItem.Invalid, TestName = "A kama parries")]
     [TestCase(BaseItem.GreatSword, BaseItem.Invalid, TestName = "A heavy vibroblade parries")]
     [TestCase(BaseItem.WarHammer, BaseItem.Invalid, TestName = "A heavy hammer parries")]
     [TestCase(BaseItem.Halberd, BaseItem.Invalid, TestName = "A polearm parries")]
@@ -85,6 +86,8 @@ public class RangedDeflectionAnimationTests
     [TestCase((ushort)14, (byte)3, TestName = "A critical hit keeps the damage reaction")]
     [TestCase((ushort)1, (byte)4, TestName = "A miss keeps no reaction")]
     [TestCase((ushort)1, (byte)2, TestName = "A deflection while the defender is busy keeps no reaction")]
+    [TestCase((ushort)12, (byte)1, TestName = "A deflect reaction on a hit keeps the deflect reaction")]
+    [TestCase((ushort)12, (byte)4, TestName = "A deflect reaction on a miss keeps the deflect reaction")]
     public void MeleeWielder_KeepsEveryOtherReaction(ushort reaction, byte attackResult)
     {
         RangedDeflectionAnimation.SelectReaction(reaction, attackResult, BaseItem.Lightsaber, BaseItem.Invalid)

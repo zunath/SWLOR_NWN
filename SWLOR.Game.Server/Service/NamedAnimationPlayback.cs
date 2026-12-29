@@ -330,7 +330,7 @@ public sealed class NamedAnimationPlayback
     /// its whole duration, so the animation takes its place there, ahead of anything queued during the windup. When the
     /// windup no longer plays, the animation waits its turn and whatever replaced the windup is left alone.
     /// </summary>
-    /// <param name="liftedHold">The carrying hold to take the weapon out of just before the animation.</param>
+    /// <param name="liftedHold">The carrying hold to take the weapon out of just before the animation, when it plays next.</param>
     /// <param name="liftSeconds">How long that hold stays away.</param>
     public void ReplaceWindup(uint creature, Action queueAnimation,
         AnimationWeaponHold liftedHold = AnimationWeaponHold.None, float liftSeconds = 0f)
@@ -338,7 +338,8 @@ public sealed class NamedAnimationPlayback
         var ended = _windupTokens.Remove(creature, out var token) && IsCurrent(creature, token) &&
             _runtime.EndLeadingAnimation(creature);
         if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
-        var lifts = BeginHoldLift(creature, liftedHold, liftSeconds);
+        // Behind other actions the mappings would run out first, so the animation then keeps the hold.
+        var lifts = (ended || !_runtime.HasActions(creature)) && BeginHoldLift(creature, liftedHold, liftSeconds);
         if (lifts && !ended) _runtime.QueueHoldRemoval(creature);
         queueAnimation();
         if (!ended) return;

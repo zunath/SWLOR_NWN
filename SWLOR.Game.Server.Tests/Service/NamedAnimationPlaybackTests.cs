@@ -377,6 +377,20 @@ public class NamedAnimationPlaybackTests
         runtime.Token.Should().BeEmpty();
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AThrowWithoutAWindupLiftsTheHoldOnlyWhenItPlaysNext(bool waits)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        if (waits) runtime.Actions.Enqueue(() => runtime.Played.Add("move"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => runtime.Played.Add("throw")), AnimationWeaponHold.Shoulder, 2.3f);
+
+        runtime.RunActions();
+        runtime.Played.Should().Equal(waits ? "move" : "hold removal", "throw");
+        string.IsNullOrEmpty(runtime.Token).Should().Be(waits, "a long move would outlast the mappings and show the sidestep");
+    }
+
     [Test] public void LiftingTheHoldLeavesAPlayingClipAndItsMappings()
     {
         var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
@@ -747,6 +761,7 @@ public class NamedAnimationPlaybackTests
         }
         public void QueueHoldRemoval(uint creature) => Actions.Enqueue(() => Played.Add("hold removal"));
         public List<string> Played { get; } = new();
+        public bool HasActions(uint creature) => LeadingAnimation || Actions.Count > 0;
         public bool HasOtherActions(uint creature) => Actions.Count > 0;
         public void RunActions() { while (Actions.TryDequeue(out var action)) action(); }
         public void Schedule(float seconds, Action callback)

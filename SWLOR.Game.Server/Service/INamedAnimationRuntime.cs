@@ -17,6 +17,7 @@ public interface INamedAnimationRuntime
     void MoveQueuedAnimationToFront(uint creature);
     /// <summary>Queues the brief animation that makes the client drop the weapon's carrying hold.</summary>
     void QueueHoldRemoval(uint creature);
+    bool HasActions(uint creature);
     /// <summary>True when anything is queued besides an animation at the head.</summary>
     bool HasOtherActions(uint creature);
     void Schedule(float seconds, Action callback);

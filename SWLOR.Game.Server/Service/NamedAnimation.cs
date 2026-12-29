@@ -176,11 +176,12 @@ public static class NamedAnimation
     /// Outside combat a two-handed weapon, polearm or rifle rests in a carrying hold, which bends the arm of any native
     /// animation. This drops the hold first, which starts the animation a quarter second later, and keeps it off for that
     /// long. The client drops the hold itself once the engine puts the creature in combat, as dealing damage does, so leave
-    /// this at zero when that is about to happen.
+    /// this at zero when that is about to happen. For players only: other creatures get a new attack order a moment after
+    /// every cast, which would erase the animation before it starts.
     /// </param>
     public static void ReplaceWindup(uint creature, Action queueAnimation, float liftHoldSeconds = 0f)
     {
-        var hold = liftHoldSeconds > 0f && !GetIsInCombat(creature) && AbilityAnimationBinding.HasPlayerSkeleton(creature)
+        var hold = liftHoldSeconds > 0f && GetIsPC(creature) && !GetIsInCombat(creature)
             ? AbilityAnimationEquipment.ReadHold(creature) : AnimationWeaponHold.None;
         Playback.ReplaceWindup(creature, queueAnimation, hold, HoldRemovalSeconds + liftHoldSeconds);
     }
@@ -240,6 +241,7 @@ public static class NamedAnimation
         public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
         public void QueueHoldRemoval(uint creature) =>
             ActionPlayAnimation(Animation.FireForgetDodgeSide, HoldRemovalSpeed, HoldRemovalSeconds);
+        public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }

@@ -323,7 +323,9 @@ public static class ForceCastAnimationEngineTests
                 if (lifts)
                     ctx.Assert(frames[throwAt].Seconds - frames.First(frame => frame.Animation == cast.HoldRemoval).Seconds > .2f,
                         $"{name} shows the hold removal long enough for clients to see it: {Describe(frames)}");
-                ctx.AssertEqual(lifts, frames[throwAt].Hold == NamedAnimationPlayback.NoHoldName, $"{name} keeps the hold off during the throw");
+                // The weapon is back in the hand less than two seconds after it leaves.
+                var flight = frames.Where(frame => frame.Seconds >= frames[throwAt].Seconds && frame.Seconds < frames[throwAt].Seconds + 2f);
+                ctx.Assert(flight.All(frame => lifts == (frame.Hold == NamedAnimationPlayback.NoHoldName)), $"{name} keeps the hold off for the whole flight");
                 ctx.AssertEqual("", frames[^1].Hold, $"{name} gets the hold back afterwards");
                 ctx.AssertEqual(hits, frames[throwAt].InCombat, $"{name} leaves the combat state alone");
                 ctx.AssertEqual(hits, GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, $"{name} damage");

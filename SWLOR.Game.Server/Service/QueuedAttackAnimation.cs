@@ -48,6 +48,7 @@ public static class QueuedAttackAnimation
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
         public void QueueHoldRemoval(uint creature) { }
+        public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }

@@ -1436,8 +1436,7 @@ namespace SWLOR.Game.Server.Service
                 statusEffect.Id);
             effect = TagEffect(effect, statusEffect.Id);
 
-            // An effect applied by an astromech shows under the name and artwork of the astromech ability, and a
-            // piloting stance on a ship under the piloting stance's.
+            // An effect applied by an astromech or piloting ability shows that ability's artwork.
             var icon = GetDisplayIcon(statusEffect, creature);
             if (icon != EffectIconType.Invalid)
             {
@@ -1938,12 +1937,12 @@ namespace SWLOR.Game.Server.Service
             RemoveStatusEffect(statusEffectClass, creature, source, sendsWornOffMessage, removeNativeEffect);
         }
 
-        /// <summary>
-        /// The name a status effect shows on its holder: a piloting stance's on a ship, an astromech ability's when an
-        /// astromech applied it, and its own otherwise.
-        /// </summary>
-        private static string GetDisplayName(IStatusEffect statusEffect, uint holder, uint source)
+        /// <summary>The name a status effect shows: that of the piloting or astromech ability that applied it, otherwise its own.</summary>
+        public static string GetDisplayName(IStatusEffect statusEffect, uint holder, uint source)
         {
+            if (PilotingOrderStatusNames.TryGet(statusEffect, out var orderName, out _))
+                return orderName;
+
             return IsPilotingStanceOnShip(statusEffect, holder)
                 ? PilotingStanceStatusNames.Resolve(statusEffect, onShip: true)
                 : AstromechStatusEffectNames.Resolve(statusEffect, source);
@@ -1952,6 +1951,9 @@ namespace SWLOR.Game.Server.Service
         /// <summary>The icon a status effect shows on its holder, under the same rules as <see cref="GetDisplayName"/>.</summary>
         private static EffectIconType GetDisplayIcon(IStatusEffect statusEffect, uint holder)
         {
+            if (PilotingOrderStatusNames.TryGet(statusEffect, out _, out var orderIcon))
+                return orderIcon;
+
             return IsPilotingStanceOnShip(statusEffect, holder)
                 ? PilotingStanceStatusNames.ResolveIcon(statusEffect, onShip: true)
                 : AstromechStatusEffectNames.ResolveIcon(statusEffect, statusEffect.Source);
@@ -1980,7 +1982,7 @@ namespace SWLOR.Game.Server.Service
                 .FirstOrDefault(effect => effect.GetType() == statusEffectClass);
 
             return active != null
-                ? AstromechStatusEffectNames.Resolve(active, active.Source)
+                ? GetDisplayName(active, creature, active.Source)
                 : GetStatusEffectName(statusEffectClass);
         }
 
@@ -2051,7 +2053,8 @@ namespace SWLOR.Game.Server.Service
         {
             return _statusEffects
                 .Where(x => AstromechStatusEffectNames.ShowsIcon(x.Value.Create(), effectIcon) ||
-                            PilotingStanceStatusNames.ShowsIconOnShip(x.Value.Create(), effectIcon))
+                            PilotingStanceStatusNames.ShowsIconOnShip(x.Value.Create(), effectIcon) ||
+                            PilotingOrderStatusNames.ShowsIcon(x.Key, effectIcon))
                 .Select(x => x.Key)
                 .ToList();
         }

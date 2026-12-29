@@ -546,5 +546,12 @@ namespace SWLOR.NWN.API.NWScript.Enum
         PilotingAceStance = 540,
         PilotingBulwarkStance = 541,
         PilotingOrdnanceStance = 542,
+
+        // Piloting names of the ground Leadership statuses a ship's orders apply (PilotingOrderStatusNames).
+        PilotingFocusFire1 = 545,
+        PilotingFocusFire2 = 546,
+        PilotingFocusFire3 = 547,
+        PilotingFormation = 548,
+        PilotingFleetAction = 549,
     }
 }

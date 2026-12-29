@@ -14,6 +14,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>How long a blow keeps a player in combat: the same as the engine's flag (CNWSCreature::SetCombatState).</summary>
         private const double CombatSeconds = 8.0;
 
+        // Each player's last blow in the area they were in at the time.
         private static readonly Dictionary<uint, (DateTime Time, uint Area)> _lastBlows = new();
 
         /// <summary>
@@ -21,17 +22,27 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void Record(uint attacker, uint defender)
         {
+            // Most blows in a busy area are between creatures no player controls.
+            if (!GetIsPC(attacker) && !GetIsPC(defender) &&
+                GetMaster(attacker) == OBJECT_INVALID && GetMaster(defender) == OBJECT_INVALID)
+                return;
+
             var attackingPlayer = PvpCombat.GetControllingPlayer(attacker);
             var defendingPlayer = PvpCombat.GetControllingPlayer(defender);
             // Damage without a creature behind it, and damage players do to themselves, is not a fight.
             if (!GetIsObjectValid(attacker) || !GetIsObjectValid(defender) || attacker == defender || attackingPlayer == defendingPlayer)
                 return;
 
-            var blow = (DateTime.UtcNow, GetArea(defender));
-            if (GetIsObjectValid(attackingPlayer))
-                _lastBlows[attackingPlayer] = blow;
-            if (GetIsObjectValid(defendingPlayer))
-                _lastBlows[defendingPlayer] = blow;
+            var area = GetArea(defender);
+            RecordForPlayer(attackingPlayer, area);
+            RecordForPlayer(defendingPlayer, area);
+        }
+
+        // A blow in an area the player has left, such as a bleed they caused, must not replace one where they are.
+        private static void RecordForPlayer(uint player, uint area)
+        {
+            if (GetIsObjectValid(player) && GetArea(player) == area)
+                _lastBlows[player] = (DateTime.UtcNow, area);
         }
 
         /// <summary>

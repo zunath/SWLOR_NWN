@@ -1,10 +1,12 @@
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using NWN.Native.API;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Feature.StatusEffectDefinition;
+using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.ProspectingService;
 using SWLOR.Game.Server.Service.ScavengeService;
+using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
@@ -54,9 +56,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             Enmity.ModifyEnmity(gatherer.Creature, enemy, 10);
             AssertGathering(ctx, gatherer.Creature, true, "while the enemy is in the area");
 
-            var elsewhere = GetFirstArea();
-            while (elsewhere == ctx.Arena)
-                elsewhere = GetNextArea();
+            var elsewhere = AnotherArea(ctx);
             AssignCommand(enemy, () =>
             {
                 ClearAllActions(true);
@@ -99,8 +99,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             using var attacker = await PlayerAbilityFixture.CreateAsync(ctx);
             using var victim = await PlayerAbilityFixture.CreateAsync(ctx, 1.5f);
-            SetPCDislike(attacker.Creature, victim.Creature);
-            SetPCDislike(victim.Creature, attacker.Creature);
+            MakeEnemies(attacker.Creature, victim.Creature);
             SetPlotFlag(victim.Creature, false);
             ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), victim.Creature, 60f);
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), victim.Creature, 60f);
@@ -125,13 +124,101 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await WaitUntilCalmAsync(ctx, master.Creature);
 
             AssignCommand(companion, () => ActionAttack(enemy));
-            await ctx.WaitUntilAsync(() =>
-            {
-                SpreadCombatToParty(master.Creature);
-                return PersonalCombat.IsInCombat(master.Creature);
-            }, 20f, "the companion to attack");
+            // The rule needs the engine's flag, so the companion's attack must raise it without help.
+            await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(master.Creature), 20f, "the companion's attack to put its master in combat");
             AssertGathering(ctx, master.Creature, true, "while the gatherer's own companion fights");
             AssertGathering(ctx, other.Creature, false, "while a party member's companion fights");
+        }
+
+        [EngineTest("A missed attack stops gathering", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task MissedAttackStopsGathering(EngineTestContext ctx)
+        {
+            using var attacker = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var victim = await PlayerAbilityFixture.CreateAsync(ctx, 1.5f);
+            MakeEnemies(attacker.Creature, victim.Creature);
+            SetPlotFlag(victim.Creature, false);
+            ApplyEffectToObject(DurationType.Temporary, EffectConcealment(100), victim.Creature, 60f);
+            ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), victim.Creature, 60f);
+            await WaitUntilCalmAsync(ctx, attacker.Creature);
+            var hitPoints = GetCurrentHitPoints(victim.Creature);
+
+            AssignCommand(attacker.Creature, () => ActionAttack(victim.Creature));
+            await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(attacker.Creature), 20f, "the attack on the concealed player");
+            ctx.AssertEqual(hitPoints, GetCurrentHitPoints(victim.Creature), "every attack missed");
+            AssertGathering(ctx, victim.Creature, true, "for the player whose attacker misses");
+        }
+
+        [EngineTest("Hostile abilities stop gathering, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task HostileAbilitiesStopGathering(EngineTestContext ctx)
+        {
+            using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var statusTarget = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
+            using var impactTarget = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            using var directTarget = await PlayerAbilityFixture.CreateAsync(ctx, 6f);
+            foreach (var target in new[] { statusTarget.Creature, impactTarget.Creature, directTarget.Creature })
+            {
+                MakeEnemies(caster.Creature, target);
+                await WaitUntilCalmAsync(ctx, target);
+            }
+
+            // Each target is asked before any damage event can run, so only the ability itself can have counted.
+            await ctx.ExecuteInCreatureContextAsync(caster.Creature, () =>
+            {
+                StatusEffect.ApplyStatusEffect(caster.Creature, statusTarget.Creature, typeof(ExposedStatusEffect), 6f, CombatDamageType.Physical);
+                AssertGathering(ctx, statusTarget.Creature, true, "for the target of an ability that only applies a status");
+
+                Combat.SetAbilityHitResolutionOverride(false);
+                try
+                {
+                    Ability.ApplyCombatImpact(caster.Creature, impactTarget.Creature, GetLocation(impactTarget.Creature), SkillType.Force, 1, 0, null, false,
+                        playImpactAnimation: false);
+                }
+                finally
+                {
+                    Combat.SetAbilityHitResolutionOverride(null);
+                }
+                AssertGathering(ctx, impactTarget.Creature, true, "for the target of an ability that misses");
+
+                Ability.ApplyHostileCombatImpact(caster.Creature, directTarget.Creature, SkillType.Force, 0, CombatDamageType.Force);
+                AssertGathering(ctx, directTarget.Creature, true, "for the target of a direct impact without damage");
+            });
+            AssertGathering(ctx, caster.Creature, true, "for the caster");
+        }
+
+        [EngineTest("A blow in an area the player left does not hide the fight they are in", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        public static async Task BlowElsewhereKeepsTheCurrentFight(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx);
+            var here = await SpawnHeldEnemyAsync(ctx, 5f);
+            var elsewhere = CreateObject(ObjectType.Creature, EnemyResref, Location(AnotherArea(ctx), GetPosition(here), 0f));
+            try
+            {
+                await WaitUntilCalmAsync(ctx, player.Creature);
+                PersonalCombat.Record(player.Creature, elsewhere);
+                AssertGathering(ctx, player.Creature, false, "after a blow in another area only");
+
+                PersonalCombat.Record(player.Creature, here);
+                PersonalCombat.Record(player.Creature, elsewhere);
+                AssertGathering(ctx, player.Creature, true, "after a blow here and then one in another area");
+            }
+            finally
+            {
+                DestroyObject(elsewhere);
+            }
+        }
+
+        private static void MakeEnemies(uint first, uint second)
+        {
+            SetPCDislike(first, second);
+            SetPCDislike(second, first);
+        }
+
+        private static uint AnotherArea(EngineTestContext ctx)
+        {
+            var area = GetFirstArea();
+            while (area == ctx.Arena)
+                area = GetNextArea();
+            return area;
         }
 
         private static async Task WaitUntilCalmAsync(EngineTestContext ctx, uint player)
@@ -151,7 +238,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         /// <summary>The call the engine makes for a creature whenever it deals damage, such as each hit of a Devices beacon.</summary>
         private static void SpreadCombatToParty(uint creature) =>
-            NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSCreature().BroadcastCombatStateToParty();
+            global::NWN.Native.API.NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSCreature().BroadcastCombatStateToParty();
 
         private static async Task<uint> SpawnHeldEnemyAsync(EngineTestContext ctx, float xOffset)
         {

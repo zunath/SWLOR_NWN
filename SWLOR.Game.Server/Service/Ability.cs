@@ -2740,6 +2740,7 @@ namespace SWLOR.Game.Server.Service
                 trackedImpact.Sequence.TryTriggerDamageRider($"TechniqueHitProcs:{target}");
             // Hostile abilities raise no attack or damage events when they only apply status effects.
             Music.StartBattleTheme(target, activator);
+            PersonalCombat.Record(activator, target);
 
             // Register the combat point before applying damage. A lethal hit resolves the target's
             // death (and its skill XP distribution) synchronously during EffectDamage below, so

@@ -653,6 +653,10 @@ namespace SWLOR.Game.Server.Service
                 return true;
             }
 
+            // Many hostile abilities only apply a status. The attempt is part of a fight even if it is resisted.
+            if (source != creature && GetIsObjectValid(source) && GetIsReactionTypeHostile(creature, source))
+                PersonalCombat.Record(source, creature);
+
             durationSeconds = ApplyOutgoingStatusDurationAdjustments(statusEffect, source, durationSeconds, isPermanent);
             var frequency = Math.Max(1f, statusEffect.Frequency);
             var durationTicks = isPermanent ? -1 : Math.Max(1, (int)Math.Ceiling(durationSeconds / frequency));

@@ -1,0 +1,54 @@
+name: deployment
+run-name: ${{ github.actor }} triggered SWEoW deploy
+
+on:
+  push:
+    branches:
+      - 'main'
+
+jobs:
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build server
+        run: dotnet build -c Release .\SWLOR.Game.Server.sln -p:RunPostBuildEvent=Never
+      - name: Build module
+        working-directory: .\Module
+        run: .\PackModule.cmd
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWEoW_dotnet
+          path: SWLOR.Game.Server\bin\Release\net10.0\
+      - name: Upload module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWEoW_module
+          path: .\Module\Star Wars EOW.mod
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all workflow run artifacts
+        uses: actions/download-artifact@v5
+      - name: Deploy game server via SSH
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: SWEoW_dotnet
+          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/dotnet
+      - name: Deploy module via SSH
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: SWEoW_module/Star Wars EOW.mod
+          target: ${{ secrets.SWEOW_NWN_DIRECTORY }}/modules

@@ -475,10 +475,16 @@ namespace SWLOR.Game.Server.Service.GuiService
 
             _propertyValues[propertyName].Value = value;
             _propertyValues[propertyName].SkipNotify = true;
-            if (!currentValue.Equals(value))
-                GetType().GetProperty(propertyName)?.SetValue(this, value);
-
-            _propertyValues[propertyName].SkipNotify = false;
+            try
+            {
+                if (!currentValue.Equals(value))
+                    GetType().GetProperty(propertyName)?.SetValue(this, value);
+            }
+            finally
+            {
+                // A setter that throws must not leave the property muted, or later server changes never reach the client.
+                _propertyValues[propertyName].SkipNotify = false;
+            }
 
             OnClientPropertyUpdated(propertyName);
         }

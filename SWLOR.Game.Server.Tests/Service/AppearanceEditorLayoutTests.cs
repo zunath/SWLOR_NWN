@@ -27,6 +27,7 @@ public class AppearanceEditorLayoutTests
     private static readonly string[] EditorPanels =
     {
         AppearanceEditorViewModel.EditorMainPartial, AppearanceEditorViewModel.EditorArmorPartial,
+        AppearanceEditorViewModel.ShoulderColorsPartial, AppearanceEditorViewModel.ShoulderAdjustPartial,
         AppearanceEditorViewModel.EditorWeaponPartial, AppearanceEditorViewModel.SettingsPartial,
         AppearanceEditorViewModel.OutfitsPartial
     };
@@ -160,6 +161,8 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial)]
     [TestCase(AppearanceEditorViewModel.EditorWeaponPartial)]
     public void EditorsShowFixedColumnsAndThePartPicture(string partialName)
     {
@@ -201,6 +204,8 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial)]
     [TestCase(AppearanceEditorViewModel.EditorWeaponPartial)]
     public void ThePartPictureOpensTheBrowserAndStepsAndTurnsParts(string partialName)
     {
@@ -226,8 +231,18 @@ public class AppearanceEditorLayoutTests
         AssertSingleHandler(view, "click", nameof(AppearanceEditorViewModel.OnClickPreviewView));
 
         var column = PathTo(partial, preview).OfType<GuiColumn<AppearanceEditorViewModel>>().Last();
-        Width(column).Should().Be(partialName == AppearanceEditorViewModel.EditorArmorPartial
+        var shoulder = partialName is AppearanceEditorViewModel.ShoulderColorsPartial or AppearanceEditorViewModel.ShoulderAdjustPartial;
+        Width(column).Should().Be(shoulder || partialName == AppearanceEditorViewModel.EditorArmorPartial
             ? AppearanceEditorDefinition.PreviewColumnWidth - 12f : AppearanceEditorDefinition.PreviewColumnWidth);
+        if (shoulder)
+        {
+            var armor = _partials[AppearanceEditorViewModel.EditorArmorPartial];
+            var picture = Walk(armor).Single(widget => widget.Id == "ae_part_preview");
+            var armorColumn = PathTo(armor, picture).OfType<GuiColumn<AppearanceEditorViewModel>>().Last();
+            Width(column).Should().Be(Width(armorColumn));
+            EventSnapshot(column).Should().BeEquivalentTo(EventSnapshot(armorColumn));
+            BindingSnapshot(column).Should().BeEquivalentTo(BindingSnapshot(armorColumn));
+        }
         NaturalWidth(column).Should().BeLessThanOrEqualTo(AppearanceEditorDefinition.PreviewColumnWidth - 16f,
             "the picture and its buttons fit their column");
     }
@@ -272,6 +287,8 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial)]
     [TestCase(AppearanceEditorViewModel.EditorWeaponPartial)]
     public void EditorsFitTheDefaultWindow(string partialName)
     {
@@ -286,6 +303,58 @@ public class AppearanceEditorLayoutTests
             $"{partialName} must leave the window border and scrollbar allowance");
     }
 
+    [TestCase(AppearanceEditorViewModel.EditorArmorPartial, false, false)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial, true, false)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial, true, true)]
+    public void OnlyTheSelectedShoulderToolsOccupySpace(string partialName, bool shoulder, bool adjusting)
+    {
+        var widgets = Walk(_partials[partialName]).ToArray();
+        widgets.OfType<GuiToggles<AppearanceEditorViewModel>>().Count(toggle =>
+            ReadProperty<string>(toggle, "SelectedValueBindName") == nameof(AppearanceEditorViewModel.ShoulderToolToggleValue))
+            .Should().Be(shoulder ? 1 : 0);
+        widgets.Any(widget => widget.Id == "ae_tint_picker").Should().Be(!adjusting);
+        widgets.Any(widget => widget.Id == "ae_color_palette").Should().Be(!adjusting);
+        widgets.Any(widget => widget.Id?.StartsWith("sho_") == true).Should().Be(adjusting);
+        foreach (var id in new[] { "ae_quick_outfit", "ae_copy_left", "ae_copy_right" })
+            widgets.Should().ContainSingle(widget => widget.Id == id);
+    }
+
+    [Test]
+    public void ShoulderFieldsStepOnTheirOwnAxisAndMirrorOnlyWhenEnabled()
+    {
+        var panel = _partials[AppearanceEditorViewModel.ShoulderAdjustPartial];
+        var widgets = Walk(panel).ToArray();
+        IGuiWidget Find(string id) => widgets.Single(widget => widget.Id == id);
+        for (var axis = 0; axis < 10; axis++)
+        {
+            var field = Find("sho_value_" + axis);
+            ReadProperty<string>(field, "ValueBindName").Should().Be("ShoulderValue" + axis);
+            ReadProperty<string>(field, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.CanAdjustShoulder));
+            foreach (var (suffix, direction, large) in new[]
+                     { ("large_down", -1, true), ("small_down", -1, false), ("small_up", 1, false), ("large_up", 1, true) })
+            {
+                var step = Find($"sho_adjust_{axis}_{suffix}");
+                ReadProperty<string>(step, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.CanAdjustShoulder));
+                AssertSingleHandler(step, "click", nameof(AppearanceEditorViewModel.OnShoulderAdjust),
+                    (typeof(int), axis), (typeof(int), direction), (typeof(bool), large));
+            }
+        }
+
+        var reset = Find("sho_reset");
+        ReadProperty<string>(reset, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.CanAdjustShoulder));
+        AssertSingleHandler(reset, "click", nameof(AppearanceEditorViewModel.OnShoulderReset));
+        var mirror = Find("sho_mirror");
+        ReadProperty<string>(mirror, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.CanMirrorShoulder));
+        ReadProperty<string>(mirror, "TextBindName").Should().Be(nameof(AppearanceEditorViewModel.ShoulderMirrorLabel));
+        AssertSingleHandler(mirror, "click", nameof(AppearanceEditorViewModel.OnShoulderMirror));
+
+        var tools = PathTo(panel, mirror).OfType<GuiColumn<AppearanceEditorViewModel>>().Last();
+        var labels = Walk(tools).OfType<GuiLabel<AppearanceEditorViewModel>>().Select(label => ReadProperty<string>(label, "Text"));
+        labels.Should().ContainInOrder("++ / --", " : 0.1", "+ / -", " : 0.01", "Direct input", " : 0.001");
+        var row = PathTo(panel, tools).OfType<GuiRow<AppearanceEditorViewModel>>().Last();
+        row.DeclaredHeight.Should().BeGreaterThanOrEqualTo(MinimumHeight(tools), "the notes belong inside the scrollable panel");
+    }
+
     [Test]
     public void TheEditorIsResizable()
     {
@@ -294,6 +363,8 @@ public class AppearanceEditorLayoutTests
 
     // ------------------------------------------------------------------ body map
 
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial, true)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial, true)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial, true)]
     [TestCase(AppearanceEditorViewModel.EditorMainPartial, false)]
     public void BodyMapSlotsBindTheirPictureHighlightAndClick(string partialName, bool equipment)
@@ -338,6 +409,8 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderAdjustPartial)]
     public void ANarrowWindowScrollsTheColoursSideways(string partialName)
     {
         var partial = _partials[partialName];
@@ -432,6 +505,7 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
     public void PaletteHas176CroppedButtonsUnderLetteredAndNumberedHeaders(string partialName)
     {
         var palette = Walk(_partials[partialName]).Single(widget => widget.Id == "ae_color_palette");
@@ -599,6 +673,7 @@ public class AppearanceEditorLayoutTests
 
     [TestCase(AppearanceEditorViewModel.EditorMainPartial)]
     [TestCase(AppearanceEditorViewModel.EditorArmorPartial)]
+    [TestCase(AppearanceEditorViewModel.ShoulderColorsPartial)]
     public void ColourPickerAndRgbFieldsBindTheCustomTint(string partialName)
     {
         var partial = _partials[partialName];
@@ -607,9 +682,16 @@ public class AppearanceEditorLayoutTests
         ReadProperty<string>(picker, "SelectedColorBindName").Should().Be(nameof(AppearanceEditorViewModel.SelectedTintColor));
         ReadProperty<string>(picker, "IsEnabledBindName").Should().Be(nameof(AppearanceEditorViewModel.IsCustomTintEditable));
         Width(picker).Should().Be(196f);
-        picker.DeclaredHeight.Should().Be(partialName == AppearanceEditorViewModel.EditorArmorPartial ? 96f : 100f);
+        var equipment = partialName is AppearanceEditorViewModel.EditorArmorPartial or AppearanceEditorViewModel.ShoulderColorsPartial;
+        picker.DeclaredHeight.Should().Be(equipment ? 96f : 100f);
+        if (partialName == AppearanceEditorViewModel.ShoulderColorsPartial)
+        {
+            var armorPicker = Walk(_partials[AppearanceEditorViewModel.EditorArmorPartial])
+                .OfType<GuiColorPicker<AppearanceEditorViewModel>>().Single();
+            (Width(picker), picker.DeclaredHeight).Should().Be((Width(armorPicker), armorPicker.DeclaredHeight));
+        }
         // The view model reads press positions against this layout to tell the square from the hue bar.
-        var pressLayout = partialName == AppearanceEditorViewModel.EditorArmorPartial
+        var pressLayout = equipment
             ? AppearanceTintPickerLayout.Equipment
             : AppearanceTintPickerLayout.Body;
         (Width(picker), picker.DeclaredHeight).Should().Be((pressLayout.Width, pressLayout.Height));

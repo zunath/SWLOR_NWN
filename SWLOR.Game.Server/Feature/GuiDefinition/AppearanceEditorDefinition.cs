@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
+using System.Linq;
 using System.Linq.Expressions;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -87,6 +88,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 case AppearanceEditorViewModel.EditorMainPartial: definition.BuildAppearanceEditor(panel); break;
                 case AppearanceEditorViewModel.EditorArmorPartial: definition.BuildEquipmentEditor(panel); break;
+                case AppearanceEditorViewModel.ShoulderColorsPartial: definition.BuildShoulderColors(panel); break;
+                case AppearanceEditorViewModel.ShoulderAdjustPartial: definition.BuildShoulderAdjust(panel); break;
                 case AppearanceEditorViewModel.EditorWeaponPartial: definition.BuildWeaponEditor(panel); break;
                 case AppearanceEditorViewModel.SettingsPartial: definition.BuildSettings(panel); break;
                 case AppearanceEditorViewModel.OutfitsPartial: definition.BuildOutfits(panel); break;
@@ -106,6 +109,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 .BindOnClosed(model => model.OnCloseWindow())
                 .DefinePartialView(AppearanceEditorViewModel.EditorMainPartial, Flush(BuildAppearanceEditor))
                 .DefinePartialView(AppearanceEditorViewModel.EditorArmorPartial, Flush(BuildEquipmentEditor))
+                .DefinePartialView(AppearanceEditorViewModel.ShoulderColorsPartial, Flush(BuildShoulderColors))
+                .DefinePartialView(AppearanceEditorViewModel.ShoulderAdjustPartial, Flush(BuildShoulderAdjust))
                 .DefinePartialView(AppearanceEditorViewModel.EditorWeaponPartial, Flush(BuildWeaponEditor))
                 .DefinePartialView(AppearanceEditorViewModel.SettingsPartial, Flush(BuildSettings))
                 .DefinePartialView(AppearanceEditorViewModel.OutfitsPartial, Flush(BuildOutfits))
@@ -195,7 +200,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             });
         }
 
-        private void BuildEquipmentEditor(GuiGroup<AppearanceEditorViewModel> partial)
+        // Invisible rows reserve space in NUI, so the two shoulder tools use separate panels.
+        private enum ArmorTools { Standard, ShoulderColors, ShoulderAdjust }
+
+        private void BuildEquipmentEditor(GuiGroup<AppearanceEditorViewModel> panel) =>
+            BuildArmorPanel(panel, ArmorTools.Standard);
+
+        private void BuildShoulderColors(GuiGroup<AppearanceEditorViewModel> panel) =>
+            BuildArmorPanel(panel, ArmorTools.ShoulderColors);
+
+        private void BuildShoulderAdjust(GuiGroup<AppearanceEditorViewModel> panel) =>
+            BuildArmorPanel(panel, ArmorTools.ShoulderAdjust);
+
+        private void BuildArmorPanel(GuiGroup<AppearanceEditorViewModel> partial, ArmorTools tools)
         {
             partial.SetScrollbars(NuiScrollbars.None);
             partial.AddColumn(col =>
@@ -209,9 +226,91 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         left.AddRow(mapRow => mapRow.AddGroup(map => BuildBodyMap(map, equipment: true)));
                         AddQuickOutfitRows(left);
                     }).SetWidth(MapWidth);
-                    row.AddGroup(colours => BuildColours(colours, BuildItemSwatches, ItemSwatchesHeight, EquipmentSwatchesWidth));
+                    row.AddGroup(colours => BuildColours(colours, BuildItemSwatches, ItemSwatchesHeight, EquipmentSwatchesWidth, tools));
                 });
             });
+        }
+
+        private static void AddShoulderAdjustmentPanel(GuiColumn<AppearanceEditorViewModel> col)
+        {
+            col.AddRow(row =>
+            {
+                row.SetMargin(0f);
+                row.AddColumn(tools =>
+                {
+                    tools.SetMargin(0f);
+                    tools.AddRow(r => r.AddLabel().BindText(m => m.ShoulderStatus).SetHeight(20f).SetMargin(0f));
+                    AddShoulderRows(tools);
+                    tools.AddRow(r => r.AddButton().SetId("sho_reset").SetText("Reset adjustments")
+                        .SetWidth(290f).SetHeight(28f).SetMargin(0f).BindIsEnabled(m => m.CanAdjustShoulder)
+                        .SetTooltip("Reset only this side and style on the worn armor.")
+                        .SetDisabledTooltip("Choose a shoulder piece to adjust.")
+                        .BindOnClicked(m => m.OnShoulderReset()));
+                    tools.AddRow(r => r.AddButton().SetId("sho_mirror").BindText(m => m.ShoulderMirrorLabel)
+                        .SetWidth(290f).SetHeight(28f).SetMargin(0f).BindIsEnabled(m => m.CanMirrorShoulder)
+                        .SetTooltip("Mirror this fit onto the opposite shoulder. Keep its style and colors.")
+                        .SetDisabledTooltip("Equip a shoulder piece on each side to mirror the fit.")
+                        .BindOnClicked(m => m.OnShoulderMirror()));
+                    AddAdjustmentNotes(tools);
+                    foreach (var line in tools.Elements.OfType<GuiRow<AppearanceEditorViewModel>>())
+                    {
+                        line.SetMargin(0f);
+                        line.SetHeight(line.Elements.Max(element => element.DeclaredHeight + 2 * element.DeclaredMargin));
+                    }
+                    // Keep the existing bottom padding as the contents of the scrollable panel change.
+                    row.SetHeight(tools.Elements.Sum(element => element.DeclaredHeight) + 18f);
+                }).SetWidth(322f);
+            });
+        }
+
+        private static void AddShoulderRows(GuiColumn<AppearanceEditorViewModel> tools)
+        {
+            (string Label, Expression<Func<AppearanceEditorViewModel, string>> Binding)[] fields =
+            {
+                ("Size", m => m.ShoulderValue0),
+                ("X", m => m.ShoulderValue1), ("Y", m => m.ShoulderValue2), ("Z", m => m.ShoulderValue3),
+                ("X Pitch", m => m.ShoulderValue4), ("Y Roll", m => m.ShoulderValue5), ("Z Yaw", m => m.ShoulderValue6),
+                ("X", m => m.ShoulderValue7), ("Y", m => m.ShoulderValue8), ("Z", m => m.ShoulderValue9)
+            };
+            for (var axis = 0; axis < fields.Length; axis++)
+            {
+                var current = axis;
+                if (axis is 1 or 4 or 7)
+                {
+                    var title = axis == 1 ? "Position" : axis == 4 ? "Rotation (degrees)" : "Axis Scale";
+                    tools.AddRow(row => row.AddLabel().SetText(title).SetHeight(18f).SetMargin(0f));
+                }
+                tools.AddRow(row =>
+                {
+                    void Step(string label, string suffix, int direction, bool large, string tooltip)
+                    {
+                        row.AddButton().SetText(label).SetId($"sho_adjust_{current}_{suffix}")
+                            .SetWidth(28f).SetHeight(24f).SetMargin(1f).BindIsEnabled(m => m.CanAdjustShoulder)
+                            .SetTooltip(tooltip)
+                            .BindOnClicked(m => m.OnShoulderAdjust(current, direction, large));
+                    }
+
+                    row.AddLabel().SetText(fields[current].Label).SetWidth(64f).SetHeight(24f).SetMargin(0f);
+                    Step("--", "large_down", -1, true, "Large decrease");
+                    Step("-", "small_down", -1, false, "Small decrease");
+                    row.AddTextEdit().SetId("sho_value_" + current).BindValue(fields[current].Binding)
+                        .SetMaxLength(12).SetWidth(58f).SetHeight(24f).SetMargin(1f).BindIsEnabled(m => m.CanAdjustShoulder);
+                    Step("+", "small_up", 1, false, "Small increase");
+                    Step("++", "large_up", 1, true, "Large increase");
+                });
+            }
+        }
+
+        private static void AddAdjustmentNotes(GuiColumn<AppearanceEditorViewModel> col)
+        {
+            foreach (var (control, increment) in new[] { ("++ / --", "0.1"), ("+ / -", "0.01"), ("Direct input", "0.001") })
+                col.AddRow(r =>
+                {
+                    r.AddLabel().SetText(control).SetHorizontalAlign(NuiHorizontalAlign.Right)
+                        .SetWidth(122f).SetHeight(18f).SetMargin(0f);
+                    r.AddLabel().SetText(" : " + increment).SetHorizontalAlign(NuiHorizontalAlign.Left)
+                        .SetWidth(96f).SetHeight(18f).SetMargin(0f);
+                });
         }
 
         private void BuildWeaponEditor(GuiGroup<AppearanceEditorViewModel> partial)
@@ -423,7 +522,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         /// <param name="swatchesHeight">Height of the swatches and picture row; 0 lets the picture set it.</param>
         private void BuildColours(GuiGroup<AppearanceEditorViewModel> group,
             System.Action<GuiColumn<AppearanceEditorViewModel>> buildSwatches, float swatchesHeight = 0f,
-            float swatchesWidth = SwatchesColumnWidth)
+            float swatchesWidth = SwatchesColumnWidth, ArmorTools tools = ArmorTools.Standard)
         {
             // A window narrower than the swatches and palette scrolls them sideways instead of cutting them off.
             group.SetShowBorder(true).SetScrollbars(NuiScrollbars.Auto);
@@ -443,6 +542,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     if (swatchesHeight > 0f)
                         row.SetHeight(swatchesHeight);
                 });
+                if (tools != ArmorTools.Standard)
+                {
+                    col.AddRow(row => row.AddToggles().AddOption("Colors").AddOption("Adjust")
+                        .BindSelectedValue(m => m.ShoulderToolToggleValue)
+                        .SetWidth(290f).SetHeight(28f).SetMargin(0f));
+                    if (tools == ArmorTools.ShoulderAdjust)
+                    {
+                        AddShoulderAdjustmentPanel(col);
+                        col.AddRow(fill => fill.AddSpacer());
+                        return;
+                    }
+                }
                 col.AddRow(row =>
                 {
                     row.AddGroup(BuildColorPalette)

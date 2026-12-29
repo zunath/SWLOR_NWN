@@ -186,7 +186,11 @@ public class TintMapReviewTests
         definitionMethods["BuildColours"].ToString().Should().Contain("row.AddGroup(BuildColorPalette)",
             "appearance and equipment presets must share the same individual-button palette construction");
         definitionMethods["BuildAppearanceEditor"].ToString().Should().Contain("BuildColours(colours, BuildBodySwatches)");
-        definitionMethods["BuildEquipmentEditor"].ToString().Should().Contain("BuildColours(colours, BuildItemSwatches, ItemSwatchesHeight, EquipmentSwatchesWidth)");
+        definitionMethods["BuildEquipmentEditor"].Should().Contain("BuildArmorPanel(panel, ArmorTools.Standard)");
+        definitionMethods["BuildShoulderColors"].Should().Contain("BuildArmorPanel(panel, ArmorTools.ShoulderColors)");
+        definitionMethods["BuildShoulderAdjust"].Should().Contain("BuildArmorPanel(panel, ArmorTools.ShoulderAdjust)");
+        definitionMethods["BuildArmorPanel"].Should().Contain(
+            "BuildColours(colours, BuildItemSwatches, ItemSwatchesHeight, EquipmentSwatchesWidth, tools)");
         definition.Should().Contain("model => model.OnClickColorPalette(paletteIndex)");
         definition.Should().NotContain(".SetText(\"Custom Color\")");
         definition.Should().NotContain("CustomTintSelectionText");
@@ -198,8 +202,9 @@ public class TintMapReviewTests
         definition.Should().NotContain("OnResetTintColor");
         viewModel.Should().NotContain("OnResetTintColor");
         definition.Should().NotContain("IsCustomTintPickerVisible");
-        definitionMethods["BuildEquipmentEditor"].ToString().Should().NotContain("BuildCustomTintEditor",
-            "the picker is built once, by BuildColours, so equipment must not add a duplicate");
+        foreach (var builder in new[] { "BuildEquipmentEditor", "BuildShoulderColors", "BuildShoulderAdjust", "BuildArmorPanel" })
+            definitionMethods[builder].Should().NotContain("BuildCustomTintEditor",
+                "the picker is built once, by BuildColours, so equipment must not add a duplicate");
         definitionMethods["BuildAppearanceEditor"].ToString().Should().NotContain("BuildCustomTintEditor");
         definitionMethods["BuildWeaponEditor"].ToString().Should().NotContain("BuildColours",
             "weapons have no colour channels");

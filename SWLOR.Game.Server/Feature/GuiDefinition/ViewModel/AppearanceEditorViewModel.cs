@@ -97,6 +97,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             new GuiTabGroup<AppearanceEditorViewModel, AppearanceEditorPayload>()
                 .AddTab(AppearanceTabId, EditorMainPartial)
                 .AddTab(EquipmentTabId, EditorArmorPartial)
+                .AddTab(ShoulderColorsTabId, ShoulderColorsPartial)
+                .AddTab(ShoulderAdjustTabId, ShoulderAdjustPartial)
                 .AddTab(SettingsTabId, SettingsPartial)
                 .AddTab(SimpleEquipmentTabId, EditorArmorPartial)
                 .AddTab(WeaponEquipmentTabId, EditorWeaponPartial)
@@ -743,6 +745,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             get => Get<int>();
             set
             {
+                CommitShoulderInput();
                 Set(value);
                 var itemType = ToItemTypeIndex(value);
                 // Armor already covers its helmet and cloak; only a weapon or a weapon-to-armor change loads a page.
@@ -1016,6 +1019,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             LoadTintMapEditor();
             InitializeSettings();
             InitializeOutfits();
+            InitializeShoulderControls();
             ColorTargetText = string.Empty;
             LoadItemTypeEditor();
 
@@ -1611,9 +1615,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : IsOutfitsSelected
                 ? OutfitsTabId
                 : IsEquipmentSelected
-                    ? SelectedItemTypeIndex == 0 ? EquipmentTabId
+                    ? SelectedItemTypeIndex == 0 ? ArmorPanelId(CurrentShoulder().HasValue, _selectedShoulderTool)
                         : SelectedItemTypeIndex is 3 or 4 ? WeaponEquipmentTabId : SimpleEquipmentTabId
                     : AppearanceTabId;
+            _activeEditorPanel = partialTabId;
             EditorTabs.Select(this, MainPartialElement, partialTabId, OnEditorPartialApplied);
         }
 
@@ -1621,6 +1626,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             SuspendArmorClientWatches();
             var isArmorEditor = IsEquipmentSelected && SelectedItemTypeIndex == 0;
+            RefreshShoulderControls(force: true);
             SynchronizeTintControlBindings(() =>
             {
                 if (isArmorEditor)
@@ -1651,6 +1657,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 tabId == SettingsTabId && !IsSettingsVisible ||
                 tabId == OutfitsTabId && !IsOutfitsVisible)
                 return;
+            CommitShoulderInput();
             CommitCustomTintComponents();
             _selectedTabId = tabId;
             EditorToggles.SyncTo(tabId, value => EditorTabToggleValue = value);
@@ -2351,6 +2358,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void ModifyItemPart(int type, int partId, int colorId = -1)
         {
+            CommitShoulderInput();
             FlushPendingPickerColor();
             CommitCustomTintComponents();
             ToggleItemEquippedFlags();
@@ -2385,6 +2393,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             TintMapService.QueueItemCustomColorCarry(
                 _target, item, item, Player, slot, armorPart, tintCarry, applyImmediately: true);
             EquippedItemAppearance.Refresh(_target, item);
+            if (armorPart is AppearanceArmor.LeftShoulder or AppearanceArmor.RightShoulder or AppearanceArmor.Robe)
+                RefreshShoulderControls(force: true);
         }
 
         private void SynchronizeCustomTintControlsToPaletteColor(int colorId)
@@ -2723,6 +2733,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnCloseWindow() => () =>
         {
+            CommitShoulderInput();
+            _shoulderGeneration++;
             ClosePartBrowser();
             FlushPendingPickerColor();
             CancelTintPickerGesture();
@@ -3428,6 +3440,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void CopyArmorSide(bool copyToRight)
         {
+            CommitShoulderInput();
             FlushPendingPickerColor();
             CommitCustomTintComponents();
             ToggleItemEquippedFlags();
@@ -3460,6 +3473,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                 EquippedItemAppearance.Refresh(_target, item);
                 LoadItemParts();
+                RefreshShoulderControls(force: true);
             }
             finally
             {
@@ -3507,6 +3521,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ToggleItemEquippedFlags();
             if (refreshItemParts)
                 LoadItemParts();
+            RefreshShoulderControls(force: true);
             if (IsAppearanceSelected || IsEquipmentSelected)
                 LoadTintMapEditor();
             else

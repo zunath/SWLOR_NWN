@@ -41,16 +41,23 @@ SATURATION_FIRE = (25, 15)
 # Bulwark (VIT / WIL). Bulwark I-III: (unlock rank, Defense %).
 BULWARK = [(8, 8), (22, 10), (45, 12)]
 
-# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, capacitor, recast s); it lasts 30 s
-# (without Command Presence), so its damage counts at its share of the recast.
+# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, capacitor, recast s); it lasts 30 s,
+# plus Command Presence's 4 s at SOC 10 from rank 35, so its damage counts at its share of the recast.
 FOCUS_FIRE = [(10, 6, 4, 36), (30, 8, 6, 36), (38, 10, 9, 45)]
 FOCUS_FIRE_SECONDS = 30
+COMMAND_PRESENCE = (35, 4)
 
 
 def best(rows, rank):
     """The highest row unlocked at this Piloting rank, or None."""
     owned = [r for r in rows if r[0] <= rank]
     return owned[-1] if owned else None
+
+
+def focus_fire_uptime(row, rank):
+    """The share of the time a Focus Fire row is up when it is used on cooldown."""
+    seconds = FOCUS_FIRE_SECONDS + (COMMAND_PRESENCE[1] if rank >= COMMAND_PRESENCE[0] else 0)
+    return min(1, seconds / row[3])
 
 
 def _weapon(ship, family):
@@ -103,8 +110,7 @@ def apply(style, ship, rank):
     elif style == "Command":
         row = best(FOCUS_FIRE, rank)
         if row:
-            uptime = min(1, FOCUS_FIRE_SECONDS / row[3])
-            s["damageDealtPercent"] = s.get("damageDealtPercent", 0) + round(row[1] * uptime)
+            s["damageDealtPercent"] = s.get("damageDealtPercent", 0) + round(row[1] * focus_fire_uptime(row, rank))
             # Recast on cooldown, it pays its capacitor every recast: modeled as a cut in capacitor regen.
             s["capacitorRegenPerSecond"] = round(s["capacitorRegenPerSecond"] - row[2] / row[3], 2)
     else:
@@ -148,5 +154,5 @@ def describe(style, rank):
     elif style == "Command":
         row = best(FOCUS_FIRE, rank)
         if row:
-            parts.append(f"Focus Fire {FOCUS_FIRE.index(row) + 1} (+{row[1]}% damage, up {min(1, FOCUS_FIRE_SECONDS / row[3]):.0%} of the time)")
+            parts.append(f"Focus Fire {FOCUS_FIRE.index(row) + 1} (+{row[1]}% damage, up {focus_fire_uptime(row, rank):.0%} of the time)")
     return ", ".join(parts) or "nothing yet"

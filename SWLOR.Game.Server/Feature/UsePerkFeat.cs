@@ -44,6 +44,14 @@ namespace SWLOR.Game.Server.Feature
             public uint ResumeAttackTarget { get; init; }
             public bool IsAwaitingImpact { get; set; }
             public WeaponAbilityTraitActivation WeaponTraits { get; init; }
+            public ActivationGesture Gesture { get; init; }
+        }
+
+        /// <summary>The animation playback one activation started, so ending that activation stops nothing else.</summary>
+        private sealed class ActivationGesture
+        {
+            // Null until a queued clip starts, or when the activation plays nothing it owns.
+            public string PlaybackToken { get; set; }
         }
 
         // Variable names for queued abilities.
@@ -236,23 +244,25 @@ namespace SWLOR.Game.Server.Feature
             if (activation.IsAwaitingImpact)
                 Combat.CompleteAbilityStaminaCostContext(activator, activation.Ability);
 
-            StopActivationGesture(activator, activation.Ability);
+            StopActivationGesture(activator, activation.Ability, activation.Gesture);
 
             _activeAbilityActivations.Remove(activator);
             ResumeAttack(activator, activation.ResumeAttackTarget);
             return true;
         }
 
-        /// <summary>Ends the cast gesture of an activation that will not land.</summary>
-        private static void StopActivationGesture(uint activator, AbilityDetail ability)
+        /// <summary>
+        /// Ends the cast gesture of an activation that will not land. A preview or another animation that has replaced
+        /// the gesture since belongs to someone else, so it keeps playing.
+        /// </summary>
+        private static void StopActivationGesture(
+            uint activator, AbilityDetail ability, ActivationGesture gesture, bool cancelQueuedAnimation = true)
         {
-            if (AbilityAnimationBinding.ActivationClip(ability, AbilityAnimationBinding.PlaysAuthoredClips(ability, activator)) != null)
-                NamedAnimation.Stop(activator, cancelQueuedAnimation: true);
-
-            if (!AbilityAnimationBinding.IsReleasePaced(ability))
+            if (!NamedAnimation.StopIfCurrent(activator, gesture.PlaybackToken, cancelQueuedAnimation) ||
+                !AbilityAnimationBinding.IsReleasePaced(ability))
                 return;
 
-            // A release-paced gesture is timed to end after the cast, and the named clip's own release skips creatures in
+            // A release-paced gesture is timed to end after the cast, and the playback's own release skips creatures in
             // combat. Return to the ready pose here unless the creature is already moving or attacking.
             AssignCommand(activator, () =>
             {
@@ -668,6 +678,7 @@ namespace SWLOR.Game.Server.Feature
             Location targetLocation)
         {
             WeaponAbilityTraitActivation weaponTraits = null;
+            var gesture = new ActivationGesture();
             float CalculateActivationDelay()
             {
                 if (ability.HasFixedActivationDelay)
@@ -705,12 +716,13 @@ namespace SWLOR.Game.Server.Feature
                             if (duration == 0f)
                                 NamedAnimation.ReleaseForNativePlayback(activator);
                             else
-                                NamedAnimation.Play(activator, authoredClip, duration,
+                                gesture.PlaybackToken = NamedAnimation.Play(activator, authoredClip, duration,
                                     equipmentRequirement: ability.AnimationEquipmentRequirement,
                                     fitToDuration: ability.FitsAuthoredAnimationToCastWindow);
                         }
                         else
-                            NamedAnimation.Queue(activator, authoredClip, Math.Max(authoredClip.Duration, animationLength), ability.AnimationEquipmentRequirement);
+                            NamedAnimation.Queue(activator, authoredClip, Math.Max(authoredClip.Duration, animationLength), ability.AnimationEquipmentRequirement,
+                                token => gesture.PlaybackToken = token);
                         return;
                     }
 
@@ -723,13 +735,8 @@ namespace SWLOR.Game.Server.Feature
                     if (AbilityAnimationBinding.NativeGestureDuration(ability, delay) is { } nativeGesture)
                     {
                         if (nativeGesture > 0f)
-                            AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                                activator,
-                                AbilityAnimationBinding.ActivationType(ability, activator, animationLength),
-                                1.0f,
-                                nativeGesture,
-                                immediate: true,
-                                releaseAuthoredPose: false));
+                            gesture.PlaybackToken = NamedAnimation.PlayNative(activator,
+                                AbilityAnimationBinding.ActivationType(ability, activator, animationLength), nativeGesture);
                         return;
                     }
 
@@ -885,8 +892,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Died);
-                    if (AbilityAnimationBinding.ActivationClip(ability, AbilityAnimationBinding.PlaysAuthoredClips(ability, activator)) != null)
-                        NamedAnimation.Stop(activator);
+                    StopActivationGesture(activator, ability, gesture, cancelQueuedAnimation: false);
                     ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(false);
                     return;
@@ -908,7 +914,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Other);
                     ClearAbilityActivationIdleSnapshots(activator);
-                    StopActivationGesture(activator, ability);
+                    StopActivationGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -923,7 +929,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityDenied(activator, target, ability, feat, Ability.GetLastActivationDenialReason(), true);
                     ClearAbilityActivationIdleSnapshots(activator);
-                    StopActivationGesture(activator, ability);
+                    StopActivationGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -1042,7 +1048,8 @@ namespace SWLOR.Game.Server.Feature
                 Ability = ability,
                 TelegraphIds = activationTelegraphIds,
                 ResumeAttackTarget = resumeAttackTarget,
-                WeaponTraits = weaponTraits
+                WeaponTraits = weaponTraits,
+                Gesture = gesture
             };
             if (activationDelay > 0f)
                 CheckForActivationInterruption(activationId, position);

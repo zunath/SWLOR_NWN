@@ -269,6 +269,35 @@ public class NamedAnimationPlaybackTests
         runtime.Replacements.Values.Should().OnlyContain(value => value == "");
     }
 
+    [Test] public void CancellingACastWhoseGestureWasReplacedLeavesTheNewAnimationAndItsActions()
+    {
+        var runtime = new Runtime(); var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        var gesture = playback.Begin(1, new AnimationClip("sw_cast", 2), 2);
+        var preview = playback.Begin(1, new AnimationClip("sw_preview", 2), 2);
+        runtime.Actions.Enqueue(() => { });
+
+        playback.StopIfCurrent(1, gesture, cancelQueuedAnimation: true).Should().BeFalse();
+        playback.StopIfCurrent(1, null, cancelQueuedAnimation: true).Should().BeFalse("a cast that never started a clip owns nothing");
+        playback.IsCurrent(1, preview).Should().BeTrue();
+        runtime.ClearedActions.Should().Be(0);
+        releases.Should().Be(0);
+
+        playback.StopIfCurrent(1, preview, cancelQueuedAnimation: true).Should().BeTrue();
+        runtime.ClearedActions.Should().Be(1);
+        releases.Should().Be(1);
+    }
+
+    [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        var token = playback.BeginNative(1, 1.5f);
+        runtime.Delays.Should().Equal(1.5f);
+        playback.IsCurrent(1, token).Should().BeTrue();
+        runtime.Callbacks.Single()();
+        playback.IsCurrent(1, token).Should().BeFalse();
+    }
+
     [Test] public void PreviewStopDoesNotCancelANewerAbilityAndReleasesOnlyOnce()
     {
         var runtime = new Runtime(); var released = new List<uint>();

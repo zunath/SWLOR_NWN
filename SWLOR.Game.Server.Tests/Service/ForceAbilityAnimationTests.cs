@@ -121,8 +121,8 @@ public class ForceAbilityAnimationTests
         CountOf(impact, "playImpactAnimation: false").Should().Be(CountOf(impact, "Ability.Apply"));
     }
 
-    // 1.2 seconds is the shortest cast live modifiers leave (Reload Tempo's 20% Haste); full reductions make it instant,
-    // and no other value may release late either.
+    // 1.2 seconds is the shortest cast live modifiers leave (Reload Tempo's 20% Haste), but no other value may release
+    // late either.
     [TestCase(3.5f)]
     [TestCase(1.2f)]
     [TestCase(.5f)]
@@ -135,6 +135,33 @@ public class ForceAbilityAnimationTests
             (ability.AuthoredAnimationReleaseSeconds!.Value / speed).Should().BeApproximately(cast, .001f, ability.Name);
             AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().Be(cast, "creatures without the clip gesture for the same cast");
         }
+    }
+
+    /// <summary>
+    /// An instant cast cannot reach its release with the impact, so these casts must never become instant. If this fails
+    /// because content gained such a modifier, the instant release needs a design of its own.
+    /// </summary>
+    [Test]
+    public void NoLiveModifierMakesAForceCastInstant()
+    {
+        var server = Path.Combine(RepositoryRoot(), "SWLOR.Game.Server");
+        var sources = Directory.EnumerateFiles(server, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Path.GetFileName(file) != "StatType.cs")
+            .Select(file => (Name: Path.GetFileName(file), Text: File.ReadAllText(file))).ToArray();
+        string[] Using(string name) => sources.Where(source => source.Text.Contains(name)).Select(source => source.Name).ToArray();
+
+        // Only the readers name the stats that arm a no-delay ability, so nothing grants them.
+        Using("StatType.DeflectionNextSkillAbilityNoDelay").Should().Equal("Stat.cs");
+        Using("StatType.DamageTakenRecentTargetNextAbilityNoDelayChance").Should().Equal("Combat.cs");
+        Using("GrantNextAbilityNoDelay(").Should().BeEquivalentTo("Combat.cs", "Stat.cs");
+        Using("StatType.NextAttackNoDelay").Should().Equal("Combat.cs");
+        Using("StatType.ActivationDelayFlatAdjustment").Should().BeEquivalentTo(new[] { "FoggyMindStatusEffect.cs", "UsePerkFeat.cs" },
+            "Foggy Mind only lengthens casts");
+        Using("new LimitedHasteStatusEffect(").Should().BeEquivalentTo("Combat.cs", "LimitedHasteStatusEffect.cs");
+
+        var grants = sources.SelectMany(source => System.Text.RegularExpressions.Regex.Matches(source.Text,
+            @"IncreasesStat\(StatType\.CriticalHitLimitedHastePercentAdjustment, (\d+)\)")).Select(match => int.Parse(match.Groups[1].Value));
+        grants.Should().Equal(new[] { 20 }, "Reload Tempo alone shortens a Force cast, to 80%");
     }
 
     [TestCase(0f)]
@@ -183,12 +210,14 @@ public class ForceAbilityAnimationTests
 
     private static int CountOf(string text, string value) => text.Split(value).Length - 1;
 
-    private static string ReadForceSource(string id)
+    private static string ReadForceSource(string id) => File.ReadAllText(Path.Combine(RepositoryRoot(),
+        "SWLOR.Game.Server/Feature/AbilityDefinition/Force", id + "AbilityDefinition.cs"));
+
+    private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln"))) directory = directory.Parent;
-        return File.ReadAllText(Path.Combine(directory!.FullName,
-            "SWLOR.Game.Server/Feature/AbilityDefinition/Force", id + "AbilityDefinition.cs"));
+        return directory!.FullName;
     }
 
     [Test]

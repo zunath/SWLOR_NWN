@@ -8,7 +8,12 @@ namespace SWLOR.Game.Server.Service.AnimationService;
 /// <summary>Connects catalog motions to exact feat ranks without changing ability mechanics.</summary>
 public static class AbilityAnimationBinding
 {
-    /// <summary>Playback speed of a release-paced clip on an instant cast, which has no window to pace it by.</summary>
+    /// <summary>
+    /// Playback speed of a release-paced clip on an instant cast, which has no window to pace it by, so its release
+    /// would follow the impact. No live modifier makes a release-paced Force cast instant: nothing grants the stats behind
+    /// next-ability no-delay, Dead Man's Hand's no-delay covers weapon skills only, and the one partial reduction,
+    /// Reload Tempo, leaves 80% of the cast. ForceAbilityAnimationTests fails if content starts granting one.
+    /// </summary>
     public const float InstantReleasePlaybackSpeed = 2f;
 
     /// <summary>How long an instant cast holds the native gesture that stands in for a release-paced clip.</summary>

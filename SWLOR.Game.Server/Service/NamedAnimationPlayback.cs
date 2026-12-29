@@ -165,7 +165,8 @@ public sealed class NamedAnimationPlayback
     }
 
     /// <summary>Reserves one-shot native preview ownership without installing authored mappings.</summary>
-    public string BeginNative(uint creature)
+    /// <param name="ownershipSeconds">How long the caller can still stop the animation through its token.</param>
+    public string BeginNative(uint creature, float ownershipSeconds = 10f)
     {
         _equipmentRequests.Remove(creature);
         _restrictedPlaybackTokens.Remove(creature);
@@ -178,7 +179,7 @@ public sealed class NamedAnimationPlayback
         {
             // Native one-shots finish at their model-specific length. Expire stale
             // preview ownership silently instead of interrupting their natural exit.
-            _runtime.Schedule(10f, () =>
+            _runtime.Schedule(ownershipSeconds, () =>
             {
                 if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
             });
@@ -237,13 +238,7 @@ public sealed class NamedAnimationPlayback
     public void Stop(uint creature, bool cancelQueuedAnimation = false)
     {
         if (!_runtime.IsValid(creature)) return;
-        var token = _runtime.GetToken(creature);
-        if (!IsCurrent(creature, token)) return;
-        // Only a started, owned clip may cancel its scripted action. An idle creature can
-        // also have unrelated queued script work, so action type alone is not ownership.
-        if (cancelQueuedAnimation && _runtime.CurrentAction(creature) == ActionType.Invalid)
-            _runtime.ClearActions(creature);
-        Complete(creature, token);
+        StopIfCurrent(creature, _runtime.GetToken(creature), cancelQueuedAnimation);
     }
 
     /// <summary>Death must clear ownership immediately, without playing a recovery on resurrection.</summary>
@@ -262,9 +257,14 @@ public sealed class NamedAnimationPlayback
         Restore(creature, _runtime.GetToken(creature));
     }
 
-    public bool StopIfCurrent(uint creature, string token)
+    /// <summary>Stops only the playback that owns this token, leaving a newer animation and its actions alone.</summary>
+    public bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false)
     {
         if (!IsCurrent(creature, token)) return false;
+        // Only a started, owned clip may cancel its scripted action. An idle creature can
+        // also have unrelated queued script work, so action type alone is not ownership.
+        if (cancelQueuedAnimation && _runtime.CurrentAction(creature) == ActionType.Invalid)
+            _runtime.ClearActions(creature);
         Complete(creature, token);
         return true;
     }

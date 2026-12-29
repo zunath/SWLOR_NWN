@@ -133,9 +133,10 @@ headless Avalonia view checks. These test references do not change the productio
    saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
    checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
    checkout's `Module` folder, and reopen. That only changes where later saves go and copies
-   nothing: edits already saved stay in the earlier folder. Move them from a downloaded workspace
-   with **File → Export Contribution** and [Import a contribution](#import-a-contribution), or from
-   another checkout with Git. The window title names only the folder that holds the open root, so
+   nothing: edits already saved stay in the earlier folder. To move them from a downloaded
+   workspace, choose **File → Export Contribution** while that workspace is open (export before
+   switching, or reopen it first), then follow [Import a contribution](#import-a-contribution); from
+   another checkout, use Git. The window title names only the folder that holds the open root, so
    two checkouts with the same folder name look alike; the full path is `moduleRoot` in the settings
    file, which **Output** names at startup ("Settings loaded from ...").
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).

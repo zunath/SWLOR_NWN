@@ -52,7 +52,7 @@ A toolset started with `StartToolset.cmd` or `./StartToolset.sh` edits this chec
 
 To edit this checkout, choose **File → Workspaces → Open existing workspace**, select this checkout's `Module` folder, and reopen the toolset. That only changes where later saves go. It copies nothing, so edits already saved stay in the other folder. To bring them over:
 
-- **From a downloaded workspace** (its folder holds `swlor-workspace.json`): open it, choose **File → Export Contribution**, and send the ZIP to a maintainer, or apply it to a clean feature branch of this checkout as described in [Import a contribution](SWLOR.Toolset/README.md#import-a-contribution).
+- **From a downloaded workspace** (its folder holds `swlor-workspace.json`): open it again the same way and reopen the toolset (or do this before switching), choose **File → Export Contribution**, and send the ZIP to a maintainer, or apply it to a clean feature branch of this checkout as described in [Import a contribution](SWLOR.Toolset/README.md#import-a-contribution).
 - **From another checkout's `Module` folder:** Export Contribution does not work there. Commit the edits in that checkout and bring them over with Git.
 - Or redo the change after reopening this checkout.
 

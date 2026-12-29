@@ -299,6 +299,34 @@ public static class ForceCastAnimationEngineTests
         }
     }
 
+    [EngineTest("A missed throw takes a shouldered weapon off the shoulder first, without starting combat",
+        Category = "ForceCastAnimation", TimeoutSeconds = 100f)]
+    public static async Task MissedThrowLiftsTheHold(EngineTestContext ctx)
+    {
+        foreach (var (weapon, hits, lifts) in new[]
+                 {
+                     ("npcsaberstaff001", false, true), ("b_greatsword", false, true), ("npcsaberstaff001", true, false), ("b_longsword", false, false)
+                 })
+        {
+            var name = $"{weapon} {(hits ? "hit" : "miss")}";
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx);
+            player.Update(record => record.Perks[PerkType.ThrowLightsaber] = 1);
+            await ctx.EquipItemAsync(player.Creature, weapon, InventorySlot.RightHand);
+            await RunCast(ctx, player.Creature, player, async cast =>
+            {
+                Combat.SetAbilityHitResolutionOverride(hits);
+                var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 4.3f);
+                var throwAt = frames.FindIndex(frame => frame.Animation == cast.SaberThrow);
+                ctx.Assert(throwAt > 0 && frames[throwAt].Seconds < CastSeconds + .3f, $"{name} throws as the cast ends: {Describe(frames)}");
+                ctx.AssertEqual(lifts, frames[throwAt - 1].Animation == cast.HoldRemoval, $"{name} drops the hold just before the throw: {Describe(frames)}");
+                ctx.AssertEqual(lifts, frames[throwAt].Hold == NamedAnimationPlayback.NoHoldName, $"{name} keeps the hold off during the throw");
+                ctx.AssertEqual("", frames[^1].Hold, $"{name} gets the hold back afterwards");
+                ctx.AssertEqual(hits, frames[throwAt].InCombat, $"{name} leaves the combat state alone");
+                ctx.AssertEqual(hits, GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, $"{name} damage");
+            });
+        }
+    }
+
     [EngineTest("Putting the weapon away mid-cast drops the pointing windup, whatever the weapon",
         Category = "ForceCastAnimation", TimeoutSeconds = 80f)]
     public static async Task WeaponChangeDropsTheWindup(EngineTestContext ctx)
@@ -419,8 +447,9 @@ public static class ForceCastAnimationEngineTests
         cast.SaberThrow = await Calibrate(ctx, actor, () => ActionPlayAnimation(Animation.SaberThrow, 2));
         cast.CastOut = await Calibrate(ctx, actor, () => PlayAnimation(Animation.CastOutAnimation, 1f, 1f));
         cast.Carrier = await Calibrate(ctx, actor, () => PlayAnimation(Animation.PointForward, 1f, 1f));
-        ctx.AssertEqual(3, new[] { cast.SaberThrow, cast.CastOut, cast.Carrier }.Distinct().Count(),
-            "The throw, the native gesture and the clip carrier are distinguishable");
+        cast.HoldRemoval = await Calibrate(ctx, actor, () => PlayAnimation(Animation.FireForgetDodgeSide));
+        ctx.AssertEqual(4, new[] { cast.SaberThrow, cast.CastOut, cast.Carrier, cast.HoldRemoval }.Distinct().Count(),
+            "The throw, the native gesture, the clip carrier and the hold removal are distinguishable");
         return cast;
     }
 
@@ -442,13 +471,14 @@ public static class ForceCastAnimationEngineTests
     private static int ReadAnimation(uint creature) =>
         NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject().m_nAnimation;
 
-    private static string ReadClip(uint creature) => WeaponAttackAnimation.ReadAnimationReplacements(
-        NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject()).GetValueOrDefault(NamedAnimationPlayback.LoopSource, "");
+    private static string ReadClip(uint creature, string source = NamedAnimationPlayback.LoopSource) => WeaponAttackAnimation.ReadAnimationReplacements(
+        NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject()).GetValueOrDefault(source, "");
 
     /// <param name="Animation">The animation the server is playing on the creature, not what the cast asked for.</param>
     /// <param name="Owned">A started playback still owns the creature.</param>
     /// <param name="Clip">The clip mapped onto the carrier's loop.</param>
-    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip);
+    /// <param name="Hold">What the shoulder hold is mapped to.</param>
+    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip, string Hold, bool InCombat);
 
     private sealed class Cast
     {
@@ -461,6 +491,8 @@ public static class ForceCastAnimationEngineTests
         public int CastOut { get; set; }
         /// <summary>The animation an authored clip plays through.</summary>
         public int Carrier { get; set; }
+        /// <summary>The animation that makes the client drop a carrying hold.</summary>
+        public int HoldRemoval { get; set; }
 
         public void EmptyForcePoints() => Player.Update(record => record.FP = 0);
 
@@ -505,7 +537,8 @@ public static class ForceCastAnimationEngineTests
                 var elapsed = (float)(DateTime.UtcNow - started).TotalSeconds;
                 var token = GetLocalString(Actor, PlaybackToken);
                 frames.Add(new Frame(elapsed, ReadAnimation(Actor), token != "" && !token.StartsWith("ending:"),
-                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor)));
+                    UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor),
+                    ReadClip(Actor, NamedAnimationPlayback.ShoulderHoldSource), GetIsInCombat(Actor)));
                 if (disturb != null && elapsed >= disturbAt)
                 {
                     Context.Assert(frames[^1].Casting, "The cast is still running when it is disturbed");

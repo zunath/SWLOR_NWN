@@ -17,6 +17,8 @@ public interface INamedAnimationRuntime
     /// <summary>Ends the animation at the head of the action queue, keeping the actions behind it. False when another action leads.</summary>
     bool EndLeadingAnimation(uint creature);
     void MoveQueuedAnimationToFront(uint creature);
+    /// <summary>Queues the brief animation that makes the client drop the weapon's carrying hold.</summary>
+    void QueueHoldRemoval(uint creature);
     /// <summary>True when anything is queued besides an animation at the head.</summary>
     bool HasOtherActions(uint creature);
     void Schedule(float seconds, Action callback);
@@ -45,6 +47,8 @@ public sealed class NamedAnimationPlayback
     private readonly Dictionary<uint, string> _heldPlaybackTokens = new();
     private readonly Dictionary<uint, string> _torchPlaybackTokens = new();
     private readonly Dictionary<uint, string> _windupTokens = new();
+    // Mappings that keep a carrying hold off a native animation, which they must never interrupt.
+    private readonly Dictionary<uint, string> _holdLiftTokens = new();
 
     /// <summary>Ownership of a restricted request, including time spent waiting in the native queue.</summary>
     public sealed class EquipmentRequest
@@ -73,9 +77,16 @@ public sealed class NamedAnimationPlayback
         _equipmentRequests.Remove(creature);
         _restrictedPlaybackTokens.Remove(creature, out var restrictedToken);
         _heldPlaybackTokens.Remove(creature, out var heldToken);
+        _holdLiftTokens.Remove(creature, out var holdLiftToken);
         if (!_runtime.IsValid(creature)) return false;
         var token = _runtime.GetToken(creature);
         bool Owns(string active) => active != null && (token == active || token == EndingPrefix + active);
+        if (Owns(holdLiftToken))
+        {
+            // The mappings fit the old weapon only, but the native animation they accompany plays on.
+            ReleaseForNativePlayback(creature);
+            return false;
+        }
         if (!Owns(restrictedToken) && !Owns(heldToken)) return false;
         ReleaseForNativePlayback(creature);
         return true;
@@ -127,19 +138,8 @@ public sealed class NamedAnimationPlayback
             _runtime.Replace(creature, StartSource, start);
             _runtime.Replace(creature, LoopSource, loop);
             _runtime.Replace(creature, EndSource, end);
-            // DodgeSide clears xbowr and plpause1 before playing dodges. Replacement
-            // lookup is a single pass: the other layer's alias removes the existing physical
-            // hold while the held layer's own mapping suppresses subsequent hold refreshes.
             // Install all mappings in this script callback before issuing playback.
-            var held = weaponHold != AnimationWeaponHold.None;
-            _runtime.Replace(creature, HoldCarrierSource, held ? loop : "");
-            _runtime.Replace(creature, RifleHoldSource, weaponHold switch
-            {
-                AnimationWeaponHold.Rifle => NoHoldName,
-                AnimationWeaponHold.Shoulder => ShoulderHoldSource,
-                AnimationWeaponHold.Torch => TorchHoldSource,
-                _ => ""
-            });
+            MapHolds(creature, weaponHold, loop, liftShoulderHoldInPlace);
             // Torch poses overlay the left arm even on an otherwise unarmed singer. DodgeSide's
             // xbowr removal is redirected to the existing torch layer for the opening, then only
             // the looping no-op mapping is retained. Other callers never touch torch mappings.
@@ -150,12 +150,6 @@ public sealed class NamedAnimationPlayback
             }
             else if (_torchPlaybackTokens.Remove(creature))
                 _runtime.Replace(creature, TorchHoldSource, "");
-            _runtime.Replace(creature, ShoulderHoldSource, weaponHold switch
-            {
-                AnimationWeaponHold.Rifle => RifleHoldSource,
-                AnimationWeaponHold.Shoulder => NoHoldName,
-                _ => liftShoulderHoldInPlace ? NoHoldName : ""
-            });
             // Native queue cleanup normally runs first. A module-owned timeout also restores the
             // map when combat, movement, death, or another script clears the queued cleanup action.
             _runtime.Schedule(duration + 1f, () =>
@@ -171,6 +165,56 @@ public sealed class NamedAnimationPlayback
         catch
         {
             Complete(creature, token);
+            throw;
+        }
+    }
+
+    // DodgeSide clears xbowr and plpause1 before playing dodges. Replacement
+    // lookup is a single pass: the other layer's alias removes the existing physical
+    // hold while the held layer's own mapping suppresses subsequent hold refreshes.
+    private void MapHolds(uint creature, AnimationWeaponHold weaponHold, string carrierClip, bool liftShoulderHoldInPlace)
+    {
+        _runtime.Replace(creature, HoldCarrierSource, weaponHold != AnimationWeaponHold.None ? carrierClip : "");
+        _runtime.Replace(creature, RifleHoldSource, weaponHold switch
+        {
+            AnimationWeaponHold.Rifle => NoHoldName,
+            AnimationWeaponHold.Shoulder => ShoulderHoldSource,
+            AnimationWeaponHold.Torch => TorchHoldSource,
+            _ => ""
+        });
+        _runtime.Replace(creature, ShoulderHoldSource, weaponHold switch
+        {
+            AnimationWeaponHold.Rifle => RifleHoldSource,
+            AnimationWeaponHold.Shoulder => NoHoldName,
+            _ => liftShoulderHoldInPlace ? NoHoldName : ""
+        });
+    }
+
+    /// <summary>
+    /// Maps the weapon's carrying hold away for a native animation, until the time is up, the weapon changes or another
+    /// playback begins. False when there is no hold to lift, or when a playing clip needs its own mappings.
+    /// </summary>
+    private bool BeginHoldLift(uint creature, AnimationWeaponHold weaponHold, float seconds)
+    {
+        if (weaponHold is not (AnimationWeaponHold.Rifle or AnimationWeaponHold.Shoulder) || !_runtime.IsValid(creature) ||
+            IsCurrent(creature, _runtime.GetToken(creature)))
+            return false;
+        ReleaseForNativePlayback(creature);
+        var token = Guid.NewGuid().ToString("N");
+        _runtime.SetToken(creature, token);
+        _holdLiftTokens[creature] = token;
+        try
+        {
+            MapHolds(creature, weaponHold, NoHoldName, liftShoulderHoldInPlace: false);
+            _runtime.Schedule(seconds, () =>
+            {
+                if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
+            });
+            return true;
+        }
+        catch
+        {
+            if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
             throw;
         }
     }
@@ -240,6 +284,7 @@ public sealed class NamedAnimationPlayback
             (request.PlaybackToken == endingToken || EndingPrefix + request.PlaybackToken == endingToken))
             _equipmentRequests.Remove(creature);
         ForgetWindup(creature, endingToken);
+        _holdLiftTokens.Remove(creature);
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
@@ -298,13 +343,23 @@ public sealed class NamedAnimationPlayback
     /// its whole duration, so the animation takes its place there, ahead of anything queued during the windup. When the
     /// windup no longer plays, the animation waits its turn and whatever replaced the windup is left alone.
     /// </summary>
-    public void ReplaceWindup(uint creature, Action queueAnimation)
+    /// <param name="liftedHold">The carrying hold to take the weapon out of just before the animation.</param>
+    /// <param name="liftSeconds">How long that hold stays away.</param>
+    public void ReplaceWindup(uint creature, Action queueAnimation,
+        AnimationWeaponHold liftedHold = AnimationWeaponHold.None, float liftSeconds = 0f)
     {
         var ended = _windupTokens.Remove(creature, out var token) && IsCurrent(creature, token) &&
             _runtime.EndLeadingAnimation(creature);
         if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
+        var lifts = BeginHoldLift(creature, liftedHold, liftSeconds);
+        if (lifts && !ended) _runtime.QueueHoldRemoval(creature);
         queueAnimation();
-        if (ended) _runtime.MoveQueuedAnimationToFront(creature);
+        if (!ended) return;
+        _runtime.MoveQueuedAnimationToFront(creature);
+        if (!lifts) return;
+        // Queued last and moved in front of the animation, so the hold is gone when it starts.
+        _runtime.QueueHoldRemoval(creature);
+        _runtime.MoveQueuedAnimationToFront(creature);
     }
 
     /// <summary>

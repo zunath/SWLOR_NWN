@@ -199,12 +199,14 @@ public class ForceAbilityAnimationTests
 
         var source = ReadForceSource("ThrowLightsaber");
         var impact = source.IndexOf("private static void ApplyThrowLightsaber(", StringComparison.Ordinal);
-        source.IndexOf("PlayThrowLightsaberAnimation(activator, target, targetLocation);", impact, StringComparison.Ordinal)
+        source.IndexOf("FaceThrowLine(activator, target, targetLocation);", impact, StringComparison.Ordinal)
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
-        source.Should().Contain("NamedAnimation.ReplaceWindup(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2))",
+        source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), liftHoldSeconds\)",
             "the windup outlasts the cast and would hold the queued throw");
+        source.Should().Contain("PlayThrowLightsaberAnimation(activator, dealtDamage);",
+            "only damage takes a two-handed weapon off the shoulder by itself");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

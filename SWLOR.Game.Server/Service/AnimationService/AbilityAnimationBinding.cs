@@ -79,7 +79,10 @@ public static class AbilityAnimationBinding
     /// player skeleton: every other model lacks the clips, so it keeps a native gesture.
     /// </summary>
     public static bool PlaysAuthoredClips(AbilityDetail ability, uint creature) =>
-        GetIsPC(creature) || IsReleasePaced(ability) &&
+        GetIsPC(creature) || IsReleasePaced(ability) && HasPlayerSkeleton(creature);
+
+    /// <summary>Only the part-based player skeleton carries the added clips.</summary>
+    public static bool HasPlayerSkeleton(uint creature) => GetIsPC(creature) ||
         Get2DAString("appearance", "MODELTYPE", (int)GetAppearanceType(creature)).StartsWith("P", StringComparison.OrdinalIgnoreCase);
 
     public static AnimationClip ActivationClip(AbilityDetail ability, bool isPlayer, float? animationWindow = null, bool equipmentCompatible = true) =>

@@ -15,7 +15,7 @@ using SWLOR.Game.Server.Service.SkillService;
 namespace SWLOR.Game.Server.Tests.Feature;
 
 /// <summary>
-/// The planet and station identity content of the Player City Revamp: each of the seven planets with areas open to cities and the player
+/// The planet and station identity content of the Player City Revamp: each of the nine planets with areas open to cities and the player
 /// stations has a signature dish, a signature drink and a four piece decor set, all ordinary recipes with one extra place requirement.
 /// Nothing in them is a new number: a dish takes the stats of an existing dish of its tier, and a decor piece the level, slots and bill of
 /// an existing furniture recipe.
@@ -24,8 +24,8 @@ public class PlanetIdentityContentTests
 {
     private static readonly PlanetType[] CityPlanets =
     {
-        PlanetType.Dantooine, PlanetType.Dathomir, PlanetType.Hutlar, PlanetType.Korriban,
-        PlanetType.MonCala, PlanetType.Tatooine, PlanetType.Viscara
+        PlanetType.Dantooine, PlanetType.Dathomir, PlanetType.Eshan, PlanetType.Hutlar, PlanetType.Korriban,
+        PlanetType.MonCala, PlanetType.SmugglersMoon, PlanetType.Tatooine, PlanetType.Viscara
     };
 
     private static string Root
@@ -91,7 +91,7 @@ public class PlanetIdentityContentTests
     {
         var places = CityPlanets.Select(IdentityPlace.ForPlanet).Append(IdentityPlace.ForStation()).ToList();
 
-        places.Should().HaveCount(8);
+        places.Should().HaveCount(10);
         foreach (var place in places)
         {
             var food = Dishes.Values.Where(recipe => PlaceOf(recipe) == place).ToList();
@@ -102,7 +102,7 @@ public class PlanetIdentityContentTests
         }
 
         Identity.Select(pair => PlaceOf(pair.Value)).Distinct().Should().BeEquivalentTo(places,
-            "no other planet has identity content: the plan lists these seven planets, and the stations share one set");
+            "no other planet has identity content: the plan lists these nine planets, and the stations share one set");
     }
 
     [Test]
@@ -125,7 +125,7 @@ public class PlanetIdentityContentTests
         Decor.Keys.Select(type => (int)type).Should().OnlyContain(id => id >= 8120 && id <= 8199, "decor starts at 8120");
 
         var decorStructures = Enum.GetValues<StructureType>().Where(type => (int)type is >= 5130 and <= 5189).ToList();
-        decorStructures.Should().HaveCount(32);
+        decorStructures.Should().HaveCount(40);
         Decor.Keys.Select(type => (int)type).Order().Should().Equal(decorStructures.Select(type => (int)type - 5130 + 8120).Order(),
             "a decor piece's recipe is its structure's id - 5130 + 8120");
         Decor.Keys.Select(type => type.ToString()).Order().Should().Equal(decorStructures.Select(type => type.ToString()).Order(),
@@ -243,7 +243,7 @@ public class PlanetIdentityContentTests
         var decor = all.Where(entry => (int)entry.Type is >= 5130 and <= 5189).ToList();
         var others = all.Where(entry => !decor.Contains(entry)).Select(entry => entry.Detail?.Resref).ToHashSet();
 
-        decor.Should().HaveCount(32);
+        decor.Should().HaveCount(40);
         foreach (var (type, detail) in decor)
         {
             detail.IsActive.Should().BeTrue(type.ToString());

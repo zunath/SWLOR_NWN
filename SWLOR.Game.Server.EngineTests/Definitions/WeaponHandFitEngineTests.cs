@@ -93,6 +93,13 @@ public static class WeaponHandFitEngineTests
         AssertMove(ctx, rifle, rifleMove, "The rifle takes the hand's own rifle move");
         AssertMove(ctx, pistol, FitVector.Zero, "The pistol it replaced carries no move");
 
+        // The equip validator refuses an occupied hand, so the rifle leaves it first.
+        await ctx.ExecuteInCreatureContextAsync(wearer, () =>
+        {
+            ClearAllActions();
+            ActionUnequipItem(rifle);
+        });
+        await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.RightHand, wearer) != rifle, 10f, "the rifle to leave the hand");
         await ctx.ExecuteInCreatureContextAsync(wearer, () => ActionEquipItem(pistol, InventorySlot.RightHand));
         await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.RightHand, wearer) == pistol, 10f, "the pistol to return to the hand");
         await ctx.ExecuteInCreatureContextAsync(wearer, () => WeaponHandFit.Apply(wearer));

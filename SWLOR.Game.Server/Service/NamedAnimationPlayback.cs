@@ -158,7 +158,11 @@ public sealed class NamedAnimationPlayback
             });
             // Native queue cleanup normally runs first. A module-owned timeout also restores the
             // map when combat, movement, death, or another script clears the queued cleanup action.
-            _runtime.Schedule(duration + 1f, () => Complete(creature, token));
+            _runtime.Schedule(duration + 1f, () =>
+            {
+                Complete(creature, token);
+                ForgetWindup(creature, token);
+            });
             if (completeAtDuration)
                 _runtime.Schedule(duration, () => Complete(creature, token, releasePose:
                     !(IsTrackedWindup(creature, token) && _runtime.HasOtherActions(creature))));
@@ -189,6 +193,7 @@ public sealed class NamedAnimationPlayback
             _runtime.Schedule(ownershipSeconds, () =>
             {
                 if (IsCurrent(creature, token)) ReleaseForNativePlayback(creature);
+                ForgetWindup(creature, token);
             });
             return token;
         }
@@ -234,6 +239,7 @@ public sealed class NamedAnimationPlayback
         if (_equipmentRequests.TryGetValue(creature, out var request) &&
             (request.PlaybackToken == endingToken || EndingPrefix + request.PlaybackToken == endingToken))
             _equipmentRequests.Remove(creature);
+        ForgetWindup(creature, endingToken);
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
@@ -279,7 +285,13 @@ public sealed class NamedAnimationPlayback
     }
 
     private bool IsTrackedWindup(uint creature, string token) =>
-        _windupTokens.TryGetValue(creature, out var tracked) && tracked == token;
+        _windupTokens.TryGetValue(creature, out var tracked) && (tracked == token || EndingPrefix + tracked == token);
+
+    // The scheduled ends also call this, because a creature that logged out or despawned restores nothing.
+    private void ForgetWindup(uint creature, string token)
+    {
+        if (IsTrackedWindup(creature, token)) _windupTokens.Remove(creature);
+    }
 
     /// <summary>
     /// Queues the animation a tracked windup leads into. The engine keeps the windup at the head of the action queue for

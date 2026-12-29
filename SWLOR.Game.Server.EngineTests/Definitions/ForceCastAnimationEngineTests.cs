@@ -165,11 +165,14 @@ public static class ForceCastAnimationEngineTests
         ctx.AssertEqual(cast.Target, ActionInterruption.GetQueuedAttackTarget(cast.Actor), "The player is still attacking");
     });
 
-    [EngineTest("A caster knocked down or stunned during the windup keeps the pose of that effect", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
-    public static Task IncapacitatedCasterKeepsThePose(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    [EngineTest("A caster knocked down, stunned or dazed during the windup leaves it and pays nothing", Category = "ForceCastAnimation", TimeoutSeconds = 75f)]
+    public static Task IncapacitatedCasterLeavesTheWindup(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
         SetPlotFlag(cast.Actor, false);
-        foreach (var (name, create) in new (string, Func<Effect>)[] { ("knockdown", () => EffectKnockdown()), ("stun", () => EffectStunned()) })
+        var recastGroup = Ability.GetAbilityDetail(FeatType.ThrowLightsaber1).RecastGroup;
+        // Daze has no pose of its own, so a dazed caster only has to leave the windup.
+        foreach (var (name, hasPose, create) in new (string, bool, Func<Effect>)[]
+                 { ("knockdown", true, () => EffectKnockdown()), ("stun", true, () => EffectStunned()), ("daze", false, () => EffectDazed()) })
         {
             // The pose the effect gives a creature that is not casting is the one the interrupted caster must show.
             await ApplyControl(cast, create);
@@ -178,6 +181,7 @@ public static class ForceCastAnimationEngineTests
             await RemoveControl(cast);
 
             var hitPoints = GetCurrentHitPoints(cast.Target);
+            var (forcePoints, stamina) = (Stat.GetCurrentFP(cast.Actor), Stat.GetCurrentStamina(cast.Actor));
             await ctx.ExecuteInCreatureContextAsync(cast.Actor, () => ctx.Assert(
                 UsePerkFeat.TryUseAbility(cast.Actor, cast.Target, FeatType.ThrowLightsaber1, GetLocation(cast.Target)),
                 $"The cast starts: {Ability.GetLastActivationDenialReason()}"));
@@ -187,12 +191,19 @@ public static class ForceCastAnimationEngineTests
             await ctx.DelaySecondsAsync(.5f);
             for (var frame = 0; frame < 30; frame++)
             {
-                ctx.AssertEqual(pose, ReadAnimation(cast.Actor), $"The {name} pose, frame {frame}");
+                var shown = ReadAnimation(cast.Actor);
+                ctx.Assert(hasPose ? shown == pose : shown != cast.Carrier && shown != cast.SaberThrow,
+                    $"The caster leaves the windup for the {name}: animation {shown} on frame {frame}, {pose} without a cast");
                 await ctx.WaitFrameAsync();
             }
             ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(cast.Actor), "The cast is interrupted");
+            ctx.AssertEqual(string.Empty, GetLocalString(cast.Actor, PlaybackToken), "No playback owns the caster");
             ctx.AssertEqual(hitPoints, GetCurrentHitPoints(cast.Target), "The interrupted cast deals no damage");
-            ctx.Log($"{name} pose {pose}");
+            // Points may regenerate meanwhile, but never drop.
+            ctx.Assert(Stat.GetCurrentFP(cast.Actor) >= forcePoints && Stat.GetCurrentStamina(cast.Actor) >= stamina,
+                $"The {name} costs no Force points or stamina: {forcePoints} to {Stat.GetCurrentFP(cast.Actor)}, {stamina} to {Stat.GetCurrentStamina(cast.Actor)}");
+            ctx.Assert(!Recast.IsOnRecastDelay(cast.Actor, recastGroup).Item1, $"The {name} starts no cooldown");
+            ctx.Log($"{name}: pose {pose} without a cast, {ReadAnimation(cast.Actor)} after the interrupted cast");
             await RemoveControl(cast);
         }
     });

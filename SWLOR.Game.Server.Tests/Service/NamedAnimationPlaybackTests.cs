@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service;
@@ -374,6 +375,39 @@ public class NamedAnimationPlaybackTests
 
         playback.IsCurrent(1, token).Should().BeFalse();
         releases.Should().Be(tracked && hasQueuedAction ? 0 : 1);
+    }
+
+    [TestCase("stopped", true)]
+    [TestCase("ran out", true)]
+    [TestCase("replaced by the throw", true)]
+    [TestCase("creature gone", true)]
+    [TestCase("ran out", false)]
+    [TestCase("creature gone", false)]
+    public void AFinishedCastClipIsForgottenButNotTheNextOne(string ending, bool authored)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
+        string Start()
+        {
+            var token = authored ? playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true) : playback.BeginNative(1, 2f);
+            playback.TrackWindup(1, token);
+            return token;
+        }
+        var tracked = (Dictionary<uint, string>)typeof(NamedAnimationPlayback)
+            .GetField("_windupTokens", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
+
+        var first = Start();
+        if (ending == "stopped") playback.StopKeepingQueue(1, first);
+        if (ending == "replaced by the throw") playback.ReplaceWindup(1, () => { });
+        if (ending == "creature gone") runtime.Valid = false;
+        for (var index = 0; index < runtime.Callbacks.Count; index++) runtime.Callbacks[index]();
+        tracked.Should().BeEmpty();
+
+        runtime.Valid = true; runtime.Token = ""; runtime.Callbacks.Clear();
+        Start();
+        var late = runtime.Callbacks.ToArray();
+        var next = Start();
+        foreach (var callback in late) callback();
+        tracked.Should().ContainSingle().Which.Value.Should().Be(next, "late callbacks of an older cast must not forget it");
     }
 
     [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()

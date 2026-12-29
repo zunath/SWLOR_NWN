@@ -70,17 +70,14 @@ public class SittablePlaceableWalkmeshTests
         useNode.X.Should().Be(0f, "the sitter faces straight out of the seat front");
         useNode.Y.Should().BeInRange(-0.1f, -0.01f, "a point past the chair edge lands under the table, and players walking up stall");
 
-        var lines = File.ReadAllLines(walkmesh).Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
-        var verts = lines.FindIndex(parts => parts.Length == 2 && parts[0] == "verts");
-        verts.Should().BeGreaterThan(-1, "the chair models have no walkmesh, so without a box here players walk through the chairs");
-        var corners = lines.Skip(verts + 1).Take(int.Parse(lines[verts][1], CultureInfo.InvariantCulture))
-            .Select(parts => parts.Take(3).Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray()).ToArray();
-        for (var axis = 0; axis < 2; axis++)
-        {
-            corners.Min(corner => corner[axis]).Should().Be(-0.25f);
-            corners.Max(corner => corner[axis]).Should().Be(0.25f);
-        }
-        corners.Max(corner => corner[2]).Should().BeGreaterThan(0.5f);
+        // The chair models have no walkmesh of their own, so the seat keeps the older helper's footprint. A raised box or a smaller
+        // footprint also stopped players walking through, but left them stuck beside the chair instead of walking around it.
+        var (corners, materials) = ReadFootprint(walkmesh);
+        materials.Should().NotBeEmpty().And.OnlyContain(material => material == "7", "the chair must stop players walking through it");
+        corners.Min(corner => corner.X).Should().BeApproximately(-0.447f, 0.001f);
+        corners.Max(corner => corner.X).Should().BeApproximately(0.612f, 0.001f);
+        corners.Min(corner => corner.Y).Should().BeApproximately(-0.396f, 0.001f);
+        corners.Max(corner => corner.Y).Should().BeApproximately(0.578f, 0.001f);
     }
 
     [Test]
@@ -304,7 +301,15 @@ public class SittablePlaceableWalkmeshTests
     [Test]
     public void CurvedWardrobe_BlocksWalkingThroughIt()
     {
-        var path = StructureWalkmesh(FindRoot(), StructureType.WardrobeCurvedWhite);
+        var (verts, materials) = ReadFootprint(StructureWalkmesh(FindRoot(), StructureType.WardrobeCurvedWhite));
+
+        materials.Should().NotBeEmpty().And.OnlyContain(material => material == "7", "every face of the cabinet's footprint is non-walkable");
+        (verts.Max(v => v.X) - verts.Min(v => v.X)).Should().BeGreaterThan(2.0f, "the cabinet is 2.1 m wide");
+        (verts.Max(v => v.Y) - verts.Min(v => v.Y)).Should().BeGreaterThan(0.75f, "the cabinet is 0.8 m deep");
+    }
+
+    private static (List<(float X, float Y)> Verts, List<string> Materials) ReadFootprint(string path)
+    {
         var verts = new List<(float X, float Y)>();
         var materials = new List<string>();
         var section = string.Empty;
@@ -317,9 +322,7 @@ public class SittablePlaceableWalkmeshTests
             else if (section == "faces") materials.Add(parts[^1]);
         }
 
-        materials.Should().NotBeEmpty().And.OnlyContain(material => material == "7", "every face of the cabinet's footprint is non-walkable");
-        (verts.Max(v => v.X) - verts.Min(v => v.X)).Should().BeGreaterThan(2.0f, "the cabinet is 2.1 m wide");
-        (verts.Max(v => v.Y) - verts.Min(v => v.Y)).Should().BeGreaterThan(0.75f, "the cabinet is 0.8 m deep");
+        return (verts, materials);
     }
 
     private static string StructureWalkmesh(string root, StructureType type)

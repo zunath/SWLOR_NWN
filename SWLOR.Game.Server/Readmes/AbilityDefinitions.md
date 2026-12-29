@@ -85,6 +85,9 @@ private static void SmokeBomb(AbilityBuilder builder)
 - `HasRecastDelay(RecastGroup, float)` - Sets cooldown
 - `HasMaxRange(float)` - Sets maximum range
 - `UsesAnimation(Animation)` - Sets casting animation
+- `UsesImmediateAuthoredAnimation()` - Plays the catalog clip from the start of the cast at its own speed
+- `ReleasesAuthoredAnimationAtCastEnd(float)` - Plays the catalog clip from the start of the cast, paced so the release pose at that clip time lands as the cast ends; pass `playImpactAnimation: false` to the combat impact
+- `HasCastReleaseAction(float, Action)` - Starts a native release motion that long before the cast ends (Throw Lightsaber)
 
 ### 2. Weapon Abilities
 

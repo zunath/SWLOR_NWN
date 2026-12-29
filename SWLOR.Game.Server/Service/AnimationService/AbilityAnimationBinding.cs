@@ -8,10 +8,28 @@ namespace SWLOR.Game.Server.Service.AnimationService;
 /// <summary>Connects catalog motions to exact feat ranks without changing ability mechanics.</summary>
 public static class AbilityAnimationBinding
 {
-    /// <summary>Opt-in cast gestures finish before combat resumes; an instant cast has no windup.</summary>
-    public static float? ImmediateDuration(AbilityDetail ability, float castWindow) =>
-        !ability.FitsAuthoredAnimationToCastWindow ? null :
-        !float.IsFinite(castWindow) || castWindow <= 0f ? 0f : Math.Min(ability.AuthoredAnimation.Duration, castWindow);
+    /// <summary>Fastest playback of a release-paced clip, so a shortened or instant cast stays readable.</summary>
+    public const float MaxReleasePlaybackSpeed = 2f;
+
+    /// <summary>
+    /// Opt-in cast gestures finish before combat resumes; an instant cast has no windup.
+    /// A release-paced gesture instead reaches its release pose when the cast (less any release lead) ends.
+    /// </summary>
+    public static float? ImmediateDuration(AbilityDetail ability, float castWindow)
+    {
+        if (!ability.FitsAuthoredAnimationToCastWindow) return null;
+        var window = float.IsFinite(castWindow) ? Math.Max(0f, castWindow) : 0f;
+        if (ability.AuthoredAnimationReleaseSeconds is not { } release)
+            return Math.Min(ability.AuthoredAnimation.Duration, window);
+        if (ability.CastReleaseAction != null)
+        {
+            // The release action takes over from this windup, so without time to wind up only the release plays.
+            window -= ability.CastReleaseLeadSeconds;
+            if (window <= 0f) return 0f;
+        }
+        return Math.Max(ability.AuthoredAnimation.Duration * window / release,
+            ability.AuthoredAnimation.Duration / MaxReleasePlaybackSpeed);
+    }
 
     public static AnimationClip ActivationClip(AbilityDetail ability, bool isPlayer, float? animationWindow = null, bool equipmentCompatible = true) =>
         !equipmentCompatible || ability.HasGeneratedAnimationBinding && (!isPlayer || !ability.UsesImmediateAuthoredAnimation && animationWindow.HasValue &&

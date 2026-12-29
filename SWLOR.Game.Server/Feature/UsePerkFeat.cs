@@ -1067,6 +1067,18 @@ namespace SWLOR.Game.Server.Feature
                 return;
             }
             Activity.SetBusy(activator, ActivityStatusType.AbilityActivation);
+            // Scheduled before completion, so an instant cast still starts its release motion ahead of the impact.
+            if (ability.CastReleaseAction != null)
+            {
+                DelayCommand(Math.Max(0f, activationDelay - ability.CastReleaseLeadSeconds), () =>
+                {
+                    // A caster that moved since the last periodic check must not release.
+                    if (activationDelay > 0f)
+                        CheckForActivationInterruption(activationId, position, repeat: false);
+                    if (GetLocalInt(activator, activationId) == (int)ActivationStatus.Started && GetCurrentHitPoints(activator) > 0)
+                        ability.CastReleaseAction(activator, target, targetLocation);
+                });
+            }
             DelayCommand(activationDelay, () =>
             {
                 // A short cast can finish before the periodic movement check. Recheck at

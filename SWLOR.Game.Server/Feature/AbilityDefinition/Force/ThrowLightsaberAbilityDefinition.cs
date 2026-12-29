@@ -20,6 +20,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         private const float RangeMeters = 15f;
         private const float PathWidthMeters = 2.5f;
         private const float PathBoundaryToleranceMeters = 0.001f;
+        // The authored clip reaches the cocked throwing pose here, and the native throw starts from that pose.
+        private const float WindupSeconds = 0.15f;
+        // At double speed the native throw frees the blade from the hand this long after it starts.
+        private const float ThrowLeadSeconds = 0.2f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -69,6 +73,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .CombatImpactDamageAbility(AbilityType.Willpower)
                 .UsesImpactAnimation(Animation.SaberThrow)
                 .PreservesNativeAnimationChoreography()
+                .ReleasesAuthoredAnimationAtCastEnd(WindupSeconds)
+                .HasCastReleaseAction(ThrowLeadSeconds, PlayThrowLightsaberAnimation)
                 // Reserve the native start, one loop, and end for tester replay timing.
                 .UsesNativeAnimationPreview(Animation.SaberThrow, 3.833f, 2f)
                 .DisplaysVisualEffectWhenActivating()
@@ -98,8 +104,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             int baseDamage,
             int maxTargets)
         {
-            PlayThrowLightsaberAnimation(activator, target, targetLocation);
-
             var weaponDamageAdjustment = GetEquippedWeaponDamageAdjustment(activator);
             var foundTarget = false;
             foreach (var hitTarget in GetPathTargets(activator, target, targetLocation, maxTargets))

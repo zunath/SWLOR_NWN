@@ -21,6 +21,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         private const int Rank1BaseDamage = 16;
         private const int Rank2BaseDamage = 30;
         private const int Rank3BaseDamage = 44;
+        // The hands finish their thrust 1.1 seconds into the clip.
+        private const float ReleaseSeconds = 1.1f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -86,14 +88,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .Create(feat, PerkType.RadiantLance)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.None)
                 .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Imp_Sunstrike)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name(name)
                 .Level(level)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.RadiantLance, cooldown)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .DisplaysVisualEffectWhenActivating()
                 .PlaysSoundOnImpact("ksfx_beam")
                 .IsAreaAbility()
@@ -133,7 +135,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 {
                     if (level == 3)
                         LaunchRadiantLance(activator, geometry);
-                });
+                },
+                playImpactAnimation: false);
         }
 
         private static System.Numerics.Vector3 GetProjectileEndpoint(TelegraphGeometry geometry)

@@ -17,7 +17,7 @@ public class GuiWindowGeometryTests
     [TestCase(1136, 1020, 0, 1020f)]
     [TestCase(1136, 1020, 100, 1020f)]
     [TestCase(1280, 720, 140, 720f, Description = "This client draws at 100% whatever the setting, so 140 proves nothing.")]
-    [TestCase(1136, 1020, 50, 2040f)]
+    [TestCase(1136, 1020, 50, 1020f, Description = "The client never draws below 100%, whatever the setting.")]
     public void AnUnmeasuredScreen_NeverMakesAWindowThatFitsSmaller(int width, int height, int scale, float expected)
     {
         OnScreen(width, height, scale).LargestHeight.Should().Be(expected);
@@ -45,6 +45,16 @@ public class GuiWindowGeometryTests
         var fit = OnScreen(1136, 1020, 200);
 
         fit.Measure(new GuiRectangle(x, y, width, height)).Should().BeFalse();
+        fit.LargestHeight.Should().Be(1020f);
+    }
+
+    [Test]
+    public void ASettingBelowTheClientsLowestScale_IsDrawnAtOneHundredPercent()
+    {
+        var fit = OnScreen(1136, 1020, 50);
+
+        fit.Measure(new GuiRectangle(0f, -510f, 650f, 3060f)).Should().BeFalse("no client draws at 50%");
+        fit.Measure(new GuiRectangle(0f, -120f, 650f, 1140f)).Should().BeTrue();
         fit.LargestHeight.Should().Be(1020f);
     }
 

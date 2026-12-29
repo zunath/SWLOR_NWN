@@ -203,17 +203,41 @@ public class GuiGeometryReportTests
         ShouldBe(_client.Saved, 0f, 419f, 650f, 600f);
     }
 
-    [Test]
-    public void AResizeToTheNudgedHeight_LosesOneUnitAtMost()
+    [TestCase(90f, 80f, 650f, 600f, Description = "Moved")]
+    [TestCase(0f, 0f, 650f, 640f, Description = "Resized")]
+    [TestCase(0f, 0f, 700f, 600f, Description = "Widened")]
+    [TestCase(90f, 80f, 700f, 640f, Description = "Moved and resized")]
+    public void ALateRedrawReport_DoesNotUndoWhatThePlayerDid(float x, float y, float width, float height)
     {
         _client.Open(0f, 0f, 650f, 600f);
-        _client.Report(0f, 0f, 650f, 640f);
-        ShouldBe(_client.Saved, 0f, 0f, 650f, 640f);
+        _client.Report(x, y, width, height);
+
+        for (var report = 0; report < 5; report++)
+        {
+            _client.Report(0f, 0f, 650f, 601f);
+            ShouldBe(_client.Saved, x, y, width, height);
+        }
+    }
+
+    [Test]
+    public void ANudgedReportInAnotherPlace_MovesTheWindowWithoutGrowingIt()
+    {
+        _client.Open(0f, 0f, 650f, 600f);
 
         for (var report = 0; report < 50; report++)
-            _client.Report(0f, 0f, 650f, 601f);
+            _client.Report(90f, 80f, 650f, 601f);
 
-        ShouldBe(_client.Saved, 0f, 0f, 650f, 600f);
+        ShouldBe(_client.Saved, 90f, 80f, 650f, 600f);
+    }
+
+    [Test]
+    public void AResizeOneUnitPastTheNudge_IsKept()
+    {
+        _client.Open(0f, 0f, 650f, 600f);
+        _client.Report(0f, 0f, 650f, 601f);
+        _client.Report(0f, 0f, 650f, 602f);
+
+        ShouldBe(_client.Saved, 0f, 0f, 650f, 602f);
     }
 
     [Test]
@@ -281,6 +305,73 @@ public class GuiGeometryReportTests
         ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
         ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
         ((int)_client.DelayedCount).Should().Be(0);
+    }
+
+    [TestCase(0f, 0f, 0f, 0f, Description = "A relayout")]
+    [TestCase(0f, 40f, 650f, 1001f, Description = "The redraw nudge")]
+    [TestCase(0f, 40f, 650f, 1000f, Description = "The redraw undo")]
+    public void ReportsOfTheServersOwnRedraw_DoNotLoseAPushThatWaitsForTheScreen(float x, float y, float width, float height)
+    {
+        _client.SetScreen(0, 0, 0);
+        _client.Open(0f, 40f, 650f, 1000f);
+        _client.Report(0f, -420f, 650f, 1000f);
+        _client.Report(x, y, width, height);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
+
+        _client.SetScreen(1920, 1080, 150);
+        _client.RunDelayed();
+
+        ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
+        ShouldBe(_client.LastSent, 0f, 0f, 650f, 720f);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
+    }
+
+    [Test]
+    public void APlayersReportAfterAPush_IsKeptWhenTheScreenBecomesKnown()
+    {
+        _client.SetScreen(0, 0, 0);
+        _client.Open(0f, 40f, 650f, 1000f);
+        _client.Report(0f, -420f, 650f, 1000f);
+        _client.Report(30f, 50f, 650f, 500f);
+
+        _client.SetScreen(1920, 1080, 150);
+        _client.RunDelayed();
+
+        ShouldBe(_client.Shown, 30f, 50f, 650f, 500f);
+        ShouldBe(_client.Saved, 30f, 50f, 650f, 500f);
+        ((int)_client.DelayedCount).Should().Be(0);
+    }
+
+    [Test]
+    public void AnUnknownWidth_DoesNotKeepTheTitleBarOffTheScreen()
+    {
+        _client.SetScreen(0, 1080, 150);
+        _client.Open(0f, 40f, 650f, 1000f);
+
+        _client.Report(0f, -420f, 650f, 1000f);
+
+        ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
+        ((int)_client.DelayedCount).Should().Be(0);
+    }
+
+    [Test]
+    public void AScreenThatNeverBecomesKnown_IsNotAskedForForever()
+    {
+        _client.SetScreen(0, 0, 0);
+        _client.Open(0f, 40f, 650f, 1000f);
+        _client.Report(0f, -420f, 650f, 1000f);
+
+        var retries = 0;
+        for (; (int)_client.DelayedCount > 0 && retries < 1000; retries++)
+            _client.RunDelayed();
+
+        retries.Should().Be(30);
+        ShouldBe(_client.Saved, 0f, 40f, 650f, 1000f);
+
+        _client.SetScreen(1920, 1080, 150);
+        _client.Report(0f, -420f, 650f, 1000f);
+        ShouldBe(_client.Shown, 0f, 0f, 650f, 720f);
     }
 
     [Test]

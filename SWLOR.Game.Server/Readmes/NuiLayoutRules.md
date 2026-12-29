@@ -255,7 +255,7 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   fits opens exactly where it was. Positions are screen pixels; sizes are UI-scale units.
 - `GuiScale` is the player's setting, not the scale the client draws at. The client lowers it on
   a small game window: a setting of 200 is drawn at 100% at 1280x720, 120% at 1136x1020, 150% at
-  1920x1080 and 200% at 2560x1440. Never shrink a window because of `GuiScale`; `GuiScreenFit.Measure`
+  1920x1080 and 200% at 2560x1440. It never draws below 100%. Never shrink a window because of `GuiScale`; `GuiScreenFit.Measure`
   reads the real scale from the client's push. The screen size can still be unknown when a window
   opens, so a pushed window is checked again until the client reports it.
 - A view model that enforces a minimum size limits it with `HeightOnScreen` or `WidthOnScreen`,
@@ -264,8 +264,8 @@ few seconds was corrected by a later report; one closed sooner kept the extra pi
   the player chose on a large one. Once the player resizes the window, the earlier size is
   forgotten. To put a window back to its default, call `ResetGeometry`, which forgets it too.
 - The redraw nudge (`GuiRedrawNudge`) sends a copy one unit taller and never changes `Geometry`.
-  The client reports the taller window too, usually last, so that height is always read as the
-  real one.
+  The client reports the taller window too, usually last. That exact rectangle is ignored; the
+  taller height reported in another place is read as the real one.
 - Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
   player's window cannot change the default for everyone.
 

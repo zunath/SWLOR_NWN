@@ -10,14 +10,16 @@ namespace SWLOR.Game.Server.Service.GuiService
     /// can only be pushed against one edge. When that is the bottom edge, the title bar and its close button end up
     /// above the top of the screen, where the player can neither move nor close the window.
     /// The client draws at the UI scale the player set only when its screen is large enough, and reports the setting
-    /// either way. A screen's real scale is therefore only known once a window has been pushed (<see cref="Measure"/>).
+    /// either way. It never draws below 100%, whatever the setting. A screen's real scale is therefore only known once a
+    /// window has been pushed (<see cref="Measure"/>).
     /// </remarks>
     public sealed class GuiScreenFit
     {
         private const float ScaleTolerance = 0.01f;
 
-        // While the client has not reported its UI scale, anything above this is a bad report rather than a scale.
-        private const float HighestUnknownScale = 4f;
+        // The scales the client can draw at. A setting outside them is brought back between them.
+        private const float LowestScale = 1f;
+        private const float HighestScale = 4f;
 
         private readonly GuiScreenFitAxis _horizontal = new();
         private readonly GuiScreenFitAxis _vertical = new();
@@ -30,15 +32,15 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// <summary>The tallest window that fits, in units of the UI scale.</summary>
         public float LargestHeight => LargestSize(_screen.Height);
 
-        /// <summary>Whether the client has reported the size of its screen.</summary>
-        public bool IsScreenKnown => _screen.Width > 0 && _screen.Height > 0;
+        /// <summary>Whether the client has reported how tall its screen is, which is all <see cref="Measure"/> needs.</summary>
+        public bool IsHeightKnown => _screen.Height > 0;
 
         /// <summary>
         /// Sets the screen windows must fit, as the client reports it. A changed screen has to be measured again.
         /// </summary>
         /// <param name="width">The width of the game window in pixels, or 0 or less while unknown.</param>
         /// <param name="height">The height of the game window in pixels, or 0 or less while unknown.</param>
-        /// <param name="scalePercent">The UI scale the player set, in percent, or 0 or less while unknown.</param>
+        /// <param name="scalePercent">The UI scale the player set, in percent, or 0 or less while it picks one itself or has not reported it.</param>
         public void SetScreen(int width, int height, int scalePercent)
         {
             var screen = (width, height, scalePercent);
@@ -66,9 +68,9 @@ namespace SWLOR.Game.Server.Service.GuiService
 
             var scale = (_screen.Height - reported.Y) / reported.Height;
             var highestScale = _screen.ScalePercent > 0
-                ? System.Math.Max(1f, _screen.ScalePercent / 100f)
-                : HighestUnknownScale;
-            if (scale < 1f - ScaleTolerance || scale > highestScale + ScaleTolerance)
+                ? System.Math.Clamp(_screen.ScalePercent / 100f, LowestScale, HighestScale)
+                : HighestScale;
+            if (scale < LowestScale - ScaleTolerance || scale > highestScale + ScaleTolerance)
                 return false;
 
             _measuredScale = scale;
@@ -81,8 +83,7 @@ namespace SWLOR.Game.Server.Service.GuiService
                 return float.MaxValue;
 
             // Until it is measured, assume the lowest scale, so that a window which fits is never made smaller.
-            var setScale = _screen.ScalePercent > 0 ? _screen.ScalePercent / 100f : 1f;
-            var scale = _measuredScale ?? System.Math.Min(1f, setScale);
+            var scale = _measuredScale ?? LowestScale;
             return (float)System.Math.Floor(screenPixels / scale + ScaleTolerance);
         }
 

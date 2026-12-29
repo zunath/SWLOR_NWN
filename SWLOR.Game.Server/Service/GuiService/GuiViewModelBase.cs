@@ -46,7 +46,9 @@ namespace SWLOR.Game.Server.Service.GuiService
         private readonly GuiScreenFit _screenFit = new();
         // Seconds between checks for the size of a client's screen, while a window waits to be fitted to it.
         private const float UnknownScreenRetrySeconds = 1f;
-        private bool _isWaitingForScreen;
+        private const int UnknownScreenRetries = 30;
+        // The window as the client pushed it off the screen, kept until the size of that screen is known.
+        private GuiRectangle _pushedWindow;
         // Binds sent while a layout was held, re-sent once their controls exist.
         private readonly HashSet<string> _bindsSentWhileHeld = new();
 
@@ -102,23 +104,46 @@ namespace SWLOR.Game.Server.Service.GuiService
                 GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiScale));
         }
 
-        // The bind keeps the client's last report, so reading it again later is enough.
-        private void ReadGeometryAgainLater()
+        // Keeps the push itself, because the bind can hold another report by the time the screen is known.
+        private void FitWhenScreenIsKnown(GuiRectangle pushed)
         {
-            if (_isWaitingForScreen)
-                return;
+            var isWaiting = _pushedWindow != null;
+            _pushedWindow = pushed;
+            if (!isWaiting)
+                RetryPushedWindow(UnknownScreenRetries);
+        }
 
-            _isWaitingForScreen = true;
+        private void RetryPushedWindow(int retriesLeft)
+        {
             var token = WindowToken;
             DelayCommand(UnknownScreenRetrySeconds, () =>
             {
-                if (WindowToken != token)
+                if (WindowToken != token || _pushedWindow == null)
                     return;
 
-                _isWaitingForScreen = false;
+                ReadScreen();
+                if (Gui.IsWindowOpen(Player, WindowType) && !_screenFit.IsHeightKnown && retriesLeft > 1)
+                {
+                    RetryPushedWindow(retriesLeft - 1);
+                    return;
+                }
+
+                var pushed = _pushedWindow;
+                _pushedWindow = null;
                 if (Gui.IsWindowOpen(Player, WindowType))
-                    UpdatePropertyFromClient(nameof(Geometry));
+                    FitPushedWindow(pushed);
             });
+        }
+
+        // The push shows the scale. Its place and size are no choice of the player's, so they are not used for more.
+        private bool FitPushedWindow(GuiRectangle pushed)
+        {
+            if (!_screenFit.Measure(pushed))
+                return false;
+
+            Geometry = _screenFit.Fit(Geometry);
+            OnClientPropertyUpdated(nameof(Geometry));
+            return true;
         }
 
         /// <summary>
@@ -334,7 +359,7 @@ namespace SWLOR.Game.Server.Service.GuiService
             _groupLayouts.Clear();
             _watchedProperties.Clear();
             _pressHold.Reset();
-            _isWaitingForScreen = false;
+            _pushedWindow = null;
             _bindsSentWhileHeld.Clear();
             Player = player;
             WindowToken = windowToken;
@@ -413,12 +438,9 @@ namespace SWLOR.Game.Server.Service.GuiService
             var value = _converter.ToObject(json, property.Type);
             var currentValue = GetType().GetProperty(propertyName)?.GetValue(this);
 
-            // The client transiently reports a 0x0 geometry while it relayouts a window
-            // (e.g. during the ChangePartialView redraw nudges). Accepting it corrupts the
-            // server-side geometry: a pending redraw nudge can then push a negative height
-            // (client shows "constraint can not be satisfied"), or - if no server push
-            // follows - the window permanently collapses to a bare title bar. Reject the
-            // degenerate rect and re-assert the last known-good geometry instead.
+            // The client transiently reports a 0x0 geometry while it relayouts a window (e.g. during the
+            // ChangePartialView redraw nudges). Accepting it would make 0x0 the window's own geometry, which the
+            // redraw then sends back, and the window collapses to a bare title bar. Send the last good geometry instead.
             if (propertyName == nameof(Geometry) &&
                 value is GuiRectangle degenerateCheck &&
                 (degenerateCheck.Width < 1f || degenerateCheck.Height < 1f))
@@ -429,23 +451,26 @@ namespace SWLOR.Game.Server.Service.GuiService
 
             if (propertyName == nameof(Geometry) && value is GuiRectangle reported)
             {
-                value = _nudge.RemoveFrom(reported);
+                if (_nudge.IsOwnReport(reported))
+                    return;
+
+                var withoutNudge = _nudge.RemoveFrom(reported);
+                value = withoutNudge;
                 ReadScreen();
 
                 // The push is not the player's doing, so the window keeps its geometry until it can be fitted.
-                if (GuiScreenFit.IsPushedOffTop(reported) && !_screenFit.IsScreenKnown)
+                if (GuiScreenFit.IsPushedOffTop(reported) && !_screenFit.IsHeightKnown)
                 {
-                    ReadGeometryAgainLater();
+                    FitWhenScreenIsKnown(reported);
                     return;
                 }
 
-                // The report as it came shows the scale. Its size is no choice of the player's, so it is not used for more.
-                if (_screenFit.Measure(reported))
-                {
-                    Geometry = _screenFit.Fit(Geometry);
-                    OnClientPropertyUpdated(propertyName);
+                // A report of the geometry the server just sent is no news about a push that still waits.
+                if (!withoutNudge.HasSameBounds(Geometry))
+                    _pushedWindow = null;
+
+                if (FitPushedWindow(reported))
                     return;
-                }
             }
 
             _propertyValues[propertyName].Value = value;

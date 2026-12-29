@@ -6,24 +6,38 @@ namespace SWLOR.Game.Server.Service.GuiService
     /// The short height change that makes the client draw a new layout, kept out of the window's real size.
     /// </summary>
     /// <remarks>
-    /// The server sends the taller window and, a tick later, the real one. The client reports both, in any order and
-    /// possibly after pushing the taller one, so the taller height is always read as the real one. A player who resizes
-    /// the window to exactly that height loses one unit. That cannot add up, because it is only ever taken off once.
+    /// The server sends the taller window and, a tick later, the real one. The client reports both, in any order. The
+    /// taller window reported exactly as it was sent is no news (<see cref="IsOwnReport"/>). Reported in another place,
+    /// because the client pushed it or the player moved it, only its height is the nudge's (<see cref="RemoveFrom"/>).
+    /// A player who resizes a window by exactly the nudge is not told apart from it, which costs one unit at most once.
     /// </remarks>
     public sealed class GuiRedrawNudge
     {
         private const float Growth = 1f;
         private const float Tolerance = 0.01f;
 
-        private float? _realHeight;
+        // The window as it was before the nudge.
+        private GuiRectangle _nudged;
 
         /// <summary>
         /// Returns the taller rectangle to send. The window's own geometry is left alone.
         /// </summary>
         public GuiRectangle Apply(GuiRectangle geometry)
         {
-            _realHeight = geometry.Height;
+            _nudged = geometry.Copy();
             return WithHeight(geometry, geometry.Height + Growth);
+        }
+
+        /// <summary>
+        /// Whether the client only reports the taller rectangle the server sent. However late it arrives, it says nothing
+        /// about what the player did.
+        /// </summary>
+        public bool IsOwnReport(GuiRectangle reported)
+        {
+            return HasNudgedHeight(reported) &&
+                   IsSame(reported.X, _nudged.X) &&
+                   IsSame(reported.Y, _nudged.Y) &&
+                   IsSame(reported.Width, _nudged.Width);
         }
 
         /// <summary>
@@ -31,7 +45,7 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// </summary>
         public GuiRectangle RemoveFrom(GuiRectangle reported)
         {
-            return IsNudged(reported) ? WithHeight(reported, _realHeight.Value) : reported;
+            return HasNudgedHeight(reported) ? WithHeight(reported, _nudged.Height) : reported;
         }
 
         /// <summary>
@@ -39,13 +53,18 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// </summary>
         public void Observe(GuiRectangle geometry)
         {
-            if (IsNudged(geometry))
-                _realHeight = null;
+            if (HasNudgedHeight(geometry))
+                _nudged = null;
         }
 
-        private bool IsNudged(GuiRectangle geometry)
+        private bool HasNudgedHeight(GuiRectangle geometry)
         {
-            return _realHeight != null && System.Math.Abs(geometry.Height - _realHeight.Value - Growth) < Tolerance;
+            return _nudged != null && IsSame(geometry.Height, _nudged.Height + Growth);
+        }
+
+        private static bool IsSame(float left, float right)
+        {
+            return System.Math.Abs(left - right) < Tolerance;
         }
 
         private static GuiRectangle WithHeight(GuiRectangle geometry, float height)

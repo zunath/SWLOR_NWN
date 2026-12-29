@@ -93,6 +93,7 @@ public static class ForceCastAnimationEngineTests
         var (oldLineHitPoints, newLineHitPoints) = (GetCurrentHitPoints(oldLine), GetCurrentHitPoints(newLine));
         var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber3, 1.9f, LateInCast, () => SidestepInView(cast, newLine));
         ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow), $"The cast completes and throws: {Describe(frames)}");
+        cast.AssertNeverPlays(frames.Where(frame => frame.Casting), cast.SaberThrow, "The blade does not leave before the sidestep");
         var line = GetPosition(cast.Target) - GetPosition(cast.Actor);
         var expected = MathF.Atan2(line.Y, line.X) * 180f / MathF.PI;
         var off = MathF.Abs((GetFacing(cast.Actor) - expected + 540f) % 360f - 180f);
@@ -123,11 +124,16 @@ public static class ForceCastAnimationEngineTests
         await AssertMoves(cast);
     });
 
-    [EngineTest("A move queued during Force Judgment happens after its clip", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    [EngineTest("A move queued during Force Judgment happens after its clip when the fight ends meanwhile", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task QueuedMoveFollowsJudgment(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
         await cast.StartAndWatch(FeatType.ForceJudgment1, 2f, EarlyInCast, () => QueueMove(cast));
         ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The cast deals its damage");
+        // A clip that runs out returns a creature to its idle pose only out of combat, and playing that erases the queue.
+        ctx.Log($"In combat after the cast: {GetIsInCombat(cast.Actor)}");
+        await ctx.ExecuteInCreatureContextAsync(cast.Actor, () =>
+            NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(cast.Actor).AsNWSCreature().SetCombatState(0));
+        ctx.Assert(!GetIsInCombat(cast.Actor), "The fight is over before the clip is");
         await AssertMoves(cast);
     });
 

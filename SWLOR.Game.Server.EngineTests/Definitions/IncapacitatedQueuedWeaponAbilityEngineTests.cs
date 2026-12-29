@@ -267,6 +267,33 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally { restoreImpacts(); ResetObservation(); }
         }
 
+        [EngineTest("A dazed attacker's captured shot held past the native deadline still delivers on arrival", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task CapturedShotOutlastsNativeDeadline(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var restoreImpacts = CountImpacts(attacker);
+            Action arrival = null;
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                    arrival = UsePerkFeat.CaptureQueuedWeaponAbilityHit(attacker, target, main);
+                    ctx.Assert(arrival != null, "The shot captures the queued ability at launch");
+                    ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
+                });
+                // Past the native deadline (flight time plus three seconds): a captured shot reports its own arrival.
+                await ctx.DelaySecondsAsync(4f);
+                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The captured shot keeps its ability past the native deadline");
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => arrival());
+                ctx.AssertEqual(1, _impacts, "The captured shot delivers the ability once");
+                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Nothing is left queued.");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
         [EngineTest("Daze inside an unrelated ability impact cancels a queued weapon ability at once", Category = "Ability", TimeoutSeconds = 60f)]
         public static async Task DazeInsideUnrelatedImpactCancelsQueue(EngineTestContext ctx)
         {

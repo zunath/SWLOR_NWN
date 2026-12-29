@@ -16,7 +16,7 @@ public class PilotingOrderStatusNamesTests
 {
     private const int CustomTlkOffset = 16777216;
 
-    // The rank badge covers pixels 21-28 of the 32x32 icon, counted from the top left.
+    // The badge covers pixels 21-28 of the 32x32 icon, counted from the top left.
     private const int BadgeStart = 21;
     private const int BadgeEnd = 29;
     private static readonly string Root = FindRepositoryRoot();
@@ -73,7 +73,7 @@ public class PilotingOrderStatusNamesTests
     }
 
     [Test]
-    public void EveryOrderIcon_HasItsOwnEffectIconRow_WithTheFeatsNameAndArtwork()
+    public void EveryOrderIcon_HasItsOwnEffectIconRow_WithTheFeatsNameArtworkAndABadge()
     {
         var effectIcons = Read2da("effecticons.2da");
         var feats = Read2da("feat.2da");
@@ -93,11 +93,11 @@ public class PilotingOrderStatusNamesTests
             text[int.Parse(row[3]) - CustomTlkOffset].Should().Be(abilities[order.Order].Name);
             row[2].Length.Should().BeLessThanOrEqualTo(16);
 
-            // The feat's artwork, with a rank badge in the bottom-right corner when the order has ranks.
+            // The feat's artwork with a badge in the bottom-right corner: the rank, or a check for an order without ranks.
             var icon = ReadIcon(row[2]);
             var artwork = ReadIcon(feat[4]);
             var badge = ReadBadge(icon);
-            badge.SequenceEqual(ReadBadge(artwork)).Should().Be(!order.Ranked, row[2]);
+            badge.Should().NotEqual(ReadBadge(artwork), $"{row[2]} must differ from the ability icon");
             WithoutBadge(icon).Should().Equal(WithoutBadge(artwork), row[2]);
             if (order.Ranked)
                 badges.Add(Convert.ToHexString(badge)).Should().BeTrue($"{row[2]} shows its own rank");

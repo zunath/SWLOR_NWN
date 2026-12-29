@@ -15,15 +15,18 @@ public sealed class SwlorAreaViewportMaterialProvider :
     IAreaViewportMaterialProvider,
     IAreaViewportMeshMetadataProvider
 {
-    // Every custom color composes a full texture, so color editing must not keep them all.
-    private const int MaxCachedAuthoredMasks = 16;
+    // Every hood color composes a full texture. The viewport keeps each one it was given until the
+    // revision changes, so this many new colors release them all and it asks again for those in use.
+    private const int MaxNewAuthoredMasks = 16;
+    private const int MaxReleasedAuthoredMasks = 64;
 
     private readonly ResourceIndex _resources;
     private readonly object _cacheLock = new();
     private readonly Dictionary<string, MtrDocument?> _parsedMaterialCache =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TextureSurfaceKey, CachedTextureSurface?> _textureCache = new();
-    private readonly LinkedList<TextureSurfaceKey> _authoredMaskOrder = new();
+    private readonly HashSet<TextureSurfaceKey> _authoredMasks = new();
+    private readonly List<TextureSurfaceKey> _releasedAuthoredMasks = new();
     private readonly Dictionary<SurfaceKey, ResolvedSurface?> _surfaceCache = new();
     private long _revision;
 
@@ -49,7 +52,8 @@ public sealed class SwlorAreaViewportMaterialProvider :
         {
             _parsedMaterialCache.Clear();
             _textureCache.Clear();
-            _authoredMaskOrder.Clear();
+            _authoredMasks.Clear();
+            _releasedAuthoredMasks.Clear();
             _surfaceCache.Clear();
         }
         Interlocked.Increment(ref _revision);
@@ -232,16 +236,10 @@ public sealed class SwlorAreaViewportMaterialProvider :
             $"{savedColor}|{paletteColor}");
         lock (_cacheLock)
         {
-            _authoredMaskOrder.Remove(key);
-            _authoredMaskOrder.AddFirst(key);
             if (_textureCache.TryGetValue(key, out var cached))
                 return cached?.Pixels;
 
-            if (_authoredMaskOrder.Count > MaxCachedAuthoredMasks)
-            {
-                _textureCache.Remove(_authoredMaskOrder.Last!.Value);
-                _authoredMaskOrder.RemoveLast();
-            }
+            ReleaseAuthoredMasksBefore(key);
 
             CachedTextureSurface? surface;
             try
@@ -260,6 +258,28 @@ public sealed class SwlorAreaViewportMaterialProvider :
             _textureCache.Add(key, surface);
             return surface?.Pixels;
         }
+    }
+
+    private void ReleaseAuthoredMasksBefore(TextureSurfaceKey key)
+    {
+        // A recently released color that is asked for again is probably still on screen. Counting it as
+        // new would make an area with many hood colors release and compose them every frame.
+        if (!_releasedAuthoredMasks.Contains(key) &&
+            _authoredMasks.Count(mask => !_releasedAuthoredMasks.Contains(mask)) >= MaxNewAuthoredMasks)
+        {
+            foreach (var mask in _authoredMasks)
+            {
+                _textureCache.Remove(mask);
+                _releasedAuthoredMasks.Remove(mask);
+                _releasedAuthoredMasks.Add(mask);
+            }
+            _releasedAuthoredMasks.RemoveRange(
+                0, Math.Max(0, _releasedAuthoredMasks.Count - MaxReleasedAuthoredMasks));
+            _authoredMasks.Clear();
+            Interlocked.Increment(ref _revision);
+        }
+
+        _authoredMasks.Add(key);
     }
 
     private RgbaImage? LoadAuthoredReflection(MtrDocument material)

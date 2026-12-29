@@ -568,7 +568,7 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public void HelmetTwoTwoThree_ViewportKeepsOnlyRecentHoodColors()
+        public void HelmetTwoTwoThree_ViewportReleasesOldHoodColors()
         {
             var viewport = new SwlorAreaViewportMaterialProvider(BuildHakOnlyIndex());
             // Even colors are preset dyes and odd ones custom, each over its own preset.
@@ -598,28 +598,72 @@ namespace SWLOR.Toolset.Tests
                 null,
                 default)).Diffuse!;
 
+            // The packaged viewport resolves a request once and keeps its texture until the revision changes.
+            var uploaded = new Dictionary<int, RgbaImage>();
+            var observed = viewport.Revision;
+            void DrawFrame(params int[] visible)
+            {
+                if (viewport.Revision != observed)
+                {
+                    uploaded.Clear();
+                    observed = viewport.Revision;
+                }
+
+                foreach (var color in visible)
+                {
+                    if (!uploaded.ContainsKey(color))
+                        uploaded[color] = Hood(color);
+                }
+            }
+
             const int Limit = 16;
-            var first = Hood(0);
+            DrawFrame(0);
             var shared = viewport.CachedTextureCount - 1;
-            var hoods = new[] { first }.Concat(Enumerable.Range(1, Limit - 1).Select(Hood)).ToArray();
-            for (var color = 0; color < Limit; color++)
-                Hood(color).Should().BeSameAs(hoods[color], "all recent colors stay composed");
+            var started = viewport.Revision;
+            for (var color = 1; color < Limit; color++)
+                DrawFrame(color);
+            viewport.Revision.Should().Be(started, "a few colors are all kept");
+            uploaded.Should().HaveCount(Limit);
             viewport.CachedTextureCount.Should().Be(shared + Limit, "a color adds its hood and nothing else");
+            for (var color = 0; color < Limit; color++)
+                Hood(color).Should().BeSameAs(uploaded[color], "a kept color is not composed again");
 
-            // Color 1 is now the oldest, because color 0 was just used again.
-            Hood(0);
-            Hood(Limit);
-            viewport.CachedTextureCount.Should().Be(shared + Limit, "an old color makes room for a new one");
-            Hood(0).Should().BeSameAs(hoods[0]);
-            for (var color = 2; color < Limit; color++)
-                Hood(color).Should().BeSameAs(hoods[color]);
-            var again = Hood(1);
-            again.Should().NotBeSameAs(hoods[1], "the oldest color was released");
-            again.CopyRgbaBytes().Should().Equal(hoods[1].CopyRgbaBytes());
+            var before = uploaded[1].CopyRgbaBytes();
+            DrawFrame(Limit);
+            viewport.Revision.Should().Be(started + 1, "the viewport must drop its copies too");
+            DrawFrame(Limit);
+            uploaded.Should().HaveCount(1);
+            viewport.CachedTextureCount.Should().Be(shared + 1);
+            Hood(1).CopyRgbaBytes().Should().Equal(before);
 
-            for (var color = Limit + 1; color < 60; color++)
-                Hood(color);
-            viewport.CachedTextureCount.Should().Be(shared + Limit, "color editing must not grow the cache");
+            for (var color = Limit + 1; color < 100; color++)
+            {
+                DrawFrame(color);
+                DrawFrame(color);
+                uploaded.Count.Should().BeLessThanOrEqualTo(Limit + 2, "color editing must not grow the viewport");
+                viewport.CachedTextureCount.Should().BeLessThanOrEqualTo(shared + Limit + 2);
+            }
+
+            // Going back and forth over the same colors, as a color slider does, stays limited as well.
+            for (var step = 0; step < 600; step++)
+            {
+                DrawFrame(step % 200 < 100 ? step % 200 : 199 - step % 200);
+                // 64 remembered colors, 16 new ones, and the one that caused the release: the viewport
+                // drops its copies when the next frame starts.
+                uploaded.Count.Should().BeLessThanOrEqualTo(64 + Limit + 1);
+                viewport.CachedTextureCount.Should().BeLessThanOrEqualTo(shared + 64 + Limit);
+            }
+
+            // More hood colors on screen at once than the limit must settle instead of reloading every frame.
+            var crowd = Enumerable.Range(100, 3 * Limit).ToArray();
+            for (var frame = 0; frame < 6; frame++)
+                DrawFrame(crowd);
+            var settled = viewport.Revision;
+            var images = crowd.Select(color => uploaded[color]).ToArray();
+            for (var frame = 0; frame < 4; frame++)
+                DrawFrame(crowd);
+            viewport.Revision.Should().Be(settled, "a crowded area must not reload every frame");
+            crowd.Select(color => uploaded[color]).Should().Equal(images, ReferenceEquals);
         }
 
         [Test]

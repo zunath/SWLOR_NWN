@@ -12,9 +12,9 @@ public static class NamedAnimation
 {
     private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
     // The client drops the hold when it sees this animation start. The server tells clients which animation a creature
-    // plays every 0.2 seconds, so a shorter one is often over before any client hears of it.
+    // plays every 0.2 seconds, and a slow frame shortens this one, so a shorter one can be over before any client hears of it.
     private const float HoldRemovalSpeed = 20f;
-    private const float HoldRemovalSeconds = .25f;
+    private const float HoldRemovalSeconds = .3f;
     private static readonly NamedAnimationPlayback Playback = new(new NativeRuntime(), ReleaseIdlePose);
 
     /// <summary>
@@ -174,7 +174,7 @@ public static class NamedAnimation
     /// </summary>
     /// <param name="liftHoldSeconds">
     /// Outside combat a two-handed weapon, polearm or rifle rests in a carrying hold, which bends the arm of any native
-    /// animation. This drops the hold first, which starts the animation a quarter second later, and keeps it off for that
+    /// animation. This drops the hold first, which starts the animation 0.3 seconds later, and keeps it off for that
     /// long. The client drops the hold itself once the engine puts the creature in combat, as dealing damage does, so leave
     /// this at zero when that is about to happen. For players only: other creatures get a new attack order a moment after
     /// every cast, which would erase the animation before it starts.

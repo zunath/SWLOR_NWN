@@ -208,6 +208,15 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Looks up the details about a recipe. False for a saved recipe type this build does not register, such as one
+        /// left by a rollback that kept the database.
+        /// </summary>
+        public static bool TryGetRecipe(RecipeType recipeType, out RecipeDetail recipe)
+        {
+            return _recipes.TryGetValue(recipeType, out recipe);
+        }
+
+        /// <summary>
         /// Returns true if a recipe has been registered for this type.
         /// </summary>
         /// <param name="recipeType">The type of recipe to look for.</param>
@@ -253,6 +262,16 @@ namespace SWLOR.Game.Server.Service
         public static bool RecipeExists(RecipeType recipeType)
         {
             return _recipes.ContainsKey(recipeType);
+        }
+
+        /// <summary>
+        /// Why a craft or research of the recipe, with the blueprint item when there is one, cannot start on this build: a recipe id
+        /// saved in player data that the build does not register (<see cref="UnavailableRecipeRules"/>). An empty string when it can.
+        /// </summary>
+        public static string GetUnavailableRecipeProblem(RecipeType recipeType, uint blueprintItem = OBJECT_INVALID)
+        {
+            var blueprintRecipe = GetIsObjectValid(blueprintItem) ? GetBlueprintDetails(blueprintItem).Recipe : RecipeType.Invalid;
+            return UnavailableRecipeRules.GetProblem(recipeType, blueprintRecipe, RecipeExists);
         }
 
         /// <summary>
@@ -445,10 +464,16 @@ namespace SWLOR.Game.Server.Service
         /// <param name="blueprint">The blueprint details. null if not a blueprint</param>
         public static (GuiBindingList<string>, GuiBindingList<GuiColor>) BuildRecipeDetail(uint player, RecipeType recipe, BlueprintDetail blueprint)
         {
-            var detail = GetRecipe(recipe);
-            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             var recipeDetails = new GuiBindingList<string>();
             var recipeDetailColors = new GuiBindingList<GuiColor>();
+            if (!TryGetRecipe(recipe, out var detail))
+            {
+                recipeDetails.Add(UnavailableRecipeRules.RecipeMessage);
+                recipeDetailColors.Add(GuiColor.Red);
+                return (recipeDetails, recipeDetailColors);
+            }
+
+            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
 
             recipeDetails.Add("[COMPONENTS]");
             recipeDetailColors.Add(GuiColor.Cyan);
@@ -597,7 +622,9 @@ namespace SWLOR.Game.Server.Service
         /// <returns>true if the player can craft the recipe, false otherwise</returns>
         public static bool CanPlayerCraftRecipe(uint player, RecipeType recipeType)
         {
-            var recipe = GetRecipe(recipeType);
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return false;
+
             var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             if (!string.IsNullOrWhiteSpace(CheckRecipeSkillRequirement(dbPlayer, recipe)))
                 return false;
@@ -623,7 +650,10 @@ namespace SWLOR.Game.Server.Service
         /// <param name="recipeType">The recipe to check</param>
         public static string GetRequirementProblem(uint player, RecipeType recipeType)
         {
-            foreach (var requirement in GetRecipe(recipeType).Requirements)
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return UnavailableRecipeRules.RecipeMessage;
+
+            foreach (var requirement in recipe.Requirements)
             {
                 var problem = requirement.CheckRequirements(player);
                 if (!string.IsNullOrWhiteSpace(problem))
@@ -641,7 +671,9 @@ namespace SWLOR.Game.Server.Service
         /// <returns>true if the player can research the recipe, false otherwise</returns>
         public static bool CanPlayerResearchRecipe(uint player, RecipeType recipeType)
         {
-            var recipe = GetRecipe(recipeType);
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return false;
+
             var tier = recipe.Level / 10 + 1;
             if (tier > 5)
                 tier = 5;
@@ -1133,10 +1165,12 @@ namespace SWLOR.Game.Server.Service
                 return;
             }
 
-            var query = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), propertyId, false);
-            var dbJob = DB.Search(query)
-                .FirstOrDefault();
+            // A job whose recipe this build does not define holds no terminal; its owner is told it cannot be resumed here.
+            var jobs = CraftService.Research.ResearchExperimentService.GetTerminalJobs(propertyId);
+            if (CraftService.Research.ResearchTerminalRules.DormantJobsOwnedBy(jobs, playerId, RecipeExists).Count > 0)
+                SendMessageToPC(player, CraftService.Research.ResearchTerminalRules.DormantJobMessage);
+
+            var dbJob = CraftService.Research.ResearchTerminalRules.SelectJobFor(jobs, playerId, RecipeExists);
 
             if (dbJob == null)
             {
@@ -1286,7 +1320,11 @@ namespace SWLOR.Game.Server.Service
 
         private static int CalculateResearchCost(RecipeType recipe, int blueprintLevel, int baseConstant, float reductionBonus)
         {
-            var recipeDetail = GetRecipe(recipe);
+            // An unregistered recipe has no level to price; every craft and research of one is refused before anything is charged
+            // (GetUnavailableRecipeProblem), so this only keeps a display from throwing.
+            if (!TryGetRecipe(recipe, out var recipeDetail))
+                return 0;
+
             var perkLevel = recipeDetail.Level / 10 + 1;
             if (perkLevel > 5)
                 perkLevel = 5;

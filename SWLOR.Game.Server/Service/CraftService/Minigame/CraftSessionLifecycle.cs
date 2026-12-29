@@ -60,6 +60,10 @@ public sealed class CraftSessionLifecycle
         if (dbPlayer.ActiveCraftSession != null)
             Fail(player, dbPlayer, CraftSessionEndReason.Replaced);
 
+        // A recipe this build does not register is refused before anything is taken (UnavailableRecipeRules).
+        if (!_world.RecipeExists(request.Recipe))
+            return CraftSessionStartResult.Refused(UnavailableRecipeRules.RecipeMessage);
+
         if (!_world.CanCraft(player, request.Recipe))
         {
             // A requirement of the recipe's own says what is missing in its own words (a planet identity recipe says where to craft it).
@@ -275,7 +279,7 @@ public sealed class CraftSessionLifecycle
         dbPlayer.ActiveCraftSession = null;
         QueueStationFee(dbPlayer, record);
         if (xp > 0)
-            AddPendingXp(dbPlayer, _world.GetRecipe(record.Recipe).Skill, xp);
+            AddPendingXp(dbPlayer, SkillOf(record), xp);
         _world.SaveRecord(dbPlayer);
         CreditStationFees(player, dbPlayer);
         _world.EndStationWork(player);
@@ -308,13 +312,16 @@ public sealed class CraftSessionLifecycle
 
         DropExportedReturns(player, dbPlayer);
         FlushDebit(player, record);
-        var recipe = _world.GetRecipe(record.Recipe);
+
+        // A craft saved with a recipe this build does not register (a rollback that kept the database) settles under the same loss
+        // rule as any other; its XP comes from the recipe's level, which this build does not know, so it earns none.
+        var recipe = _world.RecipeExists(record.Recipe) ? _world.GetRecipe(record.Recipe) : null;
         var enhancements = record.Enhancements.Where(e => !string.IsNullOrEmpty(e)).ToList();
         var failure = CraftOutcomeRules.RollFailure(
             _random,
             enhancements.Count,
             record.Components.Count,
-            PacedBaseXp(dbPlayer, record, recipe, GetRank(dbPlayer, recipe), actionsTaken ?? record.ActionsTaken),
+            recipe == null ? 0 : PacedBaseXp(dbPlayer, record, recipe, GetRank(dbPlayer, recipe), actionsTaken ?? record.ActionsTaken),
             record.BlueprintLevel);
 
         var kept = new List<string>();
@@ -339,7 +346,7 @@ public sealed class CraftSessionLifecycle
         // The failure's XP is entitled on the record, saved with the settlement it belongs to. It is given after the save (at once for a
         // living player), and stays there while the player is dead or when the server stops before it is given.
         if (failure.Xp > 0)
-            AddPendingXp(dbPlayer, recipe.Skill, failure.Xp);
+            AddPendingXp(dbPlayer, recipe?.Skill ?? record.Skill, failure.Xp);
 
         _world.SaveRecord(dbPlayer);
         CreditStationFees(player, dbPlayer);
@@ -637,6 +644,10 @@ public sealed class CraftSessionLifecycle
             CraftMinigameXp.PaceShare(elapsedSeconds, actionsTaken));
         return EdictBonusRules.ScaleCraftXp(paced, _world.GetCraftXpBonusPoints(dbPlayer, record.CityId));
     }
+
+    /// <summary>The craft's skill: the registered recipe's, else the one the record saved when it started.</summary>
+    private SkillType SkillOf(CraftSessionRecord record) =>
+        _world.RecipeExists(record.Recipe) ? _world.GetRecipe(record.Recipe).Skill : record.Skill;
 
     private static void AddPendingXp(Player dbPlayer, SkillType skill, int xp)
     {

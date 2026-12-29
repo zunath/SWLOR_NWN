@@ -141,6 +141,10 @@ services:
             SWLOR_LIVE_WINDOW_HEIGHT: ${SWLOR_LIVE_WINDOW_HEIGHT:-720}
             SWLOR_LIVE_DM_PASSWORD: ${SWLOR_LIVE_DM_PASSWORD}
             SWLOR_LIVE_MAX_SECONDS: ${SWLOR_LIVE_MAX_SECONDS}
+            # Automated clients are never audible, whatever client image runs here. Do not mount
+            # the host's /dev/snd, PulseAudio or PipeWire socket into this service.
+            ALSOFT_DRIVERS: "null"
+            SDL_AUDIODRIVER: dummy
         volumes:
             - type: bind
               source: ${SWLOR_LIVE_CLIENT_INSTALL}

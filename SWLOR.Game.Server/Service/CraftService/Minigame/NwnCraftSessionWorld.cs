@@ -39,6 +39,8 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
     public RecipeDetail GetRecipe(RecipeType recipe) => Craft.GetRecipe(recipe);
 
+    public bool RecipeExists(RecipeType recipe) => Craft.RecipeExists(recipe);
+
     public bool CanCraft(uint player, RecipeType recipe) => Craft.CanPlayerCraftRecipe(player, recipe);
 
     public string GetRequirementProblem(uint player, RecipeType recipe) => Craft.GetRequirementProblem(player, recipe);
@@ -51,6 +53,9 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         var details = Craft.GetBlueprintDetails(blueprintItem);
         if (details.Recipe != recipe)
             return "The blueprint is for a different recipe.";
+
+        if (!Craft.RecipeExists(details.Recipe))
+            return UnavailableRecipeRules.BlueprintMessage;
 
         if (details.LicensedRuns <= 0)
             return "No licensed runs remaining!";

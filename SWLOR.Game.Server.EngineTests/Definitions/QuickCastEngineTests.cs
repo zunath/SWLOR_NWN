@@ -108,6 +108,40 @@ public static class QuickCastEngineTests
         ctx.Assert(!CreaturePlugin.GetKnowsFeat(player, FeatType.AutoCastInnervate1), "disabling removes automatic native feat");
     }
 
+    [EngineTest("Quick cast refuses while dazed and allows a cast once the daze is being removed", Category = "QuickCast", TimeoutSeconds = 30f)]
+    public static async Task DazeBlocksQuickCastUntilRemoved(EngineTestContext ctx)
+    {
+        using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
+        var player = fixture.Creature;
+        fixture.Update(record =>
+        {
+            record.Perks[PerkType.Innervate] = 1;
+            record.Settings.SelfQuickCastEnabled = true;
+        });
+        CreaturePlugin.AddFeat(player, FeatType.Innervate1);
+        ctx.SetResources(player, 100, 100);
+        QuickCast.ApplyPreferences(player);
+        var dazedError = string.Empty;
+        var dazedCast = true;
+        var removedCast = false;
+        var removedError = string.Empty;
+        await ctx.ExecuteInCreatureContextAsync(player, () =>
+        {
+            ApplyEffectToObject(DurationType.Temporary, EffectDazed(), player, 10f);
+            dazedCast = QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out dazedError);
+            // The engine keeps a removed effect in its applied-effect array until the script ends.
+            for (var effect = GetFirstEffect(player); GetIsEffectValid(effect); effect = GetNextEffect(player))
+            {
+                if (GetEffectType(effect) == EffectTypeScript.Dazed)
+                    RemoveEffect(player, effect);
+            }
+            removedCast = QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out removedError);
+        });
+        ctx.Assert(!dazedCast, "A dazed player cannot quick cast");
+        ctx.AssertEqual("You cannot use an ability while incapacitated.", dazedError, "Daze is the reason");
+        ctx.Assert(removedCast, $"A daze being removed no longer blocks quick cast: {removedError}");
+    }
+
     [EngineTest("Normal hostile feat events use a live queued enemy and reject missing or stale targets", Category = "QuickCast", TimeoutSeconds = 45f)]
     public static async Task NativeCurrentEnemy(EngineTestContext ctx)
     {

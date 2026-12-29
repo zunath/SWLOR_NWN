@@ -154,11 +154,37 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
                 });
                 ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The reserved hit keeps the ability while it can still arrive");
+                // The deadline is the hit's flight time plus three seconds, so it still stands well before that.
+                await ctx.DelaySecondsAsync(1.5f);
+                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The reserved hit keeps the ability until its deadline");
                 await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(attacker), 8f,
                     "the cancelled queue to clear once its reserved hit can no longer arrive");
 
                 await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main));
                 ctx.AssertEqual(0, _impacts, "A late hit after the deadline delivers nothing");
+            }
+            finally { restoreImpacts(); ResetObservation(); }
+        }
+
+        [EngineTest("A queued weapon ability whose reserved hit is still pending when the queue expires still delivers", Category = "Ability", TimeoutSeconds = 60f)]
+        public static async Task ExpiryWaitsForReservedHit(EngineTestContext ctx)
+        {
+            var attacker = await SpawnNpcAttackerAsync(ctx);
+            var (target, main, _) = await PrepareAsync(ctx, attacker);
+            var restoreImpacts = CountImpacts(attacker);
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+                {
+                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, QueuedFeat, GetLocation(target)), "Pathogen Strike queues");
+                    UsePerkFeat.ReserveQueuedWeaponAbilityAttack(attacker, 0, main, target);
+                });
+                // The queue expires 30 seconds after it was readied; its reserved hit arrives just after.
+                await ctx.DelaySecondsAsync(30.5f);
+                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "Expiry leaves a queue whose reserved hit is pending");
+                await ctx.ExecuteInCreatureContextAsync(attacker, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, target, main));
+                ctx.AssertEqual(1, _impacts, "The reserved hit delivers the ability");
+                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Nothing is left queued.");
             }
             finally { restoreImpacts(); ResetObservation(); }
         }

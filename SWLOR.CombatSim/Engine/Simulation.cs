@@ -1276,9 +1276,9 @@ namespace SWLOR.CombatSim.Engine
                 return;
             }
             var attack = attacker.Spec.AutoAttack;
-            if (attacker.Weapon?.Control.IsIncapacitated(_now) == true)
+            if (attacker.Weapon?.Control.IsKnockedDown(_now) == true)
             {
-                attacker.NextAttackAt = Math.Max(attacker.NextAttackAt, attacker.Weapon.Control.IncapacitatedUntil);
+                attacker.NextAttackAt = Math.Max(attacker.NextAttackAt, attacker.Weapon.Control.KnockdownUntil);
                 return;
             }
             if (attack == null || attacker.Weapon == null && attack.AttacksPerSecond <= 0 || attacker.Casting != null)
@@ -1360,8 +1360,11 @@ namespace SWLOR.CombatSim.Engine
         private void ExpireQueuedWeaponAbility(Combatant combatant)
         {
             if (combatant.QueuedWeaponAbility != null && _now >= combatant.QueuedWeaponAbility.ExpiresAt)
-                combatant.QueuedWeaponAbility = null;
+                CancelQueuedWeaponAbility(combatant);
         }
+
+        /// <summary>Drops a queued weapon ability that never landed; its cost and recast stay spent. The queue owns its cast, so nothing else holds its state.</summary>
+        private static void CancelQueuedWeaponAbility(Combatant combatant) => combatant.QueuedWeaponAbility = null;
 
         private float ConvergenceHitBonus(Combatant caster, AbilityInfo ability) =>
             ability.SkillType == SkillType.Force && _now < caster.ConvergenceAccuracyUntil ? ConvergenceHitChanceBonus : 0f;

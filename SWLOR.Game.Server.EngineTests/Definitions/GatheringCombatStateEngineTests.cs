@@ -148,7 +148,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
-        [EngineTest("Enmity against a companion counts as its master's own fight once the combat flag is up, and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        [EngineTest("Non-proximity enmity against a companion counts as its master's own fight once the combat flag is up, and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]
         public static async Task CompanionEnmityCountsForItsMasterOnly(EngineTestContext ctx)
         {
             using var master = await PlayerAbilityFixture.CreateAsync(ctx);
@@ -196,7 +196,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, victim.Creature, true, "for the player whose attacker misses");
         }
 
-        [EngineTest("Hostile abilities count as the player's own fight once the combat flag is up, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        [EngineTest("Hostile abilities count as the player's own fight once the combat flag is up, even without damage", Category = "GatheringCombat", TimeoutSeconds = 90f)]
         public static async Task HostileAbilitiesCountAsOwnFight(EngineTestContext ctx)
         {
             using var caster = await PlayerAbilityFixture.CreateAsync(ctx);

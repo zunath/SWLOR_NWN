@@ -527,6 +527,8 @@ namespace SWLOR.Game.Server.Service
             TickStatusEffect(creature, effect);
         }
 
+        private static bool _isTicking;
+
         private static void TickStatusEffect(uint creature, IStatusEffect effect)
         {
             if (effect.ActivationType != StatusEffectActivationType.Tick)
@@ -538,7 +540,16 @@ namespace SWLOR.Game.Server.Service
             }
             else
             {
-                effect.TickEffect(creature);
+                var wasTicking = _isTicking;
+                _isTicking = true;
+                try
+                {
+                    effect.TickEffect(creature);
+                }
+                finally
+                {
+                    _isTicking = wasTicking;
+                }
 
                 if (effect.IsFlaggedForRemoval)
                 {
@@ -654,7 +665,8 @@ namespace SWLOR.Game.Server.Service
             }
 
             // Many hostile abilities only apply a status. The attempt is part of a fight even if it is resisted.
-            if (source != creature && GetIsObjectValid(source) && GetIsReactionTypeHostile(creature, source))
+            // The penalties a status renews on each tick are not new attempts.
+            if (!_isTicking && source != creature && GetIsObjectValid(source) && GetIsReactionTypeHostile(creature, source))
                 PersonalCombat.Record(source, creature);
 
             durationSeconds = ApplyOutgoingStatusDurationAdjustments(statusEffect, source, durationSeconds, isPermanent);

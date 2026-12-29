@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.ProspectingService;
 using SWLOR.Game.Server.Service.ScavengeService;
 using SWLOR.Game.Server.Service.SkillService;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
@@ -148,7 +149,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, victim.Creature, true, "for the player whose attacker misses");
         }
 
-        [EngineTest("Hostile abilities stop gathering, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 60f)]
+        [EngineTest("Hostile abilities stop gathering, with or without damage", Category = "GatheringCombat", TimeoutSeconds = 90f)]
         public static async Task HostileAbilitiesStopGathering(EngineTestContext ctx)
         {
             using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
@@ -185,6 +186,47 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, caster.Creature, true, "for the caster");
         }
 
+        [EngineTest("A resisted Mind Trick or Cloud Mind stops gathering", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task ResistedMindAbilitiesStopGathering(EngineTestContext ctx)
+        {
+            using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
+            CreaturePlugin.SetRawAbilityScore(caster.Creature, AbilityType.Willpower, 8);
+            foreach (var feat in new[] { FeatType.MindTrick1, FeatType.CloudMind1 })
+            {
+                using var target = await PlayerAbilityFixture.CreateAsync(ctx, 3f);
+                CreaturePlugin.SetRawAbilityScore(target.Creature, AbilityType.Willpower, 100);
+                MakeEnemies(caster.Creature, target.Creature);
+                await WaitUntilCalmAsync(ctx, target.Creature);
+
+                await ctx.ExecuteInCreatureContextAsync(caster.Creature, () =>
+                    Ability.GetAbilityDetail(feat).ImpactAction(caster.Creature, target.Creature, 1, GetLocation(target.Creature)));
+                ctx.Assert(!StatusEffect.HasStatusEffect<ConfusionStatusEffect>(target.Creature) &&
+                           !StatusEffect.HasStatusEffect<CloudedMindStatusEffect>(target.Creature), $"the target resists {feat}");
+                AssertGathering(ctx, target.Creature, true, $"for the target that resists {feat}");
+            }
+        }
+
+        [EngineTest("The penalty a status renews on each tick does not stop gathering", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task StatusTicksWithoutDamageDoNotStopGathering(EngineTestContext ctx)
+        {
+            using var caster = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var target = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
+            MakeEnemies(caster.Creature, target.Creature);
+            ApplyEffectToObject(DurationType.Temporary, EffectDamageImmunityIncrease(DamageType.Cold, 100), target.Creature, 60f);
+            await WaitUntilCalmAsync(ctx, target.Creature);
+            var hitPoints = GetCurrentHitPoints(target.Creature);
+
+            StatusEffect.ApplyStatusEffect(caster.Creature, target.Creature, typeof(FreezingStatusEffect), 30f);
+            AssertGathering(ctx, target.Creature, true, "when Freezing is applied");
+
+            // The first tick comes after 6 seconds. Three seconds later the application is too old to count, the tick is not.
+            await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect<FreezingMightPenaltyStatusEffect>(target.Creature), 15f, "the first Freezing tick");
+            await ctx.DelaySecondsAsync(3f);
+            ctx.AssertEqual(hitPoints, GetCurrentHitPoints(target.Creature), "the tick dealt no damage");
+            AssertGathering(ctx, target.Creature, false, "for the target after a tick without damage");
+            AssertGathering(ctx, caster.Creature, false, "for the caster after a tick without damage");
+        }
+
         [EngineTest("A blow in an area the player left does not hide the fight they are in", Category = "GatheringCombat", TimeoutSeconds = 60f)]
         public static async Task BlowElsewhereKeepsTheCurrentFight(EngineTestContext ctx)
         {
@@ -193,6 +235,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var elsewhere = CreateObject(ObjectType.Creature, EnemyResref, Location(AnotherArea(ctx), GetPosition(here), 0f));
             try
             {
+                ctx.Assert(GetIsObjectValid(elsewhere) && GetIsObjectValid(GetArea(elsewhere)), "the remote enemy exists");
+                ctx.Assert(GetArea(elsewhere) != GetArea(player.Creature), "the remote enemy is in another area");
                 await WaitUntilCalmAsync(ctx, player.Creature);
                 PersonalCombat.Record(player.Creature, elsewhere);
                 AssertGathering(ctx, player.Creature, false, "after a blow in another area only");
@@ -225,6 +269,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             await ctx.WaitUntilAsync(() => !GetIsInCombat(player), 15f, "the player to start out of combat");
             AssertGathering(ctx, player, false, "before the fight");
+            // That check raised the flag itself, so let it drop: only the fight under test may raise it again.
+            await ctx.WaitUntilAsync(() => !GetIsInCombat(player), 15f, "the player to be calm before the fight");
         }
 
         /// <summary>Asks both windows while the engine's combat flag is up, as it is whenever anyone in the party fights.</summary>

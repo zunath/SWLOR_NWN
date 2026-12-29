@@ -39,9 +39,10 @@ namespace SWLOR.Game.Server.Service
         }
 
         // A blow in an area the player has left, such as a bleed they caused, must not replace one where they are.
+        // A player between areas has no area at all.
         private static void RecordForPlayer(uint player, uint area)
         {
-            if (GetIsObjectValid(player) && GetArea(player) == area)
+            if (GetIsObjectValid(player) && GetIsObjectValid(area) && GetArea(player) == area)
                 _lastBlows[player] = (DateTime.UtcNow, area);
         }
 

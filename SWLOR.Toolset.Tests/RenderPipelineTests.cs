@@ -10,6 +10,9 @@ using Nwn.Formats.Tilesets;
 using Nwn.Authoring.Areas.Tiles;
 using SWLOR.Toolset.Domain.Render;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
+using Nwn.Preview.Areas;
+using Nwn.Toolset.Avalonia.Areas;
+using SWLOR.Toolset.Viewport;
 
 namespace SWLOR.Toolset.Tests
 {
@@ -561,6 +564,79 @@ namespace SWLOR.Toolset.Tests
                     image.Pixels[offset] > 40 &&
                     image.Pixels[offset] > image.Pixels[offset + 1] * 4 &&
                     image.Pixels[offset] > image.Pixels[offset + 2] * 4);
+        }
+
+        [Test]
+        public void HelmetTwoTwoThree_PreviewsDyeOnlyTheHoodOverItsArtwork()
+        {
+            var index = BuildHakOnlyIndex();
+            var cache = new PreviewTextureCache(index);
+            var material = MaterialResolver.TryParseMaterial(index, "helm_223")!;
+            var mask = TintMapTextureRenderer.LoadTintMap(index, material)!;
+            var artwork = TextureLoader.Load(index, MaterialResolver.GetTexture(material, 0)!)!;
+            (artwork.Width, artwork.Height).Should().Be((mask.Width, mask.Height));
+            // The same mask and palette under the ordinary shader: what the hood must look like.
+            var dyed = MaterialResolver.Parse(
+                $"texture7 {MaterialResolver.GetTexture(material, 7)}\n" +
+                $"texture10 {MaterialResolver.GetTexture(material, 10)}\n" +
+                "customshaderFS fs_plt_tinter_nm\n");
+            var red = new TintMapColor(230, 40, 10).ToStoredValue();
+            var green = new TintMapColor(10, 230, 40).ToStoredValue();
+            var custom = new Dictionary<string, int>
+            {
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] = red,
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Metal2)] = green,
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Leather1)] = green
+            };
+            var viewport = new SwlorAreaViewportMaterialProvider(index);
+            var hoods = new List<string>();
+
+            foreach (var (colors, overrides) in new[]
+                     {
+                         (new Dictionary<int, int> { [3] = 55, [4] = 23, [6] = 45 }, new Dictionary<string, int>()),
+                         (new Dictionary<int, int> { [3] = 20, [4] = 100, [6] = 20 }, new Dictionary<string, int>()),
+                         (new Dictionary<int, int> { [3] = 55, [4] = 23, [6] = 45 }, custom)
+                     })
+            {
+                var thumbnail = cache.Get("helm_223", colors, overrides)!;
+                var hood = TintMapTextureRenderer.Render(index, "helm_223", dyed, colors, overrides)!;
+                var hoodTexels = 0;
+                var wrongTexels = 0;
+                for (var pixel = 0; pixel < mask.Width * mask.Height; pixel++)
+                {
+                    var isHood = mask.Pixels[pixel * 4 + 1] * 10 / 255 == (int)TintMapLayerType.Cloth1;
+                    hoodTexels += isHood ? 1 : 0;
+                    var expected = (isHood ? hood : artwork).Pixels.AsSpan(pixel * 4, 3);
+                    wrongTexels += thumbnail.Pixels.AsSpan(pixel * 4, 3).SequenceEqual(expected) ? 0 : 1;
+                }
+
+                hoodTexels.Should().BeInRange(1, mask.Width * mask.Height - 1);
+                wrongTexels.Should().Be(0, "the hood takes Cloth 1 and the mask keeps its KOTOR artwork");
+                hoods.Add(Convert.ToHexString(SHA256.HashData(thumbnail.Pixels)));
+
+                var placed = viewport.Resolve(new AreaViewportMaterialRequest(
+                    "helm_223",
+                    "helm_223",
+                    new RenderMesh
+                    {
+                        NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                        Positions = [], Normals = [], TexCoords = [], Indices = [],
+                        Transform = System.Numerics.Matrix4x4.Identity
+                    },
+                    null,
+                    new InstanceMarker
+                    {
+                        Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
+                        Position = default, Orientation = System.Numerics.Vector2.UnitX,
+                        LayerColorIndices = colors, TintMapOverrides = overrides
+                    },
+                    null,
+                    default));
+                placed.Tint.Should().BeNull("the shared viewport shader would dye the mask too");
+                placed.Diffuse!.CopyRgbaBytes().Should().Equal(thumbnail.Pixels);
+            }
+
+            hoods.Should().OnlyHaveUniqueItems("each hood dye must show");
         }
     }
 }

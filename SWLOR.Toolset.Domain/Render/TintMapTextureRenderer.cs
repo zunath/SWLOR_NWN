@@ -18,17 +18,30 @@ namespace SWLOR.Toolset.Domain.Render
         private const string NormalMappedTintShader = "fs_plt_tinter_nm";
         private const string HairTintShader = "fs_plt_hair_nm";
         private const string CloakTintShader = "fs_cloaktint";
+        private const string AuthoredMaskTintShader = "fs_rv_kotor223";
         private const int MaxCachedCloakTiles = 32;
         private static readonly ConditionalWeakTable<ResourceIndex, CloakTileCache> CloakTiles = new();
 
         public static bool IsTintMapMaterial(MtrDocument? material)
         {
             return material != null &&
-                   material.RawShaderBindings.Values.Any(shader =>
+                   (HasAuthoredMask(material) ||
+                    material.RawShaderBindings.Values.Any(shader =>
                        shader?.Equals(TintShader, StringComparison.OrdinalIgnoreCase) == true ||
                        shader?.Equals(NormalMappedTintShader, StringComparison.OrdinalIgnoreCase) == true ||
                        shader?.Equals(CloakTintShader, StringComparison.OrdinalIgnoreCase) == true ||
-                       shader?.Equals(HairTintShader, StringComparison.OrdinalIgnoreCase) == true);
+                       shader?.Equals(HairTintShader, StringComparison.OrdinalIgnoreCase) == true));
+        }
+
+        /// <summary>
+        /// Whether only Cloth 1 takes dyes and every other layer shows the texture0 artwork
+        /// (helmet 223's hood and mask).
+        /// </summary>
+        public static bool HasAuthoredMask(MtrDocument? material)
+        {
+            return material != null &&
+                   material.RawShaderBindings.Values.Any(shader =>
+                       shader?.Equals(AuthoredMaskTintShader, StringComparison.OrdinalIgnoreCase) == true);
         }
 
         public static TextureImage? LoadTintMap(ResourceIndex resourceIndex, MtrDocument material, string? textureName = null)
@@ -105,6 +118,17 @@ namespace SWLOR.Toolset.Domain.Render
                     standardDdsRowOrder: DdsStoredRowOrder.BottomUp)
                 : null;
 
+            TextureImage? artwork = null;
+            if (HasAuthoredMask(material))
+            {
+                var artworkName = MaterialResolver.GetTexture(material, 0);
+                artwork = string.IsNullOrWhiteSpace(artworkName)
+                    ? null
+                    : TextureLoader.Load(resourceIndex, artworkName);
+                if (artwork == null || artwork.Width <= 0 || artwork.Height <= 0)
+                    return null;
+            }
+
             // The color selection depends only on the layer, so resolve each layer once rather than
             // repeating the nearest-swatch search and custom shading for every pixel.
             // Each layer reads one row of RGBA shades: its palette row, or the custom color's shading of it.
@@ -153,6 +177,12 @@ namespace SWLOR.Toolset.Domain.Render
                     9);
                 var (row, rowStart) = layerRows[(int)layer];
                 var sourceOffset = rowStart + shade * (palette.Width - 1) / 255 * 4;
+                if (artwork != null && layer != TintMapLayerType.Cloth1)
+                {
+                    row = artwork.Pixels;
+                    sourceOffset = (pixel / tintMap.Width * artwork.Height / tintMap.Height * artwork.Width +
+                                    pixel % tintMap.Width * artwork.Width / tintMap.Width) * 4;
+                }
                 output[offset] = row[sourceOffset];
                 output[offset + 1] = row[sourceOffset + 1];
                 output[offset + 2] = row[sourceOffset + 2];

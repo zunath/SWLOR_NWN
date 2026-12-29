@@ -63,6 +63,19 @@ public sealed class SwlorAreaViewportMaterialProvider :
         if (surface is null)
             return new AreaViewportMaterial();
 
+        if (surface.IsTint && TintMapTextureRenderer.HasAuthoredMask(surface.Material) &&
+            ComposeAuthoredMask(surfaceName, surface.Material!, colors, metadata, request) is { } composed)
+        {
+            return new AreaViewportMaterial
+            {
+                Diffuse = composed,
+                Normal = surface.Normal,
+                Specular = surface.Specular,
+                Roughness = surface.Roughness,
+                AlphaCutoff = surface.AlphaCutoff
+            };
+        }
+
         var tintSurface = surface.IsTint
             ? ResolveTintSurface(surfaceName, surface.Material!, metadata, request.Mesh, request.Instance, request.Purpose,
                 request.TextureName)
@@ -176,6 +189,51 @@ public sealed class SwlorAreaViewportMaterialProvider :
 
             _parsedMaterialCache[surfaceName] = material;
             return material;
+        }
+    }
+
+    // The shared viewport shader dyes every layer, so a material whose mask keeps its artwork is
+    // drawn from the CPU composition instead.
+    private RgbaImage? ComposeAuthoredMask(
+        string materialName,
+        MtrDocument material,
+        IReadOnlyDictionary<int, int>? colors,
+        AreaViewportMeshMetadata? metadata,
+        AreaViewportMaterialRequest request)
+    {
+        var (overrides, _) = SelectTintOverrides(request.Purpose, request.Mesh, metadata, request.Instance);
+        var armorPart = request.Mesh is null
+            ? AppearanceArmor.Invalid
+            : SwlorRenderMeshMetadataStore.GetArmorPart(request.Mesh);
+        // Only Cloth 1 takes a color, so nothing else may split the cache.
+        var savedColor = TintMapOverrides.GetMaterialColor(
+            overrides, materialName, TintMapLayerType.Cloth1, armorPart);
+        var layer = (int)TintMapLayerType.Cloth1;
+        var paletteColor = colors is not null && colors.TryGetValue(layer, out var color) ? color : 0;
+        var key = new TextureSurfaceKey(
+            "authored-mask|" + materialName.Trim().ToLowerInvariant(),
+            $"{savedColor}|{paletteColor}");
+        lock (_cacheLock)
+        {
+            if (_textureCache.TryGetValue(key, out var cached))
+                return cached?.Pixels;
+
+            CachedTextureSurface? surface;
+            try
+            {
+                var image = TintMapTextureRenderer.Render(
+                    _resources, materialName, material, colors, overrides, armorPart);
+                surface = image is null ? null : new CachedTextureSurface(
+                    image,
+                    new RgbaImage(image.Width, image.Height, image.Pixels));
+            }
+            catch (Exception)
+            {
+                surface = null;
+            }
+
+            _textureCache.Add(key, surface);
+            return surface?.Pixels;
         }
     }
 

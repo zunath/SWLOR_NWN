@@ -18,6 +18,7 @@ public class TintMapServiceTests
     private const uint Area = 14;
 
     private TintMapWorld _world = null!;
+    private FacadeContainer _container = null!;
     private ScriptedProxy _apply = null!;
     private ScriptedProxy _carry = null!;
     private ScriptedProxy _creatureColor = null!;
@@ -28,6 +29,7 @@ public class TintMapServiceTests
     public void SetUp()
     {
         _world = new TintMapWorld();
+        _container = new FacadeContainer();
         _world.Add(Creature, ObjectType.Creature, player: true);
         _world.Add(Npc, ObjectType.Creature);
         _world.Add(Player, ObjectType.Creature, player: true);
@@ -41,11 +43,16 @@ public class TintMapServiceTests
         _creatureColor.On("RestorePlayerOverrides", _ => null).On("CarryStoredCreatureCustomColors", _ => null);
         var gui = ScriptedProxy.Create<IGuiService>(out _gui);
         _gui.On("PublishRefreshEvent", _ => null);
-        _service = new TintMapService(apply, carry, creatureColor, gui);
+        _service = new TintMapService(apply, carry, creatureColor, gui, _container.Get<IHelmetModelRendererService>(), _container.Get<INeckAppearanceService>(),
+            _container.Get<IArmorPartAppearanceService>(), _container.Get<IRobeAppearanceService>());
     }
 
     [TearDown]
-    public void TearDown() => _world.Dispose();
+    public void TearDown()
+    {
+        _container.Dispose();
+        _world.Dispose();
+    }
 
     private void Self(uint creature) => _world.Engine.SetReturn("OBJECT_SELF", creature);
 

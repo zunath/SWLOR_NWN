@@ -36,7 +36,9 @@ public class TintMapApplyServiceTests
         var droid = ScriptedProxy.Create<IDroidService>(out _);
         var coat = ScriptedProxy.Create<IProgFxCoatService>(out _);
         var twin = ScriptedProxy.Create<ITwinPistolEquipmentService>(out _);
-        _service = new TintMapApplyService(droid, coat, twin, new AppearanceFits());
+        _service = new TintMapApplyService(droid, coat, twin, _container.Get<IRobeModelRendererService>(),
+            _container.Get<IHelmetModelRendererService>(), _container.Get<ITintMapProjectionRenderService>(),
+            _container.Get<ITintMapModelResolverService>(), _container.Get<ITintMapColorResolverService>(), new AppearanceFits());
     }
 
     [TearDown]
@@ -59,7 +61,7 @@ public class TintMapApplyServiceTests
         var write = _world.UniformWrites().Should().ContainSingle().Subject;
         write.Object.Should().Be(Creature);
         write.Material.Should().Be("mat");
-        write.Parameter.Should().Be(TintMapMaterialRegistry.GetLayer(TintMapLayerType.Cloth1).UniformName);
+        write.Parameter.Should().Be(TintMapMaterialRegistryService.GetLayer(TintMapLayerType.Cloth1).UniformName);
     }
 
     [Test]
@@ -69,7 +71,7 @@ public class TintMapApplyServiceTests
         _service.ApplyColor(Creature, Selection(), TintMapLayerType.Cloth1, new TintMapColorSelection(12, new TintMapColor(1, 2, 3)));
 
         var values = _world.Engine.CallsTo("SetMaterialShaderUniformVec4").Select(call => (float)call.Arguments[3]!).ToList();
-        values[0].Should().BeApproximately(TintMapMaterialRegistry.GetPaletteCoordinate(TintMapLayerType.Cloth1, 12), 0f);
+        values[0].Should().BeApproximately(TintMapMaterialRegistryService.GetPaletteCoordinate(TintMapLayerType.Cloth1, 12), 0f);
         values[1].Should().NotBeApproximately(values[0], 0.0001f);
     }
 
@@ -112,9 +114,9 @@ public class TintMapApplyServiceTests
     [Test]
     public void ApplyRobeModel_KeepsTheBodyAndReportsNoRobeRgbWhenNoRobeIsSelected()
     {
-        var apply = typeof(TintMapApplyService).GetMethod("ApplyRobeModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var apply = typeof(TintMapApplyService).GetMethod("ApplyRobeModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
 
-        var rendersRobeRgb = (bool)apply.Invoke(null, new object[] { Creature, new List<TintMapMaterialSelection>() })!;
+        var rendersRobeRgb = (bool)apply.Invoke(_service, new object[] { Creature, new List<TintMapMaterialSelection>() })!;
 
         rendersRobeRgb.Should().BeFalse();
         _world.Engine.CallsTo("SetPhenoType").Should().BeEmpty();

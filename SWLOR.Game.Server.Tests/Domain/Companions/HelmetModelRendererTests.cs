@@ -15,6 +15,8 @@ public class HelmetModelRendererTests
     private const uint Creature = 10;
     private const uint Helmet = 11;
 
+    private readonly HelmetModelRendererService HelmetModelRenderer = new(ScriptedProxy.Create<IRacialHeadScaleLimits>(out _));
+
     private TintMapWorld _world = null!;
 
     [SetUp]
@@ -38,30 +40,30 @@ public class HelmetModelRendererTests
     [TestCase(null, true, true, 5)]
     public void ResolveHead_UsesTheRenderHeadOnlyForAVisibleTintableHelmetOnAPartsBody(string? model, bool visible, bool parts, int expected)
     {
-        HelmetModelRenderer.ResolveHead(model!, 5, visible, parts).Should().Be((ushort)expected);
+        HelmetModelRendererService.ResolveHead(model!, 5, visible, parts).Should().Be((ushort)expected);
     }
 
     [Test]
     public void IsRenderedHead_AcceptsOnlyTheReservedRange()
     {
-        HelmetModelRenderer.IsRenderedHead(1000).Should().BeFalse();
-        HelmetModelRenderer.IsRenderedHead(1001).Should().BeTrue();
-        HelmetModelRenderer.IsRenderedHead(1999).Should().BeTrue();
-        HelmetModelRenderer.IsRenderedHead(2000).Should().BeFalse();
-        HelmetModelRenderer.GetHeadModel('m', "H", 1007).Should().Be("pmh0_head1007");
+        HelmetModelRendererService.IsRenderedHead(1000).Should().BeFalse();
+        HelmetModelRendererService.IsRenderedHead(1001).Should().BeTrue();
+        HelmetModelRendererService.IsRenderedHead(1999).Should().BeTrue();
+        HelmetModelRendererService.IsRenderedHead(2000).Should().BeFalse();
+        HelmetModelRendererService.GetHeadModel('m', "H", 1007).Should().Be("pmh0_head1007");
     }
 
     [Test]
     public void ShownByOwner_FollowsTheHiddenFlagUnlessTheRenderHeadSetIt()
     {
         _world.Engine.SetReturn("GetHiddenWhenEquipped", 0);
-        HelmetModelRenderer.IsShownByOwner(Helmet).Should().BeTrue();
+        HelmetModelRendererService.IsShownByOwner(Helmet).Should().BeTrue();
 
         _world.Engine.SetReturn("GetHiddenWhenEquipped", 1);
-        HelmetModelRenderer.IsShownByOwner(Helmet).Should().BeFalse();
+        HelmetModelRendererService.IsShownByOwner(Helmet).Should().BeFalse();
 
         _world.SetInt(Helmet, "HELMET_RENDER_HEAD_HIDDEN", 1);
-        HelmetModelRenderer.IsShownByOwner(Helmet).Should().BeTrue();
+        HelmetModelRendererService.IsShownByOwner(Helmet).Should().BeTrue();
     }
 
     [Test]
@@ -94,18 +96,18 @@ public class HelmetModelRendererTests
     {
         var other = new TintMapMaterialSelection("pmh0_chest001",
             new TintMapMaterialDefinition("M", "mat", TintMapLayerType.Cloth1), Creature, Creature, false, AppearanceArmor.Invalid);
-        HelmetModelRenderer.SupportsRgb(other).Should().BeTrue();
+        HelmetModelRendererService.SupportsRgb(other).Should().BeTrue();
 
         var worn = new TintMapMaterialSelection("helm_007",
             new TintMapMaterialDefinition("M", "mat", TintMapLayerType.Metal1), Helmet, Creature, true, AppearanceArmor.Invalid);
         worn.IsWornHelmet.Should().BeTrue();
-        HelmetModelRenderer.SupportsRgb(worn).Should().BeFalse("the wearer's body is not a parts body");
+        HelmetModelRendererService.SupportsRgb(worn).Should().BeFalse("the wearer's body is not a parts body");
 
         _world.Set2DA("appearance", "MODELTYPE", 0, "P");
         _world.Set2DA("appearance", "RACE", 0, "H");
-        HelmetModelRenderer.SupportsRgb(worn).Should().BeFalse("no head model resource exists in the unit environment");
-        HelmetModelRenderer.RendersThroughHead(Creature, new[] { worn }).Should().BeFalse();
-        HelmetModelRenderer.RendersThroughHead(Creature, new[] { other }).Should().BeFalse();
+        HelmetModelRendererService.SupportsRgb(worn).Should().BeFalse("no head model resource exists in the unit environment");
+        HelmetModelRendererService.RendersThroughHead(Creature, new[] { worn }).Should().BeFalse();
+        HelmetModelRendererService.RendersThroughHead(Creature, new[] { other }).Should().BeFalse();
     }
 
     [Test]
@@ -116,7 +118,7 @@ public class HelmetModelRendererTests
         _world.Set2DA("appearance", "MODELTYPE", 0, "P");
         _world.Set2DA("appearance", "RACE", 0, "HH");
 
-        HelmetModelRenderer.SupportsRgb(worn).Should().BeFalse();
+        HelmetModelRendererService.SupportsRgb(worn).Should().BeFalse();
     }
 
     [Test]

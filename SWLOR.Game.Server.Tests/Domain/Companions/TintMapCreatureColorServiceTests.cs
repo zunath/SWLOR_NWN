@@ -39,7 +39,8 @@ public class TintMapCreatureColorServiceTests
         _applyCalls.On("RefreshAfterColorChange", _ => null).On("ApplyCurrentColorsAndPublish", _ => null);
         var droidOverrides = ScriptedProxy.Create<ITintMapDroidOverrideService>(out _droidOverrideCalls);
         _droidOverrideCalls.On("SaveDroidOverrides", _ => null).On("RemoveDroidOverrides", _ => null);
-        _service = new TintMapCreatureColorService(apply, _db, droidOverrides);
+        _service = new TintMapCreatureColorService(apply, _db, droidOverrides, _container.Get<ITintMapModelResolverService>(),
+            _container.Get<ITintMapColorResolverService>());
     }
 
     [TearDown]

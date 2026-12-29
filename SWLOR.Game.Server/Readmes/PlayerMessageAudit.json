@@ -904,14 +904,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidInventoryService.cs",
-    "Line": 78,
+    "Line": 80,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, giveItemMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidInventoryService.cs",
-    "Line": 92,
+    "Line": 94,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SpeakString(\"I'm sorry master. I cannot carry any more items.\")"
@@ -3011,28 +3011,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs",
-    "Line": 41,
+    "Line": 43,
     "Member": "CloseForUnsupportedAppearance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(owner, \"This creature's appearance cannot be customized.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs",
-    "Line": 75,
+    "Line": 77,
     "Member": "ApplyDMArmorDisplay",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(host.Player, ColorToken.Red(\"Your helmet and cloak setting could not be saved.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs",
-    "Line": 86,
+    "Line": 88,
     "Member": "SendScaleMessage",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(host.Player, message)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs",
-    "Line": 207,
+    "Line": 209,
     "Member": "SaveSettings",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(host.Session.Target, ColorToken.Green(\"Appearance settings saved successfully.\"))"

@@ -10,24 +10,32 @@ using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using ItemAppearanceType = SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class ShoulderModelRenderer
+    public class ShoulderModelRendererService : IShoulderModelRendererService
     {
-        private static ShoulderModelCatalog Catalog => AppearanceRenderState.GetShoulderCatalog();
+        private readonly IAppearanceRenderStateService _appearanceRenderState;
+        private readonly INeckAppearanceService _neckAppearance;
+
+        public ShoulderModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance)
+        {
+            _appearanceRenderState = appearanceRenderState;
+            _neckAppearance = neckAppearance;
+        }
+
+        private ShoulderModelCatalog Catalog => _appearanceRenderState.GetShoulderCatalog();
         private static readonly ImmutableArray<AppearanceArmor> Parts =
             ImmutableArray.Create(AppearanceArmor.LeftShoulder, AppearanceArmor.RightShoulder);
 
 
-        public static void Apply(uint creature)
+        public void Apply(uint creature)
         {
-            var body = NeckAppearance.GetBodyModel(creature);
+            var body = _neckAppearance.GetBodyModel(creature);
             if (string.IsNullOrEmpty(body))
             {
                 foreach (var part in Parts)
-                    AppearanceRenderState.RemoveShoulderProjection(creature, part);
+                    _appearanceRenderState.RemoveShoulderProjection(creature, part);
                 return;
             }
             var armor = GetItemInSlot(InventorySlot.Chest, creature);
@@ -49,34 +57,34 @@ namespace SWLOR.Game.Server.Domain.Companions
                 var source = GetIsObjectValid(armor)
                     ? checked((ushort)GetItemAppearance(armor, ItemAppearanceType.ArmorModel, (int)part)) : (ushort)0;
                 var rendered = Resolve(body, part, source);
-                AppearanceRenderState.TryGetShoulderProjection(creature, part, out var previous);
+                _appearanceRenderState.TryGetShoulderProjection(creature, part, out var previous);
                 var projection = (Item: armor, Source: source, Render: rendered);
                 if (previous == projection)
                     continue;
-                AppearanceRenderState.StoreShoulderProjection(creature, part, projection);
+                _appearanceRenderState.StoreShoulderProjection(creature, part, projection);
                 refresh |= GetIsObjectValid(armor) &&
                            (rendered != source || previous.Item == armor && previous.Render != previous.Source);
             }
-            AppearanceRenderState.PruneShoulderProjections();
+            _appearanceRenderState.PruneShoulderProjections();
             // Publish both projections before refreshing, so nested tint application terminates.
             if (refresh)
                 EquippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
         }
 
-        private static ushort Resolve(string body, AppearanceArmor part, ushort source)
+        private ushort Resolve(string body, AppearanceArmor part, ushort source)
         {
             var side = part == AppearanceArmor.LeftShoulder ? 'l' : 'r';
             return source == 0 ? source : Catalog.Resolve(body, $"pmh0_sho{side}{source:D3}", source);
         }
 
-        public static int GetAuthoredStyle(uint creature, AppearanceArmor part, int style) =>
+        public int GetAuthoredStyle(uint creature, AppearanceArmor part, int style) =>
             style is >= 1000 and <= ushort.MaxValue
-                ? Catalog.GetAuthoredStyle(NeckAppearance.GetBodyModel(creature), part, (ushort)style) : style;
+                ? Catalog.GetAuthoredStyle(_neckAppearance.GetBodyModel(creature), part, (ushort)style) : style;
 
-        public static ushort GetItemProjection(CNWSItem item, AppearanceArmor part)
+        public ushort GetItemProjection(CNWSItem item, AppearanceArmor part)
         {
             var source = item.m_nArmorModelPart[(int)part];
-            if (!AppearanceRenderState.TryGetShoulderProjection(item.m_oidPossessor, part, out var projection) ||
+            if (!_appearanceRenderState.TryGetShoulderProjection(item.m_oidPossessor, part, out var projection) ||
                 projection.Item != item.m_idSelf || projection.Source != source)
                 return source;
             var owner = NWNXLib.g_pAppManager.m_pServerExoApp.GetCreatureByGameObjectID(item.m_oidPossessor);

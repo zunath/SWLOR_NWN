@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.Species;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -22,7 +23,7 @@ public class HelmetTintTests
     public void HelmetRenderingRestoresTheCanonicalHeadWhenHiddenUnequippedOrUnsupported(
         string model, bool visible, bool parts, int expected)
     {
-        Assert.That(HelmetModelRenderer.ResolveHead(model, 121, visible, parts), Is.EqualTo(expected));
+        Assert.That(HelmetModelRendererService.ResolveHead(model, 121, visible, parts), Is.EqualTo(expected));
     }
 
     [TestCase(1000, false)]
@@ -32,7 +33,7 @@ public class HelmetTintTests
     [TestCase(306, false)]
     public void OnlyTheReservedHelmetRangeIsTreatedAsARenderHead(int head, bool rendered)
     {
-        Assert.That(HelmetModelRenderer.IsRenderedHead((ushort)head), Is.EqualTo(rendered));
+        Assert.That(HelmetModelRendererService.IsRenderedHead((ushort)head), Is.EqualTo(rendered));
     }
 
     // Saved before the base head size was stored (head-size range 0.85-1.15). Every save carried at least one
@@ -54,7 +55,7 @@ public class HelmetTintTests
     [TestCase(1.1f, 1f, 1.1f)]
     public void ASavedProjectedHeadRecoversWithoutLosingAChosenHeadSize(float saved, float helmetScale, float expected)
     {
-        Assert.That(HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f),
+        Assert.That(HelmetModelRendererService.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f),
             Is.EqualTo(expected).Within(0.0005f));
     }
 
@@ -68,7 +69,7 @@ public class HelmetTintTests
     public void AHeadSavedManyTimesRecoversIntoTheAllowedRange(float helmetScale, int saves, float expected)
     {
         var saved = (float)Math.Pow(helmetScale, saves);
-        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
+        var recovered = HelmetModelRendererService.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
         Assert.That(recovered, Is.InRange(0.85f, 1.15f));
         Assert.That(recovered, Is.EqualTo(expected).Within(0.001f));
     }
@@ -88,7 +89,7 @@ public class HelmetTintTests
     [TestCase(float.Epsilon, 0.85f, 0.9f)]
     public void DegenerateSavedHeadsRecoverToAValidSize(float saved, float helmetScale, float expected)
     {
-        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
+        var recovered = HelmetModelRendererService.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
         Assert.That(float.IsFinite(recovered), Is.True);
         Assert.That(recovered, Is.InRange(0.85f, 1.15f));
         Assert.That(recovered, Is.EqualTo(expected).Within(0.1f));
@@ -99,7 +100,7 @@ public class HelmetTintTests
     [TestCase(0f, 1.15f)]
     public void AnInvalidHeadSizeRangeFallsBackToTheEditorRange(float minimum, float maximum)
     {
-        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(1.2f * 1.2f * 1.2f, 1.2f, minimum, maximum);
+        var recovered = HelmetModelRendererService.RecoverSavedHeadScale(1.2f * 1.2f * 1.2f, 1.2f, minimum, maximum);
         Assert.That(recovered, Is.EqualTo(1f).Within(0.001f));
     }
 
@@ -108,7 +109,7 @@ public class HelmetTintTests
     [TestCase('m', "E", 1002, "pme0_head1002")]
     public void RenderHeadModelsUsePhenotypeZeroForTheWearersRaceAndGender(char gender, string race, int head, string expected)
     {
-        Assert.That(HelmetModelRenderer.GetHeadModel(gender, race, (ushort)head), Is.EqualTo(expected));
+        Assert.That(HelmetModelRendererService.GetHeadModel(gender, race, (ushort)head), Is.EqualTo(expected));
     }
 
     [Test]
@@ -142,11 +143,11 @@ public class HelmetTintTests
             .ToDictionary(Path.GetFileName, path => path, StringComparer.OrdinalIgnoreCase);
         foreach (var helmet in helmets)
         {
-            var head = HelmetModelRenderer.ResolveHead(helmet, 0, true, true);
+            var head = HelmetModelRendererService.ResolveHead(helmet, 0, true, true);
             foreach (var race in races)
             foreach (var gender in new[] { 'm', 'f' })
             {
-                var model = HelmetModelRenderer.GetHeadModel(gender, race, head);
+                var model = HelmetModelRendererService.GetHeadModel(gender, race, head);
                 Assert.That(ModelResource.Exists(model,
                     (name, type) => models.ContainsKey(name + (type == ResType.LOD ? ".lod" : ".mdl")),
                     name => File.ReadAllText(models[name + ".lod"])), Is.True,
@@ -165,7 +166,8 @@ public class HelmetTintTests
         var selection = new TintMapMaterialSelection(model,
             new TintMapMaterialDefinition(model, model, new[] { TintMapLayerType.Cloth1 }),
             item, creature, true, AppearanceArmor.Invalid);
-        Assert.That(RobeModelRenderer.SupportsRgb(selection), Is.EqualTo(supported));
+        using var container = new FacadeContainer();
+        Assert.That(container.Get<IRobeModelRendererService>().SupportsRgb(selection), Is.EqualTo(supported));
     }
 
     private static string FindRepositoryRoot()

@@ -17,8 +17,17 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// offers only parts the wearer can actually show, and saved armor with such a part falls
     /// back to the wearer's own body part.
     /// </summary>
-    public static class ArmorPartAppearance
+    public class ArmorPartAppearanceService : IArmorPartAppearanceService
     {
+        private readonly IRobeModelRendererService _robeModelRenderer;
+        private readonly INeckAppearanceService _neckAppearance;
+
+        public ArmorPartAppearanceService(IRobeModelRendererService robeModelRenderer, INeckAppearanceService neckAppearance)
+        {
+            _robeModelRenderer = robeModelRenderer;
+            _neckAppearance = neckAppearance;
+        }
+
         // Sorted by part number, which is the order the slots are listed in, so FindUnrenderableParts keeps its order.
         private static readonly ImmutableSortedDictionary<AppearanceArmor, string> ModelParts =
             new Dictionary<AppearanceArmor, string>
@@ -110,14 +119,14 @@ namespace SWLOR.Game.Server.Domain.Companions
             return parts;
         }
 
-        public static bool RemoveUnavailableParts(uint creature, uint item)
+        public bool RemoveUnavailableParts(uint creature, uint item)
         {
             if (GetItemInSlot(InventorySlot.Chest, creature) != item)
                 return false;
 
             ArmorAppearanceCatalog.Definitions.TryGetValue(GetAppearanceType(creature), out var definition);
-            var repairs = PlanRepairs(definition, RobeModelRenderer.GetBasePhenotype(creature),
-                NeckAppearance.GetBodyModel(creature, true),
+            var repairs = PlanRepairs(definition, _robeModelRenderer.GetBasePhenotype(creature),
+                _neckAppearance.GetBodyModel(creature, true),
                 part => GetItemAppearance(item, ItemAppearanceType.ArmorModel, (int)part),
                 DefaultPhenotype, ModelResource.Exists);
             // Keep every other part and all saved dyes.
@@ -158,9 +167,9 @@ namespace SWLOR.Game.Server.Domain.Companions
             return styles.Where(renderable).DefaultIfEmpty(styles.First()).First();
         }
 
-        public static GuiBindingList<GuiComboEntry> GetAvailableOptions(uint creature, AppearanceArmor part,
+        public GuiBindingList<GuiComboEntry> GetAvailableOptions(uint creature, AppearanceArmor part,
             IEnumerable<GuiComboEntry> options) =>
-            FilterOptions(NeckAppearance.GetBodyModel(creature, true), part, options, DefaultPhenotype,
+            FilterOptions(_neckAppearance.GetBodyModel(creature, true), part, options, DefaultPhenotype,
                 ModelResource.Exists);
 
         private static int DefaultPhenotype(int phenotype) =>

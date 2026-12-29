@@ -34,8 +34,8 @@ namespace SWLOR.Toolset.Tests
         {
             foreach (var layer in Layers)
             {
-                var baseRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
-                var midtones = Enumerable.Range(0, TintMapMaterialRegistry.PaletteColorCount)
+                var baseRow = TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow;
+                var midtones = Enumerable.Range(0, TintMapMaterialRegistryService.PaletteColorCount)
                     .Select(color => Midtone(baseRow + color))
                     .ToList();
                 for (var color = 0; color < midtones.Count; color++)
@@ -67,7 +67,7 @@ namespace SWLOR.Toolset.Tests
             // row 57 and rendered a flat grey sheen. The black rows differ only in reflection.
             foreach (var layer in Layers)
             {
-                var first = Row(TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow);
+                var first = Row(TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow);
                 var shades = Shade(layer, new TintMapColor(red, green, blue));
                 for (var shade = 0; shade < 256; shade++)
                 {
@@ -126,7 +126,7 @@ namespace SWLOR.Toolset.Tests
 
         private static byte[] Shade(TintMapLayerType layer, TintMapColor color)
         {
-            var baseRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
+            var baseRow = TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow;
             var swatch = TintMapPaletteColors.GetClosestColorId(layer, color);
             return TintRgbShading.ShadeRow(
                 color,

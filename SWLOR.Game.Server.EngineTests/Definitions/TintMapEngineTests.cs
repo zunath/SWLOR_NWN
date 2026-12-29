@@ -75,7 +75,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     foreach (var layer in selection.Material.Layers.Where(layer => !TintMapVariable.IsCreatureColorLayer(layer)))
                     {
                         var channel = (int)Enum.Parse<AppearanceArmorColor>(layer.ToString());
-                        var definition = TintMapMaterialRegistry.GetLayer(layer);
+                        var definition = TintMapMaterialRegistryService.GetLayer(layer);
                         AssertNativeRow(ctx, rows, selection.Material.Resref.ToLowerInvariant(),
                             definition.UniformName.ToLowerInvariant(),
                             (definition.PaletteBaseRow + colors[channel] + 0.5f) / 2048f);
@@ -131,7 +131,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     10f, "the same helmet to re-equip");
                 await ctx.DelaySecondsAsync(0.75f);
                 ctx.AssertEqual((ushort)1114, native.m_cAppearance.m_nHeadVariation, "Re-equipping automatically restores the helmet visual.");
-                ctx.Assert(HelmetModelRenderer.IsShownByOwner(helmet), "The helmet remains visible by owner choice.");
+                ctx.Assert(HelmetModelRendererService.IsShownByOwner(helmet), "The helmet remains visible by owner choice.");
             }
             ctx.SetResultDetail("Two real unequip/re-equip cycles on an unpossessed NPC restored its canonical head, released the removed helmet's native hidden flag, automatically restored the equipped render head, and retained item identity and ownership.");
         }
@@ -393,15 +393,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                     var projected = model != 281;
                     ctx.AssertEqual(projected,
-                        HelmetModelRenderer.RendersThroughHead(npc, TintMapModelResolver.GetCurrentSelections(npc)),
+                        HelmetModelRendererService.RendersThroughHead(npc, TintMapModelResolver.GetCurrentSelections(npc)),
                         $"Pass {pass}: helm_{model:000} render path");
-                    ctx.AssertEqual(projected ? (ushort)(HelmetModelRenderer.HeadBase + model) : originalHead,
+                    ctx.AssertEqual(projected ? (ushort)(HelmetModelRendererService.HeadBase + model) : originalHead,
                         native.m_cAppearance.m_nHeadVariation, $"Pass {pass}: helm_{model:000} replicated head");
                     ctx.AssertEqual(projected ? 1 : 0, GetHiddenWhenEquipped(helmet),
                         $"Pass {pass}: helm_{model:000} native attachment hidden flag");
                     ctx.AssertEqual(projected ? OBJECT_INVALID : helmet, native.m_cAppearance.m_oidHeadItem,
                         $"Pass {pass}: helm_{model:000} replicated head item");
-                    ctx.Assert(HelmetModelRenderer.IsShownByOwner(helmet), "The helmet remains visible by owner choice.");
+                    ctx.Assert(HelmetModelRendererService.IsShownByOwner(helmet), "The helmet remains visible by owner choice.");
                     ctx.AssertEqual(originalHead, native.m_pStats.m_nHeadVariation, "The canonical head never changes.");
                 }
             }
@@ -447,7 +447,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 "The separate native helmet is suppressed in the replicated appearance.");
             // Full creature updates send the worn helmet from the inventory unless it is natively hidden.
             ctx.AssertEqual(1, GetHiddenWhenEquipped(helmet), "The native helmet attachment is hidden from clients.");
-            ctx.Assert(HelmetModelRenderer.IsShownByOwner(helmet), "The owner still shows the helmet.");
+            ctx.Assert(HelmetModelRendererService.IsShownByOwner(helmet), "The owner still shows the helmet.");
             // The server rebuilds the replicated equipment before every client appearance update.
             nativePilot.UpdateAppearanceForEquippedItems();
             ctx.AssertEqual(OBJECT_INVALID, nativePilot.m_cAppearance.m_oidHeadItem,
@@ -467,7 +467,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(originalArmorColors.SequenceEqual(ReadArmorColors(armor)), "Untinted armor palette fields remain authored.");
 
             var selection = TintMapModelResolver.GetCurrentSelections(pilot).Single(s => s.Material.Resref == "helm_114");
-            ctx.Assert(RobeModelRenderer.SupportsRgb(selection) && HelmetModelRenderer.SupportsRgb(selection),
+            ctx.Assert(RobeModelRenderer.SupportsRgb(selection) && HelmetModelRendererService.SupportsRgb(selection),
                 "Helmet RGB editing must remain available for a human wearer.");
             var color = new TintMapColor(17, 83, 209);
             var layer = TintMapLayerType.Cloth1;
@@ -479,7 +479,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssertNativeRgb(ctx, pilot, "helm_114", layer, color);
                 ctx.AssertEqual(135,
                     GetItemAppearance(helmet, ItemAppearanceType.ArmorColor, channel), "Exact RGB must not replace the authored palette with an approximation.");
-                ctx.AssertEqual(135, TintMapColorResolver.GetStandardColorId(pilot, selection, layer), "The authored helmet baseline survives an RGB edit.");
+                ctx.AssertEqual(135, TintMapColorResolverService.GetStandardColorId(pilot, selection, layer), "The authored helmet baseline survives an RGB edit.");
                 TintMapApply.ApplyCurrentColors(pilot);
                 AssertNativeRgb(ctx, helmet, "helm_114", layer, color);
                 TintMapItemColor.ResetColor(pilot, selection, layer);
@@ -511,7 +511,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     TintMapApply.RefreshAfterColorChange(pilot);
                     ctx.AssertEqual(originalHead, nativePilot.m_cAppearance.m_nHeadVariation, "Hide helmet restores the canonical head.");
                     ctx.AssertEqual(1, GetHiddenWhenEquipped(helmet), "Rendering honors the user's hidden flag.");
-                    ctx.Assert(!HelmetModelRenderer.IsShownByOwner(helmet), "The owner's hide choice is kept.");
+                    ctx.Assert(!HelmetModelRendererService.IsShownByOwner(helmet), "The owner's hide choice is kept.");
                 }
                 finally
                 {
@@ -555,7 +555,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         "A race without generated helmet heads keeps the native helmet attachment.");
                     ctx.AssertEqual(0, GetHiddenWhenEquipped(helmet),
                         "The native helmet is visible to clients again where it cannot render through the head.");
-                    ctx.Assert(!HelmetModelRenderer.SupportsRgb(TintMapModelResolver.GetCurrentSelections(pilot)
+                    ctx.Assert(!HelmetModelRendererService.SupportsRgb(TintMapModelResolver.GetCurrentSelections(pilot)
                             .Single(s => s.Material.Resref == "helm_114")),
                         "RGB is unavailable where the helmet cannot render through the head.");
                 }
@@ -888,7 +888,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         ctx.Assert(selection.UsesItemColor(TintMapLayerType.Leather2),
                             $"{expected.Model} must read armor dyes.");
                         ctx.AssertEqual(23,
-                            TintMapColorResolver.GetStandardColorId(hunter, selection, TintMapLayerType.Leather2),
+                            TintMapColorResolverService.GetStandardColorId(hunter, selection, TintMapLayerType.Leather2),
                             $"Resolved authored leather2 palette index for {expected.Model}");
                     }
 
@@ -938,7 +938,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 TintMapItemColor.SetColor(civilian, dress, TintMapLayerType.Cloth1, color);
                 ctx.AssertEqual(nativeColor, GetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index),
                     "Custom robe cloth1 must reach the native PLT palette field");
-                ctx.AssertEqual(174, TintMapColorResolver.GetStandardColorId(civilian, dress, TintMapLayerType.Cloth1),
+                ctx.AssertEqual(174, TintMapColorResolverService.GetStandardColorId(civilian, dress, TintMapLayerType.Cloth1),
                     "The preset getter must retain the authored dress color beneath the projection");
                 var restored = ObjectPlugin.Deserialize(ObjectPlugin.Serialize(outfit));
                 ctx.Assert(GetIsObjectValid(restored), "The projected item snapshot must deserialize.");
@@ -947,12 +947,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     restored, civilian, true, AppearanceArmor.Robe);
                 ctx.AssertEqual(nativeColor, GetItemAppearance(restored, ItemAppearanceType.ArmorColor, index),
                     "Droid-style item serialization must preserve the native projection");
-                ctx.AssertEqual(174, TintMapColorResolver.GetStandardColorId(civilian, restoredDress, TintMapLayerType.Cloth1),
+                ctx.AssertEqual(174, TintMapColorResolverService.GetStandardColorId(civilian, restoredDress, TintMapLayerType.Cloth1),
                     "Droid-style item serialization must preserve the original preset baseline");
                 DeleteLocalInt(restored, TintMapNativePaletteProjection.BaselineName(index));
                 DeleteLocalInt(restored, TintMapNativePaletteProjection.LastAppliedName(index));
                 TintMapOverrideLocals.ReplaceItemTintOverrides(outfit, restored);
-                ctx.AssertEqual(174, TintMapColorResolver.GetStandardColorId(civilian, restoredDress, TintMapLayerType.Cloth1),
+                ctx.AssertEqual(174, TintMapColorResolverService.GetStandardColorId(civilian, restoredDress, TintMapLayerType.Cloth1),
                     "Equipment replacement must carry the native projection baseline with its tint locals");
                 var projectedItemColors = ReadArmorColors(outfit);
                 for (var channel = 0; channel < projectedItemColors.Length; channel++)
@@ -961,7 +961,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             $"A robe edit must not alter unrelated armor palette field {channel}");
 
                 TintMapItemColor.ResetColor(civilian, dress, TintMapLayerType.Cloth1);
-                ctx.AssertEqual(174, TintMapColorResolver.GetStandardColorId(civilian, dress, TintMapLayerType.Cloth1),
+                ctx.AssertEqual(174, TintMapColorResolverService.GetStandardColorId(civilian, dress, TintMapLayerType.Cloth1),
                     "Reset restores the authored brown dress");
                 ctx.AssertEqual(255, GetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index),
                     "Reset restores native global-color inheritance for the authored robe");
@@ -974,7 +974,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 TintMapCreatureColor.SetCreatureCustomColor(civilian, TintMapModelResolver.GetCurrentSelections(civilian),
                     TintMapLayerType.Skin, color);
                 ctx.AssertEqual(skinColor, GetColor(civilian, ColorChannel.Skin), "Native robe skin projection");
-                ctx.AssertEqual(2, TintMapColorResolver.GetStandardColorId(civilian, dress, TintMapLayerType.Skin),
+                ctx.AssertEqual(2, TintMapColorResolverService.GetStandardColorId(civilian, dress, TintMapLayerType.Skin),
                     "Native skin projection must preserve the original preset");
                 TintMapCreatureColor.SetCreatureCustomColor(civilian, TintMapModelResolver.GetCurrentSelections(civilian),
                     TintMapLayerType.Hair, color);
@@ -1013,7 +1013,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var channel = AppearanceArmorColor.Cloth1;
                 var index = ArmorColorIndexCalculator.CalculatePerPart(AppearanceArmor.Robe, channel);
                 var marker = ArmorColorIndexCalculator.GetPerPartOverrideVariableName(AppearanceArmor.Robe, channel);
-                var color = Enumerable.Range(1, TintMapMaterialRegistry.PaletteColorCount - 1)
+                var color = Enumerable.Range(1, TintMapMaterialRegistryService.PaletteColorCount - 1)
                     .Select(colorId => TintMapPaletteColors.GetColor(layer, colorId))
                     .First(candidate => TintMapPaletteColors.GetClosestColorId(layer, candidate) is not (0 or 56 or 77 or 89));
                 var projected = TintMapPaletteColors.GetClosestColorId(layer, color);
@@ -1022,11 +1022,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 SetLocalInt(outfit, marker, 1);
                 ItemPlugin.SetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index, 77, false);
                 TintMapItemColor.SetColor(civilian, dress, layer, color);
-                ctx.AssertEqual(77, TintMapColorResolver.GetStandardColorId(civilian, dress, layer), "Explicit per-part baseline");
+                ctx.AssertEqual(77, TintMapColorResolverService.GetStandardColorId(civilian, dress, layer), "Explicit per-part baseline");
                 // A native preset writer can change the armor while the persisted custom tint
                 // remains active. The next refresh must remember that new authored baseline.
                 ItemPlugin.SetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index, 89, false);
-                ctx.AssertEqual(89, TintMapColorResolver.GetStandardColorId(civilian, dress, layer), "External preset before refresh");
+                ctx.AssertEqual(89, TintMapColorResolverService.GetStandardColorId(civilian, dress, layer), "External preset before refresh");
                 TintMapApply.ApplyCurrentColors(civilian);
                 ctx.AssertEqual(projected, GetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index),
                     "The active custom tint remains projected after an external preset edit");
@@ -1042,7 +1042,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     TintMapItemColor.SetColor(civilian, dress, layer, color);
                     ItemPlugin.SetItemAppearance(outfit, ItemAppearanceType.ArmorColor, (int)channel, 56, false);
                     TintMapApply.ApplyCurrentColors(civilian);
-                    ctx.AssertEqual(56, TintMapColorResolver.GetStandardColorId(civilian, dress, layer),
+                    ctx.AssertEqual(56, TintMapColorResolverService.GetStandardColorId(civilian, dress, layer),
                         $"Raw {rawInherited} inheritance must read a later global preset edit");
                     TintMapItemColor.ResetColor(civilian, dress, layer);
                     ctx.AssertEqual(255, GetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index),
@@ -1058,7 +1058,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 TintMapItemColor.ResetColor(civilian, dress, layer);
                 ctx.AssertEqual(0, GetItemAppearance(outfit, ItemAppearanceType.ArmorColor, index),
                     "An explicitly selected per-part palette zero must remain zero");
-                ctx.AssertEqual(0, TintMapColorResolver.GetStandardColorId(civilian, dress, layer),
+                ctx.AssertEqual(0, TintMapColorResolverService.GetStandardColorId(civilian, dress, layer),
                     "The explicit zero marker must survive projection and reset");
                 AssertProjectionCleared(ctx, outfit, index);
             });
@@ -1146,9 +1146,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 foreach (var layer in selection.Material.Layers)
                 {
-                    var definition = TintMapMaterialRegistry.GetLayer(layer);
+                    var definition = TintMapMaterialRegistryService.GetLayer(layer);
                     var material = selection.Material.Resref.ToLowerInvariant();
-                    var paletteId = TintMapColorResolver.GetStandardColorId(civilian, selection, layer);
+                    var paletteId = TintMapColorResolverService.GetStandardColorId(civilian, selection, layer);
                     var uniform = definition.UniformName.ToLowerInvariant();
                     var coordinate = (definition.PaletteBaseRow + paletteId + 0.5f) / 2048f;
                     expected[(material, uniform)] = coordinate;
@@ -1200,7 +1200,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var rows = ReadNativeRows(ctx, creature);
             AssertNoResetRecords(ctx, rows);
-            var uniform = TintMapMaterialRegistry.GetLayer(layer).UniformName.ToLowerInvariant();
+            var uniform = TintMapMaterialRegistryService.GetLayer(layer).UniformName.ToLowerInvariant();
             var matches = rows.Where(row => row.Material == material.ToLowerInvariant() && row.Parameter == uniform).ToArray();
             ctx.AssertEqual(1, matches.Length, "One atomic RGB scalar for " + material + "/" + uniform);
             ctx.AssertEqual(TintMapShaderColor.Encode(color), matches[0].Value, "All RGB bits survive native material storage");

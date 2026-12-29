@@ -4,9 +4,6 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
-        /// <summary>The head scale range a species allows, answered by the species definitions (<c>IRacialHeadScaleLimits</c>).</summary>
-        public static IRacialHeadScaleLimits RacialHeadScaleLimits => FacadeAccessor.Resolve<IRacialHeadScaleLimits>();
-
         /// <summary>How many beasts a player may own (the static class <c>BeastStableCapacity</c> until it was converted).</summary>
         public static IBeastStableCapacityService BeastStableCapacity => FacadeAccessor.Resolve<IBeastStableCapacityService>();
 
@@ -57,6 +54,36 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The redraw of a worn item for the client and the copy of a saved outfit or helmet onto it, for callers that cannot name <c>EquippedItemAppearance</c>.</summary>
         public static IItemAppearanceRefreshService ItemAppearanceRefresh => FacadeAccessor.Resolve<IItemAppearanceRefreshService>();
+
+        /// <summary>Rendering a worn helmet through the head and the creature's own head size (the static class <c>HelmetModelRenderer</c> until it was converted).</summary>
+        public static IHelmetModelRendererService HelmetModelRenderer => FacadeAccessor.Resolve<IHelmetModelRendererService>();
+
+        /// <summary>The neck models of a modular body (the static class <c>NeckModelRenderer</c> until it was converted).</summary>
+        public static INeckModelRendererService NeckModelRenderer => FacadeAccessor.Resolve<INeckModelRendererService>();
+
+        /// <summary>The shoulder models of a modular body (the static class <c>ShoulderModelRenderer</c> until it was converted).</summary>
+        public static IShoulderModelRendererService ShoulderModelRenderer => FacadeAccessor.Resolve<IShoulderModelRendererService>();
+
+        /// <summary>The armor part skins of a robe body (the static class <c>PartSkinModelRenderer</c> until it was converted).</summary>
+        public static IPartSkinModelRendererService PartSkinModelRenderer => FacadeAccessor.Resolve<IPartSkinModelRendererService>();
+
+        /// <summary>The neck models a modular body can show (the static class <c>NeckAppearance</c> until it was converted).</summary>
+        public static INeckAppearanceService NeckAppearance => FacadeAccessor.Resolve<INeckAppearanceService>();
+
+        /// <summary>The armor parts a modular body can show (the static class <c>ArmorPartAppearance</c> until it was converted).</summary>
+        public static IArmorPartAppearanceService ArmorPartAppearance => FacadeAccessor.Resolve<IArmorPartAppearanceService>();
+
+        /// <summary>The robe styles a modular body can show (the static class <c>RobeAppearance</c> until it was converted).</summary>
+        public static IRobeAppearanceService RobeAppearance => FacadeAccessor.Resolve<IRobeAppearanceService>();
+
+        /// <summary>The tint map materials of a model (the static class <c>TintMapMaterialRegistry</c> until it was converted).</summary>
+        public static ITintMapMaterialRegistryService TintMapMaterialRegistry => FacadeAccessor.Resolve<ITintMapMaterialRegistryService>();
+
+        /// <summary>Which tint map materials a creature or an item shows (the static class <c>TintMapModelResolver</c> until it was converted).</summary>
+        public static ITintMapModelResolverService TintMapModelResolver => FacadeAccessor.Resolve<ITintMapModelResolverService>();
+
+        /// <summary>The saved and effective colour of a material layer (the static class <c>TintMapColorResolver</c> until it was converted).</summary>
+        public static ITintMapColorResolverService TintMapColorResolver => FacadeAccessor.Resolve<ITintMapColorResolverService>();
 
         /// <summary>The colours the tint map writes to the engine's material uniforms for a creature, its worn items and a dropped item.</summary>
         public static ITintMapApplyService TintMapApply => FacadeAccessor.Resolve<ITintMapApplyService>();

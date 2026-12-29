@@ -94,7 +94,7 @@ public class TintMapReviewTests
     [TestCase(Gender.None, "m")]
     public void PartsBasedModelGenderUsesEngineCompatiblePrefix(Gender gender, string expected)
     {
-        var method = typeof(TintMapModelResolver).GetMethod(
+        var method = typeof(TintMapModelResolverService).GetMethod(
             "GetGenderModelCode",
             BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -135,7 +135,7 @@ public class TintMapReviewTests
     [Test]
     public void TintPaletteCoordinatesPreserveEveryLegacyMaterialFamily()
     {
-        TintMapMaterialRegistry.PaletteTextureHeight.Should().Be(2048);
+        TintMapMaterialRegistryService.PaletteTextureHeight.Should().Be(2048);
         var expectedBaseRows = new Dictionary<TintMapLayerType, int>
         {
             [TintMapLayerType.Skin] = 0,
@@ -152,9 +152,9 @@ public class TintMapReviewTests
 
         foreach (var (layer, baseRow) in expectedBaseRows)
         {
-            TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow.Should().Be(baseRow);
-            TintMapMaterialRegistry.GetPaletteCoordinate(layer, 0).Should().BeApproximately(
-                (baseRow + 0.5f) / TintMapMaterialRegistry.PaletteTextureHeight,
+            TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow.Should().Be(baseRow);
+            TintMapMaterialRegistryService.GetPaletteCoordinate(layer, 0).Should().BeApproximately(
+                (baseRow + 0.5f) / TintMapMaterialRegistryService.PaletteTextureHeight,
                 0.000001f);
         }
     }
@@ -279,7 +279,7 @@ public class TintMapReviewTests
         viewModel.Should().Contain("WatchOnClient(model => model.CustomTintBlue)");
         viewModel.Should().Contain("GetEffectiveDisplayColor(");
         var service = ReadTintMapSource();
-        var effectiveDisplayColor = FindMethod(service, nameof(TintMapColorResolver.GetEffectiveDisplayColor));
+        var effectiveDisplayColor = FindMethod(service, nameof(ITintMapColorResolverService.GetEffectiveDisplayColor));
         effectiveDisplayColor.ToString().Should().Contain("GetEffectiveColor(");
         effectiveDisplayColor.ToString().Should().Contain("TintMapPaletteColors.GetColor(",
             "legacy 1-176 overrides must initialize the picker from their rendered palette color");
@@ -330,7 +330,7 @@ public class TintMapReviewTests
         bool usesItemColors,
         int expected)
     {
-        var method = typeof(TintMapModelResolver).GetMethod(
+        var method = typeof(TintMapModelResolverService).GetMethod(
             "ResolvePartId",
             BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -458,8 +458,8 @@ public class TintMapReviewTests
     [Test]
     public void WingAndTailEquipmentLayersUseEquippedArmorColors()
     {
-        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
-        var method = FindMethod(source, nameof(TintMapModelResolver.GetCurrentSelections));
+        var source = StaticHelperSource.Read("TintMapModelResolverService.cs");
+        var method = FindMethod(source, nameof(ITintMapModelResolverService.GetCurrentSelections));
         var appendageCalls = method.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
             .Where(invocation => GetInvokedMethodName(invocation) == "AddTableModelSelections")
@@ -538,7 +538,7 @@ public class TintMapReviewTests
     [Test]
     public void WorldItemsReceiveTheirOwnTintUniformsAfterTheyBecomeVisible()
     {
-        var resolver = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var resolver = StaticHelperSource.Read("TintMapModelResolverService.cs");
         FindMethod(resolver, "AddItemSelections")
             .ToString().Should().Contain("ItemClass");
 
@@ -567,7 +567,7 @@ public class TintMapReviewTests
     [Test]
     public void DroppedCloaksReadOverridesFromTheirMappedWornMaterial()
     {
-        var resolver = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var resolver = StaticHelperSource.Read("TintMapModelResolverService.cs");
         var worldSource = FindMethod(resolver, "AddItemSelections").ToString();
         worldSource.Should().Contain("itemClass == \"cloak\"");
         worldSource.Should().Contain("Get2DAString(\"cloakmodel\", \"TEXTURE\", modelId)");
@@ -755,7 +755,7 @@ public class TintMapReviewTests
             "inactive semantic keys must remain synchronized after a droid respawns");
         synchronizeCalls.Should().Contain(nameof(ITintMapApplyService.RefreshAfterColorChange),
             "RGB and palette edits must use the same immediate and delayed refresh");
-        synchronizeCalls.Should().Contain(nameof(TintMapModelResolver.GetCurrentSelections),
+        synchronizeCalls.Should().Contain(nameof(ITintMapModelResolverService.GetCurrentSelections),
             "an RGB edit must re-resolve body parts that changed while the editor remained open");
 
         var publish = FindMethod(serviceSource, "ApplyCurrentColorsAndPublish");
@@ -831,13 +831,13 @@ public class TintMapReviewTests
         var isTopOrigin = (atlas[17] & 0x20) != 0;
 
         width.Should().Be(256);
-        height.Should().Be(TintMapMaterialRegistry.PaletteTextureHeight);
+        height.Should().Be(TintMapMaterialRegistryService.PaletteTextureHeight);
         bitsPerPixel.Should().Be(32);
 
         foreach (var layer in Enum.GetValues<TintMapLayerType>())
         {
-            var baseRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
-            for (var colorId = 0; colorId < TintMapMaterialRegistry.PaletteColorCount; colorId++)
+            var baseRow = TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow;
+            for (var colorId = 0; colorId < TintMapMaterialRegistryService.PaletteColorCount; colorId++)
             {
                 var atlasY = baseRow + colorId;
                 var fileY = isTopOrigin ? height - 1 - atlasY : atlasY;
@@ -946,7 +946,7 @@ public class TintMapReviewTests
             "TintMapMaterialSelection.cs");
         selectionSource.Should().Contain("public AppearanceWeapon WeaponPart { get; }");
 
-        var resolverSource = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var resolverSource = StaticHelperSource.Read("TintMapModelResolverService.cs");
         FindMethod(resolverSource, "AddItemPart").ToString().Should().Contain("weaponPart: part",
             "each top, middle, and bottom model must retain its component color identity");
         FindMethod(resolverSource, "AddModelSelections").ToString().Should().Contain("(int)weaponPart",
@@ -997,7 +997,7 @@ public class TintMapReviewTests
     [Test]
     public void PartsBasedCloaksResolveTextureThroughCloakModelTable()
     {
-        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolverService.cs");
         var partsMethod = FindMethod(source, "AddPartsAppearanceSelections");
         partsMethod.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
@@ -1019,8 +1019,8 @@ public class TintMapReviewTests
     [Test]
     public void CurrentSelectionsIncludeEquippedWeaponsAndPhenotypeSpecificRobes()
     {
-        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
-        var currentSelections = FindMethod(source, nameof(TintMapModelResolver.GetCurrentSelections));
+        var source = StaticHelperSource.Read("TintMapModelResolverService.cs");
+        var currentSelections = FindMethod(source, nameof(ITintMapModelResolverService.GetCurrentSelections));
         currentSelections.ToString().Should().Contain("InventorySlot.RightHand");
         currentSelections.ToString().Should().Contain("InventorySlot.LeftHand");
         currentSelections.DescendantNodes()
@@ -1041,7 +1041,7 @@ public class TintMapReviewTests
     [Test]
     public void NonPartsAppearancesIncludeVisibleItemOwnedTintSelections()
     {
-        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolverService.cs");
         var method = FindMethod(source, "GetCurrentSelections");
         var nonPartsBranch = method.DescendantNodes()
             .OfType<ElseClauseSyntax>()
@@ -1087,7 +1087,7 @@ public class TintMapReviewTests
             .Contain(invocation =>
                 IsMemberInvocation(invocation, "TintMapModelResolver", "CopyArmorPartTintOverrides"));
 
-        var resolverSource = StaticHelperSource.Read("TintMapModelResolver.cs");
+        var resolverSource = StaticHelperSource.Read("TintMapModelResolverService.cs");
         var method = FindMethod(resolverSource, "CopyArmorPartTintOverrides");
         var invocations = method.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
@@ -1111,7 +1111,7 @@ public class TintMapReviewTests
         method.ToString().Should().Contain("GetEquivalentMaterialVariables",
             "mirroring and cleanup must include the corresponding material slots for inactive wearer variants");
         FindMethod(resolverSource, "GetEquivalentMaterialVariables").ToString().Should()
-            .Contain(nameof(TintMapMaterialRegistry.GetEquivalentEquipmentMaterialResrefs));
+            .Contain(nameof(ITintMapMaterialRegistryService.GetEquivalentEquipmentMaterialResrefs));
 
         TintMapEquipmentMaterialMatcher.GetMirroredPartIdentity("pmh0_forel153", "forel")
             .Should().Be(TintMapEquipmentMaterialMatcher.GetMirroredPartIdentity("pmh0_forer153", "forer"));
@@ -2123,12 +2123,12 @@ public class TintMapReviewTests
 
         foreach (var (layer, uniformName) in expectedUniforms)
         {
-            var layerDefinition = TintMapMaterialRegistry.GetLayer(layer);
+            var layerDefinition = TintMapMaterialRegistryService.GetLayer(layer);
             layerDefinition.CustomModeUniformName.Should().Be(uniformName);
             layerDefinition.ColorRedUniformName.Should().Be($"{layerDefinition.ColorUniformName}R");
             layerDefinition.ColorGreenUniformName.Should().Be($"{layerDefinition.ColorUniformName}G");
             layerDefinition.ColorBlueUniformName.Should().Be($"{layerDefinition.ColorUniformName}B");
-            TintMapMaterialRegistry.GetPaletteCoordinate(layer, 42).Should().BePositive();
+            TintMapMaterialRegistryService.GetPaletteCoordinate(layer, 42).Should().BePositive();
         }
     }
 
@@ -2188,7 +2188,7 @@ public class TintMapReviewTests
     public void EveryTintMaterialDeclaresScalarRowsMatchingItsShader()
     {
         var expectedRows = Enum.GetValues<TintMapLayerType>()
-            .Select(layer => TintMapMaterialRegistry.GetLayer(layer).UniformName)
+            .Select(layer => TintMapMaterialRegistryService.GetLayer(layer).UniformName)
             .ToHashSet(StringComparer.Ordinal);
         foreach (var shaderName in new[] { "fs_plt_tinter", "fs_plt_tinter_nm", "fs_plt_hair_nm" })
         {
@@ -2555,14 +2555,14 @@ public class TintMapReviewTests
 
         var equivalenceMethod = FindMethod(
             source,
-            nameof(TintMapMaterialRegistry.AreEquipmentMaterialSlotsEquivalent));
+            nameof(ITintMapMaterialRegistryService.AreEquipmentMaterialSlotsEquivalent));
         equivalenceMethod.ToString().Should().Contain("_equipmentMaterialIndex.AreEquivalent");
         equivalenceMethod.ToString().Should().NotContain("_materialsByModel",
             "interactive tint changes must not rescan every registered model");
 
         var equivalentMaterialsMethod = FindMethod(
             source,
-            nameof(TintMapMaterialRegistry.GetEquivalentEquipmentMaterialResrefs));
+            nameof(ITintMapMaterialRegistryService.GetEquivalentEquipmentMaterialResrefs));
         equivalentMaterialsMethod.ToString().Should()
             .Contain("_equipmentMaterialIndex.GetEquivalentMaterialResrefs");
         equivalentMaterialsMethod.ToString().Should().NotContain("_materialsByModel",
@@ -2963,7 +2963,7 @@ public class TintMapReviewTests
         var members = new[]
             {
                 "TintMapService", "TintMapApplyService", "TintMapItemColorService", "TintMapCarryService",
-                "TintMapCreatureColorService", "TintMapDroidOverrideService", "TintMapColorResolver",
+                "TintMapCreatureColorService", "TintMapDroidOverrideService", "TintMapColorResolverService",
                 "TintMapOverrideLocals"
             }
             .SelectMany(name => CSharpSyntaxTree.ParseText(ReadSource("SWLOR.Game.Server", "Domain", "Companions", name + ".cs"))

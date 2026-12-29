@@ -120,9 +120,6 @@ public class ConvertedServiceContainerTests
             .Append("ICharacterRecording CharacterRecording")
             .Append("ICombatRecordingState CombatRecordingState")
             .Append("ICompanionLookup CompanionQuery")
-            .Append("IHeadScaleAppearance HeadScaleAppearance")
-            // The species head scale range Companions owns, which the species content answers: the static helmet renderer reaches it.
-            .Append("IRacialHeadScaleLimits RacialHeadScaleLimits")
             // The ability impact state store Combat owns: a store, not a service, reached by the content that reads an impact.
             .Append("IAbilityImpactState AbilityImpactState")
             // The recording session Combat owns: the state and queue of a recording, not a service, reached by the native damage and heal hooks.
@@ -212,7 +209,7 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAttackWeaponTypes", "IResistanceTypes" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
-            .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IPlayerFileCheckpointHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
+            .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "INeckAppearanceSerializationHook", "IPlayerCreationHook", "IPlayerFileCheckpointHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
             // The saved-character stat rules and cache warm-up Foundation owns, which the migration content answers (the saved-character data service calls them).
             .Concat(new[] { "ISavedEquipmentStatEffects", "ISavedCharacterCacheWarmup" })
             // The Leadership weapon hit port Combat owns, which the ability aura service answers (the aura service is the service).

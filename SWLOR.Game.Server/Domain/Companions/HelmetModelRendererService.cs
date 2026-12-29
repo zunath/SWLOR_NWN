@@ -10,7 +10,7 @@ using ObjectVisualTransform = SWLOR.NWN.API.NWScript.Enum.ObjectVisualTransform;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class HelmetModelRenderer
+    public class HelmetModelRendererService : IHelmetModelRendererService
     {
         /// <summary>
         /// Each tintable helmet helm_NNN is also published as head (HeadBase + NNN).
@@ -18,6 +18,13 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// </summary>
         public const ushort HeadBase = 1000;
         private const string HelmetPrefix = "helm_";
+
+        private readonly IRacialHeadScaleLimits _racialHeadScaleLimits;
+
+        public HelmetModelRendererService(IRacialHeadScaleLimits racialHeadScaleLimits)
+        {
+            _racialHeadScaleLimits = racialHeadScaleLimits;
+        }
 
         /// <summary>
         /// Marks a helmet whose native hidden flag was set only because it renders through
@@ -54,7 +61,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// Applies the owner's show/hide choice. Every writer of a helmet's hidden flag other
         /// than the render-head projection must go through here.
         /// </summary>
-        public static void SetShownByOwner(uint helmet, bool shown)
+        public void SetShownByOwner(uint helmet, bool shown)
         {
             PreserveSavedHeadScale(helmet);
             DeleteLocalInt(helmet, RenderHeadHiddenVariable);
@@ -65,7 +72,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// Restores the native flag of a helmet that leaves the head slot while it renders
         /// through the head.
         /// </summary>
-        public static void Release(uint helmet)
+        public void Release(uint helmet)
         {
             if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
                 return;
@@ -105,7 +112,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// marker (a show/hide choice or an unequip can run before the wearer's first refresh), so
         /// the next refresh restores or projects it instead of keeping the compounded head.
         /// </summary>
-        private static void PreserveSavedHeadScale(uint helmet)
+        private void PreserveSavedHeadScale(uint helmet)
         {
             if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
                 return;
@@ -160,7 +167,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                    HasRenderHead(creature, helmet.ModelResref);
         }
 
-        public static void Apply(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
+        public void Apply(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
         {
             var server = NWNXLib.g_pAppManager.m_pServerExoApp;
             var nativeCreature = server.GetCreatureByGameObjectID(creature);
@@ -219,7 +226,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// helmet renders through the head, the applied head transform also carries the
         /// helmet scale, so callers must read and write head size through these methods.
         /// </summary>
-        public static float GetHeadScale(uint creature)
+        public float GetHeadScale(uint creature)
         {
             var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
             if (baseScale > 0f)
@@ -235,7 +242,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// /headscale): while the helmet renders through the head, including a pre-fix save whose
         /// first refresh has not run yet, it becomes the projection base and is never recovered.
         /// </summary>
-        public static void SetHeadScale(uint creature, float scale)
+        public void SetHeadScale(uint creature, float scale)
         {
             if (scale > 0f && (GetLocalFloat(creature, BaseHeadScaleVariable) > 0f || HasSavedProjection(creature)))
             {
@@ -263,7 +270,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return scale <= 0f ? 1f : scale;
         }
 
-        private static void ProjectHeadScale(uint creature, uint helmet)
+        private void ProjectHeadScale(uint creature, uint helmet)
         {
             var helmetScale = GetHelmetScale(creature);
             var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
@@ -283,7 +290,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     nScope: ObjectVisualTransformDataScopeType.CreatureHead);
         }
 
-        private static void RestoreHeadScale(uint creature, uint helmet)
+        private void RestoreHeadScale(uint creature, uint helmet)
         {
             var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
             if (baseScale <= 0f)
@@ -298,11 +305,11 @@ namespace SWLOR.Game.Server.Domain.Companions
                 nScope: ObjectVisualTransformDataScopeType.CreatureHead);
         }
 
-        private static float RecoverSavedHeadScale(uint creature)
+        private float RecoverSavedHeadScale(uint creature)
         {
             var minimum = 0.85f;
             var maximum = 1.15f;
-            if (SWLOR.Game.Server.Composition.GameServices.RacialHeadScaleLimits.TryGetLimits(GetAppearanceType(creature), out var speciesMinimum, out var speciesMaximum))
+            if (_racialHeadScaleLimits.TryGetLimits(GetAppearanceType(creature), out var speciesMinimum, out var speciesMaximum))
             {
                 minimum = speciesMinimum;
                 maximum = speciesMaximum;

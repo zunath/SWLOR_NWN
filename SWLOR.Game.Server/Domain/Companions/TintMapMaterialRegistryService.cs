@@ -4,11 +4,10 @@ using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class TintMapMaterialRegistry
+    public class TintMapMaterialRegistryService : ITintMapMaterialRegistryService
     {
         public const int PaletteColorCount = 176;
         public const int PaletteTextureHeight = 2048;
@@ -32,39 +31,46 @@ namespace SWLOR.Game.Server.Domain.Companions
         }.ToFrozenDictionary();
 
 
-        public static IReadOnlyList<TintMapMaterialDefinition> GetMaterials(string modelResref) =>
-            TintMapState.GetMaterials(modelResref);
+        private readonly ITintMapStateService _tintMapState;
 
-        public static bool AreEquipmentMaterialSlotsEquivalent(
+        public TintMapMaterialRegistryService(ITintMapStateService tintMapState)
+        {
+            _tintMapState = tintMapState;
+        }
+
+        public IReadOnlyList<TintMapMaterialDefinition> GetMaterials(string modelResref) =>
+            _tintMapState.GetMaterials(modelResref);
+
+        public bool AreEquipmentMaterialSlotsEquivalent(
             string sourceMaterialResref,
             string destinationModelResref,
             string destinationMaterialResref,
             TintMapLayerType layer)
         {
-            return TintMapState.AreEquipmentMaterialSlotsEquivalent(
+            return _tintMapState.AreEquipmentMaterialSlotsEquivalent(
                 sourceMaterialResref,
                 destinationModelResref,
                 destinationMaterialResref,
                 layer);
         }
 
-        public static IReadOnlyList<string> GetEquivalentEquipmentMaterialResrefs(
+        public IReadOnlyList<string> GetEquivalentEquipmentMaterialResrefs(
             string sourceModelResref,
             string sourceMaterialResref,
             TintMapLayerType layer)
         {
-            return TintMapState.GetEquivalentEquipmentMaterialResrefs(
+            return _tintMapState.GetEquivalentEquipmentMaterialResrefs(
                 sourceModelResref,
                 sourceMaterialResref,
                 layer);
         }
 
-        public static bool IsEquipmentMaterialExclusiveToArmorPart(
+        public bool IsEquipmentMaterialExclusiveToArmorPart(
             string materialResref,
             TintMapLayerType layer,
             SWLOR.NWN.API.NWScript.Enum.Item.AppearanceArmor armorPart)
         {
-            return TintMapState.IsEquipmentMaterialExclusiveToArmorPart(
+            return _tintMapState.IsEquipmentMaterialExclusiveToArmorPart(
                 materialResref,
                 layer,
                 armorPart);

@@ -49,7 +49,8 @@ public class TintMapCarryServiceTests
         var gui = ScriptedProxy.Create<IGuiService>(out _gui);
         _gui.On("PublishRefreshEvent", _ => null);
         var itemColor = ScriptedProxy.Create<ITintMapItemColorService>(out _);
-        _service = new TintMapCarryService(apply, droid, gui, itemColor, _state);
+        _service = new TintMapCarryService(apply, droid, gui, itemColor, _state, _container.Get<ITintMapModelResolverService>(),
+            _container.Get<ITintMapColorResolverService>());
     }
 
     [TearDown]
@@ -261,7 +262,8 @@ public class TintMapCarryServiceTests
         var droid = ScriptedProxy.Create<IDroidService>(out var droidCalls);
         droidCalls.On("IsDroid", _ => false);
         var gui = ScriptedProxy.Create<IGuiService>(out _);
-        return new TintMapCarryService(apply, droid, gui, itemColor, _state);
+        return new TintMapCarryService(apply, droid, gui, itemColor, _state, _container.Get<ITintMapModelResolverService>(),
+            _container.Get<ITintMapColorResolverService>());
     }
 
     [Test]

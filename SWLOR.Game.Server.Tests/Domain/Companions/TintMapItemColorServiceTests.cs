@@ -40,7 +40,8 @@ public class TintMapItemColorServiceTests
         _droid.On("UpdateEquippedItemSnapshot", _ => null);
         var droidOverrides = ScriptedProxy.Create<ITintMapDroidOverrideService>(out _droidOverrides);
         _droidOverrides.On("SaveDroidOverride", _ => null);
-        _service = new TintMapItemColorService(apply, droid, droidOverrides, _state);
+        _service = new TintMapItemColorService(apply, droid, droidOverrides, _state, _container.Get<ITintMapColorResolverService>(),
+            _container.Get<ITintMapMaterialRegistryService>());
     }
 
     [TearDown]

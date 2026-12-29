@@ -60,7 +60,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
         public static GuiRectangle BuildPaletteRegion(int colorId)
         {
             // Do not sample palette row zero (a real color) or substitute the global color for an unset part.
-            if (colorId < 0 || colorId >= TintMapMaterialRegistry.PaletteColorCount)
+            if (colorId < 0 || colorId >= TintMapMaterialRegistryService.PaletteColorCount)
                 return NeutralRegion();
             var (x, y) = ColorIdToCoordinates(colorId);
             return new GuiRectangle(x * ColorSize, y * ColorSize, ColorSize, ColorSize);

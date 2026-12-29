@@ -25,7 +25,7 @@ namespace SWLOR.Toolset.Editors.TintMaps
         public string MaterialName { get; }
         public TintMapLayerType Layer { get; }
         public AppearanceArmor ArmorPart { get; private set; }
-        public string LayerName => TintMapMaterialRegistry.GetLayer(Layer).Name;
+        public string LayerName => TintMapMaterialRegistryService.GetLayer(Layer).Name;
         public string Key => TintMapVariable.GetName(MaterialName, Layer);
 
         [ObservableProperty]
@@ -65,7 +65,7 @@ namespace SWLOR.Toolset.Editors.TintMaps
             _standardPaletteColorId = Math.Clamp(
                 standardPaletteColorId,
                 0,
-                TintMapMaterialRegistry.PaletteColorCount - 1);
+                TintMapMaterialRegistryService.PaletteColorCount - 1);
             Reload();
         }
 
@@ -146,7 +146,7 @@ namespace SWLOR.Toolset.Editors.TintMaps
                 _standardPaletteColorId = Math.Clamp(
                     standardPaletteColorId.Value,
                     0,
-                    TintMapMaterialRegistry.PaletteColorCount - 1);
+                    TintMapMaterialRegistryService.PaletteColorCount - 1);
             }
 
             if (armorPart.HasValue)
@@ -166,7 +166,7 @@ namespace SWLOR.Toolset.Editors.TintMaps
                     IsCustom = true;
                     HasOverride = true;
                 }
-                else if (saved is > 0 and <= TintMapMaterialRegistry.PaletteColorCount)
+                else if (saved is > 0 and <= TintMapMaterialRegistryService.PaletteColorCount)
                 {
                     var paletteColor = TintMapPaletteColors.GetColor(Layer, saved - 1);
                     Color = Color.FromRgb(

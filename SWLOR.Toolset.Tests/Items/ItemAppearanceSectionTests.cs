@@ -308,14 +308,14 @@ namespace SWLOR.Toolset.Tests.Items
                 Directory.CreateDirectory(directory);
                 try
                 {
-                    var palette = new byte[18 + TintMapMaterialRegistry.PaletteColorCount * 3];
+                    var palette = new byte[18 + TintMapMaterialRegistryService.PaletteColorCount * 3];
                     palette[2] = 2;
                     System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(
                         palette.AsSpan(12, 2),
                         1);
                     System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(
                         palette.AsSpan(14, 2),
-                        TintMapMaterialRegistry.PaletteColorCount);
+                        TintMapMaterialRegistryService.PaletteColorCount);
                     palette[16] = 24;
                     File.WriteAllBytes(Path.Combine(directory, "pal_cloth01.tga"), palette);
 

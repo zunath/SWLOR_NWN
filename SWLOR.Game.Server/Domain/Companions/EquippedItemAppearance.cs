@@ -60,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             // client must see the attachment removed: discarding the cached item while it stays
             // attached leaves every later render head invisible until relog.
             var resendsHeadItem = GetItemInSlot(InventorySlot.Head, creature) != item ||
-                                  !HelmetModelRenderer.RendersThroughHead(
+                                  !HelmetModelRendererService.RendersThroughHead(
                                       creature, TintMapModelResolver.GetCurrentSelections(creature));
 
             var message = server.GetNWSMessage();

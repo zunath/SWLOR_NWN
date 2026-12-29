@@ -13,9 +13,16 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// The colour a creature, an item part or a worn material shows: the saved value, the standard palette
     /// colour and the effective colour built from them. Reads object locals and appearance only, so it needs no service.
     /// </summary>
-    public static class TintMapColorResolver
+    public class TintMapColorResolverService : ITintMapColorResolverService
     {
-        public static TintMapColorSelection GetEffectiveColor(
+        private readonly ITintMapMaterialRegistryService _tintMapMaterialRegistry;
+
+        public TintMapColorResolverService(ITintMapMaterialRegistryService tintMapMaterialRegistry)
+        {
+            _tintMapMaterialRegistry = tintMapMaterialRegistry;
+        }
+
+        public TintMapColorSelection GetEffectiveColor(
             uint creature,
             TintMapMaterialSelection selection,
             TintMapLayerType layer)
@@ -34,7 +41,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
 
             // Values 1-176 are the palette-index format used by the original tint-map branch.
-            var paletteColor = savedColor > 0 && savedColor <= TintMapMaterialRegistry.PaletteColorCount
+            var paletteColor = savedColor > 0 && savedColor <= TintMapMaterialRegistryService.PaletteColorCount
                 ? savedColor - 1
                 : standardColor;
             return new TintMapColorSelection(paletteColor, null);
@@ -56,7 +63,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return new TintMapColorSelection(GetCreatureStandardColor(creature, layer), null);
         }
 
-        public static TintMapColor GetEffectiveDisplayColor(
+        public TintMapColor GetEffectiveDisplayColor(
             uint creature,
             TintMapMaterialSelection selection,
             TintMapLayerType layer)
@@ -66,7 +73,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                    TintMapPaletteColors.GetColor(layer, effectiveColor.PaletteColorId);
         }
 
-        public static int GetSavedColor(
+        public int GetSavedColor(
             TintMapMaterialSelection selection,
             TintMapLayerType layer,
             bool includeGlobalColor = true)
@@ -83,7 +90,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             // same semantic layer so dropping the item does not discard its visible tint.
             if (!string.IsNullOrWhiteSpace(selection.OverrideModelResref))
             {
-                foreach (var material in TintMapMaterialRegistry.GetMaterials(selection.OverrideModelResref))
+                foreach (var material in _tintMapMaterialRegistry.GetMaterials(selection.OverrideModelResref))
                 {
                     if (!material.Layers.Contains(layer))
                         continue;
@@ -98,7 +105,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 // A race or gender-specific worn cloak can use a generated material resref that is
                 // unrelated to the generic cloakmodel material. Match its semantic material slot and
                 // accept the fallback only when it identifies one unambiguous stored color.
-                var overrideMaterials = TintMapMaterialRegistry
+                var overrideMaterials = _tintMapMaterialRegistry
                     .GetMaterials(selection.OverrideModelResref)
                     .Where(material => material.Layers.Contains(layer))
                     .ToList();
@@ -110,7 +117,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                             out var variableLayer) &&
                         variableLayer == layer &&
                         overrideMaterials.Any(material =>
-                            TintMapMaterialRegistry.AreEquipmentMaterialSlotsEquivalent(
+                            _tintMapMaterialRegistry.AreEquipmentMaterialSlotsEquivalent(
                                 materialResref,
                                 selection.OverrideModelResref,
                                 material.Resref,
@@ -153,7 +160,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                             ItemAppearanceType.WeaponColor,
                             (int)selection.WeaponPart),
                         0,
-                        TintMapMaterialRegistry.PaletteColorCount - 1);
+                        TintMapMaterialRegistryService.PaletteColorCount - 1);
                 }
 
                 var itemColor = layer switch
@@ -191,14 +198,14 @@ namespace SWLOR.Game.Server.Domain.Companions
                                 perPartColor,
                                 hasExplicitOverride))
                         {
-                            return Math.Clamp(perPartColor, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
+                            return Math.Clamp(perPartColor, 0, TintMapMaterialRegistryService.PaletteColorCount - 1);
                         }
                     }
 
                     return Math.Clamp(
                         GetItemAppearance(selection.PaletteSource, ItemAppearanceType.ArmorColor, colorIndex),
                         0,
-                        TintMapMaterialRegistry.PaletteColorCount - 1);
+                        TintMapMaterialRegistryService.PaletteColorCount - 1);
                 }
             }
 
@@ -211,7 +218,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             return (int)creatureColor >= 0 && GetObjectType(creature) == ObjectType.Creature
                 ? Math.Clamp(GetNativePaletteBaseline(creature, (int)layer, GetColor(creature, creatureColor)),
-                    0, TintMapMaterialRegistry.PaletteColorCount - 1)
+                    0, TintMapMaterialRegistryService.PaletteColorCount - 1)
                 : 0;
         }
 
@@ -242,7 +249,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 GetLocalInt(target, TintMapNativePaletteProjection.LastAppliedName(channel)));
         }
 
-        public static bool TryGetCustomColor(
+        public bool TryGetCustomColor(
             TintMapMaterialSelection selection,
             TintMapLayerType layer,
             out TintMapColor color)
@@ -258,7 +265,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             // TM_* values in the legacy 1-176 format are explicit per-material presets. They are
             // also written by ResetColor when a part opts out of an active global RGB tint.
-            if (savedColor > 0 && savedColor <= TintMapMaterialRegistry.PaletteColorCount)
+            if (savedColor > 0 && savedColor <= TintMapMaterialRegistryService.PaletteColorCount)
                 return true;
 
             if (selection.ArmorPart == AppearanceArmor.Invalid ||
@@ -294,7 +301,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return colorChannel != AppearanceArmorColor.NumColors;
         }
 
-        public static List<string> GetEquivalentItemTintVariables(
+        public List<string> GetEquivalentItemTintVariables(
             uint item,
             TintMapMaterialSelection selection,
             TintMapLayerType layer)
@@ -320,19 +327,19 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 // The robe's retained render profiles share one native palette slot. Install an
                 // edit on every current profile even if that alias had no previous custom local.
-                variables.AddRange(TintMapMaterialRegistry.GetMaterials(selection.ModelResref)
+                variables.AddRange(_tintMapMaterialRegistry.GetMaterials(selection.ModelResref)
                     .Where(material => material.Layers.Contains(layer))
                     .Select(material => TintMapVariable.GetName(material.Resref, layer)));
             }
             return variables.Distinct(StringComparer.Ordinal).ToList();
         }
 
-        public static bool AreEquipmentMaterialsEquivalent(
+        public bool AreEquipmentMaterialsEquivalent(
             string sourceMaterialResref,
             TintMapMaterialSelection destination,
             TintMapLayerType layer)
         {
-            return TintMapMaterialRegistry.AreEquipmentMaterialSlotsEquivalent(
+            return _tintMapMaterialRegistry.AreEquipmentMaterialSlotsEquivalent(
                 sourceMaterialResref,
                 destination.ModelResref,
                 destination.Material.Resref,

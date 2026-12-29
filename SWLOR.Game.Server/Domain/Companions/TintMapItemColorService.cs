@@ -17,17 +17,23 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IDroidService _droid;
         private readonly ITintMapDroidOverrideService _droidOverrides;
         private readonly ITintMapStateService _tintMapState;
+        private readonly ITintMapColorResolverService _tintMapColorResolver;
+        private readonly ITintMapMaterialRegistryService _tintMapMaterialRegistry;
 
         public TintMapItemColorService(
             ITintMapApplyService apply,
             IDroidService droid,
             ITintMapDroidOverrideService droidOverrides,
-            ITintMapStateService tintMapState)
+            ITintMapStateService tintMapState,
+            ITintMapColorResolverService tintMapColorResolver,
+            ITintMapMaterialRegistryService tintMapMaterialRegistry)
         {
             _apply = apply;
             _droid = droid;
             _droidOverrides = droidOverrides;
             _tintMapState = tintMapState;
+            _tintMapColorResolver = tintMapColorResolver;
+            _tintMapMaterialRegistry = tintMapMaterialRegistry;
         }
 
         public void SetColor(
@@ -66,7 +72,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 _tintMapState.MarkPendingItemColorEdit(paletteSource, layer, selection.ArmorPart);
 
             var variableName = TintMapVariable.GetName(selection.Material.Resref, layer);
-            var setVariables = TintMapColorResolver.GetEquivalentItemTintVariables(
+            var setVariables = _tintMapColorResolver.GetEquivalentItemTintVariables(
                 paletteSource,
                 selection,
                 layer);
@@ -82,7 +88,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 creature,
                 selection,
                 layer,
-                TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
             _apply.ApplyCurrentColorsAndPublish(creature);
         }
 
@@ -95,7 +101,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             var variableName = TintMapVariable.GetName(selection.Material.Resref, layer);
             var paletteSource = selection.GetPaletteSource(layer);
             _tintMapState.MarkPendingItemColorEdit(paletteSource, layer, selection.ArmorPart);
-            var resetVariables = TintMapColorResolver.GetEquivalentItemTintVariables(
+            var resetVariables = _tintMapColorResolver.GetEquivalentItemTintVariables(
                 paletteSource,
                 selection,
                 layer);
@@ -109,7 +115,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                                         out _)
                 ? paletteColor.HasValue
                     ? paletteColor.Value + 1
-                    : TintMapColorResolver.GetStandardColor(creature, selection, layer) + 1
+                    : TintMapColorResolverService.GetStandardColor(creature, selection, layer) + 1
                 : 0;
             foreach (var resetVariable in resetVariables)
             {
@@ -124,7 +130,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 creature,
                 selection,
                 layer,
-                TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
             _apply.ApplyCurrentColorsAndPublish(creature);
         }
 
@@ -141,7 +147,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             var variableName = TintMapVariable.GetName(selection.Material.Resref, layer);
             var paletteSource = selection.GetPaletteSource(layer);
             _tintMapState.MarkPendingItemColorEdit(paletteSource, layer, selection.ArmorPart);
-            var resetVariables = TintMapColorResolver.GetEquivalentItemTintVariables(
+            var resetVariables = _tintMapColorResolver.GetEquivalentItemTintVariables(
                 paletteSource,
                 selection,
                 layer);
@@ -157,7 +163,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 creature,
                 selection,
                 layer,
-                TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
             _apply.ApplyCurrentColorsAndPublish(creature);
         }
 
@@ -226,8 +232,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             SetLocalInt(item, inheritanceStateVariable, 1);
             foreach (var selection in itemSelections)
             {
-                var savedSelectionColor = TintMapColorResolver.GetSavedColor(selection, layer, includeGlobalColor: false);
-                var hasExplicitPresetColor = TintMapColorResolver.HasExplicitItemPresetColor(
+                var savedSelectionColor = _tintMapColorResolver.GetSavedColor(selection, layer, includeGlobalColor: false);
+                var hasExplicitPresetColor = TintMapColorResolverService.HasExplicitItemPresetColor(
                     selection,
                     layer,
                     savedSelectionColor);
@@ -237,7 +243,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         creature,
                         selection,
                         layer,
-                        new TintMapColorSelection(TintMapColorResolver.GetStandardColor(creature, selection, layer), color));
+                        new TintMapColorSelection(TintMapColorResolverService.GetStandardColor(creature, selection, layer), color));
                 }
             }
 
@@ -311,7 +317,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         creature,
                         selection,
                         layer,
-                        TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                        _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
                 }
 
                 return;
@@ -319,7 +325,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             var resetSelections = itemSelections
                 .Where(selection =>
-                    TintMapColorResolver.TryGetCustomColor(selection, layer, out var color) &&
+                    _tintMapColorResolver.TryGetCustomColor(selection, layer, out var color) &&
                     color == globalColor)
                 .ToList();
             var resetVariables = TintMapOverrideLocals.GetItemTintOverrides(item)
@@ -421,7 +427,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         out var materialResref,
                         out var variableLayer) ||
                     variableLayer != layer ||
-                    !TintMapMaterialRegistry.IsEquipmentMaterialExclusiveToArmorPart(
+                    !_tintMapMaterialRegistry.IsEquipmentMaterialExclusiveToArmorPart(
                         materialResref,
                         layer,
                         armorPart))
@@ -432,7 +438,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 DeleteLocalInt(item, variableName);
             }
 
-            if (TintMapColorResolver.TryGetArmorColorChannel(layer, out var colorChannel))
+            if (TintMapColorResolverService.TryGetArmorColorChannel(layer, out var colorChannel))
             {
                 DeleteLocalInt(
                     item,

@@ -21,12 +21,14 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IRaceService _race;
         private readonly ISpaceService _space;
         private readonly ITintMapService _tintMap;
+        private readonly IHeadScaleAppearance _headScaleAppearance;
 
-        public SpacePilotAppearanceService(IRaceService race, ISpaceService space, ITintMapService tintMap)
+        public SpacePilotAppearanceService(IRaceService race, ISpaceService space, ITintMapService tintMap, IHeadScaleAppearance headScaleAppearance)
         {
             _race = race;
             _space = space;
             _tintMap = tintMap;
+            _headScaleAppearance = headScaleAppearance;
         }
 
         public void ClonePlayerAndSit(uint player, Location pilotLocation)
@@ -86,7 +88,7 @@ namespace SWLOR.Game.Server.Domain.Space
             var scale = dbPlayer.AppearanceScale <= 0f ? 1.0f : dbPlayer.AppearanceScale;
             SetObjectVisualTransform(player, ObjectVisualTransform.Scale, scale);
             var headScale = dbPlayer.HeadAppearanceScale <= 0f ? 1.0f : dbPlayer.HeadAppearanceScale;
-            HelmetModelRenderer.SetHeadScale(player, headScale);
+            _headScaleAppearance.SetHeadScale(player, headScale);
 
             // Reapply material colors after the client rebuilds the character model.
             _tintMap.QueueRefresh(player);

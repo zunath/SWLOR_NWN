@@ -40,7 +40,7 @@ clipping checks and dependent robe/part-skin regeneration.
   draws models 001 or 002 for them, whatever a preview picture shows. Those models appear only as
   a creature's body part (armor 1 on body part 2 shows model 002). Players have no shoulder or belt
   body part, so those slots show nothing at 1 or 2: the catalog omits both styles there, and
-  `ArmorPartAppearance` repairs saved armor to 0 when it is worn. Other slots show the bare body.
+  `ArmorPartAppearanceService` repairs saved armor to 0 when it is worn. Other slots show the bare body.
 - Styles 1 and 2 add no armor part on any body (human, elf, half-orc, dwarf and droid models), so per
   Xisifer's rules every armor part list offers 0 ("None") for every playable species and gender, and
   none offers 1 or 2 (`ArmorPartCoverageTests.EveryPlayableBodyOffersNoneOnEveryArmorPart`). Saved

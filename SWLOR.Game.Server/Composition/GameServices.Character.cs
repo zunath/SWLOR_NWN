@@ -4,9 +4,6 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
-        /// <summary>The head scale port Character owns and Companions answers (<c>IHeadScaleAppearance</c>).</summary>
-        public static IHeadScaleAppearance HeadScaleAppearance => FacadeAccessor.Resolve<IHeadScaleAppearance>();
-
         /// <summary>The companion questions the lower domains ask (<c>ICompanionLookup</c>).</summary>
         public static ICompanionLookup CompanionQuery => FacadeAccessor.Resolve<ICompanionLookup>();
 
@@ -21,6 +18,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The runtime state of the appearance renderers (head scale, neck projections) (the static facade <c>AppearanceRenderState</c> until it was removed).</summary>
         public static IAppearanceRenderStateService AppearanceRenderState => FacadeAccessor.Resolve<IAppearanceRenderStateService>();
+
+        /// <summary>The robe body catalog and the base phenotype of a creature's body (the static class <c>RobeModelRenderer</c> until it was converted).</summary>
+        public static IRobeModelRendererService RobeModelRenderer => FacadeAccessor.Resolve<IRobeModelRendererService>();
 
         /// <summary>Disguises: saving, activating and retiring them, and their limits and cooldowns (the static facade <c>Disguise</c> until it was removed).</summary>
         public static IDisguiseService Disguise => FacadeAccessor.Resolve<IDisguiseService>();

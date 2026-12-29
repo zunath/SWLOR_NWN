@@ -12,7 +12,7 @@ public class TintMapNativePaletteProjectionTests
     [Test]
     public void BothNativeMetalLayersUseTheSameArmorPaletteWithIndependentRowCoordinates()
     {
-        for (var colorId = 0; colorId < TintMapMaterialRegistry.PaletteColorCount; colorId++)
+        for (var colorId = 0; colorId < TintMapMaterialRegistryService.PaletteColorCount; colorId++)
         {
             var color = TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, colorId);
             TintMapPaletteColors.GetColor(TintMapLayerType.Metal2, colorId).Should().Be(color,
@@ -20,8 +20,8 @@ public class TintMapNativePaletteProjectionTests
             TintMapPaletteColors.GetClosestColorId(TintMapLayerType.Metal2, color).Should()
                 .Be(TintMapPaletteColors.GetClosestColorId(TintMapLayerType.Metal1, color));
         }
-        TintMapMaterialRegistry.GetLayer(TintMapLayerType.Metal1).PaletteBaseRow.Should().Be(352);
-        TintMapMaterialRegistry.GetLayer(TintMapLayerType.Metal2).PaletteBaseRow.Should().Be(528,
+        TintMapMaterialRegistryService.GetLayer(TintMapLayerType.Metal1).PaletteBaseRow.Should().Be(352);
+        TintMapMaterialRegistryService.GetLayer(TintMapLayerType.Metal2).PaletteBaseRow.Should().Be(528,
             "the independent metal2 shader coordinate remains compatible with saved palette IDs");
     }
 

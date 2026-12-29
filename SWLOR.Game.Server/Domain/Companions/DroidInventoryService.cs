@@ -20,11 +20,13 @@ namespace SWLOR.Game.Server.Domain.Companions
     {
         private readonly IItemService _item;
         private readonly IDroidService _droid;
+        private readonly IHelmetModelRendererService _helmetModelRenderer;
 
-        public DroidInventoryService(IItemService item, IDroidService droid)
+        public DroidInventoryService(IItemService item, IDroidService droid, IHelmetModelRendererService helmetModelRenderer)
         {
             _item = item;
             _droid = droid;
+            _helmetModelRenderer = helmetModelRenderer;
         }
 
         /// <summary>
@@ -129,7 +131,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             if (GetBaseItemType(item) == BaseItem.Helmet)
             {
-                HelmetModelRenderer.SetShownByOwner(item, false);
+                _helmetModelRenderer.SetShownByOwner(item, false);
             }
         }
 
@@ -147,7 +149,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             if (GetBaseItemType(item) == BaseItem.Helmet)
             {
-                HelmetModelRenderer.SetShownByOwner(item, true);
+                _helmetModelRenderer.SetShownByOwner(item, true);
             }
         }
 

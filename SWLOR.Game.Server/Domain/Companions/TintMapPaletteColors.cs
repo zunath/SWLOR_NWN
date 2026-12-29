@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             if (!Colors.TryGetValue(layer, out var colors))
                 throw new ArgumentOutOfRangeException(nameof(layer), layer, "Unknown tint map layer.");
-            if (colorId < 0 || colorId >= TintMapMaterialRegistry.PaletteColorCount)
+            if (colorId < 0 || colorId >= TintMapMaterialRegistryService.PaletteColorCount)
                 throw new ArgumentOutOfRangeException(nameof(colorId));
 
             var offset = colorId * 3;
@@ -65,7 +65,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             var closestColorId = 0;
             var closestDistance = int.MaxValue;
-            for (var colorId = 0; colorId < TintMapMaterialRegistry.PaletteColorCount; colorId++)
+            for (var colorId = 0; colorId < TintMapMaterialRegistryService.PaletteColorCount; colorId++)
             {
                 var offset = colorId * 3;
                 var redDifference = color.Red - colors[offset];

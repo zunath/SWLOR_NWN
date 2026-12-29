@@ -23,12 +23,44 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private AppearanceTintEditorService AppearanceTintEditorService { get; }
         private ITintMapCarryService TintMapCarry { get; }
         private IWeaponAppearanceCatalog IWeaponAppearanceCatalog { get; }
+        private IRobeAppearanceService RobeAppearance { get; }
+        private IArmorPartAppearanceService ArmorPartAppearance { get; }
+        private INeckAppearanceService NeckAppearance { get; }
 
-        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
+        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapCarry = tintMapCarry;
             IWeaponAppearanceCatalog = iWeaponAppearanceCatalog;
+            RobeAppearance = robeAppearance;
+            ArmorPartAppearance = armorPartAppearance;
+            NeckAppearance = neckAppearance;
+        }
+
+        public GuiBindingList<GuiComboEntry> GetAvailableArmorOptions(uint target, AppearanceArmor part, IEnumerable<GuiComboEntry> options) =>
+            ArmorPartAppearance.GetAvailableOptions(target, part, options);
+
+        public GuiBindingList<GuiComboEntry> GetAvailableNeckOptions(uint target, AppearanceType appearanceType)
+        {
+            var neckOptions = new GuiBindingList<GuiComboEntry>();
+            foreach (var style in NeckAppearance.GetAvailableStyles(target, ArmorAppearanceCatalog.Definitions[appearanceType].Neck.Prepend(0)))
+                neckOptions.Add(new GuiComboEntry(style.ToString(), style));
+            return neckOptions;
+        }
+
+        public GuiBindingList<GuiComboEntry> GetAvailableRobeOptions(uint target, AppearanceType appearanceType)
+        {
+            var robeOptions = new GuiBindingList<GuiComboEntry>();
+            foreach (var style in RobeAppearance.GetAvailableStyles(target, ArmorAppearanceCatalog.Definitions[appearanceType].Robe))
+                robeOptions.Add(new GuiComboEntry(style.ToString(), style));
+            return robeOptions;
+        }
+
+        public bool RemoveUnavailableArmorStyles(uint target, uint item)
+        {
+            var repairedNeck = NeckAppearance.RemoveUnavailableNeck(target, item);
+            var repairedParts = ArmorPartAppearance.RemoveUnavailableParts(target, item);
+            return RobeAppearance.RemoveUnavailableRobe(target, item) || repairedNeck || repairedParts;
         }
 
         public static InventorySlot GetInventorySlot(IAppearanceEditorHost host)

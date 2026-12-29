@@ -11,7 +11,7 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class TintMapModelResolver
+    public class TintMapModelResolverService : ITintMapModelResolverService
     {
         private static readonly ImmutableArray<TintMapBodyPartName> BodyPartNames =
             ImmutableArray.Create(
@@ -39,7 +39,27 @@ namespace SWLOR.Game.Server.Domain.Companions
         private static readonly FrozenDictionary<CreaturePart, string> BodyPartLookup =
             BodyPartNames.ToFrozenDictionary(entry => entry.Part, entry => entry.Name);
 
-        public static IReadOnlyList<TintMapMaterialSelection> GetCurrentSelections(uint creature)
+        private readonly ITintMapMaterialRegistryService _tintMapMaterialRegistry;
+        private readonly IRobeModelRendererService _robeModelRenderer;
+        private readonly INeckAppearanceService _neckAppearance;
+        private readonly INeckModelRendererService _neckModelRenderer;
+        private readonly IShoulderModelRendererService _shoulderModelRenderer;
+
+        public TintMapModelResolverService(
+            ITintMapMaterialRegistryService tintMapMaterialRegistry,
+            IRobeModelRendererService robeModelRenderer,
+            INeckAppearanceService neckAppearance,
+            INeckModelRendererService neckModelRenderer,
+            IShoulderModelRendererService shoulderModelRenderer)
+        {
+            _tintMapMaterialRegistry = tintMapMaterialRegistry;
+            _robeModelRenderer = robeModelRenderer;
+            _neckAppearance = neckAppearance;
+            _neckModelRenderer = neckModelRenderer;
+            _shoulderModelRenderer = shoulderModelRenderer;
+        }
+
+        public IReadOnlyList<TintMapMaterialSelection> GetCurrentSelections(uint creature)
         {
             var selections = new List<TintMapMaterialSelection>();
             var seenSelections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -106,7 +126,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return selections;
         }
 
-        public static IReadOnlyList<TintMapMaterialSelection> GetWorldItemSelections(uint item)
+        public IReadOnlyList<TintMapMaterialSelection> GetWorldItemSelections(uint item)
         {
             var selections = new List<TintMapMaterialSelection>();
             var seenSelections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -114,7 +134,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return selections;
         }
 
-        private static void AddItemSelections(
+        private void AddItemSelections(
             uint item,
             uint creaturePaletteSource,
             ICollection<TintMapMaterialSelection> selections,
@@ -166,7 +186,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
         }
 
-        private static void AddItemPart(
+        private void AddItemPart(
             uint item,
             uint creaturePaletteSource,
             string itemClass,
@@ -190,7 +210,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 weaponPart: part);
         }
 
-        private static void AddPartsAppearanceSelections(
+        private void AddPartsAppearanceSelections(
             uint creature,
             ICollection<TintMapMaterialSelection> selections,
             ISet<string> seenSelections)
@@ -216,12 +236,12 @@ namespace SWLOR.Game.Server.Domain.Companions
                     : 0;
                 var partId = ResolvePartId(creaturePartId, armorPartId, usesArmorModel);
                 if (part is CreaturePart.LeftShoulder or CreaturePart.RightShoulder)
-                    partId = ShoulderModelRenderer.GetAuthoredStyle(creature, (AppearanceArmor)(int)part, partId);
+                    partId = _shoulderModelRenderer.GetAuthoredStyle(creature, (AppearanceArmor)(int)part, partId);
                 if (partId <= 0)
                     continue;
 
                 var model = part == CreaturePart.Neck
-                    ? NeckAppearance.GetModel(creature, NeckModelRenderer.GetAuthoredStyle(creature, partId))
+                    ? _neckAppearance.GetModel(creature, _neckModelRenderer.GetAuthoredStyle(creature, partId))
                     : $"{prefix}{partName}{partId:D3}".ToLowerInvariant();
                 AddModelSelections(
                     selections,
@@ -241,7 +261,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     AddModelSelections(
                         selections,
                         seenSelections,
-                        GetRobeModelResref(prefix, RobeModelRenderer.GetBasePhenotype(creature), robeId),
+                        GetRobeModelResref(prefix, _robeModelRenderer.GetBasePhenotype(creature), robeId),
                         armor,
                         creature,
                         true,
@@ -253,14 +273,14 @@ namespace SWLOR.Game.Server.Domain.Companions
             AddCloakSelections(creature, prefix, selections, seenSelections);
         }
 
-        public static string GetCurrentRobeModelResref(uint creature, int robeId)
+        public string GetCurrentRobeModelResref(uint creature, int robeId)
         {
             if (!Get2DAString("appearance", "MODELTYPE", (int)GetAppearanceType(creature))
                     .StartsWith("P", StringComparison.OrdinalIgnoreCase))
                 return string.Empty;
             var prefix = GetCreatureModelPrefix(creature);
             return string.IsNullOrEmpty(prefix) ? string.Empty :
-                GetRobeModelResref(prefix, RobeModelRenderer.GetBasePhenotype(creature), robeId);
+                GetRobeModelResref(prefix, _robeModelRenderer.GetBasePhenotype(creature), robeId);
         }
 
         private static string GetRobeModelResref(string prefix, int phenotype, int robeId)
@@ -279,7 +299,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return armorPartId > 0 ? armorPartId : creaturePartId;
         }
 
-        private static string GetCreatureModelPrefix(uint creature)
+        private string GetCreatureModelPrefix(uint creature)
         {
             var gender = GetGenderModelCode(GetGender(creature));
 
@@ -287,7 +307,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (string.IsNullOrWhiteSpace(race) || race == "****" || race.Length != 1)
                 return string.Empty;
 
-            return $"p{gender}{race.ToLowerInvariant()}{RobeModelRenderer.GetBasePhenotype(creature)}_";
+            return $"p{gender}{race.ToLowerInvariant()}{_robeModelRenderer.GetBasePhenotype(creature)}_";
         }
 
         private static string GetGenderModelCode(Gender gender)
@@ -295,7 +315,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return gender == Gender.Female ? "f" : "m";
         }
 
-        private static void AddCloakSelections(
+        private void AddCloakSelections(
             uint creature,
             string creaturePrefix,
             ICollection<TintMapMaterialSelection> selections,
@@ -337,7 +357,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
         }
 
-        public static void CopyArmorPartTintOverrides(
+        public void CopyArmorPartTintOverrides(
             uint creature,
             uint item,
             AppearanceArmor sourcePart,
@@ -370,10 +390,10 @@ namespace SWLOR.Game.Server.Domain.Companions
                 $"{prefix}{destinationPartName}{sourcePartId:D3}".ToLowerInvariant();
             var previousDestinationModelResref =
                 $"{prefix}{destinationPartName}{destinationPartId:D3}".ToLowerInvariant();
-            var sourceMaterials = TintMapMaterialRegistry.GetMaterials(sourceModelResref);
-            var destinationMaterials = TintMapMaterialRegistry.GetMaterials(destinationModelResref);
+            var sourceMaterials = _tintMapMaterialRegistry.GetMaterials(sourceModelResref);
+            var destinationMaterials = _tintMapMaterialRegistry.GetMaterials(destinationModelResref);
             var previousDestinationMaterials =
-                TintMapMaterialRegistry.GetMaterials(previousDestinationModelResref);
+                _tintMapMaterialRegistry.GetMaterials(previousDestinationModelResref);
             var activeVariables = BodyPartNames
                 .SelectMany(pair =>
                 {
@@ -389,7 +409,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
                     var activeModelResref =
                         $"{prefix}{pair.Name}{activePartId:D3}".ToLowerInvariant();
-                    return TintMapMaterialRegistry.GetMaterials(activeModelResref)
+                    return _tintMapMaterialRegistry.GetMaterials(activeModelResref)
                         .SelectMany(material => material.Layers.SelectMany(layer =>
                             GetEquivalentMaterialVariables(activeModelResref, material, layer)));
                 })
@@ -449,7 +469,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
         }
 
-        private static TintMapMaterialDefinition FindMirroredSourceMaterial(
+        private TintMapMaterialDefinition FindMirroredSourceMaterial(
             IReadOnlyList<TintMapMaterialDefinition> sourceMaterials,
             IReadOnlyList<TintMapMaterialDefinition> destinationMaterials,
             TintMapMaterialDefinition destination,
@@ -481,12 +501,12 @@ namespace SWLOR.Game.Server.Domain.Companions
                 : null;
         }
 
-        private static IReadOnlyList<string> GetEquivalentMaterialVariables(
+        private IReadOnlyList<string> GetEquivalentMaterialVariables(
             string modelResref,
             TintMapMaterialDefinition material,
             TintMapLayerType layer)
         {
-            var equivalentResrefs = TintMapMaterialRegistry.GetEquivalentEquipmentMaterialResrefs(
+            var equivalentResrefs = _tintMapMaterialRegistry.GetEquivalentEquipmentMaterialResrefs(
                 modelResref,
                 material.Resref,
                 layer);
@@ -499,7 +519,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 .ToList();
         }
 
-        private static void AddSimpleItemSelections(
+        private void AddSimpleItemSelections(
             uint creature,
             InventorySlot slot,
             string modelPrefix,
@@ -536,7 +556,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
         }
 
-        private static void AddTableModelSelections(
+        private void AddTableModelSelections(
             string table,
             string column,
             int row,
@@ -563,7 +583,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 AppearanceArmor.Invalid);
         }
 
-        private static bool AddModelSelections(
+        private bool AddModelSelections(
             ICollection<TintMapMaterialSelection> selections,
             ISet<string> seenSelections,
             string model,
@@ -575,7 +595,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             AppearanceWeapon weaponPart = AppearanceWeapon.Invalid)
         {
             var foundModel = false;
-            foreach (var material in TintMapMaterialRegistry.GetMaterials(model))
+            foreach (var material in _tintMapMaterialRegistry.GetMaterials(model))
             {
                 foundModel = true;
                 var identity = $"{material.Resref}|{paletteSource}|{(int)armorPart}|{(int)weaponPart}";

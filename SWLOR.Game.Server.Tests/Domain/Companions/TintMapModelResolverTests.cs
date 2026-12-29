@@ -22,6 +22,7 @@ public class TintMapModelResolverTests
 
     private TintMapWorld _world = null!;
     private FacadeContainer _container = null!;
+    private ITintMapModelResolverService TintMapModelResolver => _container.Get<ITintMapModelResolverService>();
     private IDisposable _installed = null!;
 
     [SetUp]

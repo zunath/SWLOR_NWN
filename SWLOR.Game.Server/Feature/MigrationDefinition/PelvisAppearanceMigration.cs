@@ -12,6 +12,7 @@ using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
@@ -66,7 +67,7 @@ public static class PelvisAppearanceMigration
                 var global = readLocal(TintMapVariable.GetItemGlobalColorStateName(layer));
                 if (TintMapColor.TryFromStoredValue(global, out _)) value = global;
             }
-            if (value <= 0) value = Math.Clamp(EffectivePalette(layer, readPalette, readLocal), 0, TintMapMaterialRegistry.PaletteColorCount - 1) + 1;
+            if (value <= 0) value = Math.Clamp(EffectivePalette(layer, readPalette, readLocal), 0, TintMapMaterialRegistryService.PaletteColorCount - 1) + 1;
             colors[TintMapVariable.GetName(prefix + "034", DestinationLayer(layer))] = value;
         }
         return colors;

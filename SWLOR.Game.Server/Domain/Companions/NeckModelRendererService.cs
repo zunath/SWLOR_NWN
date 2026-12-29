@@ -9,21 +9,28 @@ using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using ItemAppearanceType = SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class NeckModelRenderer
+    public class NeckModelRendererService : INeckModelRendererService
     {
-        private static NeckModelCatalog Catalog => AppearanceRenderState.GetNeckCatalog();
+        private readonly IAppearanceRenderStateService _appearanceRenderState;
+        private readonly INeckAppearanceService _neckAppearance;
 
-
-        public static void Apply(uint creature)
+        public NeckModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance)
         {
-            var body = NeckAppearance.GetBodyModel(creature);
+            _appearanceRenderState = appearanceRenderState;
+            _neckAppearance = neckAppearance;
+        }
+
+        private NeckModelCatalog Catalog => _appearanceRenderState.GetNeckCatalog();
+
+        public void Apply(uint creature)
+        {
+            var body = _neckAppearance.GetBodyModel(creature);
             if (string.IsNullOrEmpty(body))
             {
-                AppearanceRenderState.RemoveNeckProjection(creature);
+                _appearanceRenderState.RemoveNeckProjection(creature);
                 return;
             }
             var armor = GetItemInSlot(InventorySlot.Chest, creature);
@@ -44,11 +51,11 @@ namespace SWLOR.Game.Server.Domain.Companions
             // Equipped armor is serialized separately; its neck wins over the body.
             // Cache a projection for the packet writer, leaving all persistent fields alone.
             var renderedArmor = Resolve(creature, body, checked((ushort)armorStyle));
-            AppearanceRenderState.TryGetNeckProjection(creature, out var previous);
+            _appearanceRenderState.TryGetNeckProjection(creature, out var previous);
             var projection = (Item: armor, Source: checked((ushort)armorStyle), Render: renderedArmor);
             if (previous == projection)
                 return;
-            AppearanceRenderState.StoreNeckProjection(creature, projection);
+            _appearanceRenderState.StoreNeckProjection(creature, projection);
             if (GetIsObjectValid(armor) &&
                 (renderedArmor != armorStyle || previous.Item == armor && previous.Render != previous.Source))
             {
@@ -58,19 +65,19 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
         }
 
-        public static int GetAuthoredStyle(uint creature, int style) =>
+        public int GetAuthoredStyle(uint creature, int style) =>
             style is >= 1000 and <= ushort.MaxValue
-                ? Catalog.GetAuthoredStyle(NeckAppearance.GetBodyModel(creature), (ushort)style)
+                ? Catalog.GetAuthoredStyle(_neckAppearance.GetBodyModel(creature), (ushort)style)
                 : style;
 
-        private static ushort Resolve(uint creature, string body, ushort source) =>
+        private ushort Resolve(uint creature, string body, ushort source) =>
             string.IsNullOrEmpty(body) || source == 0 ? source :
-                Catalog.Resolve(body, NeckAppearance.GetModel(creature, source), source);
+                Catalog.Resolve(body, _neckAppearance.GetModel(creature, source), source);
 
-        public static ushort GetItemProjection(CNWSItem item)
+        public ushort GetItemProjection(CNWSItem item)
         {
             var source = item.m_nArmorModelPart[(int)AppearanceArmor.Neck];
-            if (!AppearanceRenderState.TryGetNeckProjection(item.m_oidPossessor, out var projection) ||
+            if (!_appearanceRenderState.TryGetNeckProjection(item.m_oidPossessor, out var projection) ||
                 projection.Item != item.m_idSelf || projection.Source != source)
                 return source;
             var owner = NWNXLib.g_pAppManager.m_pServerExoApp.GetCreatureByGameObjectID(item.m_oidPossessor);

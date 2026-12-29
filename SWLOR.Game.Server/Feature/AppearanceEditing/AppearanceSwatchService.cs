@@ -29,12 +29,14 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private AppearanceColorService AppearanceColorService { get; }
         private AppearancePartEditService AppearancePartEditService { get; }
         private AppearanceTintEditorService AppearanceTintEditorService { get; }
+        private ITintMapColorResolverService TintMapColorResolver { get; }
 
-        public AppearanceSwatchService(AppearanceColorService appearanceColorService, AppearancePartEditService appearancePartEditService, AppearanceTintEditorService appearanceTintEditorService)
+        public AppearanceSwatchService(AppearanceColorService appearanceColorService, AppearancePartEditService appearancePartEditService, AppearanceTintEditorService appearanceTintEditorService, ITintMapColorResolverService tintMapColorResolver)
         {
             AppearanceColorService = appearanceColorService;
             AppearancePartEditService = appearancePartEditService;
             AppearanceTintEditorService = appearanceTintEditorService;
+            TintMapColorResolver = tintMapColorResolver;
         }
 
         /// <summary>The six armor material channels in the order the part swatch row shows them.</summary>

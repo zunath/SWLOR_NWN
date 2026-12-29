@@ -70,7 +70,7 @@ namespace SWLOR.Toolset.Editors.Items
             var row = Math.Clamp(index, 0, palette.Height - 1);
             var column = palette.Width == 1
                 ? 0
-                : TintMapMaterialRegistry.CustomColorReferenceIntensity *
+                : TintMapMaterialRegistryService.CustomColorReferenceIntensity *
                   (palette.Width - 1) / byte.MaxValue;
             var offset = (row * palette.Width + column) * 4;
 

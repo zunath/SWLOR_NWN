@@ -26,7 +26,7 @@ public class TintMapShaderColorTests
     public void NativePaletteCoordinatesCannotBeMistakenForCustomRgb()
     {
         foreach (var layer in Enum.GetValues<TintMapLayerType>())
-        for (var color = 0; color < TintMapMaterialRegistry.PaletteColorCount; color++)
-            Assert.That(TintMapMaterialRegistry.GetPaletteCoordinate(layer, color), Is.InRange(0f, 0.999f));
+        for (var color = 0; color < TintMapMaterialRegistryService.PaletteColorCount; color++)
+            Assert.That(TintMapMaterialRegistryService.GetPaletteCoordinate(layer, color), Is.InRange(0f, 0.999f));
     }
 }

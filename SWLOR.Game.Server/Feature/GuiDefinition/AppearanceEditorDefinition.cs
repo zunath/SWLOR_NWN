@@ -673,7 +673,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private void BuildColorPalette(GuiGroup<AppearanceEditorViewModel> group)
         {
             const int columns = 16;
-            const int rows = TintMapMaterialRegistry.PaletteColorCount / columns;
+            const int rows = TintMapMaterialRegistryService.PaletteColorCount / columns;
             var cellWidth = AppearanceEditorViewModel.PaletteCellWidth;
             var cellHeight = AppearanceEditorViewModel.PaletteCellHeight;
             group.SetShowBorder(false).SetScrollbars(NuiScrollbars.None).SetPadding(0f).SetMargin(0f);

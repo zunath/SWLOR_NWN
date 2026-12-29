@@ -334,7 +334,7 @@ species' appearance.2da `RACE` letter therefore needs both genders; most species
 the generator does not cover.
 
 The native helmet slot scales the helmet by appearance.2da `HELMET_SCALE_M/F`; a head
-does not. While projected, `HelmetModelRenderer` sets the creature-head visual transform
+does not. While projected, `HelmetModelRendererService` sets the creature-head visual transform
 to the creature's own head size times that helmet scale, and restores the head size
 when the helmet hides or is removed. The head transform is saved with the creature (character
 files, the DM Creature Manager, `CopyObject`), so the captured head size is kept beside it in the
@@ -342,7 +342,7 @@ creature's `HELMET_RENDER_BASE_HEAD_SCALE` local while projected; without it eve
 the projected head as its own size and multiplied the helmet scale in again, until DM creatures had
 huge (scale above 1) or tiny (below 1) heads. A creature saved before that local existed is
 recognized by its helmet's `HELMET_RENDER_HEAD_HIDDEN` marker, and
-`HelmetModelRenderer.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
+`HelmetModelRendererService.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
 outside the editor's head-size range, so a chosen size that is itself a power of the helmet scale is
 never lost. Recovery runs only in the state such a save leaves (marker on the worn helmet, no stored
 base): show/hide choices and unequips recover before they clear the marker, restoring the head clears
@@ -350,10 +350,10 @@ the marker in the same step, an authoritative head size (player data at login, t
 `/headscale`) set in that state becomes the base, and equipping a helmet drops a marker it carried
 from another wearer. All head
 size reads and writes (appearance editor, `/headscale`, login, space exit) go through
-`HelmetModelRenderer.GetHeadScale`/`SetHeadScale` so the saved head size never includes
+`HelmetModelRendererService.GetHeadScale`/`SetHeadScale` so the saved head size never includes
 the helmet scale.
 
-For parts appearances, `HelmetModelRenderer` selects this head in the replicated
+For parts appearances, `HelmetModelRendererService` selects this head in the replicated
 creature appearance and suppresses the separate helmet there, but only when the
 wearer's head resource exists. It also sets the helmet's native hidden-when-equipped
 flag. Full creature updates (login, area entry, an object coming into view) send the
@@ -361,7 +361,7 @@ worn helmet from the inventory unless that flag is set, and the replicated head 
 not part of that message, so without it every client attaches the native helmet over
 the tinted head. `CNWSCreature::UpdateAppearanceForEquippedItems` honors the same flag.
 A `HELMET_RENDER_HEAD_HIDDEN` local marks a flag set only for this projection, so read
-and write the owner's show/hide choice through `HelmetModelRenderer.IsShownByOwner` and
+and write the owner's show/hide choice through `HelmetModelRendererService.IsShownByOwner` and
 `SetShownByOwner`, never through `GetHiddenWhenEquipped`/`SetHiddenWhenEquipped`.
 Unequipping or losing support releases the flag. The native stats head, equipped item
 and palette fields remain unchanged. The existing creature material publication
@@ -391,7 +391,7 @@ checks the running module's native HAK list to catch that deployment failure.
 
 ## Exact RGB on robes
 
-`RobeModelRenderer` uses `roberender.2da` to select a generated body root for
+`RobeModelRendererService` uses `roberender.2da` to select a generated body root for
 every worn robe the catalog supports, whether or not it has an RGB override.
 Palette-only robes receive their palette rows through the same material
 scalars. The body root contains the robe's geometry and therefore receives the
@@ -399,7 +399,7 @@ same material scalars as other body parts. The separate native robe attachment
 animates its own skeleton and can drift from the body, so it is used only for
 robes without a generated root (large and mounted bodies).
 Robe choices must have an actual MDL for the wearer's gender, race and original
-body phenotype. `RobeAppearance` checks the module's resource search space, which
+body phenotype. `RobeAppearanceService` checks the module's resource search space, which
 includes native models without RGB materials. The shared style list alone is not
 proof of availability: male human styles 18, 19, 24 and 166 have no models, while
 female human styles 19 and 24 do. The editor filters these combinations and uses
@@ -1414,7 +1414,7 @@ layout and `partrender.2da` lists that layout's aliases; the tables stay
 small and the aliases cost about 142 MB. ASCII parts are compiled by the
 engine and none are external skins.
 
-`PartSkinModelRenderer` projects only the equipped armor's parts in the item
+`PartSkinModelRendererService` projects only the equipped armor's parts in the item
 appearance packet; saved armor keeps authored IDs. Naked body parts are not
 projected: the appearance editor and droid records read those IDs directly.
 

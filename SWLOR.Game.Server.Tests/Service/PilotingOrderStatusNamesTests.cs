@@ -73,7 +73,7 @@ public class PilotingOrderStatusNamesTests
     }
 
     [Test]
-    public void EveryOrderIcon_HasItsOwnEffectIconRow_WithTheFeatsNameArtworkAndABadge()
+    public void EveryOrderIcon_HasItsOwnEffectIconRow_WithTheFeatsNameAndArtwork()
     {
         var effectIcons = Read2da("effecticons.2da");
         var feats = Read2da("feat.2da");
@@ -81,7 +81,6 @@ public class PilotingOrderStatusNamesTests
         var text = tlk.RootElement.GetProperty("entries").EnumerateArray()
             .ToDictionary(entry => entry.GetProperty("id").GetInt32(), entry => entry.GetProperty("text").GetString());
         var abilities = BuildOrders();
-        var badges = new HashSet<string>();
 
         foreach (var order in Orders)
         {
@@ -93,14 +92,16 @@ public class PilotingOrderStatusNamesTests
             text[int.Parse(row[3]) - CustomTlkOffset].Should().Be(abilities[order.Order].Name);
             row[2].Length.Should().BeLessThanOrEqualTo(16);
 
-            // The feat's artwork with a badge in the bottom-right corner: the rank, or a check for an order without ranks.
-            var icon = ReadIcon(row[2]);
-            var artwork = ReadIcon(feat[4]);
-            var badge = ReadBadge(icon);
-            badge.Should().NotEqual(ReadBadge(artwork), $"{row[2]} must differ from the ability icon");
-            WithoutBadge(icon).Should().Equal(WithoutBadge(artwork), row[2]);
+            // The feat's artwork, with the ground status's rank badge when the order has ranks.
+            var expected = ReadIcon(feat[4]);
             if (order.Ranked)
-                badges.Add(Convert.ToHexString(badge)).Should().BeTrue($"{row[2]} shows its own rank");
+            {
+                var ground = ReadIcon(effectIcons[(int)((IStatusEffect)Activator.CreateInstance(order.Status)!).Icon][2]);
+                foreach (var badgeRow in BadgeRows())
+                    Array.Copy(ground, badgeRow, expected, badgeRow, (BadgeEnd - BadgeStart) * 4);
+            }
+
+            ReadIcon(row[2]).Should().Equal(expected, row[2]);
         }
     }
 
@@ -130,17 +131,6 @@ public class PilotingOrderStatusNamesTests
 
     private static byte[] ReadIcon(string resref) =>
         File.ReadAllBytes(Path.Combine(Root, "SWLOR_Haks", "sw_ability", resref + ".tga"));
-
-    private static byte[] ReadBadge(byte[] icon) =>
-        BadgeRows().SelectMany(row => icon.Skip(row).Take((BadgeEnd - BadgeStart) * 4)).ToArray();
-
-    private static byte[] WithoutBadge(byte[] icon)
-    {
-        var copy = (byte[])icon.Clone();
-        foreach (var row in BadgeRows())
-            Array.Clear(copy, row, (BadgeEnd - BadgeStart) * 4);
-        return copy;
-    }
 
     private static IEnumerable<int> BadgeRows() =>
         Enumerable.Range(BadgeStart, BadgeEnd - BadgeStart).Select(y => PixelOffset(BadgeStart, y));

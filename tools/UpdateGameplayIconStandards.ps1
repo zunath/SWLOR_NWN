@@ -360,7 +360,16 @@ function Test-OpaqueGameplayIconResRef([pscustomobject]$entry) {
         if ($entry.Type -eq "Feat" -and
             $entry.Key.EndsWith("Trait", [System.StringComparison]::Ordinal) -and
             $body -match "\d") {
-            return $true
+            # A ranked trait may end its resref in its own rank, as ranked abilities do
+            # (Encore2Trait -> ife_pf_encore2, EncoreTrait -> ife_pf_encore1). Any other digit is opaque.
+            $traitRank = Get-RankFromText $entry.Key.Substring(0, $entry.Key.Length - "Trait".Length)
+            if ($null -eq $traitRank) {
+                $traitRank = 1
+            }
+
+            if ($body -notmatch "^\D+$traitRank$") {
+                return $true
+            }
         }
     }
 
@@ -657,14 +666,15 @@ function Get-AbilityRows([string]$path, [int]$startRow, [int]$endRow) {
         if ($row -lt $startRow -or $row -gt $endRow -or $parts[1] -eq "****") { continue }
         if ($parts[1].EndsWith("Trait", [System.StringComparison]::Ordinal)) { continue }
         if (!$parts[4].StartsWith("ife_", [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+        # AutoCast feats are presentation aliases: each copies the icon of the ability it automates,
+        # and that ability owns the icon family even when its row sits below this range (Provoke I).
+        if ($parts[1].StartsWith("AutoCast", [StringComparison]::Ordinal)) { continue }
         $rank = Get-RankFromText $parts[1]
         $icon = $parts[4]
         if ($rowByIcon.ContainsKey($icon)) {
             $previous = $rows[$rowByIcon[$icon]]
-            # A relocated first rank still names its icon family; presentation aliases do not replace it.
-            if ($parts[1].StartsWith("AutoCast", [StringComparison]::Ordinal) -or
-                (!$previous.Key.StartsWith("AutoCast", [StringComparison]::Ordinal) -and
-                 ($null -eq $rank -or $null -eq $previous.Rank -or $rank -ge $previous.Rank))) { continue }
+            # A relocated first rank still names its icon family.
+            if ($null -eq $rank -or $null -eq $previous.Rank -or $rank -ge $previous.Rank) { continue }
         }
         $entry = [pscustomobject]@{
             Type = "Ability"

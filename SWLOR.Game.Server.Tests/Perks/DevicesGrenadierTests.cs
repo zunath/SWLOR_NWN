@@ -147,7 +147,7 @@ public class DevicesGrenadierTests
             4,
             30,
             FeatType.ClusterGrenade1,
-            "Throws three adjacent grenades within 3m of the target point. Each grenade deals 18 fire DMG plus PER scaling in a 2m blast, and overlapping blasts can hit the same enemy. Consumes explosives.");
+            "Throws three adjacent grenades within 3m of the target point. Each grenade deals half gadget DMG + 18 fire DMG plus PER scaling in a 2m blast, and overlapping blasts can hit the same enemy. Consumes explosives.");
         AssertPerkLevel(
             perks[PerkType.DisruptionPulse],
             "Disruption Pulse",
@@ -155,7 +155,7 @@ public class DevicesGrenadierTests
             4,
             35,
             FeatType.DisruptionPulse1,
-            "Emits a 5m disruption pulse at a target point within 12m, dealing 18 electrical DMG plus PER scaling to enemies and reducing physical and Force ability Accuracy by 6% for 12 seconds. Consumes explosives.");
+            "Emits a 5m disruption pulse at a target point within 12m, dealing half gadget DMG + 18 electrical DMG plus PER scaling to enemies and reducing physical and Force ability Accuracy by 6% for 12 seconds. Consumes explosives.");
     }
 
     [Test]
@@ -300,6 +300,32 @@ public class DevicesGrenadierTests
         overloadBarrage.Should().Contain("var blastDamageAdjustment = DeviceAbilityEffects.GetBlastDamageAdjustment(activator, damageAdjustment);");
         Regex.Matches(overloadBarrage, "damagePercentAdjustment: blastDamageAdjustment,").Should().HaveCount(2,
             "both Overload Barrage area bursts are blasts; the single-target strike is not");
+
+        var halfGadgetDamageSources = new[]
+        {
+            ReadDeviceSource("FragGrenadeAbilityDefinition.cs"),
+            concussionGrenade,
+            ionGrenade,
+            clusterGrenade,
+            disruptionPulse,
+            ReadDeviceSource("RemoteChargeAbilityDefinition.cs"),
+        };
+        halfGadgetDamageSources.Should().OnlyContain(source =>
+            source.Contains("baseDamageAdjustment: DeviceAbilityEffects.GetBlastGadgetBaseDamageAdjustment(activator)"),
+            "the damaging grenades, Disruption Pulse, and Remote Charge add half gadget DMG");
+        thermalDetonator.Should().NotContain("GetBlastGadgetBaseDamageAdjustment",
+            "Thermal Detonator already adds full gadget DMG");
+    }
+
+    [Test]
+    public void BlastGadgetDamage_IsHalfOfGadgetDamageRoundedDown()
+    {
+        new[] { 0, 10, 20, 30, 40, 50 }
+            .Select(rank => DeviceAbilityEffects.CalculateBlastGadgetDamage(
+                DeviceAbilityEffects.CalculateAssaultGadgetWeaponDamageEquivalent(rank)))
+            .Should().Equal(3, 5, 7, 9, 12, 14);
+        DeviceAbilityEffects.CalculateBlastGadgetDamage(0).Should().Be(0);
+        DeviceAbilityEffects.CalculateBlastGadgetDamage(-6).Should().Be(0);
     }
 
     private static void AssertPerkLevel(

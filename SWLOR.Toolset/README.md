@@ -24,7 +24,7 @@ Install steps are in the [root README](../README.md#install-the-toolset). Packag
 - **Workspace:** on first run, choose **Create SWLOR workspace** or **Open existing workspace**. A workspace holds editable module resources, conversation graphs, the category catalog, and matching editor metadata. `swlor-workspace.json` records the original revision and file checksums.
 - **Assets:** HAKs and TLK download once per revision, separately from workspaces, and every workspace shares them. They live in `%LOCALAPPDATA%/SWLOR.Toolset/Assets/<revision>` on Windows and `~/.local/share/SWLOR.Toolset/Assets/<revision>` on Linux (`XDG_DATA_HOME` applies). NWN:EE supplies optional base-game assets.
 - **Switching workspaces:** use **File → Workspaces**, then reopen the application.
-- **Contributions:** **File → Export Contribution** writes a ZIP of added, changed, and deleted resources with original formatting. It never includes server code, credentials, or deployment configuration.
+- **Contributions:** **File → Export Contribution** writes a ZIP of a downloaded workspace's added, changed, and deleted resources with original formatting. It needs the workspace's `swlor-workspace.json`, so a repository checkout uses Git instead. It never includes server code, credentials, or deployment configuration.
 - **Updates:** **Help → Check for Updates** covers the Windows installer and Linux AppImage. Prerelease installs also see newer prereleases; stable installs see stable releases only. Workspaces and asset packs are never touched. Newer content arrives as a new workspace and never replaces local edits. Portable archives update by downloading a newer archive.
 
 ## Source build requirements
@@ -125,9 +125,22 @@ headless Avalonia view checks. These test references do not change the productio
 
 ## How it finds data
 
-1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux, or auto-detected from the
-   repo layout. A valid root contains `are/` and `utc/` subfolders. If neither works the status bar
-   says so; set `moduleRoot` in that settings file and restart.
+1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux (`XDG_DATA_HOME` applies), or auto-detected from the
+   repo layout. A valid root contains `are/` and `utc/` subfolders. Auto-detection runs only when
+   no root is saved. If the saved root was moved or deleted, or nothing is saved and auto-detection
+   finds nothing, the workspace window opens before the editor; create a workspace there, or open
+   one or a checkout's `Module` folder. Installed and source builds share this file: a source build opens the root
+   saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
+   checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
+   checkout's `Module` folder, and reopen. That only changes where later saves go and copies
+   nothing: edits already saved stay in the earlier folder. To move them from a downloaded
+   workspace, choose **File → Export Contribution** while that workspace is open (export before
+   switching, or reopen it first), then follow [Import a contribution](#import-a-contribution); from
+   another checkout, use Git. The window title names only the folder that holds the open root, so
+   two checkouts with the same folder name look alike; the full path is `moduleRoot` in the settings
+   file, which **Output** names at startup ("Settings loaded from ..."). After choosing another
+   folder, that setting names the new folder at once, but the editor keeps the old one until you
+   reopen the toolset.
 2. **Haks** — `SWLOR_Haks/`, layered per `Build/hakbuilder.json` (the first matching layer wins).
 3. **Base game** — an NWN:EE install, auto-located or overridden in settings. Missing is fine; a
    broken install degrades to hak-only rather than failing startup. Linux checks Steam (including
@@ -209,7 +222,19 @@ Phases 0–7 of [PLAN.md](PLAN.md) are complete. In practice:
   and decorations directly into the open module. Export remains in the existing ERF Manager.
   See the [area generator guide](AreaGeneration/README.md) for prop spacing options, preview overlays,
   placement diagnostics and verification limits.
+- **Duplicate an area** with **File → Duplicate Area...** (the area selected in Module Contents): new
+  resref and name, ARE/GIT/GIC copied byte for byte apart from the ARE's ResRef, Tag and Name,
+  registered in `module.ifo`, and opened.
 - **Validate and pack** without leaving the app.
+- **Test Module** (Build menu, Ctrl+F9) saves everything, packs, restarts or starts the local
+  `debugserver` Docker stack, then launches the NWN:EE client with `+connect 127.0.0.1:<port>`. The
+  client is `gameClientPath` in the toolset settings, else found in the detected game installation, else
+  asked for once. The server is `localServerPath` in the toolset settings, else the `debugserver`
+  folder beside the module, else asked for once; a downloaded workspace has none beside it, so point it at
+  a source checkout's deployed `debugserver`. Pack deploys to the same folder: the module, plus the
+  rebuilt server assembly in a source checkout. It stops with a message in Output when Docker is not
+  running, no server or client is found, the server folder has no `modules` folder, the running server
+  container was created from another folder, or the pack fails.
 
 `WORKLOG.md` records what each work package did and, more usefully, *why* — including the bugs found
 and the evidence behind each rule.

@@ -14,6 +14,7 @@ public class AppearanceEditorSettingsTests
     private MethodInfo _execute = null!;
     private MethodInfo _adjustScale = null!;
     private MethodInfo _loadDMItems = null!;
+    private MethodInfo _scaledNotice = null!;
     private MethodInfo _commandThenSave = null!;
 
     [OneTimeSetUp]
@@ -64,6 +65,8 @@ public class AppearanceEditorSettingsTests
                 public static void SendMessageToPC(uint creature, string message) { Recipient = creature; Message = message; }
                 public static float GetObjectVisualTransform(uint creature, ObjectVisualTransform transform) => Height;
                 public static void SetObjectVisualTransform(uint creature, ObjectVisualTransform transform, float scale) => Height = scale;
+                public static string ScaledNotice = "";
+                public static void ExecuteScript(string script, uint target) => ScaledNotice += script + ":" + target + ";";
                 public const uint Helmet = 10, Cloak = 11, OBJECT_INVALID = 0x7F000000;
                 public static uint GetItemInSlot(InventorySlot slot, uint creature) =>
                     slot == InventorySlot.Head ? (WearsHelmet ? Helmet : OBJECT_INVALID) : (WearsCloak ? Cloak : OBJECT_INVALID);
@@ -103,6 +106,7 @@ public class AppearanceEditorSettingsTests
                 public static void SetHeadScale(uint creature, float scale) => Head = scale;
                 public static bool IsShownByOwner(uint helmet) => HelmetShown;
             }
+            public static class ScriptName { public const string OnObjectScaled = "object_scaled"; }
             public static class ColorToken { public static string Green(string text) => text; }
             public static class PlayerPlugin { public static uint GetGameObject(uint player) => player; }
             public static class DMPresence
@@ -177,12 +181,13 @@ public class AppearanceEditorSettingsTests
                     AdjustScale(string operation, bool possessed, float scale)
                 {
                     ViewerPossessed = possessed; Height = scale; Head = scale;
-                    Recipient = 0; Message = "";
+                    Recipient = 0; Message = ""; ScaledNotice = "";
                     var harness = new Harness();
                     var action = (Action)typeof(Harness).GetMethod(operation).Invoke(harness, null);
                     action();
                     return (Recipient, Message, Height, Head);
                 }
+                public static string GetScaledNotice() => ScaledNotice;
             }
             """;
         var referencePaths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -199,6 +204,7 @@ public class AppearanceEditorSettingsTests
         _execute = harnessType.GetMethod("Execute")!;
         _loadDMItems = harnessType.GetMethod("LoadDMItems")!;
         _adjustScale = harnessType.GetMethod("AdjustScale")!;
+        _scaledNotice = harnessType.GetMethod("GetScaledNotice")!;
         _commandThenSave = harnessType.GetMethod("CommandThenSave")!;
     }
 
@@ -317,6 +323,8 @@ public class AppearanceEditorSettingsTests
         result.Recipient.Should().Be(1u, "a possessing DM's avatar receives no messages");
         result.Message.Should().StartWith(message);
         (operation.Contains("Head") ? result.Head : result.Height).Should().BeApproximately(expected, 0.0001f);
+        // A new body height refits held sabers, whose emitter blades keep their size (SaberScaleFit).
+        ((string)_scaledNotice.Invoke(null, null)!).Should().Be(operation.Contains("Head") ? "" : "object_scaled:2;");
     }
 
     [TestCase("OnIncreaseHeadScale", 1.15f, false)]
@@ -335,6 +343,7 @@ public class AppearanceEditorSettingsTests
         result.Message.Should().Contain("any further");
         result.Head.Should().Be(limit);
         result.Height.Should().Be(limit);
+        ((string)_scaledNotice.Invoke(null, null)!).Should().BeEmpty();
     }
 
     private (uint Recipient, string Message, float Height, float Head) AdjustScale(string operation, bool possessed, float scale)

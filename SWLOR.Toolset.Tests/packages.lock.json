@@ -456,10 +456,10 @@
       },
       "Nwn.Authoring": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "56yjJibBJ3ViZ7R7GpcfVwwNKx1isgZ0rsRZm6Q56mrGX6n2xLp2l1mITNrULhE/GrHfbsf/uHhHcX+2dCHJiQ==",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "X/8rRKdNIEy7RktMC1+fOGTGKpj3+3rvqpppgJPd5fmhTfddsGcZtoorBSqI2/10qj9IQ3UOGedkf+ZdVXd7qQ==",
         "dependencies": {
-          "Nwn.Formats": "0.1.0-preview.7"
+          "Nwn.Formats": "0.1.0-preview.11"
         }
       },
       "NWN.Core": {
@@ -472,8 +472,8 @@
       },
       "Nwn.Formats": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "Mee0oh4ArU9dYf5Tttlty7bledTmtQan7OIG/VQOGt0Hvx5Ic6BZzMbn4v7Bq9zKrO3Tw2K/xP0hSsyoa88cgA=="
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "YlUqC6CTBgjNHcol45I+zBMBIBTH66kztm90NkKbM5ZaXot7pAEBx8inTdeLIo+Ep2ZPLT7bDSoBYgLgN4+oTw=="
       },
       "NWN.Native": {
         "type": "Transitive",
@@ -485,17 +485,17 @@
       },
       "Nwn.Preview": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "B8EtPiQeC+c4zEgsmnqgxxJIQFfqnejnNPzclS0a8ns5LseKsggbPqQYtZXTGyMF+ZyeGopaCjEHMKCyxyDZaQ==",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "F+71djtlcOF07NM8fR0AmAvUz/SBXxd/MgnU8WALie7S7Vm5EHNk+Ue08DtHPWsyiYXllCzMjfcFsZOzwdv+Wg==",
         "dependencies": {
-          "Nwn.Authoring": "0.1.0-preview.7",
-          "Nwn.Formats": "0.1.0-preview.7"
+          "Nwn.Authoring": "0.1.0-preview.11",
+          "Nwn.Formats": "0.1.0-preview.11"
         }
       },
       "Nwn.Toolset.Avalonia": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "BGjbGaovXGKDrUXecWpH/PshhaNBf1RFmXj8Ds248Aq7UJPLrxI3F1GoZDAzHUY/Awoo+F3oJpzvZPeBss/dJQ==",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "Sc5Bkc3tn1okrz4CTMCfsT0sUIyJj/Rq4B7wBqMb53Rs1edu8gNdEUWtGOm9/RZ2uh1i3B+aWM/6DK/NeeOplw==",
         "dependencies": {
           "Avalonia": "11.3.17",
           "Avalonia.Controls.ColorPicker": "11.3.17",
@@ -504,8 +504,8 @@
           "Dock.Avalonia": "11.3.12.1",
           "Dock.Avalonia.Themes.Fluent": "11.3.12.1",
           "Dock.Model.Mvvm": "11.3.12.1",
-          "Nwn.Authoring": "0.1.0-preview.7",
-          "Nwn.Preview": "0.1.0-preview.7",
+          "Nwn.Authoring": "0.1.0-preview.11",
+          "Nwn.Preview": "0.1.0-preview.11",
           "Serilog": "4.4.0",
           "Silk.NET.OpenGL": "2.23.0"
         }
@@ -683,7 +683,7 @@
       "swlor.nwn.formats": {
         "type": "Project",
         "dependencies": {
-          "Nwn.Formats": "[0.1.0-preview.7, )"
+          "Nwn.Formats": "[0.1.0-preview.11, )"
         }
       },
       "swlor.toolset": {
@@ -703,8 +703,8 @@
           "Dock.Model.Mvvm": "[11.3.12.1, )",
           "Microsoft.Extensions.DependencyInjection": "[9.0.9, )",
           "NAudio": "[2.3.0, )",
-          "Nwn.Authoring": "[0.1.0-preview.7, )",
-          "Nwn.Toolset.Avalonia": "[0.1.0-preview.7, )",
+          "Nwn.Authoring": "[0.1.0-preview.11, )",
+          "Nwn.Toolset.Avalonia": "[0.1.0-preview.11, )",
           "SWLOR.Toolset.Domain": "[1.0.0, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Sinks.File": "[7.0.0, )",
@@ -714,9 +714,9 @@
       "swlor.toolset.domain": {
         "type": "Project",
         "dependencies": {
-          "Nwn.Authoring": "[0.1.0-preview.7, )",
-          "Nwn.Formats": "[0.1.0-preview.7, )",
-          "Nwn.Preview": "[0.1.0-preview.7, )",
+          "Nwn.Authoring": "[0.1.0-preview.11, )",
+          "Nwn.Formats": "[0.1.0-preview.11, )",
+          "Nwn.Preview": "[0.1.0-preview.11, )",
           "SWLOR.Game.Server": "[1.0.0, )",
           "SWLOR.NWN.Formats": "[1.0.0, )",
           "Serilog": "[4.4.0, )"

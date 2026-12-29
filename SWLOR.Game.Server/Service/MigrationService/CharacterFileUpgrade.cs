@@ -29,7 +29,7 @@ internal static class CharacterFileUpgrade
     /// and are deleted, so a file or record below it (including a file without a checkpoint) is refused and kept as
     /// saved instead of being marked current without them. Upgrade such a character with an older build first.
     /// </summary>
-    internal const int OldestUpgradableVersion = 25;
+    internal const int OldestUpgradableVersion = 27;
 
     private static readonly Lazy<ICharacterMigration[]> _migrations = new(() => typeof(ICharacterMigration).Assembly.GetTypes()
         .Where(type => !type.IsAbstract && !type.IsInterface && typeof(ICharacterMigration).IsAssignableFrom(type))

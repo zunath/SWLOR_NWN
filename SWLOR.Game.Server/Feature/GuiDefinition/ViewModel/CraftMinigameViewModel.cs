@@ -61,7 +61,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         /// <summary>Widens a window the player made narrower than <see cref="MinimumWindowWidth"/>. Each window calls it when it opens.</summary>
         protected void KeepMinimumWidth()
         {
-            var widened = MinigameWindowWidth.Widened(Geometry, MinimumWindowWidth);
+            var widened = MinigameWindowWidth.Widened(Geometry, WidthOnScreen(MinimumWindowWidth));
             if (widened == null)
                 return;
 

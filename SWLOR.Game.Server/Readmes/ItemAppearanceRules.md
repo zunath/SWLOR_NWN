@@ -53,9 +53,13 @@ clipping checks and dependent robe/part-skin regeneration.
 - `RetiredAppearances` lists the armor parts, heads, helmets and cloaks removed from the haks to shrink
   them (none was used by a player, NPC, blueprint or DM template in the 2026-11-13 production data).
   Their parts 2DA and `cloakmodel.2da` rows are retired in place; never offer them again or reuse
-  their numbers for new art. `RetiredAppearanceMigration` moves anything still on one to the bare
-  option, the race's first head, helmet 1 or the Plain cloak (`SavedDataItemSweepTests`, filter
-  `RetiredAppearances`).
+  their numbers for new art (`RetiredAppearanceGuardTests`). Player migration 26 (retired) moved
+  anything still on one to the bare option, the race's first head, helmet 1 or the Plain cloak.
+- `RetiredWeaponParts` lists weapon parts removed from the haks because another part had the same
+  geometry and textures (greatsword middle 42, Disc Guard, and top 104, Saw Blade). Server migration 32
+  and player migration 27 (retired) moved saved weapons, and the part the editor remembered as a weapon's
+  own, to the part each duplicated; blueprints use that part. Never offer the retired numbers again or
+  reuse them for new art (`RetiredAppearanceGuardTests`).
 - Every catalog part needs a `tintmap.2da` row so palette and exact RGB colors reach it.
   Stock parts are imported with their stock PLT and converted like hak parts; a part that
   only has fixed artwork gets an authored palette from
@@ -85,5 +89,4 @@ Valid custom models and the reserved NPC prop remain untouched. Keep the appeara
 stat corrections in one combined visit per release rather than adding another pass; a later
 stored-item correction goes into the next release's stored-item sweep (`Migrations.md`). Player migration 26
 and server migration 31 gave owned Sandstorm Gaderffii staffs their look back in their enzyme and
-building-icon visit (`GaderffiiAppearanceMigration`); production has run both, and server migrations through
-31 are retired.
+building-icon visit; production has run both, and both are retired.

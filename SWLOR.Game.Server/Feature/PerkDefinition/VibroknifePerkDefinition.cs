@@ -200,9 +200,10 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.VenomTempoTrait)
-                .Description("After successfully landing a hostile combat ability, your next auto-attack comes out instantly.")
+                .Description("After successfully landing a hostile combat ability, your next auto-attack comes out instantly. It can trigger again after twice your current time between auto-attacks, so slower weapons recharge it more slowly.")
                 .IncreasesStat(StatType.HostileAbilityHitNextAutoAttackNoDelayAllSkills, 1)
                 .IncreasesStat(StatType.HostileAbilityHitNextAutoAttackNoDelayDurationSeconds, 30)
+                .IncreasesStat(StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays, 2)
                 .Price(4)
                 .RequirementSkill(SkillType.Vibroknife, 25);
         }

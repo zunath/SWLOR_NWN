@@ -25,7 +25,8 @@ public class WalkModeTests
             "SWLOR.Game.Server", "Service", "Stat.cs"))).GetRoot();
         var methodNames = new HashSet<string>
         {
-            "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
+            "IsWalkModeEnabled", "ClearWalkModeBeforeDMPossessionChange", "ToggleWalkMode", "RestoreWalkMode", "ApplyNativeForcedWalk",
+            "ApplyCreatureMovementRate", "GetMovementSpeedMultiplier",
             "GetMovementSpeedAdjustment", "GetBaseMovementSpeedIncrease"
         };
         var methods = stat.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -54,13 +55,31 @@ public class WalkModeTests
             }
             public static class PlayerPlugin
             {
-                public static void SetAlwaysWalk(uint creature, bool value) => AlwaysWalk = value;
+                // Clearing the override rebuilds the engine flag without the stealth effect.
+                public static void SetAlwaysWalk(uint creature, bool value)
+                {
+                    AlwaysWalk = value;
+                    if (!value)
+                        EngineWalk = false;
+                }
+            }
+            public static class EngineForcedWalk
+            {
+                public static void RestoreFromAppliedEffects(uint creature)
+                {
+                    if (Stealthed)
+                        EngineWalk = true;
+                }
             }
             public static class Droid { public static bool IsDroid(uint creature) => false; }
             public static class BeastMastery { public static bool IsPlayerBeast(uint creature) => false; }
             public static class World
             {
-                public static bool IsDM, IsPossessed, AlwaysWalk;
+                public static bool IsDM, IsPossessed, AlwaysWalk, Stealthed, EngineWalk;
+                public static bool ForcedWalk => AlwaysWalk || EngineWalk;
+                public static void EnterStealth() { Stealthed = true; EngineWalk = true; }
+                // The engine's own effect removal keeps forced walk while the override is set.
+                public static void LeaveStealth() { Stealthed = false; EngineWalk = AlwaysWalk; }
                 public static bool IsPlayer;
                 public const uint OBJECT_SELF = 1;
                 public static float NativeRate;
@@ -73,6 +92,7 @@ public class WalkModeTests
                 public static bool GetIsPC(uint creature) => IsPlayer && !IsPossessed;
                 public static bool GetIsDM(uint creature) => IsDM;
                 public static bool GetIsDMPossessed(uint creature) => IsPossessed;
+                public static bool GetActionMode(uint creature, ActionMode mode) => mode == ActionMode.Stealth && Stealthed;
                 public static int GetLocalInt(uint creature, string key) => Ints.GetValueOrDefault(key);
                 public static void SetLocalInt(uint creature, string key, int value) => Ints[key] = value;
                 public static void DeleteLocalInt(uint creature, string key) => Ints.Remove(key);
@@ -91,7 +111,7 @@ public class WalkModeTests
                 public static int GetEffectInteger(int effect, int index) => NativeSlow;
                 public static void Reset()
                 {
-                    IsDM = IsPossessed = AlwaysWalk = false;
+                    IsDM = IsPossessed = AlwaysWalk = Stealthed = EngineWalk = false;
                     IsPlayer = true;
                     NativeRate = 1.25f;
                     Adjustment = Disabled = NativeSlow = BaseRateSets = OutOfCombatAdjustment = 0;
@@ -328,6 +348,63 @@ public class WalkModeTests
     }
 
     [TestCase(1)]
+    [TestCase(2)]
+    public void TurningWalkOffWhileStealthedKeepsTheStealthWalk(int cycles)
+    {
+        Toggle().Should().BeTrue();
+        InvokeWorld("EnterStealth");
+        for (var cycle = 0; cycle < cycles; cycle++)
+        {
+            Toggle().Should().BeFalse();
+            Get<bool>("ForcedWalk").Should().BeTrue("clearing the override must not clear the engine's stealth walk");
+            Get<bool>("AlwaysWalk").Should().BeFalse();
+            Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f, "the stealth walk keeps its normal factor");
+            Toggle().Should().BeTrue();
+            Get<bool>("ForcedWalk").Should().BeTrue();
+            Get<float>("NativeRate").Should().Be(1f);
+        }
+
+        Toggle().Should().BeFalse();
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().BeFalse("leaving stealth restores the player's choice to run");
+        Get<float>("NativeRate").Should().BeApproximately(1.25f, 0.001f);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void LeavingStealthKeepsTheWalkToggle(bool walking)
+    {
+        if (walking)
+            Toggle();
+        InvokeWorld("EnterStealth");
+        Invoke("RestoreWalkMode");
+        Get<bool>("ForcedWalk").Should().BeTrue();
+
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().Be(walking);
+        ((bool)Invoke("IsWalkModeEnabled")).Should().Be(walking);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ReleasingAStealthedPossessedCreatureLeavesNoWalkOverride(bool walkingAtRelease)
+    {
+        Set("IsPlayer", false);
+        Set("IsPossessed", true);
+        Toggle().Should().BeTrue();
+        InvokeWorld("EnterStealth");
+        if (!walkingAtRelease)
+            Toggle().Should().BeFalse();
+        Invoke("ClearWalkModeBeforeDMPossessionChange");
+        Get<bool>("AlwaysWalk").Should().BeFalse("NWNX cannot clear the override once nobody controls the creature");
+        Get<bool>("ForcedWalk").Should().BeTrue("the released creature is still stealthed");
+
+        Set("IsPossessed", false);
+        InvokeWorld("LeaveStealth");
+        Get<bool>("ForcedWalk").Should().BeFalse();
+    }
+
+    [TestCase(1)]
     [TestCase(10)]
     [TestCase(20)]
     [TestCase(25)]
@@ -375,6 +452,8 @@ public class WalkModeTests
         var target = _movement.GetMethod(method)!;
         return target.Invoke(null, target.GetParameters().Length == 0 ? [] : [1u]);
     }
+    private void InvokeWorld(string method) => _world.GetMethod(method)!.Invoke(null, []);
     private void Set(string field, object value) => _world.GetField(field)!.SetValue(null, value);
-    private T Get<T>(string field) => (T)_world.GetField(field)!.GetValue(null)!;
+    private T Get<T>(string field) =>
+        (T)(_world.GetField(field)?.GetValue(null) ?? _world.GetProperty(field)!.GetValue(null))!;
 }

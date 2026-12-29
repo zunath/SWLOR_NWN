@@ -112,6 +112,25 @@ public class AppearanceEditorColorStateTests
     }
 
     [Test]
+    public void LateSlotTabUpdatesOutsideTheEquipmentTabLoadNoPage()
+    {
+        // Wardrobe and Settings build no colour categories, so loading a slot page there indexed an empty list.
+        var root = CSharpSyntaxTree.ParseText(ReadViewModel()).GetRoot();
+        var property = root.DescendantNodes().OfType<PropertyDeclarationSyntax>()
+            .Single(node => node.Identifier.ValueText == nameof(AppearanceEditorViewModel.SelectedItemTypeIndex)).ToString();
+        var guard = property.IndexOf("if (!IsEquipmentSelected)", StringComparison.Ordinal);
+        guard.Should().BeGreaterThan(property.IndexOf("_loadedItemTypeIndex = value", StringComparison.Ordinal),
+            "the slot is still recorded for the next Equipment visit");
+        foreach (var load in new[] { "ToggleItemEquippedFlags()", "LoadColorCategoryOptions()", "LoadPartCategoryOptions()",
+                     "LoadItemParts()", "LoadItemTypeEditor()", "LoadTintMapEditor()" })
+            property.IndexOf(load, StringComparison.Ordinal).Should().BeGreaterThan(guard,
+                $"{load} must not run while Appearance, Wardrobe or Settings is selected");
+        var select = FindMethod(root, "SelectEditorTab").ToString();
+        foreach (var load in new[] { "ToggleItemEquippedFlags()", "LoadColorCategoryOptions()", "LoadItemParts()" })
+            select.Should().Contain(load, "selecting Equipment loads the recorded slot's page");
+    }
+
+    [Test]
     public void TabRestorationPublishesBindingsBeforeEditingResumes()
     {
         var root = CSharpSyntaxTree.ParseText(ReadViewModel()).GetRoot();

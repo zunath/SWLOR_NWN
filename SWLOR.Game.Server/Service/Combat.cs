@@ -2659,6 +2659,8 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(defender) || damage <= 0)
                 return;
 
+            PersonalCombat.Record(attacker, defender);
+
             // A lethal hit interrupts too: subdual can stand the caster back up before the cast would finish.
             Feature.UsePerkFeat.InterruptActivationOnDamage(defender, attacker);
             if (GetIsDead(defender))
@@ -6245,10 +6247,56 @@ namespace SWLOR.Game.Server.Service
             if (duration <= 0)
                 return;
 
+            // Refreshing an arm the player has not used yet does not spend the recharge.
+            var rechargeAttackDelays = Stat.GetStatAdjustment(
+                activator,
+                StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays);
+            var isArmed = HasStoredTemporaryNextAutoAttackNoDelay(
+                activator,
+                appliesToAllSkills ? SkillType.Invalid : autoAttackSkillType);
+            if (rechargeAttackDelays > 0 &&
+                !isArmed &&
+                !TryUseStatTrigger(
+                    activator,
+                    StatType.HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays,
+                    CalculateNoDelayRecharge(
+                        CalculateEffectiveAttackDelay(CalculateAutoAttackSwingDelay(activator)),
+                        rechargeAttackDelays)))
+            {
+                return;
+            }
+
             if (appliesToAllSkills)
                 GrantNextAutoAttackNoDelay(activator, duration);
             else
                 GrantNextAutoAttackNoDelay(activator, autoAttackSkillType, duration);
+        }
+
+        /// <summary>
+        /// The raw delay of the attacker's next auto-attack swing, with the same adjustments the attack loop
+        /// applies: target-conditional Haste against the current attack target and skill-scoped limited Haste
+        /// for the swing's timing skill.
+        /// </summary>
+        public static int CalculateAutoAttackSwingDelay(uint attacker)
+        {
+            var skillType = WeaponAttackTiming.GetTimingSkill(attacker);
+            var reduction = GetTargetAttackDelayReduction(attacker, GetAttackTarget(attacker), skillType);
+            if (StatusEffect.TryGetLimitedAttackDelayReduction(attacker, skillType, out var limitedReduction, out _))
+                reduction += limitedReduction;
+
+            return CalculateAttackDelay(attacker, reduction);
+        }
+
+        /// <summary>
+        /// The wait before a hostile ability hit can arm another no-delay auto-attack: the given number of the
+        /// attacker's effective auto-attack delays.
+        /// </summary>
+        public static TimeSpan CalculateNoDelayRecharge(int effectiveAttackDelayMilliseconds, int attackDelays)
+        {
+            if (effectiveAttackDelayMilliseconds <= 0 || attackDelays <= 0)
+                return TimeSpan.Zero;
+
+            return TimeSpan.FromMilliseconds((long)effectiveAttackDelayMilliseconds * attackDelays);
         }
 
         private static void ApplyAbilityStatusRiders(
@@ -8492,13 +8540,10 @@ namespace SWLOR.Game.Server.Service
             var defense = Stat.GetStatAdjustment(
                 activator,
                 StatType.AbilityUsedPerkCategorySelfDefensePercentAdjustment);
-            var forceDefense = Stat.GetStatAdjustment(
-                activator,
-                StatType.AbilityUsedPerkCategorySelfForceDefensePercentAdjustment);
             var duration = Stat.GetStatAdjustment(
                 activator,
                 StatType.AbilityUsedPerkCategorySelfDefenseDurationSeconds);
-            if (duration <= 0 || evasion == 0 && defense == 0 && forceDefense == 0)
+            if (duration <= 0 || evasion == 0 && defense == 0)
                 return;
 
             var cooldown = Stat.GetStatAdjustment(
@@ -8515,7 +8560,7 @@ namespace SWLOR.Game.Server.Service
             StatusEffect.ApplyStatusEffect(
                 activator,
                 activator,
-                new GuardingStepStatusEffect(evasion, defense, forceDefense),
+                new GuardingStepStatusEffect(evasion, defense),
                 duration);
         }
 
@@ -9443,6 +9488,15 @@ namespace SWLOR.Game.Server.Service
             if (IsAttackDelayReductionSuppressed(creature))
                 return false;
 
+            return HasStoredTemporaryNextAutoAttackNoDelay(creature, skillType);
+        }
+
+        /// <summary>
+        /// Whether an unused temporary no-delay arm is stored for the skill, even while attack-delay
+        /// reduction is suppressed and the arm cannot fire.
+        /// </summary>
+        public static bool HasStoredTemporaryNextAutoAttackNoDelay(uint creature, SkillType skillType)
+        {
             var appliesToAllSkills = TemporaryStatModifier.GetStatAdjustment(
                 creature,
                 StatType.NextAutoAttackNoDelayAllSkills,
@@ -12419,7 +12473,7 @@ namespace SWLOR.Game.Server.Service
         public static int GetAbilityDamageBonus(uint creature, SkillType skill)
         {
             var level = 0;
-            if (!GetIsPC(creature))
+            if (!GetIsPC(creature) || GetIsDMPossessed(creature))
             {
                 var npcStats = Stat.GetNPCStats(creature);
                 level = npcStats.Level;

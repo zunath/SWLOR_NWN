@@ -49,6 +49,7 @@ namespace SWLOR.Toolset.Tests
             options.ShowFog.Should().BeFalse();
             options.ShowCeilings.Should().BeFalse();
             options.ShowMaterialMaps.Should().BeTrue();
+            options.ShowShadows.Should().BeFalse();
         }
 
         [Test]
@@ -61,23 +62,27 @@ namespace SWLOR.Toolset.Tests
             options.ShowFog = true;
             options.ShowCeilings = true;
             options.ShowMaterialMaps = false;
+            options.ShowShadows = true;
 
             settings.ShowAreaLighting.Should().BeTrue();
             settings.ShowFog.Should().BeTrue();
             settings.ShowCeilings.Should().BeTrue();
             settings.ShowMaterialMaps.Should().BeFalse();
+            settings.ShowShadows.Should().BeTrue();
 
             var json = File.ReadAllText(_file);
             json.Should().Contain("\"showAreaLighting\": true");
             json.Should().Contain("\"showFog\": true");
             json.Should().Contain("\"showCeilings\": true");
             json.Should().Contain("\"showMaterialMaps\": false");
+            json.Should().Contain("\"showShadows\": true");
 
             var reloaded = OptionsFor(ToolsetSettings.Load(_file));
             reloaded.ShowAreaLighting.Should().BeTrue();
             reloaded.ShowFog.Should().BeTrue();
             reloaded.ShowCeilings.Should().BeTrue();
             reloaded.ShowMaterialMaps.Should().BeFalse();
+            reloaded.ShowShadows.Should().BeTrue();
         }
 
         [Test]

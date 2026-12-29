@@ -161,6 +161,36 @@ class TranslateWeaponModelTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 translate_model(bytes(source), (0, 0, -0.01))
 
+    def test_accepts_a_lowercase_null_supermodel(self):
+        source = bytearray(fixture())
+        source[12 + 168:12 + 172] = b"null"
+        translated = translate_model(bytes(source), (0, 0, -0.01))
+        self.assertAlmostEqual(struct.unpack_from("<f", translated, 12 + 1024 + 12)[0], .29, places=6)
+
+    def test_keeps_extra_static_controllers_untouched(self):
+        # A third static controller (scale 2.5) after position and orientation, as some
+        # exported tops carry; only the position moves.
+        source = bytearray(fixture())
+        base = 12
+        struct.pack_into("<II", source, base + 348 + 84, 1000, 3)
+        struct.pack_into("<II", source, base + 348 + 96, 1048, 11)
+        struct.pack_into("<IHHHBB", source, base + 1024, 36, 1, 9, 10, 1, 0)
+        struct.pack_into("<11f", source, base + 1048, 0, .1, .2, .3, 0, 0, 0, 0, 1, 0, 2.5)
+        translated = translate_model(bytes(source), (0.002, 0, -0.003))
+        values = struct.unpack_from("<11f", translated, base + 1048)
+        for actual, expected in zip(values, (0, .102, .2, .297, 0, 0, 0, 0, 1, 0, 2.5)):
+            self.assertAlmostEqual(actual, expected, places=6)
+        expected = bytearray(source)
+        struct.pack_into("<3f", expected, base + 1048 + 4, *values[1:4])
+        struct.pack_into("<6f", expected, base + 136, *struct.unpack_from("<6f", translated, base + 136))
+        struct.pack_into("<f", expected, base + 160, struct.unpack_from("<f", translated, base + 160)[0])
+        self.assertEqual(translated, bytes(expected))
+
+        animated = bytearray(source)
+        struct.pack_into("<IHHHBB", animated, base + 1024, 36, 2, 9, 10, 1, 0)
+        with self.assertRaisesRegex(ValueError, "static"):
+            translate_model(bytes(animated), (0, 0, -0.01))
+
     def test_rejects_skinned_nodes_and_aliased_arrays(self):
         skinned = bytearray(fixture())
         struct.pack_into("<I", skinned, 12 + 348 + 108, 33 | 64)

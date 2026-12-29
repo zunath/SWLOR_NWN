@@ -356,7 +356,6 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .IncreasesStat(StatType.AbilityUsedPerkCategorySelfDefenseCategoryId, (int)PerkCategoryType.StaffSentinel)
                 .IncreasesStat(StatType.AbilityUsedPerkCategorySelfEvasionPercentAdjustment, 25)
                 .IncreasesStat(StatType.AbilityUsedPerkCategorySelfDefensePercentAdjustment, 20)
-                .IncreasesStat(StatType.AbilityUsedPerkCategorySelfForceDefensePercentAdjustment, 20)
                 .IncreasesStat(StatType.AbilityUsedPerkCategorySelfDefenseDurationSeconds, 30)
                 .IncreasesStat(StatType.AbilityUsedPerkCategorySelfDefenseCooldownSeconds, 60)
                 .Price(4)

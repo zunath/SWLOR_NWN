@@ -134,6 +134,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 targetVisualEffect: VisualEffect.Vfx_Com_Hit_Electrical,
                 areaVisualEffect: VisualEffect.None,
                 damagePercentAdjustment: DeviceAbilityEffects.GetBlastDamageAdjustment(activator),
+                baseDamageAdjustment: DeviceAbilityEffects.GetBlastGadgetBaseDamageAdjustment(activator),
                 maxTargets: 5);
         }
 

@@ -12,6 +12,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
     public class QuestsViewModel: GuiViewModelBase<QuestsViewModel, GuiPayloadBase>,
         IGuiRefreshable<QuestAcquiredRefreshEvent>,
         IGuiRefreshable<QuestProgressedRefreshEvent>,
+        IGuiRefreshable<QuestObjectiveProgressedRefreshEvent>,
         IGuiRefreshable<QuestCompletedRefreshEvent>,
         IGuiRefreshable<QuestAbandonedRefreshEvent>
     {
@@ -112,8 +113,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             return sb.ToString();
         }
 
-        private void Search()
+        /// <summary>
+        /// Rebuilds the quest list. When <paramref name="keepSelection"/> is set, the quest that was
+        /// selected stays selected if it is still listed, so a refresh does not clear what the player is reading.
+        /// </summary>
+        private void Search(bool keepSelection = false)
         {
+            var selectedQuestId = keepSelection && SelectedQuestIndex >= 0 && SelectedQuestIndex < _questIds.Count
+                ? _questIds[SelectedQuestIndex]
+                : null;
             SelectedQuestIndex = -1;
             var playerId = GetObjectUUID(Player);
             var dbPlayer = DB.Get<Player>(playerId);
@@ -140,9 +148,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         continue;
                 }
 
+                if (questId == selectedQuestId)
+                    SelectedQuestIndex = _questIds.Count;
+
                 _questIds.Add(questId);
                 questNames.Add(questDetail.Name);
-                questToggles.Add(false);
+                questToggles.Add(questId == selectedQuestId);
             }
 
             QuestNames = questNames;
@@ -167,7 +178,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             Search();
         };
 
-        public Action OnClickSearch() => Search;
+        public Action OnClickSearch() => () => Search();
 
         public Action OnClickQuest() => () =>
         {
@@ -203,22 +214,29 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public void Refresh(QuestAcquiredRefreshEvent payload)
         {
-            Search();
+            Search(keepSelection: true);
         }
 
         public void Refresh(QuestProgressedRefreshEvent payload)
         {
-            Search();
+            Search(keepSelection: true);
+        }
+
+        public void Refresh(QuestObjectiveProgressedRefreshEvent payload)
+        {
+            // Only the selected quest's description shows counts; the list itself does not change.
+            if (SelectedQuestIndex >= 0 && SelectedQuestIndex < _questIds.Count && _questIds[SelectedQuestIndex] == payload.QuestId)
+                LoadQuest();
         }
 
         public void Refresh(QuestCompletedRefreshEvent payload)
         {
-            Search();
+            Search(keepSelection: true);
         }
 
         public void Refresh(QuestAbandonedRefreshEvent payload)
         {
-            Search();
+            Search(keepSelection: true);
         }
     }
 }

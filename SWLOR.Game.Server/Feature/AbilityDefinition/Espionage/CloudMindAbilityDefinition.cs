@@ -99,6 +99,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
             var duration = MindTrickAbilityDefinition.CalculateMindTrickDuration(activator, target);
             if (duration <= 0)
             {
+                PersonalCombat.Record(activator, target);
                 SendMessageToPC(activator, "Your cloud mind was resisted.");
                 return false;
             }

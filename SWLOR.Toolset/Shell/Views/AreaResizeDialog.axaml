@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SWLOR.Toolset.Shell.Views.AreaResizeDialog"
+        Title="Resize Area"
+        Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False">
+  <!-- Aurora's Area Properties let a builder change an area's size after creating it. The anchor
+       says which part of the map stays put; tiles are added or cut on the opposite side(s). -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock x:Name="HeadlineText" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" />
+
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock Text="Width (tiles)" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="WidthBox" Grid.Column="1" Minimum="1" Maximum="32" Increment="1" ParsingNumberStyle="Integer"
+                     FormatString="0" ValueChanged="OnSizeChanged" HorizontalAlignment="Left" MinWidth="140" />
+      <TextBlock Grid.Row="1" Text="Height (tiles)" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="HeightBox" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="32" Increment="1" ParsingNumberStyle="Integer"
+                     FormatString="0" ValueChanged="OnSizeChanged" HorizontalAlignment="Left" MinWidth="140" />
+    </Grid>
+
+    <StackPanel Spacing="6">
+      <TextBlock Text="Keep this part of the map in place:" />
+      <UniformGrid x:Name="AnchorGrid" Rows="3" Columns="3" Width="132" HorizontalAlignment="Left" />
+    </StackPanel>
+
+    <TextBlock x:Name="PreviewText" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="ConfirmButton" MinWidth="90" IsDefault="True" Click="OnConfirmClicked" />
+      <Button Content="Cancel" MinWidth="90" IsCancel="True" Click="OnCancelClicked" />
+    </StackPanel>
+  </StackPanel>
+</Window>

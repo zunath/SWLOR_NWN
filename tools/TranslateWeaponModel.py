@@ -105,7 +105,7 @@ def translate_model(data: bytes, delta: tuple[float, float, float], pitch: float
         raise ValueError("compiled MDL lengths do not match the input")
     _range(data, MODEL_BASE, MODEL_HEADER_SIZE, "model header", model_end)
 
-    if _fixed_string(data, MODEL_BASE + 168, 64) not in (b"", b"NULL"):
+    if _fixed_string(data, MODEL_BASE + 168, 64).upper() not in (b"", b"NULL"):
         raise ValueError("weapon MDL must have an empty or NULL supermodel")
     _, animation_count = _definition(data, MODEL_BASE + 120, "model animations")
     if animation_count != 0:
@@ -168,7 +168,9 @@ def translate_model(data: bytes, delta: tuple[float, float, float], pitch: float
             raise ValueError("nested weapon nodes are not supported")
         key_pointer, key_count = _definition(data, child + 84, "trimesh controllers")
         value_pointer, value_count = _definition(data, child + 96, "trimesh controller values")
-        if key_count != 2 or value_count != 9 or key_pointer == 0 or value_pointer == 0:
+        # Position and orientation come first; other static one-row controllers (such as an
+        # exported scale or alpha) may follow and stay untouched.
+        if key_count < 2 or value_count < 9 or key_pointer == 0 or value_pointer == 0:
             raise ValueError("trimesh must have static position and orientation controllers")
         key_start = MODEL_BASE + key_pointer
         value_start = MODEL_BASE + value_pointer
@@ -186,12 +188,16 @@ def translate_model(data: bytes, delta: tuple[float, float, float], pitch: float
             raise ValueError("position controller must contain one row of three values")
         if orientation_key[1] != 1 or orientation_key[4] != 4:
             raise ValueError("orientation controller must contain one static quaternion")
+        if any(key[1] != 1 for key in keys[2:]):
+            raise ValueError("extra trimesh controllers must be static")
+        if len({key[0] for key in keys}) != len(keys):
+            raise ValueError("trimesh controllers repeat a type")
         time_start, value_index = position_key[2], position_key[3]
-        for key in (position_key, orientation_key):
+        for key in keys:
             if key[2] >= value_count or key[3] + key[1] * key[4] > value_count:
                 raise ValueError("transform controller ranges exceed its values array")
-        windows = [(key[2], key[2] + key[1]) for key in (position_key, orientation_key)] + [
-            (key[3], key[3] + key[1] * key[4]) for key in (position_key, orientation_key)]
+        windows = [(key[2], key[2] + key[1]) for key in keys] + [
+            (key[3], key[3] + key[1] * key[4]) for key in keys]
         for index, (start, end) in enumerate(windows):
             if any(start < other_end and other_start < end for other_start, other_end in windows[:index]):
                 raise ValueError("transform controller windows overlap")

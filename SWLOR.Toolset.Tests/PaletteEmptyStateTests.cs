@@ -24,6 +24,8 @@ namespace SWLOR.Toolset.Tests
             public bool ArmPlacement(ResourceType type, string resRef, PaletteSource source) => false;
 
             public bool ArmTilePlacement(TilePaletteEntry entry) => false;
+
+            public bool CancelPendingPlacement() => false;
         }
 
         private static PaletteViewModel BuildPalette(IAreaPlacementTarget? target)

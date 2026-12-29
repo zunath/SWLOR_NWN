@@ -267,7 +267,7 @@ GUARD_PIECES = {
     "wswgs_t_031": 0.19, "wswgs_t_032": 0.19, "wswgs_t_033": 0.19, "wswgs_t_034": 0.19,  # Guard horns
     "wswgs_b_041": 0.08, "wswgs_b_101": 0.08,  # Hooked quillon
     "wswgs_t_014": 0.175,  # Guard slivers
-    "wswgs_t_044": 0.218, "wswgs_t_104": 0.218,  # Crossbar, knobs and guard collar
+    "wswgs_t_044": 0.218,  # Crossbar, knobs and guard collar
     "wswgs_b_051": 0.06, "wswgs_b_052": 0.06, "wswgs_b_053": 0.06, "wswgs_b_054": 0.06,  # Guard plate
     "wswls_b_012": 0.045, "wswls_b_013": 0.045,  # Guard wings
     "wswls_b_022": 0.03, "wswls_b_023": 0.03,  # Guard core and curled quillon

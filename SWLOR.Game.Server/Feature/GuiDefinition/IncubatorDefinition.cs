@@ -9,11 +9,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     {
         private const float ContentPanelWidth = 560f;
         private const float MutationRailWidth = 300f;
-        private const float StageBoxHeight = 62f;
+        private const float StageBoxHeight = 60f;
         private const float StageBoxWidth = 178f;
         private const float PurityRowHeight = 22f;
         private const float PurityRowPitch = 26f;
         private const int CollapsedPurityRows = 8;
+        private const float PurityOverCapWidth = 76f;
+        private const float ButtonHeight = 32f;
+        // Room for three lines of enzyme stats: an enzyme rolls up to five, two to a line (IncubationProjection.FormatEnzymeStats).
+        private const float EnzymeStatsHeight = 60f;
 
         private readonly GuiWindowBuilder<IncubatorViewModel> _builder = new();
 
@@ -32,6 +36,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
             window.AddStandardLayout(layout =>
             {
+                // The enzyme stats need the room the content groups' default margins would take.
+                layout.SetCompactContent();
                 layout.SetContentPartialElement(IncubatorViewModel.PartialElement);
                 layout.AddSideColumn(BuildMutationRail, MutationRailWidth);
             });
@@ -48,6 +54,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     row.AddGroup(panel =>
                     {
                         panel.SetShowBorder(false);
+                        panel.SetMargin(0f);
                         panel.SetScrollbars(NuiScrollbars.None);
                         panel.AddColumn(content =>
                         {
@@ -72,6 +79,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 row.AddButton()
                     .SetText("Start stage 1")
                     .SetWidth(150f)
+                    .SetHeight(ButtonHeight)
                     .BindOnClicked(model => model.OnClickStartJob())
                     .BindIsEnabled(model => model.IsStartJobEnabled)
                     .SetDisabledTooltip("Add DNA and all three enzymes first.");
@@ -90,10 +98,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 row.AddButton()
                     .SetText("Cancel job")
                     .SetWidth(120f)
+                    .SetHeight(ButtonHeight)
                     .BindOnClicked(model => model.OnClickCancelJob());
                 row.AddButton()
                     .BindText(model => model.ContinueButtonText)
                     .SetWidth(150f)
+                    .SetHeight(ButtonHeight)
                     .BindOnClicked(model => model.OnClickContinueJob())
                     .BindIsEnabled(model => model.IsContinueJobEnabled)
                     .SetDisabledTooltip("Add all three enzymes first.");
@@ -110,6 +120,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 row.AddButton()
                     .SetText("Cancel job")
                     .SetWidth(120f)
+                    .SetHeight(ButtonHeight)
                     .BindOnClicked(model => model.OnClickCancelJob());
             });
         }
@@ -126,6 +137,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 row.AddButton()
                     .SetText("Complete job")
                     .SetWidth(150f)
+                    .SetHeight(ButtonHeight)
                     .SetTooltip("Hatch the egg. Shows the outcome odds before you confirm.")
                     .BindOnClicked(model => model.OnClickCompleteJob())
                     .BindIsEnabled(model => model.IsCompleteJobEnabled);
@@ -276,25 +288,32 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             System.Linq.Expressions.Expression<System.Func<IncubatorViewModel, System.Action>> onClick,
             System.Linq.Expressions.Expression<System.Func<IncubatorViewModel, string>> detail)
         {
-            row.AddButtonImage()
-                .BindImageResref(icon)
-                .BindOnClicked(onClick)
-                .SetTooltip($"Add or remove a {name} enzyme")
-                .SetHeight(40f)
-                .SetWidth(40f);
-
-            row.AddColumn(text =>
+            row.AddColumn(slot =>
             {
-                text.AddRow(r => r.AddLabel()
-                    .BindText(title)
-                    .SetHeight(20f)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left));
-                text.AddRow(r => r.AddLabel()
+                slot.AddRow(top =>
+                {
+                    top.AddButtonImage()
+                        .BindImageResref(icon)
+                        .BindOnClicked(onClick)
+                        .SetTooltip($"Add or remove a {name} enzyme")
+                        .SetMargin(0f)
+                        .SetHeight(40f)
+                        .SetWidth(40f);
+                    top.AddSpacer().SetWidth(6f);
+                    // 32 plus the label's default margins stays within the icon's 40, so the title doesn't grow the row.
+                    top.AddLabel()
+                        .BindText(title)
+                        .SetHeight(32f)
+                        .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                });
+                // The stats sit under the icon so two of them fit on a line.
+                slot.AddRow(stats => stats.AddText()
                     .BindText(detail)
-                    .BindTooltip(detail)
+                    .SetShowBorder(false)
+                    .SetScrollbars(NuiScrollbars.None)
+                    .SetMargin(0f)
                     .SetColor(GuiColor.Grey)
-                    .SetHeight(20f)
-                    .SetHorizontalAlign(NuiHorizontalAlign.Left));
+                    .SetHeight(EnzymeStatsHeight));
             });
         }
 
@@ -323,14 +342,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 row.AddLabel()
                     .BindText(model => model.PurityHeader)
-                    .SetTooltip("The number in brackets is this stage's gain. Each stat gains at most 10% per stage.")
+                    .SetTooltip("The number in brackets is this stage's gain. Each stat gains at most 10% per stage; enzyme value past that shows as over and is lost.")
                     .SetColor(GuiColor.Cyan)
                     .SetHeight(22f)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
                 row.AddButton()
                     .BindText(model => model.ResistanceToggleText)
                     .BindOnClicked(model => model.OnClickToggleResistances())
-                    .SetWidth(150f);
+                    .SetWidth(150f)
+                    .SetHeight(ButtonHeight);
             });
 
             col.AddRow(row =>
@@ -360,6 +380,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindColor(model => model.PurityNameColors)
                                 .SetWidth(110f)
                                 .SetHorizontalAlign(NuiHorizontalAlign.Right);
+                        });
+                        template.AddCell(cell =>
+                        {
+                            cell.SetIsVariable(false);
+                            cell.AddLabel()
+                                .BindText(model => model.PurityOverCapTexts)
+                                .SetColor(IncubatorViewModel.OverCapColor)
+                                .SetWidth(PurityOverCapWidth)
+                                .SetHorizontalAlign(NuiHorizontalAlign.Center);
                         });
                     })
                     .BindRowCount(model => model.PurityNames)

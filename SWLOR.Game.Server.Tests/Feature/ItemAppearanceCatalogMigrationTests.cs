@@ -15,6 +15,11 @@ public class ItemAppearanceCatalogMigrationTests
         "RFArm", "LFArm", "RBicep", "LBicep", "RShoul", "LShoul", "RHand", "LHand", "Robe",
     };
 
+    private static readonly Dictionary<string, (int[] Previous, int[] Current)> LaterRevisions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["sandstorm_gaffi"] = (new[] { 53, 11, 11 }, new[] { 62, 62, 62 }),
+    };
+
     [Test]
     public void EveryRevision_EndsOnItsCurrentBlueprintAppearance()
     {
@@ -45,8 +50,9 @@ public class ItemAppearanceCatalogMigrationTests
             }
 
             var current = fields.Select(field => ReadPart(blueprint, field)).ToArray();
-            // A later release's revision (GaderffiiAppearanceMigration) moves a blueprint on from where this one ended.
-            var end = GaderffiiAppearanceMigration.Revisions.TryGetValue(resref, out var later) && later.Previous.SequenceEqual(revision.Current)
+            // A later release's revision (the Sandstorm Gaderffii's look, player migration 26) moved a blueprint on from
+            // where this one ended.
+            var end = LaterRevisions.TryGetValue(resref, out var later) && later.Previous.SequenceEqual(revision.Current)
                 ? later.Current
                 : revision.Current;
             if (!current.SequenceEqual(end))

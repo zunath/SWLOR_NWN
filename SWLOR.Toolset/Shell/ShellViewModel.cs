@@ -47,15 +47,6 @@ namespace SWLOR.Toolset.Shell
         /// <summary>Display switches for the quick-access bar; shared by every area viewport.</summary>
         public AreaViewportDisplayOptions Display { get; }
 
-        /// <summary>
-        /// Reserved for the shadow pass, which the viewport renderer does not have yet. The bar shows
-        /// the control disabled rather than omitting it, so it is clear the switch is missing rather
-        /// than hidden.
-        /// </summary>
-        public bool ShowShadows => false;
-
-        /// <summary>True once the renderer grows a shadow pass; the bar's button enables from this.</summary>
-        public bool CanShowShadows => false;
         private readonly ThumbnailService _thumbnails;
         private DispatcherTimer? _progressTimer;
 
@@ -453,6 +444,13 @@ namespace SWLOR.Toolset.Shell
             var saved = await _editorService.Value.SaveAllAsync().ConfigureAwait(true);
             StatusText = saved ? "All open editors saved." : "Save cancelled or failed - see Output.";
         }
+
+        /// <summary>
+        /// Escape that no control used, such as one pressed in the Palette, cancels what the area in
+        /// front would place next. The map handles its own Escape first.
+        /// </summary>
+        [RelayCommand]
+        private void CancelPendingPlacement() => _factory.ActivePlacementTarget?.CancelPendingPlacement();
 
         [RelayCommand(CanExecute = nameof(CanUndo))]
         private void Undo() => _activeEditor?.Undo();
@@ -864,19 +862,25 @@ namespace SWLOR.Toolset.Shell
         }
 
         [RelayCommand(CanExecute = nameof(CanMutateModule))]
-        private async Task PackModuleAsync()
+        private async Task PackModuleAsync() => await PackModuleCoreAsync().ConfigureAwait(true);
+
+        /// <summary>
+        /// Saves, resolves stale scripts and packs, deploying to <paramref name="serverFolder"/> (else the
+        /// configured or default debugserver folder). Returns true only when the pack succeeded.
+        /// </summary>
+        private async Task<bool> PackModuleCoreAsync(string? serverFolder = null)
         {
             var moduleRoot = _workspaceContext.Workspace?.ModuleRoot;
             if (moduleRoot == null)
             {
                 _log.AppendLine("No module open to pack.");
-                return;
+                return false;
             }
 
             if (ScriptCompileService.AnyCompilationActive)
             {
                 _log.AppendLine("A script compile is still running; pack when it finishes so no .ncs is copied mid-replacement.");
-                return;
+                return false;
             }
 
             IsPacking = true;
@@ -888,19 +892,21 @@ namespace SWLOR.Toolset.Shell
                     {
                         StatusText = "Pack cancelled because an open editor could not be saved.";
                         _log.AppendLine("Pack aborted: one or more open editors were not saved.");
-                        return;
+                        return false;
                     }
                 }
 
                 if (_compileService != null &&
                     !await ResolveStaleScriptsBeforePackAsync().ConfigureAwait(true))
                 {
-                    return;
+                    return false;
                 }
 
                 StatusText = "Packing module...";
-                var exitCode = await _packService.PackAsync(moduleRoot).ConfigureAwait(true);
+                serverFolder ??= Services.TestModule.LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
+                var exitCode = await _packService.PackAsync(moduleRoot, serverFolder).ConfigureAwait(true);
                 StatusText = exitCode == 0 ? "Pack completed." : $"Pack failed (exit code {exitCode}) — see Output.";
+                return exitCode == 0;
             }
             finally
             {
@@ -1026,6 +1032,8 @@ namespace SWLOR.Toolset.Shell
             FactionEditorCommand.NotifyCanExecuteChanged();
             AreaGeneratorCommand.NotifyCanExecuteChanged();
             PackModuleCommand.NotifyCanExecuteChanged();
+            TestModuleCommand.NotifyCanExecuteChanged();
+            DuplicateAreaCommand.NotifyCanExecuteChanged();
             BuildAllScriptsCommand.NotifyCanExecuteChanged();
             ModulePropertiesCommand.NotifyCanExecuteChanged();
             TlkEditorCommand.NotifyCanExecuteChanged();

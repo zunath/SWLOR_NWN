@@ -22,10 +22,10 @@ public static partial class MigrationEngineTests
     internal static void StampLegacyAppearance(EngineTestContext ctx, uint item)
     {
         var revision = ItemAppearanceCatalogMigration.Revisions[GetResRef(item)];
-        // A later release's revision (GaderffiiAppearanceMigration) moves a blueprint on from where this one ended.
-        var blueprint = GaderffiiAppearanceMigration.Revisions.TryGetValue(GetResRef(item), out var later) &&
-                        later.Previous.SequenceEqual(revision.Current)
-            ? later.Current
+        // A later release's revision (the Sandstorm Gaderffii's look, player migration 26) moved a blueprint on from where
+        // this one ended.
+        var blueprint = GetResRef(item) == "sandstorm_gaffi" && new[] { 53, 11, 11 }.SequenceEqual(revision.Current)
+            ? new[] { 62, 62, 62 }
             : revision.Current;
         ctx.AssertEqual(string.Join(",", blueprint), string.Join(",", AppearanceParts(item)),
             $"{GetResRef(item)} blueprint reads as its catalog appearance");

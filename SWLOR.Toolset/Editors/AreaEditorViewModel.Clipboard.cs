@@ -76,23 +76,32 @@ public partial class AreaEditorViewModel
         if (SelectedTiles.Count > 0 && _tileEditor?.CopySelection() is { } tiles)
         {
             _instanceClipboard.SetTiles(tiles);
+            NotifySelectionEditState();
             SceneStatus = "Copied tiles. Press Ctrl+V to place a copy.";
             return true;
         }
-        var selected = SelectedSceneInstances.Count > 0 ? SelectedSceneInstances :
-            SelectedSceneInstance is { } instance ? new[] { instance } : Array.Empty<InstanceMarker>();
+        if (BuildSelectionCopies() is not { Count: > 0 } copies) return false;
+        _instanceClipboard.Set(copies);
+        NotifySelectionEditState();
+        SceneStatus = "Copied objects. Press Ctrl+V to place a copy.";
+        return true;
+    }
+
+    /// <summary>
+    /// Independent GIT/GIC snapshots of every selected object, or null when one of them cannot be
+    /// copied (copying part of a selection would paste something the builder did not pick).
+    /// </summary>
+    private List<AreaInstanceClipboardEntry>? BuildSelectionCopies()
+    {
         var copies = new List<AreaInstanceClipboardEntry>();
-        foreach (var marker in selected.Where(marker => MapKindToSectionType(marker.Kind) != null))
+        foreach (var marker in SelectedMarkers.Where(marker => MapKindToSectionType(marker.Kind) != null))
         {
             if (SectionForKind(marker.Kind) is not { } section ||
                 section.CopyInstanceForPlacement(IndexWithinKind(marker), marker) is not { } copy)
-                return false;
+                return null;
             copies.Add(copy);
         }
-        if (copies.Count == 0) return false;
-        _instanceClipboard.Set(copies);
-        SceneStatus = "Copied objects. Press Ctrl+V to place a copy.";
-        return true;
+        return copies;
     }
 
     private bool ArmCopiedTiles(AreaTileClipboardEntry copy)

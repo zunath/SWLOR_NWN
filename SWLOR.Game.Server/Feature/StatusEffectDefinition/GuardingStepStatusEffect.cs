@@ -8,27 +8,23 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     {
         private readonly int _evasionPercentAdjustment;
         private readonly int _physicalDefensePercentAdjustment;
-        private readonly int _forceDefensePercentAdjustment;
 
         public override string Name => "Guarding Step";
         public override EffectIconType Icon => EffectIconType.GuardingStepStatusEffect;
 
         public GuardingStepStatusEffect()
-            : this(25, 20, 20)
+            : this(25, 20)
         {
         }
 
         public GuardingStepStatusEffect(
             int evasionPercentAdjustment,
-            int physicalDefensePercentAdjustment,
-            int forceDefensePercentAdjustment)
+            int physicalDefensePercentAdjustment)
         {
             _evasionPercentAdjustment = evasionPercentAdjustment;
             _physicalDefensePercentAdjustment = physicalDefensePercentAdjustment;
-            _forceDefensePercentAdjustment = forceDefensePercentAdjustment;
 
             StatGroup.Stats[StatType.PhysicalDefensePercentAdjustment] = _physicalDefensePercentAdjustment;
-            StatGroup.Stats[StatType.ForceDefensePercentAdjustment] = _forceDefensePercentAdjustment;
             StatGroup.Stats[StatType.EvasionPercentAdjustment] = _evasionPercentAdjustment;
         }
 
@@ -36,8 +32,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         {
             return new GuardingStepStatusEffect(
                 _evasionPercentAdjustment,
-                _physicalDefensePercentAdjustment,
-                _forceDefensePercentAdjustment);
+                _physicalDefensePercentAdjustment);
         }
     }
 }

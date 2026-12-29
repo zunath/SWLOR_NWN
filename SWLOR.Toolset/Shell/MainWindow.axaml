@@ -23,6 +23,9 @@
         <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
         <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S" />
         <Separator />
+        <MenuItem Header="_Duplicate Area..." Command="{Binding DuplicateAreaCommand}"
+                  ToolTip.Tip="Copy the area selected in Module Contents under a new ResRef and name, and open the copy" />
+        <Separator />
         <MenuItem x:Name="ErfManagerMenuItem" Header="ERF _Manager..."
                   Command="{Binding ErfArchivesCommand}" />
         <Separator />
@@ -45,6 +48,8 @@
                   InputGesture="Ctrl+Shift+B" />
         <Separator />
         <MenuItem Header="_Pack Module" Command="{Binding PackModuleCommand}" />
+        <MenuItem Header="_Test Module" Command="{Binding TestModuleCommand}" InputGesture="Ctrl+F9"
+                  ToolTip.Tip="Save all, pack the module, make sure the local Docker server runs it, then launch the NWN game client against it" />
       </MenuItem>
       <MenuItem Header="_Tools">
         <MenuItem Header="_Native Model Preview..." Command="{Binding NativeModelPreviewCommand}" />
@@ -93,9 +98,8 @@
         <Border Width="1" Margin="5,3" Background="{DynamicResource RuleBrush}" />
 
         <ToggleButton Classes="tool"
-                      IsChecked="{Binding ShowShadows}"
-                      IsEnabled="{Binding CanShowShadows}"
-                      ToolTip.Tip="Display shadows - the viewport renderer has no shadow pass yet">
+                      IsChecked="{Binding Display.ShowShadows, Mode=TwoWay}"
+                      ToolTip.Tip="Display shadows - draw sun and moon shadows, only in areas whose own settings enable them">
           <Path Data="M4,4 H14 V14 H4 Z M8,8 H20 V20 H8 Z" />
         </ToggleButton>
         <ToggleButton Classes="tool"

@@ -51,7 +51,7 @@
   },
   "ModelPart2": {
     "type": "byte",
-    "value": 42
+    "value": 101
   },
   "ModelPart3": {
     "type": "byte",
@@ -185,7 +185,7 @@
   },
   "xModelPart2": {
     "type": "word",
-    "value": 42
+    "value": 101
   },
   "xModelPart3": {
     "type": "word",

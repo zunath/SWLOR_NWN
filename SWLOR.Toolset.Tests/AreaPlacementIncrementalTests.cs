@@ -401,7 +401,7 @@ namespace SWLOR.Toolset.Tests
                 marker.Kind == InstanceMarkerKind.StartLocation), new Vector2(0.6f, 0.8f));
             editor.AreaPropertyGroups.SelectMany(group => group.Fields)
                 .OfType<Nwn.Toolset.Avalonia.Fields.IntegerFieldViewModel>()
-                .Single(field => field.Descriptor.FieldName == "WindPower").Value += 1;
+                .Single(field => field.Descriptor.FieldName == "ModSpotCheck").Value += 1;
             var areaPath = Path.Combine(_moduleRoot, "are", $"{AreaResRef}.are.json");
             var originalArea = File.ReadAllBytes(areaPath);
             var originalModule = File.ReadAllBytes(path);
@@ -441,6 +441,54 @@ namespace SWLOR.Toolset.Tests
             entry.IsDirty.Should().BeFalse();
             editor.UndoInstancesCommand.Execute(null);
             editor.Sections.Single(section => section.BlueprintType == ResourceType.Utp).Rows.Should().ContainSingle();
+        }
+
+        [AvaloniaTest]
+        public async Task ResizingOffItsAnchorMovesThePlayerStartAndSavesTheModule()
+        {
+            var path = Path.Combine(_moduleRoot, "ifo", "module.ifo.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var document = JsonGffDocument.Load(Path.Combine(CorpusLocator.ModuleDirectory, "ifo", "module.ifo.json"));
+            var ifo = new IfoDocument(document);
+            ifo.EntryArea = AreaResRef;
+            ifo.SetEntryPosition(14f, 6f, 0f);
+            File.WriteAllBytes(path, document.ToBytes());
+            using var session = DocumentSession.Open(path);
+            var entry = new ModuleEntryEditor(session);
+            var editor = await CreateEditorAsync(moduleEntry: entry);
+            var (width, height) = editor.AreaSize;
+            width.Should().BeGreaterThan(1);
+
+            // Cutting the west column moves the map, and the start with it, 10 m west.
+            editor.ResizeArea(width - 1, height, AreaResizeAnchor.East).Should().Be(AreaTileEditOutcome.Changed);
+
+            entry.Document.EntryX.Should().BeApproximately(4f, 0.001f);
+            (await editor.TrySaveAsync()).Should().BeTrue();
+            IfoDocument.Load(path).EntryX.Should().BeApproximately(4f, 0.001f, "module.ifo saves with the area");
+            editor.UndoAreCommand.Execute(null);
+            entry.Document.EntryX.Should().BeApproximately(14f, 0.001f, "the start move is part of the resize's undo step");
+            editor.AreaSize.Should().Be((width, height));
+        }
+
+        [AvaloniaTest]
+        public async Task DeleteIsOfferedOnlyWhenThePickHoldsAPlacedObject()
+        {
+            AddAuthoredSourcePlacement();
+            var path = Path.Combine(_moduleRoot, "ifo", "module.ifo.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var document = JsonGffDocument.Load(Path.Combine(CorpusLocator.ModuleDirectory, "ifo", "module.ifo.json"));
+            document.Root.SetString("Mod_Entry_Area", GffFieldType.ResRef, AreaResRef);
+            File.WriteAllBytes(path, document.ToBytes());
+            using var session = DocumentSession.Open(path);
+            var editor = await CreateEditorAsync(moduleEntry: new ModuleEntryEditor(session));
+            editor.EnsureSceneBuilt();
+            await WaitUntilAsync(() => editor.AreaScene != null && !editor.IsBuildingScene);
+
+            editor.SelectSceneInstance(editor.AreaScene!.Instances.Single(marker => marker.Kind == InstanceMarkerKind.StartLocation));
+            editor.CanDeleteSelection.Should().BeFalse("the player start cannot be deleted");
+
+            editor.SelectSceneSelection(new AreaSelectionPick(editor.AreaScene!.Instances, Array.Empty<(int, int)>(), false));
+            editor.CanDeleteSelection.Should().BeTrue("the placeable in the pick can be");
         }
 
         [AvaloniaTest]

@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.ChatCommandDefinition;
+using Faction = SWLOR.Game.Server.Service.Faction;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -145,6 +146,100 @@ public class DMChatCommandTests
         perksViewModelSource.Should().Contain("IGuiRefreshable<PerkRefundCooldownResetRefreshEvent>");
         perksViewModelSource.Should().Contain("public void Refresh(PerkRefundCooldownResetRefreshEvent payload)");
         perksViewModelSource.Should().Contain("SelectPerkAt(selectedPerkIndex);");
+    }
+
+    [TestCase("")]
+    [TestCase("1")]
+    [TestCase("1 100 extra")]
+    public void AdjustFactionStanding_WrongArgumentCount_ShowsUsage(string arguments)
+    {
+        var args = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        // The test server logged IndexOutOfRangeException here: validation read args[0] and args[1] unchecked.
+        Faction.LoadFactions();
+        var command = new DMChatCommand().BuildChatCommands()["adjustfactionstanding"];
+
+        var error = command.ValidateArguments(0, args);
+
+        error.Should().StartWith("Usage: /adjustfactionstanding <faction id> <amount>.")
+            .And.Contain("1 = Republic Military")
+            .And.Contain("8 = Mandalorian");
+    }
+
+    [TestCase("0", "100", "Invalid faction id.")]
+    [TestCase("99", "100", "Invalid faction id.")]
+    [TestCase("abc", "100", "Invalid faction id.")]
+    [TestCase("1", "abc", "Invalid amount.")]
+    [TestCase("1", "5001", "Invalid amount.")]
+    [TestCase("1", "-5001", "Invalid amount.")]
+    public void AdjustFactionStanding_InvalidArguments_ExplainWhatIsWrong(string factionId, string amount, string expected)
+    {
+        Faction.LoadFactions();
+        var command = new DMChatCommand().BuildChatCommands()["adjustfactionstanding"];
+
+        command.ValidateArguments(0, factionId, amount).Should().StartWith(expected).And.Contain("Usage:");
+    }
+
+    [TestCase("1", "100")]
+    [TestCase("8", "-5000")]
+    public void AdjustFactionStanding_ValidArguments_PassValidation(string factionId, string amount)
+    {
+        Faction.LoadFactions();
+        var command = new DMChatCommand().BuildChatCommands()["adjustfactionstanding"];
+
+        command.ValidateArguments(0, factionId, amount).Should().BeEmpty();
+    }
+
+    [Test]
+    public void AdjustFactionStanding_ActionAdjustsTheTargetsStandingAndReportsIt()
+    {
+        var root = FindRepositoryRoot();
+        var source = File.ReadAllText(Path.Combine(
+            root.FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "ChatCommandDefinition",
+            "DMChatCommand.cs"));
+        var methodStart = source.IndexOf("private void AdjustFactionStanding()", StringComparison.Ordinal);
+        var methodEnd = source.IndexOf("private void GetFactionStanding()", methodStart, StringComparison.Ordinal);
+        var action = source[source.IndexOf(".Action(", methodStart, StringComparison.Ordinal)..methodEnd];
+
+        // Until this fix the action was a copy of /getfactionstanding: it listed every standing and changed nothing.
+        action.Should().Contain("if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))", "only players carry faction standings")
+            .And.Contain("var faction = (FactionType)int.Parse(args[0]);")
+            .And.Contain("var amount = int.Parse(args[1]);")
+            .And.Contain("Faction.AdjustPlayerFactionStanding(target, faction, amount);")
+            .And.Contain("FormatAdjustedFactionStanding(GetName(target), Faction.GetFactionDetail(faction).Name, amount, standing)")
+            .And.NotContain("foreach (var (faction, standingDetail) in dbPlayer.Factions)");
+        action.IndexOf("if (!GetIsPC(target) || GetIsDM(target) || GetIsDMPossessed(target))", StringComparison.Ordinal).Should()
+            .BeLessThan(action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal), "a non-player target is refused before anything changes");
+        action.IndexOf("Faction.AdjustPlayerFactionStanding", StringComparison.Ordinal).Should()
+            .BeLessThan(action.IndexOf("DB.Get<Player>", StringComparison.Ordinal), "the reported standing is read after the adjustment is saved");
+    }
+
+    [TestCase(100, 350, "Kara's standing with Republic Military adjusted by +100. New standing: 350.")]
+    [TestCase(-250, -250, "Kara's standing with Republic Military adjusted by -250. New standing: -250.")]
+    [TestCase(0, 50, "Kara's standing with Republic Military adjusted by 0. New standing: 50.")]
+    public void AdjustFactionStanding_TellsTheDMTheFactionAndNewStanding(int amount, int standing, string expected)
+    {
+        DMChatCommand.FormatAdjustedFactionStanding("Kara", "Republic Military", amount, standing).Should().Be(expected);
+    }
+
+    [TestCase("abc")]
+    [TestCase("99999999999")]
+    public void SetXPBonus_NonNumericAmount_ShowsRangeInsteadOfThrowing(string amount)
+    {
+        var command = new DMChatCommand().BuildChatCommands()["setxpbonus"];
+
+        command.ValidateArguments(0, amount).Should().Be("Value must be between 0 and 25.");
+    }
+
+    [Test]
+    public void SetXPBonus_MissingAmount_ShowsUsage()
+    {
+        var command = new DMChatCommand().BuildChatCommands()["setxpbonus"];
+
+        command.ValidateArguments(0).Should().Be("Requires a number to be entered. Example: /setxpbonus 10");
     }
 
     private static DirectoryInfo FindRepositoryRoot()

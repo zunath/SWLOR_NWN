@@ -85,14 +85,32 @@ public static class ForceCastAnimationEngineTests
     [EngineTest("The throw faces the position its damage uses when the target sidesteps late", Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task ThrowFacesTheDamageLine(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
     {
-        await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, LateInCast, () =>
-            ObjectPlugin.SetPosition(cast.Target, GetPosition(cast.Actor) + new Vector3(2f, 5f, 0f)));
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 1.9f, LateInCast, () => SidestepInView(cast));
+        ctx.Assert(frames.Any(frame => frame.Animation == cast.SaberThrow), $"The cast completes and throws: {Describe(frames)}");
         var line = GetPosition(cast.Target) - GetPosition(cast.Actor);
         var expected = MathF.Atan2(line.Y, line.X) * 180f / MathF.PI;
         var off = MathF.Abs((GetFacing(cast.Actor) - expected + 540f) % 360f - 180f);
         ctx.Assert(off < 5f, $"The caster faces {GetFacing(cast.Actor):0} but the damage line runs at {expected:0}");
         ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The sidestepping target is still on the thrown line");
     });
+
+    /// <summary>Moves the target around the caster to a spot the caster can see, since a hidden target refuses the cast.</summary>
+    private static void SidestepInView(Cast cast)
+    {
+        var origin = GetPosition(cast.Actor);
+        var line = GetPosition(cast.Target) - origin;
+        foreach (var degrees in new[] { 60f, -60f, 45f, -45f, 30f, -30f, 20f, -20f })
+        {
+            var turn = Matrix4x4.CreateRotationZ(degrees * MathF.PI / 180f);
+            ObjectPlugin.SetPosition(cast.Target, origin + System.Numerics.Vector3.Transform(line, turn));
+            if (LineOfSightObject(cast.Actor, cast.Target) && LineOfSightVector(origin, GetPosition(cast.Target)))
+            {
+                cast.Context.Log($"The target sidesteps {degrees:0} degrees");
+                return;
+            }
+        }
+        cast.Context.Assert(false, "The target has a visible spot to sidestep to");
+    }
 
     [EngineTest("An NPC on the player skeleton plays the clip during the cast and stops it when interrupted",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
@@ -321,7 +339,7 @@ public static class ForceCastAnimationEngineTests
                 }
                 await Context.WaitFrameAsync();
             }
-            Context.Log(Describe(frames));
+            Context.Log($"{Describe(frames)}; last denial: '{Ability.GetLastActivationDenialReason()}'");
             return frames;
         }
     }

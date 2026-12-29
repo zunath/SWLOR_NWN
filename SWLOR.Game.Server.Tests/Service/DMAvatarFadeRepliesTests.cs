@@ -54,13 +54,14 @@ public class DMAvatarFadeRepliesTests
     }
 
     [Test]
-    public void AMessageTheClientNeverAnsweredIsPassedOver()
+    public void ANativeCommandWhileAMessageIsOnItsWayKeepsTheReplyExpected()
     {
         _replies.Expect(DM, true, 0);
-        _replies.Expect(DM, false, 100);
 
-        _replies.IsReply(DM, false, 200).Should().BeTrue();
-        _replies.IsReply(DM, true, 300).Should().BeFalse("replies arrive in order, so this is the DM's own Appear");
+        _replies.IsReply(DM, false, 100).Should().BeFalse("the DM chose Disappear before their client got the message");
+        _replies.IsReplyExpected(DM).Should().BeTrue();
+        _replies.IsReply(DM, true, 200).Should().BeTrue("applying it would undo the DM's Disappear");
+        _replies.IsReplyExpected(DM).Should().BeFalse();
     }
 
     [Test]
@@ -69,6 +70,7 @@ public class DMAvatarFadeRepliesTests
         _replies.Expect(DM, true, 0);
 
         _replies.IsReply(DM, true, DMAvatarFadeReplies.ReplyTimeoutMilliseconds + 1).Should().BeFalse();
+        _replies.IsReplyExpected(DM).Should().BeFalse();
     }
 
     [TestCase(10u, DM, true, TestName = "Creature to avatar is a release")]

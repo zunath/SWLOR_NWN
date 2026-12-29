@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Service.DMToolService
         /// <summary>How long a reply can take before the same command counts as the DM's own.</summary>
         public const long ReplyTimeoutMilliseconds = 10000;
 
-        private readonly Dictionary<uint, Queue<(bool IsManifested, long SentAt)>> _expected = new();
+        private readonly Dictionary<uint, List<(bool IsManifested, long SentAt)>> _expected = new();
 
         /// <summary>
         /// Records a fade message sent to a DM's client.
@@ -23,15 +23,14 @@ namespace SWLOR.Game.Server.Service.DMToolService
         public void Expect(uint dm, bool isManifested, long now)
         {
             if (!_expected.TryGetValue(dm, out var replies))
-                _expected[dm] = replies = new Queue<(bool, long)>();
+                _expected[dm] = replies = new List<(bool, long)>();
 
-            replies.Enqueue((isManifested, now));
+            replies.Add((isManifested, now));
         }
 
         /// <summary>
         /// Returns true when a command from a DM's client is the reply to a fade message, and forgets that message.
-        /// Replies arrive in order, but a client that is still loading its avatar sends none, so older messages
-        /// without a reply are passed over.
+        /// Messages the command does not match stay expected: the DM can use a native command while one is on its way.
         /// </summary>
         /// <param name="dm">The DM avatar.</param>
         /// <param name="isManifested">true for an Appear command, false for a Disappear command.</param>
@@ -41,14 +40,24 @@ namespace SWLOR.Game.Server.Service.DMToolService
             if (!_expected.TryGetValue(dm, out var replies))
                 return false;
 
-            var isReply = false;
-            while (!isReply && replies.TryDequeue(out var message))
-                isReply = message.IsManifested == isManifested && now - message.SentAt <= ReplyTimeoutMilliseconds;
+            replies.RemoveAll(message => now - message.SentAt > ReplyTimeoutMilliseconds);
+            var match = replies.FindIndex(message => message.IsManifested == isManifested);
+            if (match >= 0)
+                replies.RemoveAt(match);
 
             if (replies.Count == 0)
                 _expected.Remove(dm);
 
-            return isReply;
+            return match >= 0;
+        }
+
+        /// <summary>
+        /// Returns true while a reply from a DM's client is still expected.
+        /// </summary>
+        /// <param name="dm">The DM avatar.</param>
+        public bool IsReplyExpected(uint dm)
+        {
+            return _expected.ContainsKey(dm);
         }
     }
 }

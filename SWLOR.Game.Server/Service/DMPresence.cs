@@ -90,7 +90,16 @@ namespace SWLOR.Game.Server.Service
         /// <param name="isManifested">true for an Appear command, false for a Disappear command.</param>
         public static bool IsAvatarFadeReply(uint actor, bool isManifested)
         {
-            return _avatarFadeReplies.IsReply(GetDM(actor), isManifested, Environment.TickCount64);
+            var dm = GetDM(actor);
+            if (!_avatarFadeReplies.IsReply(dm, isManifested, Environment.TickCount64))
+                return false;
+
+            // The last reply tells what the DM's screen shows. It is out of date when the DM used a native command
+            // while the message it answers was on its way.
+            if (!_avatarFadeReplies.IsReplyExpected(dm) && isManifested != GetIsManifested(dm))
+                RefreshAvatarFade(dm);
+
+            return true;
         }
 
         /// <summary>

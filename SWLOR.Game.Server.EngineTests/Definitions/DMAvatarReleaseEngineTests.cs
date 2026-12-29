@@ -76,6 +76,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(DMPresence.GetIsManifested(dm.Creature), "the native Appear still shows the avatar");
                 ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "the DM's own Disappear is not skipped");
                 ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the native Disappear still hides the avatar");
+
+                DMPresence.SetIsManifested(dm.Creature, true);
+                ctx.Assert(DungeonMasterMessage.Send(ctx, dm.Creature, DisappearMinor, OBJECT_INVALID), "a native Disappear is not skipped while a reply is due");
+                DungeonMasterMessage.Send(ctx, dm.Creature, AppearMinor, OBJECT_INVALID);
+                ctx.Assert(!DMPresence.GetIsManifested(dm.Creature), "the reply does not undo the native Disappear");
+                ctx.Assert(DMPresence.IsAvatarFadeReply(dm.Creature, false), "the DM's client, which now shows the avatar, is told it is hidden");
             });
         }
     }

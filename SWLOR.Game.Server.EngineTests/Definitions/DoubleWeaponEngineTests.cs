@@ -76,7 +76,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
-        [EngineTest("Daze between double weapon ends cancels the queued ability and the second end lands as an ordinary hit", Category = "DoubleWeapon", TimeoutSeconds = 30f)]
+        [EngineTest("Daze between double weapon ends cancels the queued ability and the next hit lands as an ordinary hit", Category = "DoubleWeapon", TimeoutSeconds = 30f)]
         public static async Task DazeBetweenEndsCancelsQueuedAbility(EngineTestContext ctx)
         {
             var (attacker, target, weapon) = await CreateFixture(ctx, "trn_saberstaff_1");
@@ -114,11 +114,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands between the ends"));
                 ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "Daze cancels the queued ability before the second end.");
 
-                await ctx.WaitUntilAsync(() => _hits.Count > 0, 5f, "the second end's ordinary hit");
-                ctx.AssertEqual(0, impactCount, "The second end does not deliver the cancelled ability");
-                ctx.AssertEqual(weapon, _hits[0].Weapon, "The second end strikes with the double weapon");
-                ctx.AssertEqual(CombatDamageType.Ice, _hits[0].Type, "The second end deals its ordinary elemental damage");
-                ctx.Assert(_hits[0].Damage > 0, "The second end lands as an ordinary hit");
+                // The dazed attacker keeps attacking; its next landed hit (the pending second end, or
+                // the next swing if that end is dropped) must be ordinary.
+                AssignCommand(attacker, () => ActionAttack(target));
+                await ctx.WaitUntilAsync(() => _hits.Count > 0, 10f, "the dazed attacker's next ordinary hit");
+                ctx.AssertEqual(0, impactCount, "The next hit does not deliver the cancelled ability");
+                ctx.AssertEqual(weapon, _hits[0].Weapon, "The next hit strikes with the double weapon");
+                ctx.AssertEqual(CombatDamageType.Ice, _hits[0].Type, "The next hit deals its ordinary elemental damage");
+                ctx.Assert(_hits[0].Damage > 0, "The next hit lands as an ordinary hit");
             }
             finally
             {

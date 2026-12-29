@@ -180,6 +180,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(StatusEffect.ApplyStatusEffect<DazedStatusEffect>(attacker, attacker, 10f), "Daze lands on the attacker");
                     StatusEffect.RemoveStatusEffect<DazedStatusEffect>(attacker);
                     oldCostOpenBefore = HasStaminaCostContext(attacker, QueuedFeat);
+                    // Otherwise the second hostile ability is held for the hostile ability delay, not queued.
+                    HostileAbilityDelay.EndForTesting(attacker);
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.VeiledStrike1, GetLocation(target)),
                         $"Veiled Strike replaces the queue once the daze is gone: {Ability.GetLastActivationDenialReason()}");
                     oldCostOpenAfter = HasStaminaCostContext(attacker, QueuedFeat);

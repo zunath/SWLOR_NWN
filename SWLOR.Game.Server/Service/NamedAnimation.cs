@@ -54,10 +54,11 @@ public static class NamedAnimation
     /// <summary>
     /// Plays immediately using NWN's PlayAnimation semantics. Prefer Queue when existing actions must finish.
     /// holdMode chooses how native item holding layers are treated (see <see cref="NamedAnimationHold"/>).
+    /// endOnEquipmentChange releases a clip that suits any weapon when one is swapped, as a restricted clip always is.
     /// </summary>
     public static string Play(uint creature, AnimationClip clip, float? durationSeconds = null,
         AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted,
-        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto)
+        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto, bool endOnEquipmentChange = false)
     {
         var duration = Validate(clip, durationSeconds);
         if (!AbilityAnimationEquipment.IsCompatible(equipmentRequirement, creature)) return null;
@@ -70,7 +71,8 @@ public static class NamedAnimation
         var speed = held || fitToDuration ? clip.PlaybackSpeed(duration) : 1f;
         // AssignCommand is a deferred closure in SWLOR. Reserve ownership now so
         // the caller can stop it even before that closure runs (for example on close).
-        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted ? null : Playback.ReserveEquipmentPlayback(creature);
+        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted && !endOnEquipmentChange
+            ? null : Playback.ReserveEquipmentPlayback(creature);
         var token = Playback.Begin(creature, clip, duration, completeAtDuration: true, weaponHold: hold, equipmentRequest: request,
             liftShoulderHoldInPlace: liftInPlace, liftTorchHoldInPlace: holdMode == NamedAnimationHold.LiftTorchInPlace);
         return PlayMapped(creature, token, duration,

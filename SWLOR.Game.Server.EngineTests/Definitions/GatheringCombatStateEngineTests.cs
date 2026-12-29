@@ -10,7 +10,6 @@ using SWLOR.Game.Server.Service.ScavengeService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
-using SWLOR.NWN.API.NWScript.Enum.Associate;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
@@ -120,13 +119,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             using var master = await PlayerAbilityFixture.CreateAsync(ctx);
             using var other = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
             await JoinPartyAsync(ctx, master.Creature, other.Creature);
-            var companion = ctx.SpawnCreature("civilian", 4f);
-            var enemy = await SpawnHeldEnemyAsync(ctx, 5.5f);
+            var companion = SpawnCompanion(ctx, 4f);
             AssignCommand(master.Creature, () => AddHenchman(master.Creature, companion));
             await ctx.WaitUntilAsync(() => GetMaster(companion) == master.Creature, 5f, "the companion to join its master");
             await WaitUntilCalmAsync(ctx, master.Creature);
 
+            // A companion attacks what it sees, so the enemy only appears once its master is calm.
+            var enemy = await SpawnHeldEnemyAsync(ctx, 5.5f);
             AssignCommand(companion, () => ActionAttack(enemy));
+            await ctx.WaitUntilAsync(() => Combat.HasRecentAttackActivity(companion, 1f), 15f, "the companion to attack");
             // The rule needs the engine's flag, so the companion's attack must raise it without help.
             await ctx.WaitUntilAsync(() => PersonalCombat.IsInCombat(master.Creature), 20f, "the companion's attack to put its master in combat");
             AssertGathering(ctx, master.Creature, true, "while the gatherer's own companion fights");
@@ -139,7 +140,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             using var master = await PlayerAbilityFixture.CreateAsync(ctx);
             using var other = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
             await JoinPartyAsync(ctx, master.Creature, other.Creature);
-            var companion = ctx.SpawnCreature("civilian", 4f);
+            var companion = SpawnCompanion(ctx, 4f);
             // Neither side can act, so no blow is ever recorded.
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), companion, 600f);
             var enemy = await SpawnHeldEnemyAsync(ctx, 5.5f);
@@ -152,15 +153,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, master.Creature, true, "while an enemy is fighting the gatherer's own companion");
             AssertGathering(ctx, other.Creature, false, "while an enemy is fighting a party member's companion");
 
-            // Beasts and droids have their own death scripts, which do not clear enmity. Keep the body to hold that state.
+            // The ordinary death script clears enmity, so take it away. This creature still leaves its master as it dies, so the test
+            // shows that the master is free at once, not that the dead check in PersonalCombat is needed.
             SetEventScript(companion, EventScript.Creature_OnDeath, string.Empty);
-            AssignCommand(companion, () => SetIsDestroyable(false));
-            AssignCommand(GetModule(), () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), companion));
-            await ctx.WaitUntilAsync(() => GetIsDead(companion), 5f, "the companion to die");
-            await ctx.DelaySecondsAsync(8.5f);
-            ctx.Assert(GetAssociate(AssociateType.Henchman, master.Creature) == companion, "the dead companion is still its master's");
-            ctx.Assert(Enmity.HasNonProximityEnmityInSameArea(companion), "the enemy still holds enmity against the dead companion");
-            AssertGathering(ctx, master.Creature, false, "once the companion is dead");
+            await ctx.ExecuteInCreatureContextAsync(enemy, () =>
+            {
+                ApplyEffectToObject(DurationType.Instant, EffectDeath(), companion);
+                ctx.Assert(GetIsDead(companion), "the companion is dead");
+                AssertGathering(ctx, master.Creature, false, "once the companion is dead");
+            });
         }
 
         [EngineTest("A missed attack stops gathering", Category = "GatheringCombat", TimeoutSeconds = 60f)]
@@ -320,6 +321,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         /// <summary>The call the engine makes for a creature whenever it deals damage, such as each hit of a Devices beacon.</summary>
         private static void SpreadCombatToParty(uint creature) =>
             global::NWN.Native.API.NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSCreature().BroadcastCombatStateToParty();
+
+        private static uint SpawnCompanion(EngineTestContext ctx, float xOffset)
+        {
+            var companion = ctx.SpawnCreature("civilian", xOffset);
+            // The blueprint is a plot creature: it cannot die, and the engine keeps its fights from its party. Beasts and droids are not.
+            SetPlotFlag(companion, false);
+            return companion;
+        }
 
         private static async Task<uint> SpawnHeldEnemyAsync(EngineTestContext ctx, float xOffset)
         {

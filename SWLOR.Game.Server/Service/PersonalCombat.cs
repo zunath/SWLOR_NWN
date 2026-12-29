@@ -61,8 +61,8 @@ namespace SWLOR.Game.Server.Service
             GetIsInCombat(player) &&
             (HasRecentBlow(player) || Enmity.HasNonProximityEnmityInSameArea(player) || HasCompanionEnmity(player));
 
-        // Enemies hold a companion's enmity against the companion, not its master. Beasts and droids have their own death scripts,
-        // which leave that enmity behind until the body is gone.
+        // Enemies hold a companion's enmity against the companion, not its master. The dead check is a safeguard: an ordinary creature
+        // left its master as it died in the engine test, but beasts and droids, which have their own death scripts, were not tried.
         private static bool HasCompanionEnmity(uint player)
         {
             var area = GetArea(player);

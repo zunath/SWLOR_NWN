@@ -15,6 +15,9 @@ public class DMToolbarClickTests
     private const uint OtherDM = 3;
     private const string Toolbar = "DMToolbar";
     private const string Window = "CreatureManager";
+    private const int LeftButton = 0;
+    private const int MiddleButton = 1;
+    private const int RightButton = 2;
     private DMPossessionHarness _harness = null!;
 
     [OneTimeSetUp]
@@ -22,6 +25,13 @@ public class DMToolbarClickTests
     {
         _harness = Compile($$"""
             public enum GuiWindowType { DMToolbar, CreatureManager }
+            public enum NuiMouseButton { Left, Middle, Right }
+            public class Player { public Dictionary<GuiWindowType, GuiRectangle> WindowGeometries = new(); }
+            public static class DB
+            {
+                public static T Get<T>(string id) where T : class => null;
+                public static void Set(Player player) { }
+            }
             public class GuiRectangle { }
             public class MethodArgument { public object Value; }
             public class GuiMethodDetail
@@ -34,6 +44,7 @@ public class DMToolbarClickTests
             {
                 public uint TetherObject = OBJECT_INVALID;
                 public GuiRectangle Geometry = new();
+                public GuiRectangle GeometryToSave => Geometry;
                 public void FollowClientIfTargetDestroyed(uint player) { }
                 public void OnPointerPressed() { }
                 public void OnPointerReleased() { }
@@ -55,13 +66,22 @@ public class DMToolbarClickTests
                 private static Dictionary<string, GuiMethodDetail> Click(string method) =>
                     new() { ["click"] = new GuiMethodDetail { Method = typeof(ViewModel).GetMethod(method) } };
                 private static uint NuiGetEventPlayer() => Driver.Player;
-                private static int NuiGetEventWindow() => 1;
+                private static int NuiGetEventWindow() => Driver.Token;
+                private static object NuiGetEventPayload() => Driver.MouseButton;
+                private static object JsonObjectGet(object json, string key) => key == "mouse_btn" ? json : null;
+                private static int JsonGetInt(object json) => (int)json;
+                private static uint GetExitingObject() => Driver.Player;
+                private static readonly Dictionary<GuiWindowType, object> _windowTemplates = new();
+                private static bool IsWindowOpen(uint player, GuiWindowType type) => false;
+                private static GuiPlayerWindow GetPlayerWindow(uint player, GuiWindowType type) => null;
                 private static string NuiGetWindowId(uint player, int token) => Driver.Window;
                 private static string NuiGetEventType() => Driver.EventType;
                 private static string NuiGetEventElement() => Driver.Element;
                 private static string BuildEventKey(string window, string element) => window + "_" + element;
                 private static void SaveWindowGeometry(string id, GuiWindowType type, GuiRectangle geometry) => Driver.Closed++;
                 private static void TogglePlayerWindow(uint player, GuiWindowType type) { }
+                {{Method("Service/Gui.cs", "GetWindowOwner")}}
+                {{Method("Service/Gui.cs", "SavePlayerWindowGeometry")}}
                 {{Method("Service/Gui.cs", "HandleNuiEvents")}}
                 public static void AddPlayer(uint player) => _playerWindows[GetObjectUUID(player)] = new()
                     { [GuiWindowType.DMToolbar] = new(), [GuiWindowType.CreatureManager] = new() };
@@ -72,10 +92,14 @@ public class DMToolbarClickTests
                 public static readonly List<string> Clicked = new();
                 public static int Closed;
                 public static uint Player;
+                public static int Token = 1, MouseButton;
                 public static string Window, EventType, Element;
-                public static void Reset() { Gui.Reset(); Clicked.Clear(); Closed = 0; }
-                public static void Send(uint player, string window, string element, string eventType)
+                public static void Reset() { Gui.Reset(); Clicked.Clear(); Closed = 0; Token = 1; MouseButton = 0; }
+                public static void ReplaceWindows() => Token++;
+                public static void Leave(uint player) { Player = player; Gui.SavePlayerWindowGeometry(); }
+                public static void Send(uint player, string window, string element, string eventType, int mouseButton)
                 {
+                    MouseButton = mouseButton;
                     (Player, Window, Element, EventType) = (player, window, element, eventType);
                     Gui.HandleNuiEvents();
                 }
@@ -156,13 +180,51 @@ public class DMToolbarClickTests
     }
 
     [Test]
-    public void APressWhoseReleaseNeverCame_DoesNotRunWithALaterRelease()
+    public void AReleaseOnAnotherButton_RunsNeither()
     {
         Press(DM, Toolbar, "appear");
         Release(DM, Toolbar, "music");
         Release(DM, Toolbar, "appear");
 
         Clicked.Should().BeEmpty();
+    }
+
+    [TestCase(MiddleButton)]
+    [TestCase(RightButton)]
+    public void APressReleasedOutsideTheWindow_IsNotRunByAnotherMouseButton(int mouseButton)
+    {
+        Press(DM, Toolbar, "appear");
+
+        Send(DM, Toolbar, "appear", "mousedown", mouseButton);
+        Release(DM, Toolbar, "appear", mouseButton);
+        Clicked.Should().BeEmpty();
+
+        Release(DM, Toolbar, "appear");
+        Clicked.Should().BeEmpty("the other button's release dropped the press");
+    }
+
+    [Test]
+    public void APressReleasedOutsideTheWindow_IsNotRunByAReplacedToolbar()
+    {
+        Press(DM, Toolbar, "appear");
+
+        _harness.Invoke("Driver", "ReplaceWindows");
+        Release(DM, Toolbar, "appear");
+
+        Clicked.Should().BeEmpty();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void APressIsForgottenWhenTheDMLeaves(bool isPossessing)
+    {
+        var client = Control(isPossessing);
+        Press(client, Toolbar, "appear");
+
+        _harness.Invoke("Driver", "Leave", client);
+        Release(client, Toolbar, "appear");
+
+        Clicked.Should().BeEmpty("a new session can use the same window token again");
     }
 
     [Test]
@@ -191,10 +253,11 @@ public class DMToolbarClickTests
         Send(client, window, element, "mousedown");
     }
 
-    private void Release(uint client, string window, string element) => Send(client, window, element, "mouseup");
+    private void Release(uint client, string window, string element, int mouseButton = LeftButton) =>
+        Send(client, window, element, "mouseup", mouseButton);
 
-    private void Send(uint client, string window, string element, string eventType) =>
-        _harness.Invoke("Driver", "Send", client, window, element, eventType);
+    private void Send(uint client, string window, string element, string eventType, int mouseButton = LeftButton) =>
+        _harness.Invoke("Driver", "Send", client, window, element, eventType, mouseButton);
 
     private List<string> Clicked => (List<string>)_harness.GetField("Driver", "Clicked");
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
@@ -151,6 +152,7 @@ namespace SWLOR.Game.Server.Service
         public static void SavePlayerWindowGeometry()
         {
             var player = GetExitingObject();
+            _pressedToolbarButtons.Remove(GetObjectUUID(GetWindowOwner(player)));
             if (!GetIsPC(player) || GetIsDM(player))
                 return;
 
@@ -218,7 +220,7 @@ namespace SWLOR.Game.Server.Service
         }
 
         // A press on a DM toolbar button that waits for its release, by player.
-        private static readonly Dictionary<string, (string EventKey, Action Click)> _pressedToolbarButtons = new();
+        private static readonly Dictionary<string, (int WindowToken, string EventKey, Action Click)> _pressedToolbarButtons = new();
 
         /// <summary>
         /// When a NUI event is fired, look for an associated event on the specified element
@@ -261,7 +263,9 @@ namespace SWLOR.Game.Server.Service
                 _pressedToolbarButtons.Remove(playerId);
             else if (eventType == "mouseup" &&
                      _pressedToolbarButtons.Remove(playerId, out var pressed) &&
-                     pressed.EventKey == eventKey)
+                     pressed.WindowToken == windowToken &&
+                     pressed.EventKey == eventKey &&
+                     (NuiMouseButton)JsonGetInt(JsonObjectGet(NuiGetEventPayload(), "mouse_btn")) == NuiMouseButton.Left)
             {
                 pressed.Click();
                 return;
@@ -300,7 +304,7 @@ namespace SWLOR.Game.Server.Service
             var args = methodInfo.Arguments.Select(s => s.Value);
             var action = (Action)method?.Invoke(playerWindow.ViewModel, args.ToArray());
             if (windowType == GuiWindowType.DMToolbar && eventType == "click" && action != null)
-                _pressedToolbarButtons[playerId] = (eventKey, action);
+                _pressedToolbarButtons[playerId] = (windowToken, eventKey, action);
             else
                 action?.Invoke();
 

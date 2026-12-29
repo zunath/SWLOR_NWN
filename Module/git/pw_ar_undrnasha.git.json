@@ -101451,7 +101451,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -101669,7 +101669,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6644710302352905
+          "value": 0.0
         }
       },
       {

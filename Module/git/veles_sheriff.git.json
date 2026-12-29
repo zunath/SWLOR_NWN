@@ -170003,7 +170003,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170221,7 +170221,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6399999856948853
+          "value": 0.0
         }
       },
       {
@@ -170232,7 +170232,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170450,7 +170450,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6700000166893005
+          "value": 0.0
         }
       },
       {
@@ -170461,7 +170461,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170679,7 +170679,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6698185801506043
+          "value": 0.0
         }
       },
       {
@@ -170690,7 +170690,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -170908,7 +170908,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6695895195007324
+          "value": 0.0
         }
       },
       {
@@ -170919,7 +170919,7 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 1604
+          "value": 32127
         },
         "AutoRemoveKey": {
           "type": "byte",
@@ -171137,7 +171137,7 @@
         },
         "Z": {
           "type": "float",
-          "value": 0.6422564387321472
+          "value": 0.0
         }
       },
       {

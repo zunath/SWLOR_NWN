@@ -100,6 +100,37 @@ public class SittablePlaceableWalkmeshTests
         seatCount.Should().Be(159, "every seat on the bar stool is covered");
     }
 
+    [TestCase("veles_sheriff", 37, 9)]
+    [TestCase("jeditemp_int", 49, 8)]
+    [TestCase("pw_ar_undrnasha", 10, 1)]
+    public void InvisibleSeats_StandLowEnoughToKeepTheirUsePoint(string area, int seatCount, int seatsUsedAtTheirCentre)
+    {
+        static JsonElement Value(JsonElement placeable, string field) => placeable.GetProperty(field).GetProperty("value");
+
+        const int invisibleChair = 1604;
+        var root = FindRoot();
+        // The engine discards a use point more than 60 degrees below its seat, and every sitter then faces east. The floor under
+        // these areas' seats is at height 0, so the seat's own height is its height above the use point.
+        float HighestKept(string model)
+        {
+            var useNode = ReadEngineUseNodes(ModelWalkmesh(root, model)).Should().ContainSingle().Subject;
+            return MathF.Tan(MathF.PI / 3f) * MathF.Sqrt(useNode.X * useNode.X + useNode.Y * useNode.Y);
+        }
+
+        var highest = new Dictionary<int, float> { [invisibleChair] = HighestKept("zlc_x94"), [StoolSeatAppearance] = HighestKept("zlc_x94_stool") };
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Module", "git", $"{area}.git.json"), System.Text.Encoding.Latin1));
+        var seats = Value(json.RootElement, "Placeable List").EnumerateArray()
+            .Where(p => highest.ContainsKey(Value(p, "Appearance").GetInt32()) && Value(p, "Useable").GetInt32() == 1)
+            .ToArray();
+
+        seats.Should().HaveCount(seatCount);
+        // Chairs tucked against a table need the point at their centre: 0.35 m in front of them the table blocks it and players stall.
+        seats.Count(p => Value(p, "Appearance").GetInt32() == StoolSeatAppearance).Should().Be(seatsUsedAtTheirCentre);
+        foreach (var seat in seats)
+            Value(seat, "Z").GetSingle().Should().BeLessThan(highest[Value(seat, "Appearance").GetInt32()],
+                $"the seat at ({Value(seat, "X").GetSingle():0.00}, {Value(seat, "Y").GetSingle():0.00}) must keep its use point to turn the sitter to the chair's front");
+    }
+
     [Test]
     public void ChancellorChair_SeatsSittersFacingTheSeatFront()
     {

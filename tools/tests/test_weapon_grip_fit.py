@@ -3,6 +3,7 @@ import importlib.util
 import struct
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -92,6 +93,41 @@ class DerivedMoveTests(unittest.TestCase):
     @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
     def test_a_hand_with_no_model_on_the_reference_body_is_left_to_the_eye(self):
         self.assertEqual((None, "by eye"), fit.derived_move("pmo0_handr201"))
+
+
+class MirrorToleranceTests(unittest.TestCase):
+    def check_left(self, catalog_mm, mirrored_mm, how="exact", reviewed=False):
+        hand = "pfd0_handl209"
+        catalog = np.array([catalog_mm, 0, 0]) / 1000
+        mirrored = None if mirrored_mm is None else np.array([mirrored_mm, 0, 0]) / 1000
+        entries = {hand: catalog} if reviewed else {}
+        fit.derived_move.cache_clear()
+        self.addCleanup(fit.derived_move.cache_clear)
+        with (patch.object(fit, "hands", return_value=[hand]),
+              patch.object(fit, "read_catalog", return_value=({}, entries)),
+              patch.object(fit, "body_move", return_value=(np.zeros(3), how)),
+              patch.object(fit, "mirrored_move", return_value=mirrored),
+              patch.object(fit, "catalog_move", return_value=catalog)):
+            return fit.check_derived(["pfd0"], ["l"])
+
+    def test_close_to_the_derived_move_can_still_be_too_far_from_the_right_hand(self):
+        for how, reviewed in (("exact", False), ("exact", True), ("registered", True), ("reference", True)):
+            with self.subTest(how=how, reviewed=reviewed):
+                problems = self.check_left(4, -7, how, reviewed)
+                self.assertEqual(1, len(problems))
+                self.assertIn("11.00 mm from where the right hand", problems[0])
+
+    def test_eight_millimetres_is_allowed_including_a_reviewed_nudge(self):
+        self.assertEqual([], self.check_left(4, -4))
+        self.assertEqual([], self.check_left(8, 0, reviewed=True))
+
+    def test_over_limit_gap_is_not_displayed_as_eight_millimetres(self):
+        problems = self.check_left(4, -4.38, reviewed=True)
+        self.assertIn("8.38 mm from where the right hand", problems[0])
+
+    def test_a_missing_mirror_does_not_waive_the_derived_limit(self):
+        problems = self.check_left(6, None, reviewed=True)
+        self.assertIn("6 mm from the derived move", problems[0])
 
 
 class WeaponSheetTests(unittest.TestCase):

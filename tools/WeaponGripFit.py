@@ -779,20 +779,21 @@ def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
                     move, how = derived_move(hand)
                 except ValueError:
                     continue  # no rendered mesh, so no hand to fit
-                if move is None or how == "reference":  # judged by eye: only the two hands can be compared
-                    mirrored = mirrored_move(hand)
-                    gap = 0.0 if mirrored is None else np.linalg.norm(catalog_move(hand) - mirrored)
+                # The fitted move and the catalog can each be close to their target yet end up
+                # on opposite sides of it. Compare the actual grip to its mirror independently.
+                catalog = catalog_move(hand)
+                mirrored = mirrored_move(hand)
+                if mirrored is not None:
+                    gap = np.linalg.norm(catalog - mirrored)
                     if gap > MIRROR_TOLERANCE:
-                        problems.append(f"{hand}: holds the handle {gap * 1000:.0f} mm from where the right hand "
+                        problems.append(f"{hand}: holds the handle {gap * 1000:.2f} mm from where the right hand "
                                         f"does; {entry(np.round(mirrored, 3))} matches it")
-                    continue
-                if how.startswith("registered") and hand in read_catalog()[1]:
-                    continue  # a surface match is an estimate; an entry reviewed in the client outranks it
-                gap = np.linalg.norm(catalog_move(hand) - move)
-                if gap > DERIVED_TOLERANCE and side == "l" and hand in read_catalog()[1]:
-                    mirrored = mirrored_move(hand)  # a reviewed left hand answers to its own right hand
-                    if mirrored is not None and np.linalg.norm(catalog_move(hand) - mirrored) <= MIRROR_TOLERANCE:
                         continue
+                if move is None or how == "reference":
+                    continue
+                if hand in read_catalog()[1] and (how.startswith("registered") or mirrored is not None):
+                    continue  # a reviewed grip outranks a surface estimate or a less accurate body match
+                gap = np.linalg.norm(catalog - move)
                 if gap > DERIVED_TOLERANCE:
                     problems.append(f"{hand}: the catalog is {gap * 1000:.0f} mm from the derived move "
                                     f"{entry(np.round(move, 3))} ({how})")

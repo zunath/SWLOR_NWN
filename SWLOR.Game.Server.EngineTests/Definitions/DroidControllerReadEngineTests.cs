@@ -52,18 +52,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(1, Perk.GetPerkLevel(droid, PerkType.MedKit), "The summoned droid has its programmed instruction");
                 ctx.AssertEqual(rifleRank, Skill.GetCreatureSkillRank(droid, SkillType.Rifle), "The summoned droid has its controller's Rifle rank");
 
-                // The first lookup may read the controller; the rest must not parse it again.
-                var allocated = GC.GetAllocatedBytesForCurrentThread();
-                var elapsed = Stopwatch.StartNew();
-                for (var count = 0; count < ControllerReadCount; count++)
-                    Perk.GetPerkLevel(droid, PerkType.MedKit);
-                elapsed.Stop();
-                allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
-                ctx.Log($"{ControllerReadCount} droid perk lookups: {elapsed.Elapsed.TotalMilliseconds:0.00} ms, {allocated / 1024} KB allocated, " +
-                        $"record {GetLocalString(controller, "CONSTRUCTED_DROID").Length / 1024} KB");
-                ctx.Assert(allocated < ControllerReadCount * 1024L, $"Lookups do not parse the controller each time ({allocated / 1024} KB allocated)");
+                ctx.Log($"Droid record: {GetLocalString(controller, "CONSTRUCTED_DROID").Length / 1024} KB");
+                // The lookups above may have read the controller; these must not parse it again.
+                AssertDoesNotReadController(ctx, "perk", () => Perk.GetPerkLevel(droid, PerkType.MedKit));
+                AssertDoesNotReadController(ctx, "skill", () => Skill.GetCreatureSkillRank(droid, SkillType.Rifle));
 
-                // Every write to the record goes through SaveConstructedDroid, so the next lookup sees it.
+                // Saving the record is enough for the next lookup to see the change.
                 await ctx.ExecuteInCreatureContextAsync(owner, () =>
                 {
                     AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat, (int)DroidStatSubType.Rifle, 1), controller);
@@ -74,12 +68,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 });
                 ctx.AssertEqual(2, Perk.GetPerkLevel(droid, PerkType.MedKit), "A reprogrammed instruction reaches the droid");
                 ctx.AssertEqual(rifleRank + 1, Skill.GetCreatureSkillRank(droid, SkillType.Rifle), "A changed skill reaches the droid");
+
+                // A writer that does not save the record refreshes the droid itself.
+                await ctx.ExecuteInCreatureContextAsync(owner, () =>
+                {
+                    AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat, (int)DroidStatSubType.Rifle, 1), controller);
+                    ctx.Assert(Droid.RefreshDetails(controller), "The summoned droid's details were kept");
+                });
+                ctx.AssertEqual(rifleRank + 2, Skill.GetCreatureSkillRank(droid, SkillType.Rifle), "A refreshed skill reaches the droid");
             }
             finally
             {
                 await Dismiss(ctx, owner, droid);
             }
 
+            ctx.Assert(!Droid.RefreshDetails(controller), "Nothing is kept for a dismissed droid");
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
                 var constructed = Droid.LoadConstructedDroid(controller);
@@ -90,12 +93,25 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             try
             {
                 ctx.AssertEqual(0, Perk.GetPerkLevel(droid, PerkType.MedKit), "A new summon uses the controller's current instructions");
-                ctx.AssertEqual(rifleRank + 1, Skill.GetCreatureSkillRank(droid, SkillType.Rifle), "A new summon uses the controller's current skills");
+                ctx.AssertEqual(rifleRank + 2, Skill.GetCreatureSkillRank(droid, SkillType.Rifle), "A new summon uses the controller's current skills");
             }
             finally
             {
                 await Dismiss(ctx, owner, droid);
             }
+        }
+
+        private static void AssertDoesNotReadController(EngineTestContext ctx, string label, Action lookup)
+        {
+            var allocated = GC.GetAllocatedBytesForCurrentThread();
+            var elapsed = Stopwatch.StartNew();
+            for (var count = 0; count < ControllerReadCount; count++)
+                lookup();
+            elapsed.Stop();
+            allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            var result = $"{ControllerReadCount} droid {label} lookups: {elapsed.Elapsed.TotalMilliseconds:0.00} ms, {allocated / 1024} KB allocated";
+            ctx.Log(result);
+            ctx.Assert(allocated < ControllerReadCount * 1024L, $"Lookups do not read the controller each time ({result})");
         }
     }
 }

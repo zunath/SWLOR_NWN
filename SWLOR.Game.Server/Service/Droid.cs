@@ -350,7 +350,8 @@ namespace SWLOR.Game.Server.Service
         /// Makes the next lookup read the controller again. Call after changing a controller's item properties or
         /// saved record any other way than <see cref="SaveConstructedDroid"/>.
         /// </summary>
-        internal static void RefreshDetails(uint controller) => _summonedDetails.Remove(controller);
+        /// <returns>True if an earlier read was still kept.</returns>
+        public static bool RefreshDetails(uint controller) => _summonedDetails.Remove(controller);
 
         /// <summary>
         /// Loads item property details from a droid's controller item.

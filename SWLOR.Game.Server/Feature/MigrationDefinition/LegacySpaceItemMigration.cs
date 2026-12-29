@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.LogService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -24,8 +25,8 @@ internal static class LegacySpaceItemMigration
             return false;
         if (GetObjectType(obj) == ObjectType.Item && LegacySpaceItemCatalog.IsLegacySpaceItem(GetResRef(obj)))
         {
-            replacedRoot = true;
-            return MigrateItem(obj);
+            replacedRoot = MigrateItem(obj);
+            return replacedRoot;
         }
         if (!GetHasInventory(obj))
             return false;
@@ -45,11 +46,14 @@ internal static class LegacySpaceItemMigration
         var holder = GetItemPossessor(item, true);
         var owner = GetItemPossessor(item);
         var player = GetIsPC(owner) && !GetIsDM(owner) ? owner : OBJECT_INVALID;
+        if (!GetIsObjectValid(holder) || !GetIsObjectValid(owner))
+            return false;
+
         var resref = GetResRef(item);
-        using var disposal = new MigrationItemDisposal();
 
         if (LegacySpaceItemCatalog.TryGetConfigurationModule(resref, out var credits))
         {
+            using var disposal = new MigrationItemDisposal();
             var name = GetName(item);
             disposal.Remove(item);
             if (GetIsObjectValid(player))
@@ -66,13 +70,8 @@ internal static class LegacySpaceItemMigration
         if (!StoredObjectData.MigrateLegacySpaceItems(ObjectPlugin.Serialize(item), out var migrated, tally))
             return false;
         var oldName = GetName(item);
-        disposal.Remove(item);
-        var replacement = ObjectPlugin.Deserialize(migrated);
-        if (GetIsObjectValid(holder) && !ObjectPlugin.AcquireItem(holder, replacement) && GetIsObjectValid(owner))
-        {
-            CopyObject(replacement, GetLocation(owner));
-            DestroyObject(replacement);
-        }
+        if (!TryReplace(item, holder, () => ObjectPlugin.Deserialize(migrated), ObjectPlugin.AcquireItem))
+            return false;
 
         if (GetIsObjectValid(player))
         {
@@ -86,5 +85,43 @@ internal static class LegacySpaceItemMigration
             }
         }
         return true;
+    }
+
+    // A failed conversion must leave the original in its holder for the next login or pickup.
+    // Even a valid ground copy could be lost to another player or a server restart.
+    internal static bool TryReplace(uint original, uint holder, Func<uint> deserialize, Func<uint, uint, bool> acquire)
+    {
+        var replacement = OBJECT_INVALID;
+        var committed = false;
+        try
+        {
+            replacement = deserialize();
+            if (!GetIsObjectValid(replacement))
+                return false;
+
+            // AcquireItem can return success after displacing another item from a full inventory.
+            if (GetObjectType(holder) == ObjectType.Creature && !Item.FitsInInventory(holder, replacement))
+                return false;
+            if (GetObjectType(holder) == ObjectType.Item && !PlayerEquipmentStorage.FitsInBag(holder, replacement))
+                return false;
+
+            if (!acquire(holder, replacement) || GetItemPossessor(replacement, true) != holder)
+                return false;
+
+            using var disposal = new MigrationItemDisposal();
+            disposal.Remove(original);
+            committed = true;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Log.Write(LogGroup.Error, $"Could not replace space item {original}: {exception.Message}");
+            return false;
+        }
+        finally
+        {
+            if (!committed && GetIsObjectValid(replacement))
+                DestroyObject(replacement);
+        }
     }
 }

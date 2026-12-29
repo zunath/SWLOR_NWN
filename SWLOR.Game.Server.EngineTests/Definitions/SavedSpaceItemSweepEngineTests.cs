@@ -91,4 +91,73 @@ public static partial class MigrationEngineTests
         ctx.Assert(!GetIsObjectValid(configuration), "the configuration module is gone");
         ctx.Assert(failures.Count == 0, $"{failures.Count} differences:\n" + string.Join("\n", failures));
     }
+
+    [EngineTest("A failed live ship item conversion keeps the original and can retry in its bag", Category = SavedDataSweepCategory)]
+    public static async Task SavedSpaceItemsSurviveFailedDelivery(EngineTestContext ctx)
+    {
+        var owner = ctx.SpawnCreature("civilian");
+        await ctx.WaitFrameAsync();
+        await ctx.ExecuteInCreatureContextAsync(owner, LegacySpaceItemBlueprints.Load);
+        var bag = await CreateItemAsync(ctx, owner, "bag_sm", owner);
+        var original = await CreateItemAsync(ctx, owner, "com_laser_2", bag);
+        LegacySpaceItemCatalog.TryGetReplacement("com_laser_2", out var target);
+        var rejected = OBJECT_INVALID;
+        var undelivered = OBJECT_INVALID;
+        await ctx.ExecuteInCreatureContextAsync(owner, () =>
+        {
+            SetLocalInt(original, "CRAFTED_QUALITY", 27);
+            ctx.Assert(LegacySpaceItemConversion.Migrate(ObjectPlugin.Serialize(original), out var data,
+                new LegacySpaceItemTally()), "the fixture has a valid replacement");
+
+            bool TryReplace(Func<uint> load, Func<uint, uint, bool> acquire) =>
+                (bool)Invoke("LegacySpaceItemMigration", "TryReplace", original, bag, load, acquire);
+
+            ctx.Assert(!TryReplace(() => OBJECT_INVALID, ObjectPlugin.AcquireItem), "invalid deserialization fails");
+            ctx.Assert(!TryReplace(() => throw new InvalidOperationException("test load failure"), ObjectPlugin.AcquireItem),
+                "a load exception fails safely");
+            ctx.Assert(!TryReplace(() => rejected = Deserialize(ctx, data), (_, _) => false), "acquisition can fail");
+            ctx.Assert(!TryReplace(() => undelivered = Deserialize(ctx, data), (_, _) => true),
+                "success without a transfer is not delivery");
+            ctx.Assert(GetItemPossessor(original, true) == bag, "no failure detaches the original");
+        });
+        await ctx.WaitFrameAsync();
+        ctx.Assert(!GetIsObjectValid(rejected) && !GetIsObjectValid(undelivered), "failed copies are discarded");
+        await ctx.ExecuteInCreatureContextAsync(owner, () =>
+        {
+            ctx.Assert(GetItemPossessor(original, true) == bag && GetLocalInt(original, "CRAFTED_QUALITY") == 27,
+                "the original survives deferred destruction with its crafted quality");
+            ctx.Assert(LegacySpaceItemCompatibility.Normalize(original), "a later attempt succeeds");
+            ctx.Assert(!LegacySpaceItemCompatibility.Normalize(bag), "a second pass is a no-op");
+            var delivered = GetFirstItemInInventory(bag);
+            ctx.Assert(GetResRef(delivered) == target && GetLocalInt(delivered, "CRAFTED_QUALITY") == 27 &&
+                !GetIsObjectValid(GetNextItemInInventory(bag)), "the bag holds exactly one converted item");
+        });
+        await ctx.WaitFrameAsync();
+        ctx.Assert(!GetIsObjectValid(original), "the successful retry retires the original");
+    }
+
+    [EngineTest("A full inventory defers ship item conversion without displacing other items", Category = SavedDataSweepCategory)]
+    public static async Task SavedSpaceItemsWaitForInventorySpace(EngineTestContext ctx)
+    {
+        var owner = ctx.SpawnCreature("civilian");
+        await ctx.WaitFrameAsync();
+        await ctx.ExecuteInCreatureContextAsync(owner, LegacySpaceItemBlueprints.Load);
+        var original = await CreateItemAsync(ctx, owner, "sdeed_hound", owner);
+        await ctx.ExecuteInCreatureContextAsync(owner, () =>
+        {
+            var fillers = FullInventoryFixture.Fill(ctx, owner);
+            var carried = FullInventoryFixture.Snapshot(owner);
+            ctx.Assert(!LegacySpaceItemCompatibility.Normalize(original), "no room for the new deed");
+            FullInventoryFixture.AssertCarriedIntact(ctx, owner, carried);
+            FullInventoryFixture.Free(fillers);
+        });
+        await ctx.WaitFrameAsync();
+        await ctx.ExecuteInCreatureContextAsync(owner, () =>
+        {
+            ctx.Assert(GetItemPossessor(original, true) == owner, "the old deed is still carried");
+            ctx.Assert(LegacySpaceItemCompatibility.Normalize(original), "the deed converts once there is room");
+            LegacySpaceItemCatalog.TryGetReplacement("sdeed_hound", out var target);
+            ctx.AssertEqual(1, FullInventoryFixture.CountCarried(owner, target), "exactly one new deed is carried");
+        });
+    }
 }

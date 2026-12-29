@@ -236,12 +236,29 @@ namespace SWLOR.Game.Server.Feature
             if (activation.IsAwaitingImpact)
                 Combat.CompleteAbilityStaminaCostContext(activator, activation.Ability);
 
-            if (AbilityAnimationBinding.ActivationClip(activation.Ability, GetIsPC(activator)) != null)
-                NamedAnimation.Stop(activator, cancelQueuedAnimation: true);
+            StopActivationGesture(activator, activation.Ability);
 
             _activeAbilityActivations.Remove(activator);
             ResumeAttack(activator, activation.ResumeAttackTarget);
             return true;
+        }
+
+        /// <summary>Ends the cast gesture of an activation that will not land.</summary>
+        private static void StopActivationGesture(uint activator, AbilityDetail ability)
+        {
+            if (AbilityAnimationBinding.ActivationClip(ability, AbilityAnimationBinding.PlaysAuthoredClips(ability, activator)) != null)
+                NamedAnimation.Stop(activator, cancelQueuedAnimation: true);
+
+            if (!AbilityAnimationBinding.IsReleasePaced(ability))
+                return;
+
+            // A release-paced gesture is timed to end after the cast, and the named clip's own release skips creatures in
+            // combat. Return to the ready pose here unless the creature is already moving or attacking.
+            AssignCommand(activator, () =>
+            {
+                if (GetCurrentHitPoints(activator) > 0 && GetCurrentAction(activator) == ActionType.Invalid)
+                    PlayAnimation(Animation.LoopingPause, 1f, .1f);
+            });
         }
 
         /// <summary>
@@ -702,6 +719,20 @@ namespace SWLOR.Game.Server.Feature
                     if (AbilityAnimationBinding.ActivationType(ability, activator, animationLength) == Animation.Invalid)
                         return;
 
+                    // A creature without the release-paced clip gestures natively for the same cast.
+                    if (AbilityAnimationBinding.NativeGestureDuration(ability, delay) is { } nativeGesture)
+                    {
+                        if (nativeGesture > 0f)
+                            AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+                                activator,
+                                AbilityAnimationBinding.ActivationType(ability, activator, animationLength),
+                                1.0f,
+                                nativeGesture,
+                                immediate: true,
+                                releaseAuthoredPose: false));
+                        return;
+                    }
+
                     // Like the skipped gesture it replaces, the fallback must not occupy the action queue.
                     if (AbilityAnimationBinding.UsesGestureFallback(ability))
                     {
@@ -854,7 +885,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Died);
-                    if (AbilityAnimationBinding.ActivationClip(ability, GetIsPC(activator)) != null)
+                    if (AbilityAnimationBinding.ActivationClip(ability, AbilityAnimationBinding.PlaysAuthoredClips(ability, activator)) != null)
                         NamedAnimation.Stop(activator);
                     ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(false);
@@ -877,6 +908,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Other);
                     ClearAbilityActivationIdleSnapshots(activator);
+                    StopActivationGesture(activator, ability);
                     CancelActivation(true);
                     return;
                 }
@@ -891,6 +923,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityDenied(activator, target, ability, feat, Ability.GetLastActivationDenialReason(), true);
                     ClearAbilityActivationIdleSnapshots(activator);
+                    StopActivationGesture(activator, ability);
                     CancelActivation(true);
                     return;
                 }
@@ -912,8 +945,10 @@ namespace SWLOR.Game.Server.Feature
                         targetLocation,
                         activationAreaTelegraphs, weaponTraits);
                     // NPCs must clear their combat state before reattacking. Queue that reset
-                    // after the authored clip, so it cannot erase the animation at impact.
-                    if (AbilityAnimationBinding.ActivationClip(ability, activator) != null && !GetIsPC(activator))
+                    // after the authored clip, so it cannot erase the animation at impact. A release-paced
+                    // clip never enters that queue.
+                    if (!AbilityAnimationBinding.IsReleasePaced(ability) &&
+                        AbilityAnimationBinding.ActivationClip(ability, activator) != null && !GetIsPC(activator))
                         AssignCommand(activator, () => ActionDoCommand(() =>
                             ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)));
                     else
@@ -1067,18 +1102,6 @@ namespace SWLOR.Game.Server.Feature
                 return;
             }
             Activity.SetBusy(activator, ActivityStatusType.AbilityActivation);
-            // Scheduled before completion, so an instant cast still starts its release motion ahead of the impact.
-            if (ability.CastReleaseAction != null)
-            {
-                DelayCommand(Math.Max(0f, activationDelay - ability.CastReleaseLeadSeconds), () =>
-                {
-                    // A caster that moved since the last periodic check must not release.
-                    if (activationDelay > 0f)
-                        CheckForActivationInterruption(activationId, position, repeat: false);
-                    if (GetLocalInt(activator, activationId) == (int)ActivationStatus.Started && GetCurrentHitPoints(activator) > 0)
-                        ability.CastReleaseAction(activator, target, targetLocation);
-                });
-            }
             DelayCommand(activationDelay, () =>
             {
                 // A short cast can finish before the periodic movement check. Recheck at

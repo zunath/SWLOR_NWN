@@ -60,7 +60,9 @@ public class ForceAbilityAnimationTests
                 ability.QueuedAttackAnimation.Should().BeNull();
                 AbilityAnimationBinding.ActivationClip(ability, false, 0).Should().BeNull();
                 AbilityAnimationBinding.ImpactClip(ability, false).Should().BeNull();
-                AbilityAnimationBinding.ActivationType(ability, false, 0).Should().Be(native[feat]);
+                // Throw Lightsaber has no native cast gesture of its own, so creatures without its clip borrow the shared one.
+                AbilityAnimationBinding.ActivationType(ability, false, 0).Should().Be(
+                    entry.Id == "ThrowLightsaber" ? Animation.CastOutAnimation : native[feat]);
                 ability.ImpactAnimationType.Should().Be(nativeImpact[feat]);
 
                 if (ImpactAbilities.Contains(entry.Id))
@@ -119,32 +121,55 @@ public class ForceAbilityAnimationTests
         CountOf(impact, "playImpactAnimation: false").Should().Be(CountOf(impact, "Ability.Apply"));
     }
 
-    [TestCase(.75f, .75f)]
-    [TestCase(.1f, .5f)]
-    [TestCase(0f, .5f)]
-    [TestCase(float.NaN, .5f)]
-    public void ShortenedCastsReleaseWithThemUpToDoubleSpeed(float cast, float expectedRelease)
+    // 1.2 seconds is the shortest cast live modifiers leave (Reload Tempo's 20% Haste); full reductions make it instant,
+    // and no other value may release late either.
+    [TestCase(3.5f)]
+    [TestCase(1.2f)]
+    [TestCase(.5f)]
+    [TestCase(.1f)]
+    public void ShortenedAndLengthenedCastsStillReleaseExactlyAtTheirEnd(float cast)
     {
-        var ability = BuildBound("ForceBurst").Single();
-        var speed = ability.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value);
-        (1f / speed).Should().BeApproximately(expectedRelease, .001f);
+        foreach (var ability in new[] { "ForceBurst", "RadiantLance", "ForceJudgment", "ThrowLightsaber" }.SelectMany(BuildBound))
+        {
+            var speed = ability.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value);
+            (ability.AuthoredAnimationReleaseSeconds!.Value / speed).Should().BeApproximately(cast, .001f, ability.Name);
+            AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().Be(cast, "creatures without the clip gesture for the same cast");
+        }
+    }
+
+    [TestCase(0f)]
+    [TestCase(float.NaN)]
+    public void InstantCastsPlayTheReleaseQuicklyOrLeaveItToTheThrow(float cast)
+    {
+        var burst = BuildBound("ForceBurst").Single();
+        burst.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(burst, cast)!.Value).Should().BeApproximately(2f, .001f);
+        AbilityAnimationBinding.NativeGestureDuration(burst, cast).Should().BeGreaterThan(0f);
+        foreach (var ability in BuildBound("ThrowLightsaber"))
+        {
+            AbilityAnimationBinding.ImmediateDuration(ability, cast).Should().Be(0f, "an instant throw has no windup");
+            AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().Be(0f);
+        }
     }
 
     [Test]
-    public void ThrowLightsaberWindsUpDuringTheCastAndThrowsJustBeforeItEnds()
+    public void ThrowLightsaberWindsUpDuringTheCastAndThrowsOnlyFromTheCompletedImpact()
     {
         foreach (var ability in BuildBound("ThrowLightsaber"))
         {
-            const float cast = 1.5f;
-            ability.CastReleaseAction.Should().NotBeNull();
-            ability.CastReleaseLeadSeconds.Should().Be(.2f);
-            var clip = AbilityAnimationBinding.ActivationClip(ability, true, cast);
-            var speed = clip.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value);
-            (ability.AuthoredAnimationReleaseSeconds!.Value / speed).Should().BeApproximately(
-                cast - ability.CastReleaseLeadSeconds, .001f, "the cocked pose hands over to the native throw");
-            AbilityAnimationBinding.ImmediateDuration(ability, .2f).Should().Be(0f, "a cast this short only throws");
+            AbilityAnimationBinding.ActivationClip(ability, true, 1.5f).Should().BeSameAs(ability.AuthoredAnimation);
+            AbilityAnimationBinding.ActivationType(ability, false, 1.5f).Should().Be(Animation.CastOutAnimation, "creatures without the clip still gesture");
+            AbilityAnimationBinding.ActivationType(ability, true, 1.5f, false).Should().Be(Animation.CastOutAnimation, "other grips still gesture");
             ability.ImpactAnimationType.Should().Be(Animation.SaberThrow);
+            ability.AnimationEquipmentRequirement.Should().Be(AnimationEquipmentRequirement.OneHandedWithOffHand,
+                "dual wielders and shield users wind up too");
         }
+
+        var source = ReadForceSource("ThrowLightsaber");
+        var impact = source.IndexOf("private static void ApplyThrowLightsaber(", StringComparison.Ordinal);
+        source.IndexOf("PlayThrowLightsaberAnimation(activator, target, targetLocation);", impact, StringComparison.Ordinal)
+            .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
+                "the throw faces the same positions the damage uses");
+        CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

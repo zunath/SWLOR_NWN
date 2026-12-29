@@ -8,28 +8,51 @@ namespace SWLOR.Game.Server.Service.AnimationService;
 /// <summary>Connects catalog motions to exact feat ranks without changing ability mechanics.</summary>
 public static class AbilityAnimationBinding
 {
-    /// <summary>Fastest playback of a release-paced clip, so a shortened or instant cast stays readable.</summary>
-    public const float MaxReleasePlaybackSpeed = 2f;
+    /// <summary>Playback speed of a release-paced clip on an instant cast, which has no window to pace it by.</summary>
+    public const float InstantReleasePlaybackSpeed = 2f;
+
+    /// <summary>How long an instant cast holds the native gesture that stands in for a release-paced clip.</summary>
+    public const float InstantNativeGestureSeconds = .5f;
 
     /// <summary>
     /// Opt-in cast gestures finish before combat resumes; an instant cast has no windup.
-    /// A release-paced gesture instead reaches its release pose when the cast (less any release lead) ends.
+    /// A release-paced gesture instead reaches its release pose as the cast ends, however short the cast is.
     /// </summary>
     public static float? ImmediateDuration(AbilityDetail ability, float castWindow)
     {
         if (!ability.FitsAuthoredAnimationToCastWindow) return null;
-        var window = float.IsFinite(castWindow) ? Math.Max(0f, castWindow) : 0f;
+        var window = CastWindow(castWindow);
         if (ability.AuthoredAnimationReleaseSeconds is not { } release)
             return Math.Min(ability.AuthoredAnimation.Duration, window);
-        if (ability.CastReleaseAction != null)
-        {
-            // The release action takes over from this windup, so without time to wind up only the release plays.
-            window -= ability.CastReleaseLeadSeconds;
-            if (window <= 0f) return 0f;
-        }
-        return Math.Max(ability.AuthoredAnimation.Duration * window / release,
-            ability.AuthoredAnimation.Duration / MaxReleasePlaybackSpeed);
+        if (window > 0f) return ability.AuthoredAnimation.Duration * window / release;
+        return ImpactOwnsRelease(ability) ? 0f : ability.AuthoredAnimation.Duration / InstantReleasePlaybackSpeed;
     }
+
+    /// <summary>
+    /// How long a creature that cannot play a release-paced clip holds the native cast gesture: the whole cast, so it
+    /// ends as the ability lands. Null for other abilities, zero when an instant cast only plays its impact motion.
+    /// </summary>
+    public static float? NativeGestureDuration(AbilityDetail ability, float castWindow)
+    {
+        if (!IsReleasePaced(ability)) return null;
+        var window = CastWindow(castWindow);
+        return window > 0f ? window : ImpactOwnsRelease(ability) ? 0f : InstantNativeGestureSeconds;
+    }
+
+    public static bool IsReleasePaced(AbilityDetail ability) => ability?.AuthoredAnimationReleaseSeconds != null;
+
+    // The clip is only the windup when the impact plays the release itself, such as the thrown saber.
+    private static bool ImpactOwnsRelease(AbilityDetail ability) => ability.ImpactAnimationType != Animation.Invalid;
+
+    private static float CastWindow(float seconds) => float.IsFinite(seconds) ? Math.Max(0f, seconds) : 0f;
+
+    /// <summary>
+    /// Players play every authored clip. Other creatures play only release-paced ones, and only on the part-based
+    /// player skeleton: every other model lacks the clips, so it keeps a native gesture.
+    /// </summary>
+    public static bool PlaysAuthoredClips(AbilityDetail ability, uint creature) =>
+        GetIsPC(creature) || IsReleasePaced(ability) &&
+        Get2DAString("appearance", "MODELTYPE", (int)GetAppearanceType(creature)).StartsWith("P", StringComparison.OrdinalIgnoreCase);
 
     public static AnimationClip ActivationClip(AbilityDetail ability, bool isPlayer, float? animationWindow = null, bool equipmentCompatible = true) =>
         !equipmentCompatible || ability.HasGeneratedAnimationBinding && (!isPlayer || !ability.UsesImmediateAuthoredAnimation && animationWindow.HasValue &&
@@ -62,7 +85,8 @@ public static class AbilityAnimationBinding
                 ? IncompatibleGestureFallback(ability, isPlayer, equipmentCompatible) : ability.AnimationType;
 
     private static Animation IncompatibleGestureFallback(AbilityDetail ability, bool isPlayer, bool equipmentCompatible) =>
-        isPlayer && !equipmentCompatible && UsesGestureFallback(ability) ? Animation.CastOutAnimation : ability.NativeAnimationType;
+        UsesGestureFallback(ability) && (IsReleasePaced(ability) || isPlayer && !equipmentCompatible)
+            ? Animation.CastOutAnimation : ability.NativeAnimationType;
 
     // A skipped grip-gated gesture with no native animation would otherwise play nothing.
     public static bool UsesGestureFallback(AbilityDetail ability) =>
@@ -70,7 +94,7 @@ public static class AbilityAnimationBinding
 
     // Gameplay callers resolve equipment before installing a gesture or queued swing replacement.
     public static AnimationClip ActivationClip(AbilityDetail ability, uint creature, float? animationWindow = null) =>
-        ActivationClip(ability, GetIsPC(creature), animationWindow, IsEquipmentCompatible(ability, creature));
+        ActivationClip(ability, PlaysAuthoredClips(ability, creature), animationWindow, IsEquipmentCompatible(ability, creature));
 
     public static AnimationClip ImpactClip(AbilityDetail ability, uint creature) =>
         ImpactClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));
@@ -82,7 +106,7 @@ public static class AbilityAnimationBinding
         QueuedClip(ability, GetIsPC(creature), IsEquipmentCompatible(ability, creature));
 
     public static Animation ActivationType(AbilityDetail ability, uint creature, float? animationWindow = null) =>
-        ActivationType(ability, GetIsPC(creature), animationWindow, IsEquipmentCompatible(ability, creature));
+        ActivationType(ability, PlaysAuthoredClips(ability, creature), animationWindow, IsEquipmentCompatible(ability, creature));
 
     private static bool IsEquipmentCompatible(AbilityDetail ability, uint creature) =>
         AbilityAnimationEquipment.IsCompatible(ability?.AnimationEquipmentRequirement ?? AnimationEquipmentRequirement.Unrestricted, creature);

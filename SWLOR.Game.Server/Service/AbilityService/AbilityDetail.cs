@@ -50,10 +50,6 @@ namespace SWLOR.Game.Server.Service.AbilityService
         public bool FitsAuthoredAnimationToCastWindow { get; set; }
         /// <summary>Clip time of the release pose that lands at the end of the cast; null fits the whole clip instead.</summary>
         public float? AuthoredAnimationReleaseSeconds { get; set; }
-        /// <summary>How long before the end of the cast <see cref="CastReleaseAction"/> runs.</summary>
-        public float CastReleaseLeadSeconds { get; set; }
-        /// <summary>Native release motion (activator, target, target location) that takes over from the windup.</summary>
-        public Action<uint, uint, Location> CastReleaseAction { get; set; }
         public bool UsesAuthoredImpactAnimation { get; set; }
         public float ImmediateNativeImpactAnimationDuration { get; set; }
         public bool HasGeneratedAnimationBinding { get; set; }

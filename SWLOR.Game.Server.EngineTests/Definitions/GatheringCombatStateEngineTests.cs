@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Feature.AbilityDefinition.Force;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.ProspectingService;
@@ -131,6 +132,26 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertGathering(ctx, other.Creature, false, "while a party member's companion fights");
         }
 
+        [EngineTest("An enemy fighting a companion stops its master's gathering between blows and nobody else's", Category = "GatheringCombat", TimeoutSeconds = 90f)]
+        public static async Task CompanionEnmityStopsItsMasterOnly(EngineTestContext ctx)
+        {
+            using var master = await PlayerAbilityFixture.CreateAsync(ctx);
+            using var other = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
+            await JoinPartyAsync(ctx, master.Creature, other.Creature);
+            var companion = ctx.SpawnCreature("civilian", 4f);
+            // Neither side can act, so no blow is ever recorded.
+            ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), companion, 600f);
+            var enemy = await SpawnHeldEnemyAsync(ctx, 5.5f);
+            AssignCommand(master.Creature, () => AddHenchman(master.Creature, companion));
+            await ctx.WaitUntilAsync(() => GetMaster(companion) == master.Creature, 5f, "the companion to join its master");
+            await WaitUntilCalmAsync(ctx, master.Creature);
+
+            Enmity.ModifyEnmity(companion, enemy, 10);
+            ctx.Assert(!Enmity.HasNonProximityEnmity(master.Creature, enemy), "the enemy holds nothing against the master");
+            AssertGathering(ctx, master.Creature, true, "while an enemy is fighting the gatherer's own companion");
+            AssertGathering(ctx, other.Creature, false, "while an enemy is fighting a party member's companion");
+        }
+
         [EngineTest("A missed attack stops gathering", Category = "GatheringCombat", TimeoutSeconds = 60f)]
         public static async Task MissedAttackStopsGathering(EngineTestContext ctx)
         {
@@ -197,6 +218,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 CreaturePlugin.SetRawAbilityScore(target.Creature, AbilityType.Willpower, 100);
                 MakeEnemies(caster.Creature, target.Creature);
                 await WaitUntilCalmAsync(ctx, target.Creature);
+                var duration = typeof(MindTrickAbilityDefinition).GetMethod("CalculateMindTrickDuration", BindingFlags.NonPublic | BindingFlags.Static)!
+                    .Invoke(null, new object[] { caster.Creature, target.Creature });
+                ctx.AssertEqual(0, (int)duration!, "the Willpower contest alone resists the ability");
 
                 await ctx.ExecuteInCreatureContextAsync(caster.Creature, () =>
                     Ability.GetAbilityDetail(feat).ImpactAction(caster.Creature, target.Creature, 1, GetLocation(target.Creature)));

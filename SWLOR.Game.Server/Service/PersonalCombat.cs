@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
+using SWLOR.NWN.API.NWScript.Enum.Associate;
 
 namespace SWLOR.Game.Server.Service
 {
@@ -13,6 +14,11 @@ namespace SWLOR.Game.Server.Service
     {
         /// <summary>How long a blow keeps a player in combat: the same as the engine's flag (CNWSCreature::SetCombatState).</summary>
         private const double CombatSeconds = 8.0;
+
+        private static readonly AssociateType[] _companionTypes =
+        {
+            AssociateType.Henchman, AssociateType.AnimalCompanion, AssociateType.Familiar, AssociateType.Summoned, AssociateType.Dominated
+        };
 
         // Each player's last blow in the area they were in at the time.
         private static readonly Dictionary<uint, (DateTime Time, uint Area)> _lastBlows = new();
@@ -48,12 +54,29 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// True while the engine has the player in combat and the fight is the player's own: they or their companion traded a blow here
-        /// in the last 8 seconds, or an enemy here holds more against them than their standing nearby.
+        /// in the last 8 seconds, or an enemy here holds more against one of them than standing nearby.
         /// </summary>
         public static bool IsInCombat(uint player) =>
             GetIsObjectValid(player) &&
             GetIsInCombat(player) &&
-            (HasRecentBlow(player) || Enmity.HasNonProximityEnmityInSameArea(player));
+            (HasRecentBlow(player) || Enmity.HasNonProximityEnmityInSameArea(player) || HasCompanionEnmity(player));
+
+        // Enemies hold a companion's enmity against the companion, not its master.
+        private static bool HasCompanionEnmity(uint player)
+        {
+            var area = GetArea(player);
+            foreach (var type in _companionTypes)
+            {
+                var index = 1;
+                for (var companion = GetAssociate(type, player, index); GetIsObjectValid(companion); companion = GetAssociate(type, player, ++index))
+                {
+                    if (GetArea(companion) == area && Enmity.HasNonProximityEnmityInSameArea(companion))
+                        return true;
+                }
+            }
+
+            return false;
+        }
 
         private static bool HasRecentBlow(uint player) =>
             _lastBlows.TryGetValue(player, out var blow) &&

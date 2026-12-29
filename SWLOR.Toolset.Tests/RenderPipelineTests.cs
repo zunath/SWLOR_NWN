@@ -3,6 +3,7 @@ using FluentAssertions;
 using Nwn.Formats.Mtr;
 using NUnit.Framework;
 using Nwn.Formats.NativeModels;
+using Nwn.Preview.Pixels;
 using Nwn.Preview.Scene;
 using SWLOR.Toolset.Domain.GameData.Resources;
 using SWLOR.Toolset.Domain.GameData.Tilesets;
@@ -10,6 +11,9 @@ using Nwn.Formats.Tilesets;
 using Nwn.Authoring.Areas.Tiles;
 using SWLOR.Toolset.Domain.Render;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
+using Nwn.Preview.Areas;
+using Nwn.Toolset.Avalonia.Areas;
+using SWLOR.Toolset.Viewport;
 
 namespace SWLOR.Toolset.Tests
 {
@@ -561,6 +565,247 @@ namespace SWLOR.Toolset.Tests
                     image.Pixels[offset] > 40 &&
                     image.Pixels[offset] > image.Pixels[offset + 1] * 4 &&
                     image.Pixels[offset] > image.Pixels[offset + 2] * 4);
+        }
+
+        [Test]
+        public void HelmetTwoTwoThree_ViewportReleasesOldHoodColors()
+        {
+            var viewport = new SwlorAreaViewportMaterialProvider(BuildHakOnlyIndex());
+            RgbaImage DyedHood(int preset, int saved) => viewport.Resolve(new AreaViewportMaterialRequest(
+                "helm_223",
+                "helm_223",
+                new RenderMesh
+                {
+                    NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                    Positions = [], Normals = [], TexCoords = [], Indices = [],
+                    Transform = System.Numerics.Matrix4x4.Identity
+                },
+                null,
+                new InstanceMarker
+                {
+                    Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
+                    Position = default, Orientation = System.Numerics.Vector2.UnitX,
+                    LayerColorIndices = new Dictionary<int, int> { [4] = preset },
+                    TintMapOverrides = saved == 0
+                        ? new Dictionary<string, int>()
+                        : new Dictionary<string, int>
+                        {
+                            [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] = saved
+                        }
+                },
+                null,
+                default)).Diffuse!;
+
+            // Even colors are preset dyes and odd ones custom, each over its own preset.
+            RgbaImage Hood(int color) =>
+                DyedHood(color, color % 2 == 0 ? 0 : new TintMapColor(200, 40, (byte)color).ToStoredValue());
+
+            // One texture per color drawn, however the item stores it.
+            var custom = new TintMapColor(10, 200, 90).ToStoredValue();
+            DyedHood(5, custom).Should().BeSameAs(DyedHood(9, custom), "a custom color hides the preset");
+            DyedHood(5, 21).Should().BeSameAs(DyedHood(20, 0), "a saved preset draws that preset");
+            const int Invalid = 100_000;
+            DyedHood(5, Invalid).Should().BeSameAs(DyedHood(5, 0), "an invalid saved color is ignored");
+            DyedHood(5, Invalid).Should().NotBeSameAs(DyedHood(9, Invalid), "the preset still shows then");
+            viewport.Invalidate();
+
+            // The packaged viewport resolves a request once and keeps its texture until the revision changes.
+            var uploaded = new Dictionary<int, RgbaImage>();
+            var observed = viewport.Revision;
+            void DrawFrame(params int[] visible)
+            {
+                if (viewport.Revision != observed)
+                {
+                    uploaded.Clear();
+                    observed = viewport.Revision;
+                }
+
+                foreach (var color in visible)
+                {
+                    if (!uploaded.ContainsKey(color))
+                        uploaded[color] = Hood(color);
+                }
+            }
+
+            const int Limit = 16;
+            DrawFrame(0);
+            var shared = viewport.CachedTextureCount - 1;
+            var started = viewport.Revision;
+            for (var color = 1; color < Limit; color++)
+                DrawFrame(color);
+            viewport.Revision.Should().Be(started, "a few colors are all kept");
+            uploaded.Should().HaveCount(Limit);
+            viewport.CachedTextureCount.Should().Be(shared + Limit, "a color adds its hood and nothing else");
+            for (var color = 0; color < Limit; color++)
+                Hood(color).Should().BeSameAs(uploaded[color], "a kept color is not composed again");
+
+            var before = uploaded[1].CopyRgbaBytes();
+            DrawFrame(Limit);
+            viewport.Revision.Should().Be(started + 1, "the viewport must drop its copies too");
+            DrawFrame(Limit);
+            uploaded.Should().HaveCount(1);
+            viewport.CachedTextureCount.Should().Be(shared + 1);
+            Hood(1).CopyRgbaBytes().Should().Equal(before);
+
+            for (var color = Limit + 1; color < 100; color++)
+            {
+                DrawFrame(color);
+                DrawFrame(color);
+                uploaded.Count.Should().BeLessThanOrEqualTo(Limit + 2, "color editing must not grow the viewport");
+                viewport.CachedTextureCount.Should().BeLessThanOrEqualTo(shared + Limit + 2);
+            }
+
+            // Going back and forth over the same colors, as a color slider does, stays limited as well.
+            for (var step = 0; step < 600; step++)
+            {
+                DrawFrame(step % 200 < 100 ? step % 200 : 199 - step % 200);
+                // 64 remembered colors, 16 new ones, and the one that caused the release: the viewport
+                // drops its copies when the next frame starts.
+                uploaded.Count.Should().BeLessThanOrEqualTo(64 + Limit + 1);
+                viewport.CachedTextureCount.Should().BeLessThanOrEqualTo(shared + 64 + Limit);
+            }
+
+            // More hood colors on screen at once than the limit must settle instead of reloading every frame.
+            var crowd = Enumerable.Range(100, 3 * Limit).ToArray();
+            for (var frame = 0; frame < 6; frame++)
+                DrawFrame(crowd);
+            var settled = viewport.Revision;
+            var images = crowd.Select(color => uploaded[color]).ToArray();
+            for (var frame = 0; frame < 4; frame++)
+                DrawFrame(crowd);
+            viewport.Revision.Should().Be(settled, "a crowded area must not reload every frame");
+            crowd.Select(color => uploaded[color]).Should().Equal(images, ReferenceEquals);
+        }
+
+        [Test]
+        public void HelmetTwoTwoThree_PreviewsDyeOnlyTheHoodOverItsArtwork()
+        {
+            var index = BuildHakOnlyIndex();
+            var cache = new PreviewTextureCache(index);
+            var material = MaterialResolver.TryParseMaterial(index, "helm_223")!;
+            var mask = TintMapTextureRenderer.LoadTintMap(index, material)!;
+            var artwork = TextureLoader.Load(index, MaterialResolver.GetTexture(material, 0)!)!;
+            (artwork.Width, artwork.Height).Should().Be((mask.Width, mask.Height));
+            // The same mask and palette under the ordinary shader: what the hood must look like.
+            var dyed = MaterialResolver.Parse(
+                $"texture7 {MaterialResolver.GetTexture(material, 7)}\n" +
+                $"texture10 {MaterialResolver.GetTexture(material, 10)}\n" +
+                "customshaderFS fs_plt_tinter_nm\n");
+            var red = new TintMapColor(230, 40, 10).ToStoredValue();
+            var green = new TintMapColor(10, 230, 40).ToStoredValue();
+            var custom = new Dictionary<string, int>
+            {
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Cloth1)] = red,
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Metal2)] = green,
+                [TintMapVariable.GetItemGlobalColorStateName(TintMapLayerType.Leather1)] = green
+            };
+            var viewport = new SwlorAreaViewportMaterialProvider(index);
+            var hoods = new List<string>();
+            RgbaImage? reflection = null;
+
+            foreach (var (colors, overrides) in new[]
+                     {
+                         (new Dictionary<int, int> { [3] = 55, [4] = 23, [6] = 45 }, new Dictionary<string, int>()),
+                         (new Dictionary<int, int> { [3] = 20, [4] = 100, [6] = 20 }, new Dictionary<string, int>()),
+                         (new Dictionary<int, int> { [3] = 55, [4] = 23, [6] = 45 }, custom)
+                     })
+            {
+                var thumbnail = cache.Get("helm_223", colors, overrides)!;
+                var hood = TintMapTextureRenderer.Render(index, "helm_223", dyed, colors, overrides)!;
+                var hoodTexels = 0;
+                var wrongTexels = 0;
+                for (var pixel = 0; pixel < mask.Width * mask.Height; pixel++)
+                {
+                    var isHood = mask.Pixels[pixel * 4 + 1] * 10 / 255 == (int)TintMapLayerType.Cloth1;
+                    hoodTexels += isHood ? 1 : 0;
+                    var expected = (isHood ? hood : artwork).Pixels.AsSpan(pixel * 4, 3);
+                    wrongTexels += thumbnail.Pixels.AsSpan(pixel * 4, 3).SequenceEqual(expected) ? 0 : 1;
+                }
+
+                hoodTexels.Should().BeInRange(1, mask.Width * mask.Height - 1);
+                wrongTexels.Should().Be(0, "the hood takes Cloth 1 and the mask keeps its KOTOR artwork");
+                hoods.Add(Convert.ToHexString(SHA256.HashData(thumbnail.Pixels)));
+
+                var placed = viewport.Resolve(new AreaViewportMaterialRequest(
+                    "helm_223",
+                    "helm_223",
+                    new RenderMesh
+                    {
+                        NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                        Positions = [], Normals = [], TexCoords = [], Indices = [],
+                        Transform = System.Numerics.Matrix4x4.Identity
+                    },
+                    null,
+                    new InstanceMarker
+                    {
+                        Kind = InstanceMarkerKind.Item, TemplateResRef = "revan_mask", Tag = "revan_mask",
+                        Position = default, Orientation = System.Numerics.Vector2.UnitX,
+                        LayerColorIndices = colors, TintMapOverrides = overrides
+                    },
+                    null,
+                    default));
+                placed.Tint.Should().BeNull("the shared viewport shader would dye the mask too");
+                // The viewport shows the thumbnail's colors, plus how much of the mask is not reflection.
+                var expectedPlaced = thumbnail.Pixels.ToArray();
+                for (var offset = 0; offset < expectedPlaced.Length; offset += 4)
+                {
+                    if (mask.Pixels[offset + 1] * 10 / 255 != (int)TintMapLayerType.Cloth1)
+                        expectedPlaced[offset + 3] = artwork.Pixels[offset + 3];
+                }
+                placed.Diffuse!.CopyRgbaBytes().Should().Equal(expectedPlaced);
+                expectedPlaced.Should().NotEqual(thumbnail.Pixels, "part of the mask reflects");
+                placed.AlphaCutoff.Should().Be(0f, "reflection coverage must not cut the mask away");
+                placed.Environment.Should().NotBeNull("the mask reflects its own environment");
+                reflection = placed.Environment!;
+            }
+
+            hoods.Should().OnlyHaveUniqueItems("each hood dye must show");
+
+            // Known points of rv_k1metal: a white lamp above every side face, a gold one below its middle, black at the rim.
+            var sphere = reflection!.CopyRgbaBytes();
+            (int R, int G, int B) Reflected(double right, double up, double back)
+            {
+                var length = Math.Sqrt(right * right + up * up + back * back);
+                (right, up, back) = (right / length, up / length, back / length);
+                var scale = 2 * Math.Sqrt(right * right + up * up + (back + 1) * (back + 1));
+                var x = (int)((right / scale + 0.5) * reflection.Width);
+                var y = (int)((0.5 - up / scale) * reflection.Height);
+                var at = (y * reflection.Width + x) * 4;
+                return (sphere[at], sphere[at + 1], sphere[at + 2]);
+            }
+
+            foreach (var (name, right, back) in new[] { ("south", 0.0, 1.0), ("east", 1.0, 0.0), ("west", -1.0, 0.0) })
+            {
+                Enumerable.Range(-9, 19).Max(side => Reflected(right + back * side / 10d, 0.7, back + right * side / 10d).B)
+                    .Should().BeGreaterThan(200, $"the {name} face has its white lamp above");
+                Enumerable.Range(-9, 19).Max(side => Reflected(right + back * side / 10d, -0.7, back + right * side / 10d).B)
+                    .Should().BeLessThan(120, $"the {name} face has no white lamp below");
+            }
+            var gold = Reflected(0, -0.25, 1);
+            gold.R.Should().BeGreaterThan(gold.B + 60, "the gold lamp is below the middle");
+            // A grey lamp hangs left of the camera and the white one right, so a mirrored bake swaps these.
+            var grey = Reflected(-0.83, 0.532, 0.169);
+            var white = Reflected(0.83, 0.532, 0.169);
+            white.B.Should().BeGreaterThan(200, "the white lamp is on the right");
+            grey.B.Should().BeInRange(30, 120, "the grey lamp is on the left");
+            // Straight up the faces differ by compass direction: only a north-facing bake has this lamp here.
+            Reflected(-0.08149, 0.80425, -0.58868).B.Should().BeGreaterThan(200, "the bake faces north");
+
+            var helmet = new RenderModel
+            {
+                Name = "helm_223",
+                Meshes =
+                [
+                    new RenderMesh
+                    {
+                        NodeName = "helm", TextureName = "helm_223", MaterialName = "helm_223",
+                        Positions = [], Normals = [], TexCoords = [], Indices = [],
+                        Transform = System.Numerics.Matrix4x4.Identity
+                    }
+                ]
+            };
+            TintMapCatalog.Load(index)!.FindMaterials(helmet).Single().Layers
+                .Should().Equal([TintMapLayerType.Cloth1], "the editor must not offer dyes the mask ignores");
         }
     }
 }

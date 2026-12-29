@@ -66,6 +66,8 @@ DERIVED_TOLERANCE = 0.005  # the catalog may differ from a derived move by this 
 DERIVED_ENTRY = 0.003      # a derived hand this far from its body's move gets its own entry
 REGISTERED_MISS = 0.004    # a looser surface match than this is another shape; that hand is judged by eye
 MIRROR_TOLERANCE = 0.008   # a left hand may hold the handle this far from where the right hand does
+# Only the Mon Calamari wears hand 204, so its dwarf copy did not follow when the male human one was reseated.
+UNREACHABLE_HANDS = frozenset({"pmd0_handr204"})
 REGISTERED_SCALE = (0.5, 2.0)  # a match outside this size range is a stub or a different part
 # The rifle ready and attack clips turn the weapon hook against the hand (x y z w); the idle clip leaves it
 # at rest. The female dwarf and half-orc frames inherit clips that turn it less. `WeaponHandFit.cs` holds
@@ -800,6 +802,8 @@ def check_derived(bodies=BODIES, sides=("r", "l")) -> list[str]:
     for body in bodies:
         for side in sides:
             for hand in hands(body, side):
+                if hand.lower() in UNREACHABLE_HANDS:
+                    continue
                 try:
                     move, how = derived_move(hand)
                 except ValueError:

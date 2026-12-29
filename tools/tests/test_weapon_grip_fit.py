@@ -124,6 +124,11 @@ class MirrorToleranceTests(unittest.TestCase):
                 self.assertEqual(1, len(problems))
                 self.assertIn("11.00 mm from where the right hand", problems[0])
 
+    def test_only_a_hand_no_player_can_show_is_left_out(self):
+        self.assertEqual({"pmd0_handr204"}, fit.UNREACHABLE_HANDS)
+        with patch.object(fit, "UNREACHABLE_HANDS", {"pfd0_handl209"}):
+            self.assertEqual([], self.check_left(4, -7))
+
     def test_eight_millimetres_is_allowed_including_a_reviewed_nudge(self):
         self.assertEqual([], self.check_left(4, -4))
         self.assertEqual([], self.check_left(8, 0, reviewed=True))

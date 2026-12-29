@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NWNXLib = NWN.Native.API.NWNXLib;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Core.NWNX.Enum;
 using SWLOR.Game.Server.Entity;
@@ -116,6 +116,11 @@ public static class QuickCast
     [NWNEventHandler(ScriptName.OnQuickbarSetButtonAfter)]
     public static void ApplyOnQuickbarEdit() => ApplyPreferences(OBJECT_SELF);
 
+    /// <summary>
+    /// Returns true while a live effect stops the creature from quick casting. Effects pending removal do not count.
+    /// </summary>
+    public static bool IsBlockedFromCasting(uint creature) => AppliedEffects.HasScriptType(creature, QuickCastPolicy.BlocksCasting);
+
     public static bool TryCast(uint player, FeatType alias, out string error)
     {
         var settings = GetSettings(player);
@@ -138,11 +143,8 @@ public static class QuickCast
             return false;
         }
 
-        var creature = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(player).AsNWSCreature();
-        foreach (var effect in creature.m_appliedEffects)
+        if (IsBlockedFromCasting(player))
         {
-            if (!QuickCastPolicy.BlocksCasting((EffectTypeScript)effect.GetScriptEffectType(1)))
-                continue;
             error = "You cannot use an ability while incapacitated.";
             return false;
         }

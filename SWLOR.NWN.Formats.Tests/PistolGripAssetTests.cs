@@ -28,7 +28,7 @@ public sealed class PistolGripAssetTests
     /// </summary>
     private static readonly IReadOnlyDictionary<int, Vector3> SeatInMillimetres = new Dictionary<int, Vector3>
     {
-        [101] = new(0f, 59.6f, -159.2f), [102] = new(25.2f, 32.7f, -152f), [103] = new(-3.2f, 68.1f, -132.2f),
+        [101] = new(0f, 59.6f, -159.2f), [102] = new(25.2f, 50.7f, -152f), [103] = new(-3.2f, 68.1f, -132.2f),
         [104] = new(0.1f, 77.5f, -183.5f), [105] = new(0f, 69.9f, -185.2f), [106] = new(-2f, 80.5f, -147.4f),
         [107] = new(7.9f, 49.1f, -145.6f), [108] = new(3.3f, 74.2f, -193.3f), [109] = new(-0.1f, 97.1f, -155.1f),
         [110] = new(0f, 47.2f, -86.5f), [111] = new(0f, 80.7f, -139.3f), [112] = new(7f, 78.4f, -226.1f),

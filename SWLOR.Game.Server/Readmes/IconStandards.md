@@ -93,7 +93,9 @@ The marker is stamped and audited by `tools/UpdateFeatSpellIconBorders.ps1` (`-A
 
 Gameplay icons must be globally unique across abilities, status effects, feats, spells, and other gameplay uses. A player should not see the same visible icon and need context to know whether it means an ability, a status effect, an item action, or another gameplay effect.
 
-The only exception is a generated cooldown icon. Cooldown variants inherit the source icon and add only the standardized cooldown overlay because they represent cooldown state rather than gameplay meaning.
+There are two exceptions. The first is a generated cooldown icon. Cooldown variants inherit the source icon and add only the standardized cooldown overlay because they represent cooldown state rather than gameplay meaning.
+
+The second is the status icon of a piloting stance or order (`PilotingStanceStatusNames`, `PilotingOrderStatusNames`). It uses its ability's artwork unchanged, plus the rank badge when the order has ranks, so a pilot recognizes the ability on the status bar. Do not add any other mark to it.
 
 Color alone is not enough to make two icons unique. Related icons need a secondary difference such as a shield/check for beneficial effects, crack/downward mark for detrimental effects, stance ring for self effects, bind/lock mark for control, or beacon plate for deployables.
 

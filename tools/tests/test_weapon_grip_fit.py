@@ -91,7 +91,7 @@ class DerivedMoveTests(unittest.TestCase):
             with self.subTest(hand=hand):
                 mirrored = fit.mirrored_move(hand)
                 self.assertIsNotNone(mirrored)
-                self.assertLess(np.linalg.norm(fit.catalog_move(hand) - mirrored), fit.MIRROR_TOLERANCE)
+                self.assertFalse(fit.exceeds_mirror_tolerance(np.linalg.norm(fit.catalog_move(hand) - mirrored)))
 
     @unittest.skipUnless(HAKS_READY, "needs the hand, weapon and body root hak folders")
     def test_a_right_hand_has_no_mirrored_move(self):

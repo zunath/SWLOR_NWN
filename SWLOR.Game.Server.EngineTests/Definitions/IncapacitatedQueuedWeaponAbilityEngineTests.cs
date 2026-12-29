@@ -267,7 +267,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally { restoreImpacts(); ResetObservation(); }
         }
 
-        [EngineTest("A dazed attacker's captured shot held past the native deadline still delivers on arrival", Category = "Ability", TimeoutSeconds = 60f)]
+        [EngineTest("A dazed attacker's captured shot keeps its queued weapon ability past the native deadline and delivers it on arrival", Category = "Ability", TimeoutSeconds = 60f)]
         public static async Task CapturedShotOutlastsNativeDeadline(EngineTestContext ctx)
         {
             var attacker = await SpawnNpcAttackerAsync(ctx);

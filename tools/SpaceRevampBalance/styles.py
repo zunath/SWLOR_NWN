@@ -41,9 +41,10 @@ SATURATION_FIRE = (25, 15)
 # Bulwark (VIT / WIL). Bulwark I-III: (unlock rank, Defense %).
 BULWARK = [(8, 8), (22, 10), (45, 12)]
 
-# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, capacitor, recast s); it lasts 30 s, so with
-# its recast at or under 30 s it is always up.
-FOCUS_FIRE = [(10, 6, 4, 24), (30, 8, 6, 24), (38, 10, 9, 30)]
+# Command (SOC / WIL). Focus Fire I-III: (unlock rank, damage dealt % at SOC 10, capacitor, recast s); it lasts 30 s
+# (without Command Presence), so its damage counts at its share of the recast.
+FOCUS_FIRE = [(10, 6, 4, 36), (30, 8, 6, 36), (38, 10, 9, 45)]
+FOCUS_FIRE_SECONDS = 30
 
 
 def best(rows, rank):
@@ -102,8 +103,9 @@ def apply(style, ship, rank):
     elif style == "Command":
         row = best(FOCUS_FIRE, rank)
         if row:
-            s["damageDealtPercent"] = s.get("damageDealtPercent", 0) + row[1]
-            # Recast on cooldown to stay up, it pays its capacitor every recast: modeled as a cut in capacitor regen.
+            uptime = min(1, FOCUS_FIRE_SECONDS / row[3])
+            s["damageDealtPercent"] = s.get("damageDealtPercent", 0) + round(row[1] * uptime)
+            # Recast on cooldown, it pays its capacitor every recast: modeled as a cut in capacitor regen.
             s["capacitorRegenPerSecond"] = round(s["capacitorRegenPerSecond"] - row[2] / row[3], 2)
     else:
         raise ValueError(style)
@@ -146,5 +148,5 @@ def describe(style, rank):
     elif style == "Command":
         row = best(FOCUS_FIRE, rank)
         if row:
-            parts.append(f"Focus Fire {FOCUS_FIRE.index(row) + 1} (+{row[1]}% damage)")
+            parts.append(f"Focus Fire {FOCUS_FIRE.index(row) + 1} (+{row[1]}% damage, up {min(1, FOCUS_FIRE_SECONDS / row[3]):.0%} of the time)")
     return ", ".join(parts) or "nothing yet"

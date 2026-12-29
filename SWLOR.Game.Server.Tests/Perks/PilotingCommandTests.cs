@@ -26,14 +26,14 @@ public class PilotingCommandTests
     private static readonly (FeatType Feat, string Name, int Rank, int Price, int Stamina, float Cooldown)[] Abilities =
     {
         (FeatType.CommandEmergencyRepair1, "Emergency Repair I", 2, 2, 4, 10.5f),
-        (FeatType.CommandFocusFire1, "Focus Fire I", 10, 2, 4, 24f),
+        (FeatType.CommandFocusFire1, "Focus Fire I", 10, 2, 4, 36f),
         (FeatType.CommandEmergencyRepair2, "Emergency Repair II", 12, 2, 6, 10.5f),
         (FeatType.CommandBreakFormation1, "Break Formation I", 18, 3, 7, 45f),
         (FeatType.CommandFormation, "Formation", 20, 4, 0, 30f),
         (FeatType.CommandEmergencyRepair3, "Emergency Repair III", 28, 3, 7, 10.5f),
-        (FeatType.CommandFocusFire2, "Focus Fire II", 30, 4, 6, 24f),
+        (FeatType.CommandFocusFire2, "Focus Fire II", 30, 4, 6, 36f),
         (FeatType.CommandBreakFormation2, "Break Formation II", 32, 3, 9, 45f),
-        (FeatType.CommandFocusFire3, "Focus Fire III", 38, 4, 9, 30f),
+        (FeatType.CommandFocusFire3, "Focus Fire III", 38, 4, 9, 45f),
         (FeatType.CommandEmergencyRepair4, "Emergency Repair IV", 40, 5, 8, 10.5f),
         (FeatType.CommandFleetAction, "Fleet Action", 50, 6, 15, 90f),
     };

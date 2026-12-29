@@ -243,6 +243,30 @@ A combo box with `SetTooltip` shows its tooltip but never opens its list when cl
 Put the explanation on the combo's caption label instead (Settings `Time Zone for Event
 Times`).
 
+### R10 — A window opens no larger than the screen, and never grows by itself (verified in the real client 2026-12)
+
+The client pushes a window larger than the screen until its bottom edge fits (R8), which leaves
+the title bar and close button above the top where the player cannot reach them. Until December
+2026 windows grew into that state by themselves: the redraw nudge changed `Geometry`, the client
+reported the nudged height after the undo, and that height was saved. A window left open for a
+few seconds was corrected by a later report; one closed sooner kept the extra pixel every time.
+
+- `GuiViewModelBase` shrinks an oversized window to the screen (`GuiScreenFit`). A window that
+  fits opens exactly where it was. Positions are screen pixels; sizes are UI-scale units.
+- `GuiScale` is the player's setting, not the scale the client draws at. The client lowers it on
+  a small game window: a setting of 200 is drawn at 100% at 1280x720, 120% at 1136x1020, 150% at
+  1920x1080 and 200% at 2560x1440. Never shrink a window because of `GuiScale`; `GuiScreenFit.Measure`
+  reads the real scale from the client's push.
+- A view model that enforces a minimum size limits it with `HeightOnScreen` or `WidthOnScreen`,
+  or it undoes the fit.
+- Save `GeometryToSave`, never `Geometry`, so a window shrunk for a small screen keeps the size
+  the player chose on a large one.
+- The redraw nudge (`GuiRedrawNudge`) sends a copy one unit taller and never changes `Geometry`.
+- Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
+  player's window cannot change the default for everyone.
+
+`GuiWindowGeometryTests` guards all of these.
+
 ## Verified-working shapes (do not fear these)
 
 All verified in-game 2026-07 via DebugNuiGallery; each remains loadable on the

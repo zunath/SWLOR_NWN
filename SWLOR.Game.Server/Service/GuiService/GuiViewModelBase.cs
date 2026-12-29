@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Properties;
 using SWLOR.Game.Server.Service.FrameProfilerService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.NWN.API.Engine;
+using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service.GuiService
 {
@@ -41,6 +42,8 @@ namespace SWLOR.Game.Server.Service.GuiService
         // arrives within a fraction of a second; this only covers a release the window never reports.
         private const float HeldLayoutFallbackSeconds = 3f;
         private readonly GuiPressLayoutHold _pressHold = new();
+        private readonly GuiRedrawNudge _nudge = new();
+        private readonly GuiScreenFit _screenFit = new();
         // Binds sent while a layout was held, re-sent once their controls exist.
         private readonly HashSet<string> _bindsSentWhileHeld = new();
 
@@ -53,6 +56,35 @@ namespace SWLOR.Game.Server.Service.GuiService
         {
             get => Get<GuiRectangle>();
             set => Set(value);
+        }
+
+        /// <inheritdoc />
+        public GuiRectangle GeometryToSave => _screenFit.Chosen(Geometry);
+
+        /// <summary>
+        /// The narrowest of <paramref name="minimum"/> and the player's screen. A minimum wider than the screen would push
+        /// the close button off it.
+        /// </summary>
+        protected float WidthOnScreen(float minimum) =>
+            Math.Min(minimum, ScreenFit().LargestWidth);
+
+        /// <summary>
+        /// The shortest of <paramref name="minimum"/> and the player's screen. A minimum taller than the screen would push
+        /// the title bar off it.
+        /// </summary>
+        protected float HeightOnScreen(float minimum) =>
+            Math.Min(minimum, ScreenFit().LargestHeight);
+
+        private GuiScreenFit ScreenFit()
+        {
+            // No screen to fit until the window is bound to a player.
+            if (Player != 0)
+                _screenFit.SetScreen(
+                    GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiWidth),
+                    GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiHeight),
+                    GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiScale));
+
+            return _screenFit;
         }
 
         /// <summary>
@@ -268,6 +300,7 @@ namespace SWLOR.Game.Server.Service.GuiService
             _groupLayouts.Clear();
             _watchedProperties.Clear();
             _pressHold.Reset();
+            _nudge.Reset();
             _bindsSentWhileHeld.Clear();
             Player = player;
             WindowToken = windowToken;
@@ -281,6 +314,8 @@ namespace SWLOR.Game.Server.Service.GuiService
             {
                 Geometry = initialGeometry;
             }
+
+            Geometry = ScreenFit().Fit(Geometry);
 
             // Rebind any existing properties (in the event the window was closed and reopened)
             foreach (var (name, propertyDetail) in _propertyValues)
@@ -355,6 +390,22 @@ namespace SWLOR.Game.Server.Service.GuiService
             {
                 NuiSetBind(Player, WindowToken, nameof(Geometry), Geometry.ToJson());
                 return;
+            }
+
+            if (propertyName == nameof(Geometry) && value is GuiRectangle reported)
+            {
+                // Measured with the nudge still in, because that is the size the client pushed.
+                var isOffScreen = ScreenFit().Measure(reported);
+                _nudge.RemoveFrom(reported);
+                if (isOffScreen)
+                    value = _screenFit.Refit(Geometry, reported);
+
+                if (isOffScreen && !Geometry.HasSameBounds((GuiRectangle)value))
+                {
+                    Geometry = (GuiRectangle)value;
+                    OnClientPropertyUpdated(propertyName);
+                    return;
+                }
             }
 
             _propertyValues[propertyName].Value = value;
@@ -690,12 +741,13 @@ namespace SWLOR.Game.Server.Service.GuiService
             if (Geometry == null)
                 return;
 
-            Geometry.Height++;
-            NuiSetBind(Player, WindowToken, nameof(Geometry), Geometry.ToJson());
+            // Only the client sees the taller size. Changing Geometry itself and undoing it a tick later loses the undo
+            // whenever a client report replaces the geometry in between, and the window then grows for good.
+            var nudged = _nudge.Apply(Geometry);
+            NuiSetBind(Player, WindowToken, nameof(Geometry), nudged.ToJson());
 
             DelayCommand(0.0f, () =>
             {
-                Geometry.Height--;
                 NuiSetBind(Player, WindowToken, nameof(Geometry), Geometry.ToJson());
             });
         }

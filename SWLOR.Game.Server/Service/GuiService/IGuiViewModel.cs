@@ -17,6 +17,11 @@ namespace SWLOR.Game.Server.Service.GuiService
         public GuiRectangle Geometry { get; set; }
 
         /// <summary>
+        /// The geometry to save for the player: the shown one, without what was changed only to fit it on their screen.
+        /// </summary>
+        public GuiRectangle GeometryToSave { get; }
+
+        /// <summary>
         /// Binds a player and window with the associated view model.
         /// </summary>
         /// <param name="player">The player to bind.</param>

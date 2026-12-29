@@ -679,11 +679,12 @@ public class EnmityTests
     private static float ResolveNativeMaximumAttackRange(
         float desiredAttackRange,
         float maxAttackRange,
-        bool hasRangedWeapon)
+        bool hasRangedWeapon,
+        bool followsAtEngagementRange = false)
     {
         return (float)typeof(OnAIActionAttackObject)
             .GetMethod("ResolveMaximumAttackRange", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, new object[] { desiredAttackRange, maxAttackRange, hasRangedWeapon })!;
+            .Invoke(null, new object[] { desiredAttackRange, maxAttackRange, hasRangedWeapon, followsAtEngagementRange })!;
     }
 
     private static DirectoryInfo FindRepositoryRoot()

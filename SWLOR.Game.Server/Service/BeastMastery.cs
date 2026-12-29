@@ -338,6 +338,7 @@ namespace SWLOR.Game.Server.Service
 
             SetCreatureAppearanceType(beast, beastDetail.Appearance);
             SetObjectVisualTransform(beast, ObjectVisualTransform.Scale, beastDetail.AppearanceScale);
+            BeastSpacing.Apply(beast, beastDetail.AppearanceScale);
             SetPortraitId(beast, dbBeast.PortraitId > -1 ? dbBeast.PortraitId : beastDetail.PortraitId);
             SetSoundset(beast, dbBeast.SoundSetId > -1 ? dbBeast.SoundSetId : beastDetail.SoundSetId);
 

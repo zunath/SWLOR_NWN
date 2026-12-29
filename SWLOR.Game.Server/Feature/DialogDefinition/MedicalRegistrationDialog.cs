@@ -24,7 +24,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
 
             page.AddResponse("Register", () =>
             {
-                if (!GetIsPC(player) || GetIsDM(player)) return;
+                if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
                 var playerId = GetObjectUUID(player);
                 var dbPlayer = DB.Get<Player>(playerId);

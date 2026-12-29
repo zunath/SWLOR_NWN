@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             var destinationType = (TaxiDestinationType) destinationId;
 
             // DMs or Non-Players: Display all destinations (no registration required)
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
             {
                 foreach (var destination in destinations)
                 {

@@ -5715,6 +5715,13 @@ namespace SWLOR.Game.Server.Service.StatService
         NextAutoAttackNoDelayAllSkills = 994,
 
         /// <summary>
+        /// After a hostile ability hit arms a no-delay auto-attack, another hit cannot arm one until this many of
+        /// the attacker's current auto-attack delays have passed, so slower weapons recharge it more slowly.
+        /// </summary>
+        [StatType(StatTypeCategory.NonBeneficial)]
+        HostileAbilityHitNextAutoAttackNoDelayRechargeAttackDelays = 1454,
+
+        /// <summary>
         /// Flat percent chance to deflect a hostile ranged weapon auto-attack while wielding a weapon and no shield.
         /// </summary>
         [StatType(StatTypeCategory.BeneficialWhenPositive, deflectionSource: DeflectionSource.Ranged)]

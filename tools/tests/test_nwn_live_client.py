@@ -258,6 +258,19 @@ class LiveClientHelperTests(unittest.TestCase):
         with self.assertRaises(LiveStackError):
             stack.client_settings('bad"name')
 
+    def test_client_container_cannot_reach_host_audio(self):
+        compose = (stack.PACKAGE_DIR / 'compose.yml').read_text('utf-8')
+        client = compose[compose.index('\n    client:\n'):]
+        # The quotes matter: a bare null is an unset variable, not OpenAL's null driver.
+        self.assertRegex(client, r'(?m)^ {12}ALSOFT_DRIVERS: "null"$')
+        self.assertRegex(client, r'(?m)^ {12}SDL_AUDIODRIVER: dummy$')
+        gpu = (stack.PACKAGE_DIR / 'compose.gpu.yml').read_text('utf-8')
+        self.assertNotRegex(gpu, r'ALSOFT|SDL_AUDIO')
+        for name, text in (('compose.yml', compose), ('compose.gpu.yml', gpu)):
+            settings = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
+            with self.subTest(file=name):
+                self.assertNotRegex(settings, r'(?i)/dev/snd|pulse|pipewire|privileged')
+
     def test_profile_aliases_point_at_mounted_haks(self):
         self.assertIn('HAK=/hak\n', stack.CLIENT_ALIASES)
         self.assertIn('TLK=/tlk\n', stack.CLIENT_ALIASES)

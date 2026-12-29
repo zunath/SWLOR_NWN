@@ -2304,7 +2304,7 @@
     "InternalName": "sw_pres_atta",
     "Category": "Leadership",
     "Type": "Combat",
-    "Description": "Party members within Leadership range (5m base) gain +10% damage and +5% physical and Force ability hit chance for 30 seconds. SOC scaling can raise these to +12% damage and +7% hit chance.",
+    "Description": "Party members within Leadership range (5m base) deal +10% damage for 30 seconds. SOC scaling can raise this to +12%.",
     "Reference": "",
     "BibleAnimationRow": 166,
     "PerkId": "PressTheAttack",

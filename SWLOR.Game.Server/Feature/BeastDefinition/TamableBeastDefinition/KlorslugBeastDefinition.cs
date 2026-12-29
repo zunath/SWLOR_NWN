@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.BeastDefinition.TamableBeastDefinition
         {
             _builder.Create(BeastType.Klorslug)
                 .Name("K'lor'slug")
-                .Appearance(AppearanceType.BuletteSmallUndeadPLUSHHYENAofDOOM)
+                .Appearance(AppearanceType.SWLORKlorslug)
                 .AppearanceScale(0.66f)
                 .SoundSetId(396)
                 .PortraitId(819)

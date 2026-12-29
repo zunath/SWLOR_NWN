@@ -232,15 +232,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var current = Geometry;
             if (current == null ||
-                current.Width >= SettingsDefinition.MinimumWindowWidth &&
-                current.Height >= SettingsDefinition.MinimumWindowHeight)
+                current.Width >= WidthOnScreen(SettingsDefinition.MinimumWindowWidth) &&
+                current.Height >= HeightOnScreen(SettingsDefinition.MinimumWindowHeight))
                 return false;
 
             Geometry = new GuiRectangle(
                 current.X,
                 current.Y,
-                Math.Max(current.Width, SettingsDefinition.MinimumWindowWidth),
-                Math.Max(current.Height, SettingsDefinition.MinimumWindowHeight));
+                Math.Max(current.Width, WidthOnScreen(SettingsDefinition.MinimumWindowWidth)),
+                Math.Max(current.Height, HeightOnScreen(SettingsDefinition.MinimumWindowHeight)));
             return true;
         }
 

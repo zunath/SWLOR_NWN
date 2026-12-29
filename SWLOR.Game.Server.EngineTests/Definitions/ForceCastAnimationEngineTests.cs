@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PerkService;
+using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -163,6 +164,52 @@ public static class ForceCastAnimationEngineTests
         ctx.Assert(GetCurrentHitPoints(cast.Target) < cast.TargetHitPoints, "The cast completes and deals its damage");
         ctx.AssertEqual(cast.Target, ActionInterruption.GetQueuedAttackTarget(cast.Actor), "The player is still attacking");
     });
+
+    [EngineTest("A caster knocked down or stunned during the windup keeps the pose of that effect", Category = "ForceCastAnimation", TimeoutSeconds = 60f)]
+    public static Task IncapacitatedCasterKeepsThePose(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    {
+        SetPlotFlag(cast.Actor, false);
+        foreach (var (name, create) in new (string, Func<Effect>)[] { ("knockdown", () => EffectKnockdown()), ("stun", () => EffectStunned()) })
+        {
+            // The pose the effect gives a creature that is not casting is the one the interrupted caster must show.
+            await ApplyControl(cast, create);
+            await ctx.DelaySecondsAsync(.5f);
+            var pose = ReadAnimation(cast.Actor);
+            await RemoveControl(cast);
+
+            var hitPoints = GetCurrentHitPoints(cast.Target);
+            await ctx.ExecuteInCreatureContextAsync(cast.Actor, () => ctx.Assert(
+                UsePerkFeat.TryUseAbility(cast.Actor, cast.Target, FeatType.ThrowLightsaber1, GetLocation(cast.Target)),
+                $"The cast starts: {Ability.GetLastActivationDenialReason()}"));
+            await ctx.DelaySecondsAsync(EarlyInCast);
+            ctx.AssertEqual(cast.Carrier, ReadAnimation(cast.Actor), "The windup is playing");
+            await ApplyControl(cast, create);
+            await ctx.DelaySecondsAsync(.5f);
+            for (var frame = 0; frame < 30; frame++)
+            {
+                ctx.AssertEqual(pose, ReadAnimation(cast.Actor), $"The {name} pose, frame {frame}");
+                await ctx.WaitFrameAsync();
+            }
+            ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(cast.Actor), "The cast is interrupted");
+            ctx.AssertEqual(hitPoints, GetCurrentHitPoints(cast.Target), "The interrupted cast deals no damage");
+            ctx.Log($"{name} pose {pose}");
+            await RemoveControl(cast);
+        }
+    });
+
+    private const string ControlTag = "FORCE_CAST_TEST_CONTROL";
+
+    private static Task ApplyControl(Cast cast, Func<Effect> create) => cast.Context.ExecuteInCreatureContextAsync(cast.Actor, () =>
+        ApplyEffectToObject(DurationType.Temporary, TagEffect(IgnoreEffectImmunity(create()), ControlTag), cast.Actor, 20f));
+
+    /// <summary>Ends the effect and waits until the creature stands ready again.</summary>
+    private static async Task RemoveControl(Cast cast)
+    {
+        // An incapacitated creature may not run commands assigned to it, so the target removes the effect.
+        await cast.Context.ExecuteInCreatureContextAsync(cast.Target, () => RemoveEffectByTag(cast.Actor, ControlTag));
+        await cast.Context.WaitUntilAsync(() => !Ability.IsIncapacitated(cast.Actor) && GetCommandable(cast.Actor), 5f, "the effect to end");
+        await cast.Context.DelaySecondsAsync(2f);
+    }
 
     private static void QueueMove(Cast cast) => ActionMoveToLocation(cast.Context.GetArenaLocation(2f));
 

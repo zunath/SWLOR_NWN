@@ -186,6 +186,9 @@ public static class NamedAnimation
         Playback.ReplaceWindup(creature, queueAnimation, hold, HoldRemovalSeconds + liftHoldSeconds);
     }
 
+    /// <summary>Ends a cast's windup that nothing follows, keeping everything the creature has queued.</summary>
+    public static void EndWindup(uint creature) => StopKeepingQueue(creature, Playback.GetWindup(creature));
+
     /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
     public static void StopKeepingQueue(uint creature, string token)
     {

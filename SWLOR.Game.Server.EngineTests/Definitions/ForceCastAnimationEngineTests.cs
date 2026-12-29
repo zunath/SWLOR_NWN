@@ -355,6 +355,15 @@ public static class ForceCastAnimationEngineTests
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static Task KnockdownErasesTheThrow(EngineTestContext ctx) => PlayerCast(ctx, cast => ReactionErasesTheThrow(cast, new KnockdownReactionProbeStatusEffect()));
 
+    [EngineTest("A caster with no windup left to replace, knocked down by what the damage provokes, never throws",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static async Task KnockdownErasesTheThrowWithoutAWindup(EngineTestContext ctx)
+    {
+        var npc = await SpawnNpc(ctx, "civilian");
+        await ctx.EquipItemAsync(npc, "b_longsword", InventorySlot.RightHand);
+        await RunCast(ctx, npc, null, cast => ReactionErasesTheThrow(cast, new KnockdownReactionProbeStatusEffect(), dropWindup: true));
+    }
+
     [EngineTest("A caster subdued by what the damage provokes, and so revived at once, never throws",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
     public static async Task SubdualErasesTheThrow(EngineTestContext ctx)
@@ -391,7 +400,7 @@ public static class ForceCastAnimationEngineTests
         }
     }
 
-    private static async Task ReactionErasesTheThrow(Cast cast, IStatusEffect reaction, bool dies = false, bool lethal = false)
+    private static async Task ReactionErasesTheThrow(Cast cast, IStatusEffect reaction, bool dies = false, bool lethal = false, bool dropWindup = false)
     {
         var (ctx, caster) = (cast.Context, cast.Actor);
         ctx.Assert(StatusEffect.ApplyStatusEffect(cast.Target, cast.Target, reaction, 60f), "The target reacts to damage");
@@ -403,10 +412,17 @@ public static class ForceCastAnimationEngineTests
         });
         if (dies || lethal) ObjectPlugin.SetCurrentHitPoints(caster, 1);
 
-        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 2.5f);
+        var frames = await cast.StartAndWatch(FeatType.ThrowLightsaber1, 2.5f, EarlyInCast, !dropWindup ? null : () =>
+        {
+            NamedAnimation.TrackWindup(caster, null);
+            NamedAnimation.ReleaseForNativePlayback(caster);
+        });
         ctx.AssertEqual(dies, GetIsDead(caster), "The caster is dead");
         ctx.AssertEqual(!dies, Ability.IsIncapacitated(caster), "The caster is knocked down");
         cast.AssertNeverPlays(frames, cast.SaberThrow, "The reaction erases the throw");
+        var after = frames.Where(frame => frame.Seconds >= CastSeconds + Settled).ToList();
+        ctx.Assert(after.Count > 0 && after.All(frame => !frame.AnimationQueued), $"No throw waits in the queue: {Describe(frames)}");
+        ctx.Assert(frames[^1].Animation != cast.Carrier, $"The windup is over: {Describe(frames)}");
         ctx.Assert(!frames[^1].Owned && frames[^1].Clip == "" && frames[^1].Hold == "/", $"Nothing stays mapped: {Describe(frames)}");
 
         await ctx.ExecuteInCreatureContextAsync(caster, () =>
@@ -448,10 +464,11 @@ public static class ForceCastAnimationEngineTests
     {
         var changes = new List<Frame>();
         foreach (var frame in frames)
-            if (changes.Count == 0 || changes[^1].Animation != frame.Animation || changes[^1].Owned != frame.Owned || changes[^1].Casting != frame.Casting)
+            if (changes.Count == 0 || changes[^1].Animation != frame.Animation || changes[^1].Owned != frame.Owned || changes[^1].Casting != frame.Casting ||
+                changes[^1].AnimationQueued != frame.AnimationQueued)
                 changes.Add(frame);
         return string.Join(", ", changes.Select(frame =>
-            $"{frame.Seconds:0.00}s anim {frame.Animation}{(frame.Owned ? " owned" : "")}{(frame.Casting ? " casting" : "")}"));
+            $"{frame.Seconds:0.00}s anim {frame.Animation}{(frame.Owned ? " owned" : "")}{(frame.Casting ? " casting" : "")}{(frame.AnimationQueued ? " queued" : "")}"));
     }
 
     private static async Task PlayerCast(EngineTestContext ctx, Func<Cast, Task> test, int throwRank = 1)
@@ -572,6 +589,16 @@ public static class ForceCastAnimationEngineTests
     private static string ReadClip(uint creature, string source = NamedAnimationPlayback.LoopSource) => WeaponAttackAnimation.ReadAnimationReplacements(
         NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject()).GetValueOrDefault(source, "");
 
+    /// <summary>Whether the action queue holds an animation, playing or waiting.</summary>
+    private static bool HasQueuedAnimation(uint creature)
+    {
+        const uint playAnimationAction = 6;
+        var actions = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject().m_lQueuedActions;
+        for (var node = actions.GetHeadPos(); node != null; node = node.pNext)
+            if (actions.GetAtPos(node).m_nActionId == playAnimationAction) return true;
+        return false;
+    }
+
     private static string ReadHolds(uint creature) =>
         $"{ReadClip(creature, NamedAnimationPlayback.RifleHoldSource)}/{ReadClip(creature, NamedAnimationPlayback.ShoulderHoldSource)}";
 
@@ -579,7 +606,7 @@ public static class ForceCastAnimationEngineTests
     /// <param name="Owned">A started playback still owns the creature.</param>
     /// <param name="Clip">The clip mapped onto the carrier's loop.</param>
     /// <param name="Hold">What the rifle and the shoulder hold are mapped to.</param>
-    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip, string Hold, bool InCombat);
+    private readonly record struct Frame(float Seconds, int Animation, bool Owned, bool Casting, string Clip, string Hold, bool InCombat, bool AnimationQueued);
 
     private sealed class Cast
     {
@@ -639,7 +666,7 @@ public static class ForceCastAnimationEngineTests
                 var token = GetLocalString(Actor, PlaybackToken);
                 frames.Add(new Frame(elapsed, ReadAnimation(Actor), token != "" && !token.StartsWith("ending:"),
                     UsePerkFeat.GetActiveAbilityActivationId(Actor) != string.Empty, ReadClip(Actor),
-                    ReadHolds(Actor), GetIsInCombat(Actor)));
+                    ReadHolds(Actor), GetIsInCombat(Actor), HasQueuedAnimation(Actor)));
                 if (disturb != null && elapsed >= disturbAt)
                 {
                     Context.Assert(frames[^1].Casting, "The cast is still running when it is disturbed");

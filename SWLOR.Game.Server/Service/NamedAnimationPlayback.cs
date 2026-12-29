@@ -307,6 +307,9 @@ public sealed class NamedAnimationPlayback
         else _windupTokens[creature] = token;
     }
 
+    /// <summary>The token of the tracked windup, or null. A newer playback may already have replaced it.</summary>
+    public string GetWindup(uint creature) => _windupTokens.GetValueOrDefault(creature);
+
     private bool IsTrackedWindup(uint creature, string token) => IsPlayback(_windupTokens, creature, token);
 
     private static bool IsPlayback(Dictionary<uint, string> tokens, uint creature, string token) =>

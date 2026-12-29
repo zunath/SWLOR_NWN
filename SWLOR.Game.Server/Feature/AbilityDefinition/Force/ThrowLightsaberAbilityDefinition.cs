@@ -158,11 +158,21 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         /// <param name="dealtDamage">Read when the assigned command runs, after the calling script has resolved every hit.</param>
         private static void PlayThrowLightsaberAnimation(uint activator, Func<bool> dealtDamage)
         {
-            // The windup is paced far past the cast, and would hold the queued throw until it ran out.
-            // Damage puts the caster in combat, which takes a two-handed weapon off the shoulder. A miss does not, and the
-            // throw would leave from there, over the caster's head.
-            AssignCommand(activator, () => NamedAnimation.ReplaceWindup(
-                activator, () => ActionPlayAnimation(Animation.SaberThrow, 2), dealtDamage() ? 0f : ThrowSeconds));
+            AssignCommand(activator, () =>
+            {
+                // A target's reaction can knock the caster down before this runs. A queued throw could then play later.
+                if (GetIsDead(activator) || GetCurrentHitPoints(activator) <= 0 || Ability.IsIncapacitated(activator))
+                {
+                    NamedAnimation.EndWindup(activator);
+                    return;
+                }
+
+                // The windup is paced far past the cast, and would hold the queued throw until it ran out.
+                // Damage puts the caster in combat, which takes a two-handed weapon off the shoulder. A miss does not, and
+                // the throw would leave from there, over the caster's head.
+                NamedAnimation.ReplaceWindup(
+                    activator, () => ActionPlayAnimation(Animation.SaberThrow, 2), dealtDamage() ? 0f : ThrowSeconds);
+            });
         }
 
         private static IEnumerable<uint> GetPathTargets(

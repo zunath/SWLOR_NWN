@@ -205,6 +205,8 @@ public class ForceAbilityAnimationTests
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
         source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), dealtDamage\(\) \? 0f : ThrowSeconds\)",
             "the windup outlasts the cast and would hold the queued throw");
+        source.Should().MatchRegex(@"if \(GetIsDead\(activator\) \|\| GetCurrentHitPoints\(activator\) <= 0 \|\| Ability\.IsIncapacitated\(activator\)\)\s*\{\s*NamedAnimation\.EndWindup\(activator\);\s*return;",
+            "a caster whom a target's reaction has already knocked down must not throw later");
         source.IndexOf("PlayThrowLightsaberAnimation(activator, () => dealtDamage);", impact, StringComparison.Ordinal)
             .Should().BeInRange(impact, source.IndexOf("Ability.ApplyCombatImpact(", impact, StringComparison.Ordinal),
                 "damage that a target's reaction returns to the caster lands after the throw");

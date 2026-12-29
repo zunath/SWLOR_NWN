@@ -309,6 +309,29 @@ public class NamedAnimationPlaybackTests
         releases.Should().Be(0, "no ready pose may come between the windup and the throw");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AWindupThatNothingFollowsEndsWithoutTouchingTheQueue(bool replaced)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0; var order = new List<string>();
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        playback.GetWindup(1).Should().BeNull();
+        var windup = playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
+        playback.TrackWindup(1, windup);
+        var other = replaced ? playback.Begin(1, new AnimationClip("sw_other", 2), 5) : null;
+        runtime.Actions.Enqueue(() => order.Add("move"));
+
+        playback.StopKeepingQueue(1, playback.GetWindup(1)).Should().Be(!replaced);
+
+        runtime.LeadingAnimation.Should().Be(replaced, "only the windup itself may be ended");
+        playback.IsCurrent(1, windup).Should().BeFalse();
+        if (replaced) playback.IsCurrent(1, other).Should().BeTrue();
+        releases.Should().Be(0, "a ready pose would erase the queued action");
+        runtime.RunActions();
+        order.Should().Equal("move");
+        runtime.ClearedActions.Should().Be(0);
+    }
+
     [Test] public void TheThrowLeavesAnAnimationThatReplacedTheWindup()
     {
         var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);

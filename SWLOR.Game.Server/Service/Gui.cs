@@ -164,7 +164,7 @@ namespace SWLOR.Game.Server.Service
                 if (IsWindowOpen(player, type))
                 {
                     var window = GetPlayerWindow(player, type);
-                    dbPlayer.WindowGeometries[type] = window.ViewModel.Geometry;
+                    dbPlayer.WindowGeometries[type] = window.ViewModel.GeometryToSave;
                 }
             }
 
@@ -215,7 +215,7 @@ namespace SWLOR.Game.Server.Service
             DelayCommand(GeometrySaveDebounceSeconds, () =>
             {
                 _pendingGeometrySaves.Remove(key);
-                SaveWindowGeometry(playerId, windowType, playerWindow.ViewModel.Geometry);
+                SaveWindowGeometry(playerId, windowType, playerWindow.ViewModel.GeometryToSave);
             });
         }
 
@@ -275,7 +275,7 @@ namespace SWLOR.Game.Server.Service
             {
                 if (eventType == "close")
                 {
-                    SaveWindowGeometry(playerId, windowType, viewModel.Geometry);
+                    SaveWindowGeometry(playerId, windowType, viewModel.GeometryToSave);
                 }
                 return;
             }
@@ -311,7 +311,7 @@ namespace SWLOR.Game.Server.Service
             // If the window was closed, save its geometry
             if (eventType == "close")
             {
-                SaveWindowGeometry(playerId, windowType, viewModel.Geometry);
+                SaveWindowGeometry(playerId, windowType, viewModel.GeometryToSave);
             }
         }
 
@@ -500,7 +500,7 @@ namespace SWLOR.Game.Server.Service
                 !windows.TryGetValue(type, out var playerWindow))
                 return;
 
-            var geometry = playerWindow.ViewModel.Geometry;
+            var geometry = playerWindow.ViewModel.GeometryToSave;
             playerWindow.WindowToken = 0;
             try
             {

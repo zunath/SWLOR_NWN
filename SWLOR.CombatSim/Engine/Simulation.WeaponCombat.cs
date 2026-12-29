@@ -160,8 +160,9 @@ public sealed partial class Simulation
         {
             caster.Weapon.Count("KnockdownsApplied");
             caster.Weapon.Count("DazesConverted");
-            // The daze held this swing until its own end; the shorter knockdown releases it sooner.
-            target.NextAttackAt = Math.Min(target.NextAttackAt, control.KnockdownUntil);
+            // The daze left the target swinging; the knockdown stops it like any other.
+            target.NextAttackAt = Math.Max(target.NextAttackAt, control.KnockdownUntil);
+            CancelQueuedWeaponAbility(target);
         }
         else caster.Weapon.Count("KnockdownsResisted");
     }
@@ -177,7 +178,7 @@ public sealed partial class Simulation
 
     private static int MobilityResistance(Combatant target) => target.Spec.WeaponCombat.MobilityResistance + target.Weapon.Stat(StatType.MobilityResistance);
 
-    /// <summary>Applies a Dazed or Knockdown status (native EffectDazed or EffectKnockdown); null for any other status type.</summary>
+    /// <summary>Applies a Dazed or Knockdown status (native EffectDazed or EffectKnockdown); null for any other status type. One that lands also cancels the target's queued weapon ability.</summary>
     private bool? TryApplyControl(Combatant caster, Combatant target, IStatusEffect status, int seconds, int outgoing, bool pvp)
     {
         var control = target.Weapon.Control;
@@ -188,7 +189,7 @@ public sealed partial class Simulation
             if (control.TryDaze(_now, duration))
             {
                 caster.Weapon.Count("DazesApplied");
-                target.NextAttackAt = Math.Max(target.NextAttackAt, control.DazedUntil);
+                CancelQueuedWeaponAbility(target);
                 return true;
             }
             caster.Weapon.Count("DazesResisted");
@@ -201,6 +202,7 @@ public sealed partial class Simulation
             {
                 caster.Weapon.Count("KnockdownsApplied");
                 target.NextAttackAt = Math.Max(target.NextAttackAt, control.KnockdownUntil);
+                CancelQueuedWeaponAbility(target);
                 return true;
             }
             caster.Weapon.Count("KnockdownsResisted");

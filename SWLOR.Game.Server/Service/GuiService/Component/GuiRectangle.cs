@@ -34,6 +34,22 @@ namespace SWLOR.Game.Server.Service.GuiService.Component
         }
 
         /// <summary>
+        /// Returns a separate rectangle with the same position and size.
+        /// </summary>
+        public GuiRectangle Copy()
+        {
+            return new GuiRectangle(X, Y, Width, Height);
+        }
+
+        /// <summary>
+        /// Whether another rectangle has the same position and size.
+        /// </summary>
+        public bool HasSameBounds(GuiRectangle other)
+        {
+            return X == other.X && Y == other.Y && Width == other.Width && Height == other.Height;
+        }
+
+        /// <summary>
         /// Converts the rectangle to a Json object readable by NWN.
         /// </summary>
         /// <returns>Json representing the rectangle</returns>

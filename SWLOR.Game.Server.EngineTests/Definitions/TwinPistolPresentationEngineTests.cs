@@ -40,41 +40,51 @@ public static class TwinPistolPresentationEngineTests
                 PairedRangedPresentation.Prepare(actor);
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount, CountMuzzles(ctx.Arena),
                     "Repeated preparation keeps one bounded actor-owned pool");
-                var right = Right(actor);
+                var mainMuzzle = PairedRangedPresentation.GetMuzzle(actor, false);
+                var companionMuzzle = PairedRangedPresentation.GetMuzzle(actor, true);
+                ctx.Assert(NumericsVector3.Dot(mainMuzzle - companionMuzzle, Right(actor)) > .04f,
+                    "The main barrel is to the right of the companion's");
                 foreach (var source in GetMuzzleSources(ctx.Arena))
                     parked[source] = GetPosition(source);
                 ctx.Assert(parked.Values.All(position => position.Z - GetPosition(actor).Z > 1f),
                     "Every source starts at a muzzle instead of the actor's feet");
-                ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2, parked.Values.Count(position =>
-                        NumericsVector3.Dot(position - GetPosition(actor), right) > .1f),
-                    "Half of the sources wait at the right barrel");
-                ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2, parked.Values.Count(position =>
-                        NumericsVector3.Dot(position - GetPosition(actor), right) < -.1f),
-                    "Half of the sources wait at the left barrel");
+                ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2,
+                    parked.Values.Count(position => At(position, mainMuzzle)), "Half of the sources wait at the right barrel");
+                ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount / 2,
+                    parked.Values.Count(position => At(position, companionMuzzle)), "Half of the sources wait at the left barrel");
             });
             await ctx.DelaySecondsAsync(.3f);
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 var targetHP = GetCurrentHitPoints(target);
-                for (var shot = 0; shot < 3; shot++)
-                {
-                    PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, main, true);
-                    PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, companion, false);
-                }
-                ctx.Assert(parked.All(source => NumericsVector3.Distance(source.Value, GetPosition(source.Key)) < .001f),
-                    "Both hands fire from sources already waiting at their barrels without moving them");
+                // Each hand fires on its own. A source in flight stays put while the free ones are parked elsewhere,
+                // so the ones left behind show which barrel that hand fired from.
+                FireAndMove(false, main, 3);
+                FireAndMove(true, companion, 6);
 
-                // Moving the actor leaves the six in-flight sources in place and parks the free ones at the new barrels.
-                ObjectPlugin.SetPosition(actor, GetPosition(actor) + new NumericsVector3(0f, 3f, 0f));
-                PairedRangedPresentation.Park(actor);
-                var right = Right(actor);
-                var moved = parked.Where(source => NumericsVector3.Distance(source.Value, GetPosition(source.Key)) > .001f).ToArray();
-                ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount - 6, moved.Length,
-                    "Parking moves only the sources that are not carrying a projectile");
-                ctx.Assert(moved.All(source => GetPosition(source.Key).Z - GetPosition(actor).Z > 1f &&
-                        MathF.Abs(NumericsVector3.Dot(GetPosition(source.Key) - GetPosition(actor), right)) > .1f &&
-                        NumericsVector3.Distance(GetPosition(source.Key), GetPosition(actor)) < 2.5f),
-                    "Parked sources wait at the moved actor's barrels");
+                void FireAndMove(bool companionHand, uint weapon, int inFlight)
+                {
+                    var before = parked.Keys.ToDictionary(source => source, GetPosition);
+                    var muzzle = PairedRangedPresentation.GetMuzzle(actor, companionHand);
+                    var hand = companionHand ? "companion" : "main hand";
+                    for (var shot = 0; shot < 3; shot++)
+                        PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, weapon, shot % 2 == 0);
+                    ctx.Assert(before.All(source => At(source.Value, GetPosition(source.Key))),
+                        $"The {hand} fires from sources already waiting at its barrel without moving them");
+
+                    ObjectPlugin.SetPosition(actor, GetPosition(actor) + new NumericsVector3(0f, 3f, 0f));
+                    PairedRangedPresentation.Park(actor);
+                    var still = before.Where(source => At(source.Value, GetPosition(source.Key))).ToArray();
+                    ctx.AssertEqual(inFlight, still.Length, "Parking moves only the sources that are not carrying a projectile");
+                    ctx.AssertEqual(3, still.Count(source => At(source.Value, muzzle)),
+                        $"All three {hand} bolts left from the {hand} barrel");
+                    ctx.AssertEqual(companionHand ? 5 : 8, before.Keys.Count(source =>
+                            At(GetPosition(source), PairedRangedPresentation.GetMuzzle(actor, true))),
+                        "Every free companion source waits at the moved actor's left barrel");
+                    ctx.AssertEqual(5, before.Keys.Count(source =>
+                            At(GetPosition(source), PairedRangedPresentation.GetMuzzle(actor, false))),
+                        "Every free main-hand source waits at the moved actor's right barrel");
+                }
 
                 for (var shot = 0; shot < 32; shot++)
                     PairedRangedPresentation.OnCompanionLaunch(actor, target, shot % 2 == 0);
@@ -96,6 +106,9 @@ public static class TwinPistolPresentationEngineTests
         }
         finally { PairedRangedPresentation.Release(actor); }
     }
+
+    private static bool At(NumericsVector3 position, NumericsVector3 point) =>
+        NumericsVector3.Distance(position, point) < .002f;
 
     private static NumericsVector3 Right(uint actor)
     {

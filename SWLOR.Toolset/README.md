@@ -126,9 +126,10 @@ headless Avalonia view checks. These test references do not change the productio
 ## How it finds data
 
 1. **Module root** — from `%LOCALAPPDATA%/SWLOR.Toolset/settings.json` on Windows or `~/.local/share/SWLOR.Toolset/settings.json` on Linux (`XDG_DATA_HOME` applies), or auto-detected from the
-   repo layout. A valid root contains `are/` and `utc/` subfolders. If neither gives a folder that
-   exists, the workspace window opens before the editor so you can create or open one. The saved root wins over
-   auto-detection, and installed and source builds share this file: a source build opens the root
+   repo layout. A valid root contains `are/` and `utc/` subfolders. Auto-detection runs only when
+   no root is saved. If the saved root was moved or deleted, or nothing is saved and auto-detection
+   finds nothing, the workspace window opens before the editor; create a workspace there, or open
+   one or a checkout's `Module` folder. Installed and source builds share this file: a source build opens the root
    saved last (a workspace created earlier, or another checkout's `Module/`) rather than its own
    checkout's `Module/`, and edits there stay out of this checkout's Git. To edit the checkout, use **File → Workspaces → Open existing workspace**, select the
    checkout's `Module` folder, and reopen. That only changes where later saves go and copies

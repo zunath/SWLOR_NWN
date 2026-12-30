@@ -397,7 +397,6 @@ namespace SWLOR.Game.Server.Feature
         /// <param name="player">The player to receive the starting items.</param>
         private static void GiveStartingItems(uint player)
         {
-            var race = GetRacialType(player);
             uint CreateStarterItem(string resref)
             {
                 var created = CreateItemOnObject(resref, player);
@@ -405,22 +404,18 @@ namespace SWLOR.Game.Server.Feature
                     throw new InvalidOperationException($"The starting item {resref} could not be created.");
                 return created;
             }
-            var item = CreateStarterItem("survival_knife");
-            SetName(item, "Survival Knife");
-            SetItemCursedFlag(item, true);
 
-            item = CreateStarterItem("fresh_bread");
-            SetItemCursedFlag(item, true);
-
-            var clothes = race == RacialType.Droid ? "dlarproto" :
-                GetGender(player) == Gender.Female ? "traveler_f" : "traveler_m";
-            item = CreateStarterItem(clothes);
-            if (race != RacialType.Droid)
-                SetName(item, "Traveler's Clothes");
-            CreaturePlugin.RunEquip(player, item, InventorySlot.Chest);
-            if (GetItemInSlot(InventorySlot.Chest, player) != item)
-                throw new InvalidOperationException("The starting outfit could not be equipped.");
-
+            var race = GetRacialType(player);
+            if (race != RacialType.Wookiee && race != RacialType.Ewok)
+            {
+                var clothes = race == RacialType.Droid ? "dlarproto" : "traveler";
+                var item = CreateStarterItem(clothes);
+                CreaturePlugin.RunEquip(player, item, InventorySlot.Chest);
+                if (GetItemInSlot(InventorySlot.Chest, player) != item)
+                    throw new InvalidOperationException("The starting outfit could not be equipped.");
+            }
+            
+            CreateStarterItem("fresh_bread");
             GiveGoldToCreature(player, 200);
         }
 

@@ -936,12 +936,7 @@ namespace SWLOR.Game.Server.Service
             // Droids
             else if (Droid.IsDroid(creature))
             {
-                var controller = Droid.GetControllerItem(creature);
-                var droidDetails = Droid.LoadDroidItemPropertyDetails(controller);
-
-                return droidDetails.Perks.TryGetValue(perkType, out var droidPerkLevel)
-                    ? droidPerkLevel
-                    : 0;
+                return Droid.GetPerkLevel(creature, perkType);
             }
             // Beasts
             else if (BeastMastery.IsPlayerBeast(creature))

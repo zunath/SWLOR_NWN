@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Service.BeastMasteryService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.LootService;
@@ -279,6 +280,8 @@ namespace SWLOR.Game.Server.Service
         {
             var self = OBJECT_SELF;
             SetIsDestroyable(false);
+            // Remove DM spawned tag so that the creature cannot be saved in this state.
+            DMActions.ClearDMSpawnedObject(self);
             // Set display of health status to perma-dead
             CreaturePlugin.OverrideDamageLevel(self, 6);
 

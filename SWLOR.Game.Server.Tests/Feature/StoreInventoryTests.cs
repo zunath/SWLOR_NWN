@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.SkillService;
@@ -180,6 +181,27 @@ public class StoreInventoryTests
         }
         JsonElement.DeepEquals(placedItem.GetProperty("PropertiesList"),
             itemBlueprint.RootElement.GetProperty("PropertiesList")).Should().BeTrue();
+    }
+
+    [Test]
+    public void VelesVendingMachine_BuysNothingFromPlayers()
+    {
+        var root = FindRepositoryRoot();
+        using var area = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "git", "veles_exterior.git.json")));
+        using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", "czerkasodas.utm.json")));
+        var placed = area.RootElement.GetProperty("StoreList").GetProperty("value").EnumerateArray()
+            .Single(store => GetWrappedString(store, "Tag") == "czerka_soda");
+
+        using var scope = new AssertionScope();
+        foreach (var (name, store) in new[] { ("blueprint", blueprint.RootElement), ("placed copy", placed) })
+        {
+            // A block list misses every base item nobody listed. A buy-only list refuses everything outside it,
+            // and gold is never an inventory item, so a gold-only list buys nothing.
+            TryGetWrappedArray(store, "WillOnlyBuy", out var buyOnly).Should().BeTrue();
+            buyOnly.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).Should()
+                .Equal(new[] { (int)BaseItem.Gold }, $"the vending machine {name} must refuse every player item");
+            GetWrappedInt(store, "MarkUp").Should().Be(100, $"the vending machine {name} must keep its selling prices");
+        }
     }
 
     [Test]

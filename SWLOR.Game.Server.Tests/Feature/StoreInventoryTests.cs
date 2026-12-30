@@ -183,30 +183,51 @@ public class StoreInventoryTests
             itemBlueprint.RootElement.GetProperty("PropertiesList")).Should().BeTrue();
     }
 
-    [Test]
-    public void VelesVendingMachine_BuysNothingFromPlayers()
+    [TestCase("czerkasodas", "veles_exterior")]
+    [TestCase("dwellerwater", "dan_kinrathcave")]
+    [TestCase("snackvendor", "veles_exterior", "veles_tradecon")]
+    public void FoodShops_BuyNothingFromPlayers(string resref, params string[] areas)
     {
         var root = FindRepositoryRoot();
-        using var area = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "git", "veles_exterior.git.json")));
-        using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", "czerkasodas.utm.json")));
-        var placed = area.RootElement.GetProperty("StoreList").GetProperty("value").EnumerateArray()
-            .Single(store => GetWrappedString(store, "Tag") == "czerka_soda");
-
         using var scope = new AssertionScope();
-        foreach (var (name, store) in new[] { ("blueprint", blueprint.RootElement), ("placed copy", placed) })
+
+        using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", $"{resref}.utm.json")));
+        AssertBuysNothing(blueprint.RootElement, $"the {resref} blueprint");
+
+        var foundAreas = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "Module", "git"), "*.git.json"))
         {
-            // A block list misses every base item nobody listed. A buy-only list refuses everything outside it,
-            // and gold is never an inventory item, so a gold-only list buys nothing.
-            // The engine drops the buy-only list when the store also has a block list, so that one must stay empty.
-            TryGetWrappedArray(store, "WillOnlyBuy", out var buyOnly).Should().BeTrue();
-            buyOnly.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).Should()
-                .Equal(new[] { (int)BaseItem.Gold }, $"the vending machine {name} must refuse every player item");
-            if (TryGetWrappedArray(store, "WillNotBuy", out var blocked))
-                blocked.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).Should()
-                    .BeEmpty($"the vending machine {name} must not have a block list, which makes the engine ignore the buy-only list");
-            GetWrappedInt(store, "MarkUp").Should().Be(100, $"the vending machine {name} must keep its selling prices");
+            using var document = JsonDocument.Parse(File.ReadAllText(file));
+            if (!TryGetWrappedArray(document.RootElement, "StoreList", out var stores))
+                continue;
+
+            var area = Path.GetFileName(file).Replace(".git.json", "", StringComparison.OrdinalIgnoreCase);
+            foreach (var store in stores.EnumerateArray().Where(store => GetWrappedString(store, "ResRef") == resref))
+            {
+                foundAreas.Add(area);
+                AssertBuysNothing(store, $"the {resref} store placed in {area}");
+            }
         }
+
+        foundAreas.Should().Contain(areas, $"the placed copies of {resref} must be checked");
     }
+
+    private static void AssertBuysNothing(JsonElement store, string name)
+    {
+        // A block list misses every base item nobody listed. A buy-only list refuses everything outside it,
+        // and gold is never an inventory item, so a gold-only list buys nothing.
+        // The engine drops the buy-only list when the store also has a block list, so that one must stay empty.
+        ReadBaseItems(store, "WillOnlyBuy").Should()
+            .Equal(new[] { (int)BaseItem.Gold }, $"{name} must refuse every player item");
+        ReadBaseItems(store, "WillNotBuy").Should()
+            .BeEmpty($"{name} must not have a block list, which makes the engine ignore the buy-only list");
+        GetWrappedInt(store, "MarkUp").Should().Be(100, $"{name} must keep its selling prices");
+    }
+
+    private static int[] ReadBaseItems(JsonElement store, string list) =>
+        TryGetWrappedArray(store, list, out var entries)
+            ? entries.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).ToArray()
+            : Array.Empty<int>();
 
     [Test]
     public void VelesOutfitters_SellTheCompleteAccessoryInventory()

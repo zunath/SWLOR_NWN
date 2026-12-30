@@ -15,6 +15,9 @@ public interface INamedAnimationRuntime
     /// <summary>Ends the animation at the head of the action queue, keeping the actions behind it. False when another action leads.</summary>
     bool EndLeadingAnimation(uint creature);
     void MoveQueuedAnimationToFront(uint creature);
+    /// <summary>Queues the brief animation that makes the client drop the weapon's carrying hold.</summary>
+    void QueueHoldRemoval(uint creature);
+    bool HasActions(uint creature);
     /// <summary>True when anything is queued besides an animation at the head.</summary>
     bool HasOtherActions(uint creature);
     void Schedule(float seconds, Action callback);

@@ -199,12 +199,17 @@ public class ForceAbilityAnimationTests
 
         var source = ReadForceSource("ThrowLightsaber");
         var impact = source.IndexOf("private static void ApplyThrowLightsaber(", StringComparison.Ordinal);
-        source.IndexOf("PlayThrowLightsaberAnimation(activator, target, targetLocation);", impact, StringComparison.Ordinal)
+        source.IndexOf("FaceThrowLine(activator, target, targetLocation);", impact, StringComparison.Ordinal)
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
-        source.Should().Contain("NamedAnimation.ReplaceWindup(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2))",
+        source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), dealtDamage\(\) \? 0f : ThrowSeconds\)",
             "the windup outlasts the cast and would hold the queued throw");
+        source.Should().MatchRegex(@"if \(GetIsDead\(activator\) \|\| GetCurrentHitPoints\(activator\) <= 0 \|\| Ability\.IsIncapacitated\(activator\)\)\s*\{\s*NamedAnimation\.EndWindup\(activator\);\s*return;",
+            "a caster whom a target's reaction has already knocked down must not throw later");
+        source.IndexOf("PlayThrowLightsaberAnimation(activator, () => dealtDamage);", impact, StringComparison.Ordinal)
+            .Should().BeInRange(impact, source.IndexOf("Ability.ApplyCombatImpact(", impact, StringComparison.Ordinal),
+                "damage that a target's reaction returns to the caster lands after the throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)

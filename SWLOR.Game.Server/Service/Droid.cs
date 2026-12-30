@@ -25,6 +25,8 @@ namespace SWLOR.Game.Server.Service
     {
         private static readonly Dictionary<int, int> _levelsByTier = new();
         private static readonly Dictionary<DroidPersonalityType, IDroidPersonality> _droidPersonalities = new();
+        // Details of summoned droids by controller. Combat reads them hundreds of times a frame.
+        private static readonly Dictionary<uint, DroidItemPropertyDetails> _summonedDetails = new();
 
         public const string DroidResref = "pc_droid";
         public const string DroidControlItemResref = "droid_control";
@@ -308,6 +310,50 @@ namespace SWLOR.Game.Server.Service
         {
             SaveItemSnapshot(OBJECT_SELF);
         }
+
+        /// <summary>
+        /// Gets the level of a perk a summoned droid's active instructions grant, or 0 if it has none.
+        /// </summary>
+        public static int GetPerkLevel(uint droid, PerkType perkType)
+        {
+            var details = GetSummonedDetails(droid);
+            return details != null && details.Perks.TryGetValue(perkType, out var level) ? level : 0;
+        }
+
+        /// <summary>
+        /// Gets a summoned droid's rank in a skill, or 0 if it has none.
+        /// </summary>
+        public static int GetSkillRank(uint droid, SkillType skillType)
+        {
+            var details = GetSummonedDetails(droid);
+            return details != null && details.Skills.TryGetValue(skillType, out var rank) ? rank : 0;
+        }
+
+        /// <summary>
+        /// Reads a summoned droid's controller once and keeps the result until <see cref="RefreshDetails"/>.
+        /// Reading it parses the whole record, including every item the droid wears and carries.
+        /// </summary>
+        private static DroidItemPropertyDetails GetSummonedDetails(uint droid)
+        {
+            var controller = GetControllerItem(droid);
+            if (!GetIsObjectValid(controller))
+                return null;
+
+            if (!_summonedDetails.TryGetValue(controller, out var details))
+            {
+                details = LoadDroidItemPropertyDetails(controller);
+                _summonedDetails[controller] = details;
+            }
+
+            return details;
+        }
+
+        /// <summary>
+        /// Makes the next lookup read the controller again. Call after changing a controller's item properties or
+        /// saved record any other way than <see cref="SaveConstructedDroid"/>.
+        /// </summary>
+        /// <returns>True if an earlier read was still kept.</returns>
+        public static bool RefreshDetails(uint controller) => _summonedDetails.Remove(controller);
 
         /// <summary>
         /// Loads item property details from a droid's controller item.
@@ -627,6 +673,7 @@ namespace SWLOR.Game.Server.Service
                 Gui.CloseWindow(player, GuiWindowType.DroidAI, player);
             }
 
+            RefreshDetails(controller);
             var details = LoadDroidItemPropertyDetails(controller);
 
             var droid = CreateObject(ObjectType.Creature, DroidResref, GetLocation(player), true);
@@ -925,6 +972,7 @@ namespace SWLOR.Game.Server.Service
         private static void ClearTemporaryData(uint player, uint droid)
         {
             var item = GetControllerItem(droid);
+            RefreshDetails(item);
             SetItemCursedFlag(item, false);
 
             DeleteLocalObject(player, DroidObjectVariable);
@@ -1264,6 +1312,7 @@ namespace SWLOR.Game.Server.Service
         {
             var serialized = JsonConvert.SerializeObject(constructedDroid);
             SetLocalString(controller, ConstructedDroidVariable, serialized);
+            RefreshDetails(controller);
         }
 
         public static void SaveInstructions(uint controller, ConstructedDroid constructedDroid)

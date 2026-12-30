@@ -547,6 +547,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                     value = value.Trim();
 
                     SetLocalString(target, variableName, value);
+                    // The variable may be a summoned droid's record on its controller.
+                    Droid.RefreshDetails(target);
 
                     SendMessageToPC(user, "Local string set: " + variableName + " = " + value);
                 });

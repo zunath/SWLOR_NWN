@@ -26,7 +26,6 @@ public class CreatureSkillRankTests
             public enum SkillType { Invalid, Gathering, Devices }
             public sealed class PlayerSkill { public int Rank; }
             public sealed class Player { public Dictionary<SkillType, PlayerSkill> Skills = new(); }
-            public sealed class DroidDetails { public Dictionary<SkillType, int> Skills = new(); }
 
             public static class DB
             {
@@ -37,8 +36,7 @@ public class CreatureSkillRankTests
             public static class Droid
             {
                 public static bool IsDroid(uint creature) => false;
-                public static uint GetControllerItem(uint creature) => OBJECT_INVALID;
-                public static DroidDetails LoadDroidItemPropertyDetails(uint controller) => new();
+                public static int GetSkillRank(uint droid, SkillType skillType) => 0;
             }
 
             public static class Skill

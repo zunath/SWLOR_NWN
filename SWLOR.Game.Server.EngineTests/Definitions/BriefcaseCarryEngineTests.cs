@@ -127,8 +127,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.DelaySecondsAsync(PerformanceAnimations.GetOpeningClip(session.Kind, session.InstrumentFamily).Duration + 1f);
                 AssertCarried(ctx, player, "The end of the opening clip leaves the briefcase alone");
 
-                Performance.EndPerformance(player, PerformanceEndReason.InstrumentRemoved);
-                await ctx.DelaySecondsAsync(3f);
+                // The Stop button still works before that beat. A bow would hold the case like the microphone.
+                await ctx.ExecuteInCreatureContextAsync(player, () =>
+                {
+                    ctx.AssertEqual(ActionType.Invalid, GetCurrentAction(player), "The singer stands idle, ready to bow");
+                    Performance.EndPerformance(player, PerformanceEndReason.Stopped);
+                    AssertCarried(ctx, player, "Stopping leaves the briefcase alone");
+                });
+                await ctx.DelaySecondsAsync(AuthoredAnimation.PerformanceBow.Duration + 2f);
                 AssertCarried(ctx, player, "The end of the performance leaves the briefcase alone");
             }
             finally

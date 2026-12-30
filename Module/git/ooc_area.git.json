@@ -22607,233 +22607,6 @@
         },
         "Appearance": {
           "type": "dword",
-          "value": 30826
-        },
-        "AutoRemoveKey": {
-          "type": "byte",
-          "value": 0
-        },
-        "Bearing": {
-          "type": "float",
-          "value": 1.579998850822449
-        },
-        "BodyBag": {
-          "type": "byte",
-          "value": 0
-        },
-        "CloseLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Conversation": {
-          "type": "resref",
-          "value": ""
-        },
-        "CurrentHP": {
-          "type": "short",
-          "value": 10
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "Welcome to Star Wars: Echoes of War!\n\nFirst and foremost, a massive thank you to Zunath for making the original Star Wars: Legends of the Old Republic an Open Source Project. Community Collaboration is what keeps NWN alive.\n\nIf you're new to how the systems on this server differ to regular NNW, please press 'B' to open your player guide.\n\n The differences between SWLOR and this server are at present purely narrative and design philosophy focused, with more specific details located in our Discord. We have already changed some areas to fit our lore, and this is an evolving process, so you should expect changes to continue into the future. Please also note that we're a very small team that primarily just loves Star Wars and loves RP, and so our dev cycle is bound to be far less structured then that of the original server. We're here to have fun and tell good stories, so if you are too, you'll fit right in!\n\nHere are a few quick things you should know:\n\n1. Press 'C' to open your character sheet to access important options.\n\n2. You can purchase some starting items from the vendor in the Northern part of this area.\n\n3. You can customize your character appearance from the 'Appearance' button on your character sheet.\n\n4. /help will print out a useful list of commands in your combat log.\n\n5. We log ALL chat messages, including tells, to our database for auditing purposes. By continuing to play here you agree to allow your conversations to be stored.\n\n6. Until you name another player, you see their grey Public Description.\n\nType /name <label>, then click another player, to save a private name or nickname that only you can see. Example: /name Mira\n\nTo set your own grey Public Description,  type /name <description>, then click on yourself. Example: /name A Weathered Human\n\nType /introduce <name> or /me <name> to offer a name or alias to visible players within 20m. Example: /introduce Mira\n\nUse /introductions or /intro to review offered names and choose Remember or Dismiss. An introduction saves no name until the recipient chooses Remember.\n\nIf you need further help, don't hesitate to ask in Discord.\n\nMay the Force be with you!\r\n"
-          }
-        },
-        "DisarmDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Faction": {
-          "type": "dword",
-          "value": 1
-        },
-        "Fort": {
-          "type": "byte",
-          "value": 5
-        },
-        "Hardness": {
-          "type": "byte",
-          "value": 5
-        },
-        "HasInventory": {
-          "type": "byte",
-          "value": 0
-        },
-        "HP": {
-          "type": "short",
-          "value": 10
-        },
-        "Interruptable": {
-          "type": "byte",
-          "value": 1
-        },
-        "KeyName": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "KeyRequired": {
-          "type": "byte",
-          "value": 0
-        },
-        "Lockable": {
-          "type": "byte",
-          "value": 1
-        },
-        "Locked": {
-          "type": "byte",
-          "value": 0
-        },
-        "LocName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "Important Information"
-          }
-        },
-        "OnClick": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnClosed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDamaged": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDeath": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDisarm": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnHeartbeat": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnInvDisturbed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnLock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnMeleeAttacked": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnOpen": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnSpellCastAt": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnTrapTriggered": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUnlock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUsed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUserDefined": {
-          "type": "resref",
-          "value": ""
-        },
-        "OpenLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Plot": {
-          "type": "byte",
-          "value": 1
-        },
-        "PortraitId": {
-          "type": "word",
-          "value": 0
-        },
-        "Ref": {
-          "type": "byte",
-          "value": 0
-        },
-        "Static": {
-          "type": "byte",
-          "value": 0
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "imp_info_1"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "imp_info_1"
-        },
-        "TrapDetectable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapDetectDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapDisarmable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapFlag": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapOneShot": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapType": {
-          "type": "byte",
-          "value": 0
-        },
-        "Type": {
-          "type": "byte",
-          "value": 0
-        },
-        "Useable": {
-          "type": "byte",
-          "value": 1
-        },
-        "Will": {
-          "type": "byte",
-          "value": 0
-        },
-        "X": {
-          "type": "float",
-          "value": 29.28103256225586
-        },
-        "Y": {
-          "type": "float",
-          "value": 26.94674682617188
-        },
-        "Z": {
-          "type": "float",
-          "value": 9.5367431640625e-007
-        }
-      },
-      {
-        "__struct_id": 9,
-        "AnimationState": {
-          "type": "byte",
-          "value": 0
-        },
-        "Appearance": {
-          "type": "dword",
           "value": 157
         },
         "AutoRemoveKey": {
@@ -23051,6 +22824,233 @@
         "Z": {
           "type": "float",
           "value": 1.500000953674316
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 30826
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 1.538245677947998
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Welcome to Star Wars: Echoes of War!\n\nFirst and foremost, a massive thank you to Zunath for making the original Star Wars: Legends of the Old Republic an Open Source Project. Community Collaboration is what keeps NWN alive.\n\nIf you're new to how the systems on this server differ to regular NWN, please press 'B' to open your player guide.\n\nThe differences between SWLOR and this server are at present purely narrative and design philosophy focused, with more specific details located in our Discord. We have already changed some areas to fit our lore, and this is an evolving process, so you should expect changes to continue into the future. Please also note that we're a very small team that primarily just loves Star Wars and loves RP, and so our dev cycle is bound to be far less structured then that of the original server. We're here to have fun and tell good stories, so if you are too, you'll fit right in!\n\nHere are a few quick things you should know:\n\n1. Press 'C' to open your character sheet to access important options.\n\n2. You can purchase some starting items from the vendor in the Northern part of this area.\n\n3. You can customize your character appearance from the 'Appearance' button on your character sheet.\n\n4. Every character starts with three free rebuild tokens, so do not be afraid to experiment with your build! They can be redeemed at Training Terminals you find in game. More rebuild tokens can be purchased in game for a steep credit fee.\n\n5. Every character starts with one language token. You can access it in the Key Items section of your character sheet to redeem it for full fluency in a language of your choice.\n\n6. /help will print out a useful list of commands in your combat log.\n\n7. We log ALL chat messages, including tells, to our database for auditing purposes. By continuing to play here you agree to allow your conversations to be stored.\n\n8. Until you name another player, you see their grey Public Description.\n\nType /name <label>, then click another player, to save a private name or nickname that only you can see. Example: /name Mira\n\nTo set your own grey Public Description,  type /name <description>, then click on yourself. Example: /name A Weathered Human\n\nType /introduce <name> or /me <name> to offer a name or alias to visible players within 20m. Example: /introduce Mira\n\nUse /introductions or /intro to review offered names and choose Remember or Dismiss. An introduction saves no name until the recipient chooses Remember.\n\n\nIf you need further help, don't hesitate to ask in Discord.\n\nMay the Force be with you!\n"
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 1
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Important Information"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 1
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 0
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "imp_info_1"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "imp_info_1"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 29.14208984375
+        },
+        "Y": {
+          "type": "float",
+          "value": 27.23031997680664
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.0
         }
       }
     ]

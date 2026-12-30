@@ -309,6 +309,29 @@ public class NamedAnimationPlaybackTests
         releases.Should().Be(0, "no ready pose may come between the windup and the throw");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AWindupThatNothingFollowsEndsWithoutTouchingTheQueue(bool replaced)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var releases = 0; var order = new List<string>();
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        playback.GetWindup(1).Should().BeNull();
+        var windup = playback.Begin(1, new AnimationClip("sw_windup", 2), 20);
+        playback.TrackWindup(1, windup);
+        var other = replaced ? playback.Begin(1, new AnimationClip("sw_other", 2), 5) : null;
+        runtime.Actions.Enqueue(() => order.Add("move"));
+
+        playback.StopKeepingQueue(1, playback.GetWindup(1)).Should().Be(!replaced);
+
+        runtime.LeadingAnimation.Should().Be(replaced, "only the windup itself may be ended");
+        playback.IsCurrent(1, windup).Should().BeFalse();
+        if (replaced) playback.IsCurrent(1, other).Should().BeTrue();
+        releases.Should().Be(0, "a ready pose would erase the queued action");
+        runtime.RunActions();
+        order.Should().Equal("move");
+        runtime.ClearedActions.Should().Be(0);
+    }
+
     [Test] public void TheThrowLeavesAnAnimationThatReplacedTheWindup()
     {
         var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
@@ -336,6 +359,102 @@ public class NamedAnimationPlaybackTests
         runtime.RunActions();
         order.Should().Equal("running attack", "throw");
         runtime.Token.Should().BeEmpty();
+    }
+
+    [TestCase(AnimationWeaponHold.Shoulder, NamedAnimationPlayback.ShoulderHoldSource, NamedAnimationPlayback.RifleHoldSource)]
+    [TestCase(AnimationWeaponHold.Rifle, NamedAnimationPlayback.RifleHoldSource, NamedAnimationPlayback.ShoulderHoldSource)]
+    public void AThrowThatMissesDropsTheCarryingHoldFirstAndKeepsItOff(AnimationWeaponHold hold, string held, string other)
+    {
+        var runtime = new Runtime(); var releases = 0;
+        var playback = new NamedAnimationPlayback(runtime, (_, _) => releases++);
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("castpointlp", 1), 2, liftShoulderHoldInPlace: true));
+        runtime.LeadingAnimation = true;
+        runtime.Actions.Enqueue(() => runtime.Played.Add("move"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => runtime.Played.Add("throw")), hold, 2.3f);
+
+        runtime.RunActions();
+        runtime.Played.Should().Equal("hold removal", "throw", "move");
+        runtime.Replacements[held].Should().Be(NamedAnimationPlayback.NoHoldName, "the client puts the hold back every two seconds");
+        runtime.Replacements[other].Should().Be(held, "the other layer's removal must reach the hold already on the arm");
+        runtime.Replacements[NamedAnimationPlayback.HoldCarrierSource].Should().Be(NamedAnimationPlayback.NoHoldName, "no sidestep may show");
+        runtime.Replacements[NamedAnimationPlayback.LoopSource].Should().BeEmpty("the windup is over");
+
+        runtime.Delays[^1].Should().Be(2.3f);
+        runtime.Callbacks[^1]();
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
+        runtime.Token.Should().BeEmpty();
+        releases.Should().Be(0, "an idle pose would erase what is queued");
+    }
+
+    [TestCase(AnimationWeaponHold.None)] [TestCase(AnimationWeaponHold.Torch)]
+    public void AThrowWithoutACarryingHoldStartsAtOnce(AnimationWeaponHold hold)
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => runtime.Played.Add("throw")), hold, 2.3f);
+
+        runtime.RunActions();
+        runtime.Played.Should().Equal("throw");
+        runtime.Token.Should().BeEmpty();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AThrowWithoutAWindupLiftsTheHoldOnlyWhenItPlaysNext(bool waits)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        if (waits) runtime.Actions.Enqueue(() => runtime.Played.Add("move"));
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => runtime.Played.Add("throw")), AnimationWeaponHold.Shoulder, 2.3f);
+
+        runtime.RunActions();
+        runtime.Played.Should().Equal(waits ? "move" : "hold removal", "throw");
+        string.IsNullOrEmpty(runtime.Token).Should().Be(waits, "a long move would outlast the mappings and show the sidestep");
+    }
+
+    [Test] public void LiftingTheHoldLeavesAPlayingClipAndItsMappings()
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime);
+        var other = playback.Begin(1, new AnimationClip("sw_other", 2), 5, weaponHold: AnimationWeaponHold.Shoulder);
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => runtime.Played.Add("throw")), AnimationWeaponHold.Shoulder, 2.3f);
+
+        runtime.RunActions();
+        runtime.Played.Should().Equal("throw");
+        playback.IsCurrent(1, other).Should().BeTrue();
+        runtime.Replacements[NamedAnimationPlayback.HoldCarrierSource].Should().Be("sw_other");
+    }
+
+    [Test] public void ALiftedHoldNeverOutlivesTheWeaponOrClearsANewerClip()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        void Lift()
+        {
+            var scheduled = runtime.Callbacks.Count;
+            playback.ReplaceWindup(1, () => { }, AnimationWeaponHold.Shoulder, 2.3f);
+            runtime.RunActions();
+            runtime.Callbacks.Should().HaveCount(scheduled + 1, "the hold is lifted anew");
+            Entries(playback).Should().Contain(runtime.Token);
+        }
+
+        Lift();
+        playback.InvalidateEquipmentPlayback(1).Should().BeFalse("the throw itself must not be replaced by an idle pose");
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "");
+
+        Lift();
+        var expiry = runtime.Callbacks[^1];
+        var next = playback.Begin(1, new AnimationClip("sw_next", 2), 2, weaponHold: AnimationWeaponHold.Shoulder);
+        expiry();
+        playback.IsCurrent(1, next).Should().BeTrue();
+        runtime.Replacements[NamedAnimationPlayback.HoldCarrierSource].Should().Be("sw_next");
+        playback.InvalidateEquipmentPlayback(1).Should().BeTrue("the newer clip still ends with its weapon");
+
+        Lift();
+        runtime.Valid = false;
+        runtime.Callbacks[^1]();
+        Entries(playback).Should().BeEmpty("a caster who left mid-throw is forgotten");
     }
 
     [TestCase(true)]
@@ -455,7 +574,7 @@ public class NamedAnimationPlaybackTests
     {
         object Field(string name) => typeof(NamedAnimationPlayback)
             .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(playback)!;
-        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens" }
+        var tokens = new[] { "_restrictedPlaybackTokens", "_heldPlaybackTokens", "_torchPlaybackTokens", "_windupTokens", "_holdLiftTokens" }
             .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
         var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
             .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));
@@ -670,6 +789,9 @@ public class NamedAnimationPlaybackTests
         {
             for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
         }
+        public void QueueHoldRemoval(uint creature) => Actions.Enqueue(() => Played.Add("hold removal"));
+        public List<string> Played { get; } = new();
+        public bool HasActions(uint creature) => LeadingAnimation || Actions.Count > 0;
         public bool HasOtherActions(uint creature) => Actions.Count > 0;
         public void RunActions() { while (Actions.TryDequeue(out var action)) action(); }
         public void Schedule(float seconds, Action callback)

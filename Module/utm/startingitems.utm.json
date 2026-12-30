@@ -2,7 +2,7 @@
   "__data_type": "UTM ",
   "BlackMarket": {
     "type": "byte",
-    "value": 0
+    "value": 1
   },
   "BM_MarkDown": {
     "type": "int",
@@ -18,7 +18,7 @@
   },
   "IdentifyPrice": {
     "type": "int",
-    "value": -1
+    "value": 0
   },
   "LocName": {
     "type": "cexolocstring",
@@ -28,7 +28,7 @@
   },
   "MarkDown": {
     "type": "int",
-    "value": 40
+    "value": 100
   },
   "MarkUp": {
     "type": "int",
@@ -40,11 +40,11 @@
   },
   "OnOpenStore": {
     "type": "resref",
-    "value": ""
+    "value": "on_open_store"
   },
   "OnStoreClosed": {
     "type": "resref",
-    "value": ""
+    "value": "on_close_store"
   },
   "ResRef": {
     "type": "resref",
@@ -70,7 +70,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_fem"
+                "value": "bm_armor"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -89,7 +89,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_g_fem"
+                "value": "sm_tunic"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -108,7 +108,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_g_mal"
+                "value": "com_tunic"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -127,7 +127,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_l_f"
+                "value": "bm_helmet"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -146,7 +146,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_l_g_f"
+                "value": "sm_cap"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -165,7 +165,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_l_g_m"
+                "value": "com_cap"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -173,7 +173,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 3
+                "value": 2
               }
             },
             {
@@ -184,7 +184,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_l_m"
+                "value": "bm_shield"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -192,7 +192,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 3
+                "value": 2
               }
             },
             {
@@ -203,7 +203,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "adventurer_male"
+                "value": "bm_belt"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -211,7 +211,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 3
+                "value": 2
               }
             },
             {
@@ -222,7 +222,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "bountyhuntdred"
+                "value": "com_belt"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -230,7 +230,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 3
+                "value": 2
               }
             },
             {
@@ -241,7 +241,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "bountyhuntgreen"
+                "value": "sm_belt"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -249,7 +249,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 3
+                "value": 2
               }
             },
             {
@@ -260,7 +260,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "cologarb"
+                "value": "bm_leggings"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -268,7 +268,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 6
+                "value": 4
               }
             },
             {
@@ -279,7 +279,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "cologarb2"
+                "value": "com_boots"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -287,7 +287,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 6
+                "value": 4
               }
             },
             {
@@ -298,7 +298,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "dancer_f_1"
+                "value": "sm_boots"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -306,7 +306,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 6
+                "value": 4
               }
             },
             {
@@ -317,7 +317,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "dancer_f_2"
+                "value": "bm_bracer"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -325,7 +325,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 6
+                "value": 4
               }
             },
             {
@@ -336,7 +336,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "dancer_m_1"
+                "value": "bm_cloak"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -344,7 +344,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 6
+                "value": 4
               }
             },
             {
@@ -355,7 +355,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "dancer_m_2"
+                "value": "com_cloak"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -363,7 +363,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 10
+                "value": 6
               }
             },
             {
@@ -374,7 +374,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "farmer_outfit"
+                "value": "sm_cloak"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -382,7 +382,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 10
+                "value": 6
               }
             },
             {
@@ -393,7 +393,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "gambler_blue"
+                "value": "com_gloves"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -401,7 +401,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 10
+                "value": 6
               }
             },
             {
@@ -412,7 +412,7 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "gambler_gr"
+                "value": "sm_gloves"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -420,7 +420,7 @@
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 10
+                "value": 6
               }
             },
             {
@@ -431,7 +431,197 @@
               },
               "InventoryRes": {
                 "type": "resref",
-                "value": "musicianoutfit1"
+                "value": "dhar001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 6
+              }
+            },
+            {
+              "__struct_id": 20,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlar001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 8
+              }
+            },
+            {
+              "__struct_id": 21,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhhl001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 8
+              }
+            },
+            {
+              "__struct_id": 22,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlhl001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 8
+              }
+            },
+            {
+              "__struct_id": 23,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhbe001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 8
+              }
+            },
+            {
+              "__struct_id": 24,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlbe001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 8
+              }
+            },
+            {
+              "__struct_id": 25,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhlg001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 10
+              }
+            },
+            {
+              "__struct_id": 26,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dllg001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 10
+              }
+            },
+            {
+              "__struct_id": 27,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhbr001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 10
+              }
+            },
+            {
+              "__struct_id": 28,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhcl001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 10
+              }
+            },
+            {
+              "__struct_id": 29,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlbr001"
               },
               "Repos_PosX": {
                 "type": "word",
@@ -443,7 +633,406 @@
               }
             },
             {
-              "__struct_id": 20,
+              "__struct_id": 30,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlcl001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 12
+              }
+            },
+            {
+              "__struct_id": 31,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_fem"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 12
+              }
+            },
+            {
+              "__struct_id": 32,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_g_fem"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 12
+              }
+            },
+            {
+              "__struct_id": 33,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_g_mal"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 12
+              }
+            },
+            {
+              "__struct_id": 34,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_l_f"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 12
+              }
+            },
+            {
+              "__struct_id": 35,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_l_g_f"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 14
+              }
+            },
+            {
+              "__struct_id": 36,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_l_g_m"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 14
+              }
+            },
+            {
+              "__struct_id": 37,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_l_m"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 14
+              }
+            },
+            {
+              "__struct_id": 38,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "adventurer_male"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 14
+              }
+            },
+            {
+              "__struct_id": 39,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "bountyhuntdred"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 14
+              }
+            },
+            {
+              "__struct_id": 40,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "bountyhuntgreen"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 16
+              }
+            },
+            {
+              "__struct_id": 41,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "cologarb"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 16
+              }
+            },
+            {
+              "__struct_id": 42,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "cologarb2"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 16
+              }
+            },
+            {
+              "__struct_id": 43,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dancer_f_1"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 16
+              }
+            },
+            {
+              "__struct_id": 44,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dancer_f_2"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 16
+              }
+            },
+            {
+              "__struct_id": 45,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dancer_m_1"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 18
+              }
+            },
+            {
+              "__struct_id": 46,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dancer_m_2"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 18
+              }
+            },
+            {
+              "__struct_id": 47,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "farmer_outfit"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 18
+              }
+            },
+            {
+              "__struct_id": 48,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "gambler_blue"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 18
+              }
+            },
+            {
+              "__struct_id": 49,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "gambler_gr"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 18
+              }
+            },
+            {
+              "__struct_id": 50,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "musicianoutfit1"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 20
+              }
+            },
+            {
+              "__struct_id": 51,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -454,15 +1043,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 0
+                "value": 2
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 13
+                "value": 20
               }
             },
             {
-              "__struct_id": 21,
+              "__struct_id": 52,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -473,15 +1062,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 2
+                "value": 4
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 13
+                "value": 20
               }
             },
             {
-              "__struct_id": 22,
+              "__struct_id": 53,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -492,15 +1081,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 4
+                "value": 6
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 13
+                "value": 20
               }
             },
             {
-              "__struct_id": 23,
+              "__struct_id": 54,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -511,15 +1100,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 6
+                "value": 8
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 13
+                "value": 20
               }
             },
             {
-              "__struct_id": 24,
+              "__struct_id": 55,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -530,15 +1119,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 8
+                "value": 0
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 13
+                "value": 22
               }
             },
             {
-              "__struct_id": 25,
+              "__struct_id": 56,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -549,15 +1138,15 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 0
+                "value": 2
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 16
+                "value": 22
               }
             },
             {
-              "__struct_id": 26,
+              "__struct_id": 57,
               "Infinite": {
                 "type": "byte",
                 "value": 1
@@ -568,49 +1157,11 @@
               },
               "Repos_PosX": {
                 "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 16
-              }
-            },
-            {
-              "__struct_id": 27,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "bandit_mask"
-              },
-              "Repos_PosX": {
-                "type": "word",
                 "value": 4
               },
               "Repos_Posy": {
                 "type": "word",
-                "value": 16
-              }
-            },
-            {
-              "__struct_id": 28,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "helmet"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 16
+                "value": 22
               }
             }
           ]
@@ -620,10 +1171,209 @@
         "__struct_id": 4
       },
       {
-        "__struct_id": 2
+        "__struct_id": 2,
+        "ItemList": {
+          "type": "list",
+          "value": []
+        }
       },
       {
-        "__struct_id": 3
+        "__struct_id": 3,
+        "ItemList": {
+          "type": "list",
+          "value": [
+            {
+              "__struct_id": 0,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "bm_necklace"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 0
+              }
+            },
+            {
+              "__struct_id": 1,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "com_necklace"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 0
+              }
+            },
+            {
+              "__struct_id": 2,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "sm_necklace"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 0
+              }
+            },
+            {
+              "__struct_id": 3,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "bm_ring"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 0
+              }
+            },
+            {
+              "__struct_id": 4,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "com_ring"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 0
+              }
+            },
+            {
+              "__struct_id": 5,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "sm_ring"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 0
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 2
+              }
+            },
+            {
+              "__struct_id": 6,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhnk001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 2
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 2
+              }
+            },
+            {
+              "__struct_id": 7,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dhrg001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 4
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 2
+              }
+            },
+            {
+              "__struct_id": 8,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlnk001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 6
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 2
+              }
+            },
+            {
+              "__struct_id": 9,
+              "Infinite": {
+                "type": "byte",
+                "value": 1
+              },
+              "InventoryRes": {
+                "type": "resref",
+                "value": "dlrg001"
+              },
+              "Repos_PosX": {
+                "type": "word",
+                "value": 8
+              },
+              "Repos_Posy": {
+                "type": "word",
+                "value": 2
+              }
+            }
+          ]
+        }
       },
       {
         "__struct_id": 1
@@ -640,14 +1390,6 @@
   },
   "WillOnlyBuy": {
     "type": "list",
-    "value": [
-      {
-        "__struct_id": 97869,
-        "BaseItem": {
-          "type": "int",
-          "value": 103
-        }
-      }
-    ]
+    "value": []
   }
 }

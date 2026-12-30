@@ -206,9 +206,9 @@ public class StoreInventoryTests
         var foundAreas = FoodShopAreas.Keys.ToDictionary(resref => resref, _ => new List<string>());
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "Module", "git"), "*.git.json"))
         {
-            // Area files reach 25 MB, so parse only the ones that name a food shop.
+            // Area files reach 25 MB, so parse only the ones that name a food shop, or that hold a JSON escape which could hide its name.
             var text = File.ReadAllText(file);
-            if (!FoodShopAreas.Keys.Any(resref => text.Contains($"\"{resref}\"", StringComparison.Ordinal)))
+            if (!text.Contains(@"\u", StringComparison.Ordinal) && !FoodShopAreas.Keys.Any(resref => text.Contains($"\"{resref}\"", StringComparison.Ordinal)))
                 continue;
 
             using var document = JsonDocument.Parse(text);

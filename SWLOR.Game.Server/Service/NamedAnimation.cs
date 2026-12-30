@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service;
@@ -91,7 +92,11 @@ public static class NamedAnimation
             AssignCommand(creature, () =>
             {
                 if (!Playback.IsCurrent(creature, token)) return;
-                try { PlayAnimation(carrier, speed, duration); }
+                try
+                {
+                    PlayAnimation(carrier, speed, duration);
+                    Playback.TrackCarrier(creature, token);
+                }
                 catch { Playback.Complete(creature, token); throw; }
             });
         }
@@ -153,12 +158,18 @@ public static class NamedAnimation
 
     public static void ClearOnDeath(uint creature) => Playback.ClearOnDeath(creature);
 
-    /// <summary>Stops restricted and weapon-held poses before equipment changes, preserving the ability's cast/channel and queued actions.</summary>
     [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
+    public static void OnEquipping() =>
+        OnEquipmentChanging(OBJECT_SELF, (InventorySlot)Convert.ToInt32(EventsPlugin.GetEventData("SLOT")));
+
     [NWNEventHandler(ScriptName.OnItemUnequipBefore)]
-    public static void OnEquipmentChanging()
+    public static void OnUnequipping() =>
+        OnEquipmentChanging(OBJECT_SELF, Item.GetItemSlot(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("ITEM"))));
+
+    /// <summary>Stops restricted and weapon-held poses before equipment changes, preserving the ability's cast/channel and queued actions.</summary>
+    private static void OnEquipmentChanging(uint creature, InventorySlot slot)
     {
-        var creature = OBJECT_SELF;
+        if (!AbilityAnimationEquipment.IsHand(slot) && Playback.IsWindupPlaying(creature)) return;
         if (Playback.InvalidateEquipmentPlayback(creature))
             PlayNativePreview(creature, Animation.LoopingPause);
     }
@@ -242,6 +253,8 @@ public static class NamedAnimation
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
         public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
         public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public void ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
+        public int? GetLeadingAnimationId(uint creature) => CreatureActionQueue.GetLeadingAnimationId(creature);
         public void QueueHoldRemoval(uint creature) =>
             ActionPlayAnimation(Animation.FireForgetDodgeSide, HoldRemovalSpeed, HoldRemovalSeconds);
         public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);

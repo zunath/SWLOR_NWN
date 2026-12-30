@@ -482,6 +482,85 @@ public class NamedAnimationPlaybackTests
     [TestCase(true, true)]
     [TestCase(true, false)]
     [TestCase(false, true)]
+    public void AWeaponChangeMidCastErasesNothingQueuedBehindTheClip(bool tracked, bool hasQueuedAction)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        var cast = StartHeldCast(runtime, playback, tracked);
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
+        var keepsQueue = tracked && hasQueuedAction;
+
+        playback.InvalidateEquipmentPlayback(1).Should().Be(!keepsQueue, "true makes the caller play an idle, which erases the queue");
+
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "", "the hold mappings fit the old weapon only");
+        runtime.Actions.Should().HaveCount(hasQueuedAction ? 1 : 0);
+        runtime.ReadyPose.Should().Be(keepsQueue);
+        runtime.LeadingAnimation.Should().BeTrue("the clip's place holds the queued action back until the cast is over");
+        playback.IsCurrent(1, cast).Should().Be(keepsQueue, "the cast must still be able to end what holds the queue");
+        playback.InvalidateEquipmentPlayback(1).Should().BeFalse("equipping the next weapon finds nothing left to end");
+    }
+
+    // Another animation is known by its number alone, so one with the clip's own animation, speed and duration counts too.
+    [TestCase("another animation", true)]
+    [TestCase("another animation", false)]
+    [TestCase("another action", true)]
+    public void AWeaponChangeMidCastLeavesWhatTookTheClipsPlace(string leading, bool hasQueuedAction)
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        var cast = StartHeldCast(runtime, playback, tracked: true);
+        if (leading == "another action") runtime.LeadingAnimation = false;
+        else runtime.LeadingId++;
+        if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
+        playback.IsCurrent(1, cast).Should().BeTrue("a script that plays an animation itself does not take the token");
+
+        playback.InvalidateEquipmentPlayback(1).Should().BeFalse("an idle would erase the other animation");
+
+        runtime.ReadyPose.Should().BeFalse();
+        runtime.LeadingAnimation.Should().Be(leading != "another action");
+        runtime.Actions.Should().HaveCount(hasQueuedAction ? 1 : 0);
+        runtime.Replacements.Values.Should().OnlyContain(value => value == "", "the hold mappings fit the old weapon only");
+        playback.IsCurrent(1, cast).Should().BeFalse();
+        Entries(playback).Should().BeEmpty();
+    }
+
+    [Test] public void OnlyAPlayingCastClipIgnoresChangesOutsideTheHands()
+    {
+        var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
+        playback.IsWindupPlaying(1).Should().BeFalse();
+        var cast = StartHeldCast(runtime, playback, tracked: true);
+        playback.IsWindupPlaying(1).Should().BeTrue();
+        playback.Begin(1, new AnimationClip("sw_other", 2), 5);
+        playback.IsWindupPlaying(1).Should().BeFalse("a newer clip that is no cast's follows its own rules");
+        playback.IsCurrent(1, cast).Should().BeFalse();
+    }
+
+    private static string StartHeldCast(Runtime runtime, NamedAnimationPlayback playback, bool tracked)
+    {
+        var cast = playback.Begin(1, new AnimationClip("sw_cast", 2), 3, completeAtDuration: true, AnimationWeaponHold.Shoulder,
+            playback.ReserveEquipmentPlayback(1), liftTorchHoldInPlace: true);
+        playback.TrackWindup(1, tracked ? cast : null);
+        runtime.LeadingAnimation = true;
+        playback.TrackCarrier(1, cast);
+        return cast;
+    }
+
+    [Test] public void AThrowStillGoesFirstAfterAWeaponChangeWithSomethingQueued()
+    {
+        var runtime = new Runtime { LeadingAnimation = true }; var playback = new NamedAnimationPlayback(runtime); var order = new List<string>();
+        playback.TrackWindup(1, playback.Begin(1, new AnimationClip("sw_windup", 2), 20, equipmentRequest: playback.ReserveEquipmentPlayback(1)));
+        playback.TrackCarrier(1, runtime.Token);
+        runtime.Actions.Enqueue(() => order.Add("move"));
+        playback.InvalidateEquipmentPlayback(1).Should().BeFalse();
+
+        playback.ReplaceWindup(1, () => runtime.Actions.Enqueue(() => order.Add("throw")));
+
+        runtime.RunActions();
+        order.Should().Equal("throw", "move");
+        runtime.Token.Should().BeEmpty();
+    }
+
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
     public void ACastClipThatRunsOutDoesNotEraseWhatIsQueuedBehindIt(bool tracked, bool hasQueuedAction)
     {
         var runtime = new Runtime { LeadingAnimation = true }; var releases = 0;
@@ -578,7 +657,8 @@ public class NamedAnimationPlaybackTests
             .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
         var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
             .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));
-        return tokens.Concat(requests).ToArray();
+        var carriers = ((Dictionary<uint, (string Token, int AnimationId)>)Field("_carriers")).Values.Select(carrier => carrier.Token);
+        return tokens.Concat(requests).Concat(carriers).ToArray();
     }
 
     [Test] public void ANativeGestureIsOwnedOnlyForItsRequestedTime()
@@ -789,6 +869,10 @@ public class NamedAnimationPlaybackTests
         {
             for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
         }
+        public bool ReadyPose;
+        public int LeadingId = 9;
+        public void ShowReadyPose(uint creature) => ReadyPose = true;
+        public int? GetLeadingAnimationId(uint creature) => LeadingAnimation ? LeadingId : null;
         public void QueueHoldRemoval(uint creature) => Actions.Enqueue(() => Played.Add("hold removal"));
         public List<string> Played { get; } = new();
         public bool HasActions(uint creature) => LeadingAnimation || Actions.Count > 0;

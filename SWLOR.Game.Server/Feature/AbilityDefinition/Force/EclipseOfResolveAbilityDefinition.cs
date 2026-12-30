@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class EclipseOfResolveAbilityDefinition : IAbilityListDefinition
     {
+        // The raised hands finish their downward sweep 1.65 seconds into the clip.
+        private const float ReleaseSeconds = 1.65f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -30,14 +33,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.EclipseOfResolve1, PerkType.EclipseOfResolve)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_EclipseOfResolve)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Eclipse of Resolve")
                 .Level(1)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.Capstone, CapstoneAbility.RecastDelaySeconds)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_night")
                 .IsAreaAbility()
                 .HasImpactAction(EclipseOfResolve1ImpactAction)
@@ -70,7 +73,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 Array.Empty<Type>(),
                 centerOnActivator: true,
                 damageType: CombatDamageType.Force,
-                afterSuccessfulHit: ApplyResolveDebuffVisual);
+                afterSuccessfulHit: ApplyResolveDebuffVisual,
+                playImpactAnimation: false);
         }
 
         private static void ApplyResolveDebuffVisual(uint target)

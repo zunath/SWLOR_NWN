@@ -15,6 +15,13 @@ public interface INamedAnimationRuntime
     /// <summary>Ends the animation at the head of the action queue, keeping the actions behind it. False when another action leads.</summary>
     bool EndLeadingAnimation(uint creature);
     void MoveQueuedAnimationToFront(uint creature);
+    /// <summary>
+    /// Stands the creature ready while the animation at the head of the action queue keeps its place and time, whoever
+    /// queued it: check <see cref="GetLeadingAnimationId"/> first.
+    /// </summary>
+    void ShowReadyPose(uint creature);
+    /// <summary>Tells the animation at the head of the action queue from every other one. Null when another action leads.</summary>
+    int? GetLeadingAnimationId(uint creature);
     /// <summary>Queues the brief animation that makes the client drop the weapon's carrying hold.</summary>
     void QueueHoldRemoval(uint creature);
     bool HasActions(uint creature);

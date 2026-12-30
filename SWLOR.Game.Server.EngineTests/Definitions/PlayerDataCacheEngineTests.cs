@@ -87,10 +87,19 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(3, Level(), "Set over kept levels: same frame");
             await AssertLaterFramesAsync(3, "Set over kept levels");
 
+            // The first lookup of a frame loads the record it copies, so an unsaved change to that same record must not reach the copy.
+            Save(3);
+            await ctx.WaitFrameAsync();
+            Level();
+            DB.Get<Player>(fixture.Id).Perks[Perk] = 5;
+            await AssertLaterFramesAsync(3, "Unsaved change to the record the kept levels were copied from");
+
+            // Levels are kept and the record is loaded with a different unsaved level when the partial write lands.
             var perks = DB.Get<Player>(fixture.Id).Perks;
             perks[Perk] = 4;
-            await ctx.WaitFrameAsync();
-            SetPlayerPerksOnly(fixture.Id, JsonConvert.SerializeObject(perks));
+            var json = JsonConvert.SerializeObject(perks);
+            perks[Perk] = 1;
+            SetPlayerPerksOnly(fixture.Id, json);
             ctx.AssertEqual(4, Level(), "Partial write over kept levels: same frame");
             await AssertLaterFramesAsync(4, "Partial write over kept levels");
 

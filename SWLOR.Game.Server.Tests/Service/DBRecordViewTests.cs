@@ -10,8 +10,8 @@ using SWLOR.Game.Server.Service.PerkService;
 namespace SWLOR.Game.Server.Tests.Service;
 
 /// <summary>
-/// Views kept beside a record's cached JSON. The Set, Delete and partial-write paths need Redis and are covered by
-/// PlayerDataCacheEngineTests; here a write is the cache replacement those paths share.
+/// Views kept beside a record's cached JSON. Writes that reach Redis are covered by PlayerDataCacheEngineTests; here a
+/// finished write is the cache replacement they share.
 /// </summary>
 [NonParallelizable]
 public class DBRecordViewTests
@@ -98,9 +98,44 @@ public class DBRecordViewTests
         EndFrame();
         for (var index = 0; index < 2000; index++)
             Remember(Guid.NewGuid().ToString(), "{}");
-        Write(4);
-        Level().Should().Be(4);
+
+        HasSavedRecord().Should().BeFalse("the kept view goes with its record");
     }
+
+    [Test]
+    public void EveryWrite_DiscardsTheKeptViewBeforeItReachesTheDatabase([Values("Set", "Delete", "SetUnindexedJsonProperty")] string write)
+    {
+        Level();
+        EndFrame();
+        var arguments = write switch
+        {
+            "Set" => new object[] { new Player(_id) },
+            "Delete" => new object[] { _id },
+            _ => new object[] { _id, nameof(Player.Perks), "{}" },
+        };
+        var method = typeof(DB).GetMethod(write, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(typeof(Player));
+
+        // There is no database here, so each write fails after dropping what it is about to replace.
+        method.Invoking(target => target.Invoke(null, arguments)).Should().Throw<TargetInvocationException>();
+
+        HasSavedRecord().Should().BeFalse();
+    }
+
+    [Test]
+    public void PerkLevels_AreCopiedFromTheRecord()
+    {
+        var record = new Player(_id);
+        record.Perks[Perk] = 2;
+        var type = typeof(DB).Assembly.GetType("SWLOR.Game.Server.Service.PerkService.PlayerPerkLevels", true)!;
+        var levels = Activator.CreateInstance(type, record);
+
+        record.Perks[Perk] = 5;
+
+        type.GetMethod("Get")!.Invoke(levels, new object[] { Perk }).Should().Be(2);
+    }
+
+    private bool HasSavedRecord() => Field<IDictionary>("_jsonAcrossFrames").Contains($"{nameof(Player)}:{_id}");
 
     private int Level() => GetView(player =>
     {

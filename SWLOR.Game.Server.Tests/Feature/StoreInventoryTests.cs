@@ -197,9 +197,13 @@ public class StoreInventoryTests
         {
             // A block list misses every base item nobody listed. A buy-only list refuses everything outside it,
             // and gold is never an inventory item, so a gold-only list buys nothing.
+            // The engine drops the buy-only list when the store also has a block list, so that one must stay empty.
             TryGetWrappedArray(store, "WillOnlyBuy", out var buyOnly).Should().BeTrue();
             buyOnly.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).Should()
                 .Equal(new[] { (int)BaseItem.Gold }, $"the vending machine {name} must refuse every player item");
+            if (TryGetWrappedArray(store, "WillNotBuy", out var blocked))
+                blocked.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).Should()
+                    .BeEmpty($"the vending machine {name} must not have a block list, which makes the engine ignore the buy-only list");
             GetWrappedInt(store, "MarkUp").Should().Be(100, $"the vending machine {name} must keep its selling prices");
         }
     }

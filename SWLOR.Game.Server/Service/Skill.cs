@@ -580,14 +580,7 @@ namespace SWLOR.Game.Server.Service
                 return 0;
 
             if (Droid.IsDroid(creature))
-            {
-                var controller = Droid.GetControllerItem(creature);
-                var droidDetails = Droid.LoadDroidItemPropertyDetails(controller);
-
-                return droidDetails.Skills.TryGetValue(skillType, out var droidSkillRank)
-                    ? droidSkillRank
-                    : 0;
-            }
+                return Droid.GetSkillRank(creature, skillType);
 
             // A creature a DM possesses passes GetIsPC but has no player record; it ranks like any NPC.
             if (!GetIsPC(creature) || GetIsDMPossessed(creature))

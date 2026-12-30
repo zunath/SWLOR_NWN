@@ -98,6 +98,8 @@ public static class LootStatRevisionMigration
                 SetLocalString(obj, ConstructedDroidVariable, migrated);
                 changed = true;
             }
+            // Acquiring the controller of a summoned droid revises it in place.
+            if (changed) Droid.RefreshDetails(obj);
         }
         if (GetHasInventory(obj))
         {

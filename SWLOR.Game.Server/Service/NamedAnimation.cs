@@ -11,6 +11,10 @@ namespace SWLOR.Game.Server.Service;
 public static class NamedAnimation
 {
     private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
+    // The client drops the hold when it sees this animation start. The server tells clients which animation a creature
+    // plays every 0.2 seconds, and a slow frame shortens this one, so a shorter one can be over before any client hears of it.
+    private const float HoldRemovalSpeed = 20f;
+    private const float HoldRemovalSeconds = .3f;
     private static readonly NamedAnimationPlayback Playback = new(new NativeRuntime(), ReleaseIdlePose);
 
     /// <summary>
@@ -168,7 +172,22 @@ public static class NamedAnimation
     /// Queues the animation a cast's windup leads into, in the windup's place. Call it in the creature's own context, with
     /// <paramref name="queueAnimation"/> calling ActionPlayAnimation.
     /// </summary>
-    public static void ReplaceWindup(uint creature, Action queueAnimation) => Playback.ReplaceWindup(creature, queueAnimation);
+    /// <param name="liftHoldSeconds">
+    /// Outside combat a two-handed weapon, polearm or rifle rests in a carrying hold, which bends the arm of any native
+    /// animation. This drops the hold first, which starts the animation 0.3 seconds later, and keeps it off for that
+    /// long. The client drops the hold itself once the engine puts the creature in combat, as dealing damage does, so leave
+    /// this at zero when that is about to happen. For players only: other creatures get a new attack order a moment after
+    /// every cast, which would erase the animation before it starts.
+    /// </param>
+    public static void ReplaceWindup(uint creature, Action queueAnimation, float liftHoldSeconds = 0f)
+    {
+        var hold = liftHoldSeconds > 0f && GetIsPC(creature) && !GetIsInCombat(creature)
+            ? AbilityAnimationEquipment.ReadHold(creature) : AnimationWeaponHold.None;
+        Playback.ReplaceWindup(creature, queueAnimation, hold, HoldRemovalSeconds + liftHoldSeconds);
+    }
+
+    /// <summary>Ends a cast's windup that nothing follows, keeping everything the creature has queued.</summary>
+    public static void EndWindup(uint creature) => StopKeepingQueue(creature, Playback.GetWindup(creature));
 
     /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
     public static void StopKeepingQueue(uint creature, string token)
@@ -223,6 +242,9 @@ public static class NamedAnimation
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
         public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
         public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public void QueueHoldRemoval(uint creature) =>
+            ActionPlayAnimation(Animation.FireForgetDodgeSide, HoldRemovalSpeed, HoldRemovalSeconds);
+        public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }

@@ -1196,14 +1196,12 @@ namespace SWLOR.Game.Server.Service
         private static int GetPlayerPerkLevel(uint player, PerkType perkType)
         {
             var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
 
-            if (dbPlayer == null)
-                return 0;
-            if (!dbPlayer.Perks.ContainsKey(perkType))
-                return 0;
+            // The attack hook asks for perk levels every frame, so a record nothing else loaded this frame is not deserialized for them.
+            if (DB.TryGetLoaded<Player>(playerId, out var dbPlayer))
+                return dbPlayer.Perks.GetValueOrDefault(perkType);
 
-            return dbPlayer.Perks[perkType];
+            return DB.GetView<Player, PlayerPerkLevels>(playerId, player => new PlayerPerkLevels(player))?.Get(perkType) ?? 0;
         }
 
         /// <summary>

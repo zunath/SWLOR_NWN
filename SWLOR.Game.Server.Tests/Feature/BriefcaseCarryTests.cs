@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -39,6 +40,12 @@ public class BriefcaseCarryTests
     [Test]
     public void KatarRemapLeavesTheBriefcaseMappingsAlone() =>
         KatarAnimationRemapPlan.GetChanges(false, false, Carried, Array.Empty<string>()).Should().BeEmpty();
+
+    [Test]
+    public void TheHoldFollowsEquipmentChangesAndSpawns() =>
+        typeof(BriefcaseCarry).GetMethod(nameof(BriefcaseCarry.OnEquipmentChanged))!
+            .GetCustomAttributes(typeof(NWNEventHandler), false).Cast<NWNEventHandler>().Select(handler => handler.Script)
+            .Should().BeEquivalentTo(ScriptName.OnItemEquipValidateAfter, ScriptName.OnItemUnequipAfter, ScriptName.OnCreatureSpawnAfter);
 
     [Test]
     public void OnlyTheBriefcaseBlueprintIsABriefcase()

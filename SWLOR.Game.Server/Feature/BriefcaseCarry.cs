@@ -32,8 +32,10 @@ namespace SWLOR.Game.Server.Feature
         };
 
         // The client keeps a hold that is already playing, so the mappings go out in the same update as the new item.
+        // A creature that spawns with its equipment on changes none.
         [NWNEventHandler(ScriptName.OnItemEquipValidateAfter)]
         [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
+        [NWNEventHandler(ScriptName.OnCreatureSpawnAfter)]
         public static void OnEquipmentChanged() => Synchronize(OBJECT_SELF);
 
         /// <summary>

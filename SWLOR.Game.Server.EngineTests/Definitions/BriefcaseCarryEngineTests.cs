@@ -6,6 +6,8 @@ using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AnimationService;
+using SWLOR.Game.Server.Service.PerformanceService;
+using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.NWN.API.NWScript.Enum;
 using NWNXLib = NWN.Native.API.NWNXLib;
 
@@ -98,6 +100,42 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.ExecuteInCreatureContextAsync(player, () => NamedAnimation.ClearOnDeath(player));
             AssertCarried(ctx, player, "Death keeps the carry");
+        }
+
+        [EngineTest("A singer who swaps the microphone for a briefcase carries it at the side", Category = Category, TimeoutSeconds = 90f)]
+        public static async Task SwapDuringASongKeepsTheCarry(EngineTestContext ctx)
+        {
+            using var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
+            var player = fixture.Creature;
+            try
+            {
+                fixture.Update(record => record.Perks[PerkType.PlayInstrument] = 1);
+                var microphone = await ctx.EquipItemAsync(player, Microphone, InventorySlot.LeftHand);
+                await ctx.ExecuteInCreatureContextAsync(player, () => Performance.TogglePlayInstrument(player, 1));
+                await ctx.WaitUntilAsync(() => Performance.TryGetSession(player, out _), 8f, "the song to start");
+                Performance.TryGetSession(player, out var session);
+
+                // Holds back the beat that would end the performance, so every clip below comes before it.
+                session.BeatSchedule.Dispose();
+                await Unequip(ctx, player, microphone);
+                await ctx.EquipItemAsync(player, Briefcase, InventorySlot.LeftHand);
+                await ctx.WaitFrameAsync();
+                ctx.Assert(Performance.TryGetSession(player, out _), "The performance is still waiting for its next beat");
+                AssertCarried(ctx, player, "The briefcase is carried at the side after the swap");
+
+                // The opening clip hands over to the vocals loop when it ends.
+                await ctx.DelaySecondsAsync(PerformanceAnimations.GetOpeningClip(session.Kind, session.InstrumentFamily).Duration + 1f);
+                AssertCarried(ctx, player, "The end of the opening clip leaves the briefcase alone");
+
+                Performance.EndPerformance(player, PerformanceEndReason.InstrumentRemoved);
+                await ctx.DelaySecondsAsync(3f);
+                AssertCarried(ctx, player, "The end of the performance leaves the briefcase alone");
+            }
+            finally
+            {
+                if (Performance.TryGetSession(player, out _))
+                    Performance.EndPerformance(player, PerformanceEndReason.Invalid);
+            }
         }
 
         private static async Task Unequip(EngineTestContext ctx, uint creature, uint item)

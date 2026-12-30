@@ -776,6 +776,10 @@ namespace SWLOR.Game.Server.Service
         // Every performance clip plays on the looping carrier, so the routine loop repeats in place for minutes at a time.
         private static void StartLoopingAnimation(PerformanceSession session)
         {
+            // The next beat ends the performance; until then a clip would lift the hold of the item that took its place.
+            if (!IsInstrumentStillEquipped(session))
+                return;
+
             var clip = FitClip(session,
                 PerformanceAnimations.GetLoopClip(session.Kind, session.InstrumentFamily, session.Routine));
             session.AnimationToken = NamedAnimation.Play(session.Performer, clip, LoopPlaybackSeconds, holdMode: HoldMode(session));
@@ -798,6 +802,9 @@ namespace SWLOR.Game.Server.Service
 
         private static void PlayThenLoop(PerformanceSession session, AnimationClip clip, NamedAnimationHold holdMode)
         {
+            if (!IsInstrumentStillEquipped(session))
+                return;
+
             var player = session.Performer;
             clip = FitClip(session, clip);
             var token = NamedAnimation.Play(player, clip, holdMode: holdMode);

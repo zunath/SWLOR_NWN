@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
-using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -500,16 +499,16 @@ public class NamedAnimationPlaybackTests
         playback.InvalidateEquipmentPlayback(1).Should().BeFalse("equipping the next weapon finds nothing left to end");
     }
 
+    // Another animation is known by its number alone, so one with the clip's own animation, speed and duration counts too.
     [TestCase("another animation", true)]
     [TestCase("another animation", false)]
-    [TestCase("the same animation for another time", true)]
     [TestCase("another action", true)]
     public void AWeaponChangeMidCastLeavesWhatTookTheClipsPlace(string leading, bool hasQueuedAction)
     {
         var runtime = new Runtime(); var playback = new NamedAnimationPlayback(runtime);
         var cast = StartHeldCast(runtime, playback, tracked: true);
         if (leading == "another action") runtime.LeadingAnimation = false;
-        else runtime.Leading = leading == "another animation" ? new QueuedAnimation(12, 1, 2) : runtime.Leading with { Duration = 9 };
+        else runtime.LeadingId++;
         if (hasQueuedAction) runtime.Actions.Enqueue(() => { });
         playback.IsCurrent(1, cast).Should().BeTrue("a script that plays an animation itself does not take the token");
 
@@ -658,7 +657,7 @@ public class NamedAnimationPlaybackTests
             .SelectMany(name => ((Dictionary<uint, string>)Field(name)).Values);
         var requests = ((Dictionary<uint, NamedAnimationPlayback.EquipmentRequest>)Field("_equipmentRequests")).Values
             .Select(request => (string)request.GetType().GetField("PlaybackToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(request));
-        var carriers = ((Dictionary<uint, (string Token, QueuedAnimation Entry)>)Field("_carriers")).Values.Select(carrier => carrier.Token);
+        var carriers = ((Dictionary<uint, (string Token, int AnimationId)>)Field("_carriers")).Values.Select(carrier => carrier.Token);
         return tokens.Concat(requests).Concat(carriers).ToArray();
     }
 
@@ -871,9 +870,9 @@ public class NamedAnimationPlaybackTests
             for (var index = Actions.Count - 1; index > 0; index--) Actions.Enqueue(Actions.Dequeue());
         }
         public bool ReadyPose;
-        public QueuedAnimation Leading = new(97, 1, 2);
+        public int LeadingId = 9;
         public void ShowReadyPose(uint creature) => ReadyPose = true;
-        public QueuedAnimation? ReadLeadingAnimation(uint creature) => LeadingAnimation ? Leading : null;
+        public int? GetLeadingAnimationId(uint creature) => LeadingAnimation ? LeadingId : null;
         public void QueueHoldRemoval(uint creature) => Actions.Enqueue(() => Played.Add("hold removal"));
         public List<string> Played { get; } = new();
         public bool HasActions(uint creature) => LeadingAnimation || Actions.Count > 0;

@@ -1,5 +1,4 @@
 using System;
-using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service;
@@ -18,11 +17,11 @@ public interface INamedAnimationRuntime
     void MoveQueuedAnimationToFront(uint creature);
     /// <summary>
     /// Stands the creature ready while the animation at the head of the action queue keeps its place and time, whoever
-    /// queued it: check <see cref="ReadLeadingAnimation"/> first.
+    /// queued it: check <see cref="GetLeadingAnimationId"/> first.
     /// </summary>
     void ShowReadyPose(uint creature);
-    /// <summary>The animation at the head of the action queue, or null when another action leads.</summary>
-    QueuedAnimation? ReadLeadingAnimation(uint creature);
+    /// <summary>Tells the animation at the head of the action queue from every other one. Null when another action leads.</summary>
+    int? GetLeadingAnimationId(uint creature);
     /// <summary>Queues the brief animation that makes the client drop the weapon's carrying hold.</summary>
     void QueueHoldRemoval(uint creature);
     bool HasActions(uint creature);

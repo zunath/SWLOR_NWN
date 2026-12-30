@@ -18,13 +18,14 @@ public static class CreatureActionQueue
         return true;
     }
 
-    /// <summary>The animation at the head of the queue, or null when another action leads.</summary>
-    public static QueuedAnimation? ReadLeadingAnimation(uint creature)
+    /// <summary>
+    /// The number the engine gave the animation at the head of the queue, or null when another action leads. Every queued
+    /// action of a creature gets the next number and keeps it. Its address says nothing: the next action often reuses it.
+    /// </summary>
+    public static int? GetLeadingAnimationId(uint creature)
     {
         var native = GetObject(creature);
-        if (!IsAnimationLeading(native)) return null;
-        var parameters = native.m_lQueuedActions.GetHead().m_pParameter;
-        return new QueuedAnimation((int)parameters[0], (int)parameters[1], (int)parameters[2]);
+        return IsAnimationLeading(native) ? native.m_lQueuedActions.GetHead().m_nGroupActionId : null;
     }
 
     /// <summary>

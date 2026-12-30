@@ -627,20 +627,38 @@ public static class ForceCastAnimationEngineTests
 
     [EngineTest("Another animation that took the gesture's place survives a weapon change",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
-    public static Task WeaponChangeSparesAnotherAnimation(EngineTestContext ctx) => PlayerCast(ctx, async cast =>
+    public static Task WeaponChangeSparesAnotherAnimation(EngineTestContext ctx) =>
+        WeaponChangeSpares(ctx, () => PlayAnimation(Animation.CastOutAnimation, 1f, 2f), cast => cast.CastOut);
+
+    [EngineTest("A twin of the gesture's animation that took its place survives a weapon change",
+        Category = "ForceCastAnimation", TimeoutSeconds = 45f)]
+    public static Task WeaponChangeSparesATwinAnimation(EngineTestContext ctx) => WeaponChangeSpares(ctx, () =>
+    {
+        var gesture = ReadLeadingAnimation(OBJECT_SELF);
+        PlayAnimation(Animation.FireForgetDodgeSide, gesture.Speed, gesture.Duration);
+        ctx.AssertEqual(gesture, ReadLeadingAnimation(OBJECT_SELF), "Only the queue entry itself differs");
+    }, cast => cast.Gesture);
+
+    /// <param name="replace">Plays an animation as any script may, without telling the gesture's playback.</param>
+    private static Task WeaponChangeSpares(EngineTestContext ctx, Action replace, Func<Cast, int> animation) => PlayerCast(ctx, async cast =>
     {
         await PrepareGesture(cast, FeatType.ForceChoke1, PerkType.ForceChoke,
             choke => StatusEffect.HasStatusEffect<ForceChokeDamageStatusEffect>(choke.Target));
         var frames = await cast.StartAndWatch(FeatType.ForceChoke1, EarlyInCast + 1.5f, EarlyInCast, () =>
         {
-            // A script that plays an animation itself does not tell the gesture's playback.
-            PlayAnimation(Animation.CastOutAnimation, 1f, 2f);
+            replace();
             QueueMoveAndPutWeaponAway(cast);
         });
-        cast.AssertPlays(frames, cast.CastOut, EarlyInCast + .15f, EarlyInCast + 1.5f, "The other animation plays on");
+        cast.AssertPlays(frames, animation(cast), EarlyInCast + .15f, EarlyInCast + 1.5f, "The other animation plays on");
         cast.AssertLandsAsTheCastEnds(frames, CastSeconds);
         await AssertMoves(cast);
     }, weapon: Saberstaff);
+
+    private static (long Animation, float Speed, float Duration) ReadLeadingAnimation(uint creature)
+    {
+        var values = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(creature).AsNWSObject().m_lQueuedActions.GetHead().m_pParameter;
+        return (values[0], BitConverter.Int32BitsToSingle((int)values[1]), BitConverter.Int32BitsToSingle((int)values[2]));
+    }
 
     [EngineTest("Changing a helmet and a ring during an unarmed Force Spark leaves the gesture playing",
         Category = "ForceCastAnimation", TimeoutSeconds = 45f)]

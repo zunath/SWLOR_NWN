@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -30,7 +29,7 @@ public sealed class NamedAnimationPlayback
     private readonly Dictionary<uint, string> _torchPlaybackTokens = new();
     private readonly Dictionary<uint, string> _windupTokens = new();
     // The queue entry each playback started. A script can play an animation of its own without taking the token.
-    private readonly Dictionary<uint, (string Token, QueuedAnimation Entry)> _carriers = new();
+    private readonly Dictionary<uint, (string Token, int AnimationId)> _carriers = new();
     // Mappings that keep a carrying hold off a native animation, which they must never interrupt.
     private readonly Dictionary<uint, string> _holdLiftTokens = new();
 
@@ -98,12 +97,12 @@ public sealed class NamedAnimationPlayback
     /// <summary>Remembers the queue entry this playback has just started, to tell it from any other animation.</summary>
     public void TrackCarrier(uint creature, string token)
     {
-        if (IsCurrent(creature, token) && _runtime.ReadLeadingAnimation(creature) is { } entry) _carriers[creature] = (token, entry);
+        if (IsCurrent(creature, token) && _runtime.GetLeadingAnimationId(creature) is { } id) _carriers[creature] = (token, id);
     }
 
     private bool IsCarrierLeading(uint creature, string token) => IsCurrent(creature, token) &&
         _carriers.TryGetValue(creature, out var carrier) && carrier.Token == token &&
-        _runtime.ReadLeadingAnimation(creature) == carrier.Entry;
+        _runtime.GetLeadingAnimationId(creature) == carrier.AnimationId;
 
     /// <summary>
     /// True while a cast's clip plays. It ends only when what the hands hold changes: a ring or a helmet does not change the grip.

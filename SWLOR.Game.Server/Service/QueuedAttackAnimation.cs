@@ -48,7 +48,7 @@ public static class QueuedAttackAnimation
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
         public void ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
-        public QueuedAnimation? ReadLeadingAnimation(uint creature) => CreatureActionQueue.ReadLeadingAnimation(creature);
+        public int? GetLeadingAnimationId(uint creature) => CreatureActionQueue.GetLeadingAnimationId(creature);
         public void QueueHoldRemoval(uint creature) { }
         public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);
         public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);

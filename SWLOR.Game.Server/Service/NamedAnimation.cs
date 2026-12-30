@@ -254,7 +254,7 @@ public static class NamedAnimation
         public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
         public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
         public void ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
-        public QueuedAnimation? ReadLeadingAnimation(uint creature) => CreatureActionQueue.ReadLeadingAnimation(creature);
+        public int? GetLeadingAnimationId(uint creature) => CreatureActionQueue.GetLeadingAnimationId(creature);
         public void QueueHoldRemoval(uint creature) =>
             ActionPlayAnimation(Animation.FireForgetDodgeSide, HoldRemovalSpeed, HoldRemovalSeconds);
         public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);

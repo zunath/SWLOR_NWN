@@ -28,6 +28,8 @@ public sealed class NamedAnimationPlayback
     private readonly Dictionary<uint, string> _heldPlaybackTokens = new();
     private readonly Dictionary<uint, string> _torchPlaybackTokens = new();
     private readonly Dictionary<uint, string> _windupTokens = new();
+    // The queue entry each playback started. A script can play an animation of its own without taking the token.
+    private readonly Dictionary<uint, (string Token, int AnimationId)> _carriers = new();
     // Mappings that keep a carrying hold off a native animation, which they must never interrupt.
     private readonly Dictionary<uint, string> _holdLiftTokens = new();
 
@@ -51,7 +53,8 @@ public sealed class NamedAnimationPlayback
 
     /// <summary>
     /// Invalidates pending requests and immediately releases an owned restricted or weapon-held pose
-    /// without cancelling gameplay actions.
+    /// without cancelling gameplay actions. True when the caller must play an idle to end the pose, which erases what the
+    /// creature has queued. A cast's clip with something queued behind it therefore ends without one.
     /// </summary>
     public bool InvalidateEquipmentPlayback(uint creature)
     {
@@ -69,9 +72,42 @@ public sealed class NamedAnimationPlayback
             return false;
         }
         if (!Owns(restrictedToken) && !Owns(heldToken)) return false;
+        if (IsTrackedWindup(creature, token))
+        {
+            var leads = IsCarrierLeading(creature, token);
+            if (leads && _runtime.HasOtherActions(creature))
+            {
+                // The clip keeps its place at the head of the queue, so the next action cannot break the cast by starting
+                // early, and the cast still ends or replaces it through its token.
+                _runtime.ShowReadyPose(creature);
+                ClearMappings(creature);
+                return false;
+            }
+            if (!leads && _runtime.HasActions(creature))
+            {
+                // Something else took the clip's place, and an idle would erase it.
+                ReleaseForNativePlayback(creature);
+                return false;
+            }
+        }
         ReleaseForNativePlayback(creature);
         return true;
     }
+
+    /// <summary>Remembers the queue entry this playback has just started, to tell it from any other animation.</summary>
+    public void TrackCarrier(uint creature, string token)
+    {
+        if (IsCurrent(creature, token) && _runtime.GetLeadingAnimationId(creature) is { } id) _carriers[creature] = (token, id);
+    }
+
+    private bool IsCarrierLeading(uint creature, string token) => IsCurrent(creature, token) &&
+        _carriers.TryGetValue(creature, out var carrier) && carrier.Token == token &&
+        _runtime.GetLeadingAnimationId(creature) == carrier.AnimationId;
+
+    /// <summary>
+    /// True while a cast's clip plays. It ends only when what the hands hold changes: a ring or a helmet does not change the grip.
+    /// </summary>
+    public bool IsWindupPlaying(uint creature) => IsCurrent(creature, GetWindup(creature));
 
     public NamedAnimationPlayback(INamedAnimationRuntime runtime, Action<uint, Func<bool>> releasePose = null)
     {
@@ -261,17 +297,21 @@ public sealed class NamedAnimationPlayback
             ForgetPlayback(creature, endingToken);
             return;
         }
-        var liftedTorch = _torchPlaybackTokens.Remove(creature);
+        ClearMappings(creature);
         ForgetPlayback(creature, endingToken);
+        _runtime.SetToken(creature, "");
+    }
+
+    private void ClearMappings(uint creature)
+    {
         _runtime.Replace(creature, StartSource, "");
         _runtime.Replace(creature, LoopSource, "");
         _runtime.Replace(creature, EndSource, "");
         _runtime.Replace(creature, HoldCarrierSource, "");
         _runtime.Replace(creature, RifleHoldSource, "");
         _runtime.Replace(creature, ShoulderHoldSource, "");
-        if (liftedTorch)
+        if (_torchPlaybackTokens.Remove(creature))
             _runtime.Replace(creature, TorchHoldSource, "");
-        _runtime.SetToken(creature, "");
     }
 
     public void Stop(uint creature, bool cancelQueuedAnimation = false)
@@ -323,6 +363,8 @@ public sealed class NamedAnimationPlayback
     {
         foreach (var tokens in new[] { _restrictedPlaybackTokens, _heldPlaybackTokens, _torchPlaybackTokens, _windupTokens, _holdLiftTokens })
             if (IsPlayback(tokens, creature, token)) tokens.Remove(creature);
+        if (_carriers.TryGetValue(creature, out var carrier) && (carrier.Token == token || EndingPrefix + carrier.Token == token))
+            _carriers.Remove(creature);
         if (_equipmentRequests.TryGetValue(creature, out var request) &&
             (request.PlaybackToken == token || EndingPrefix + request.PlaybackToken == token))
             _equipmentRequests.Remove(creature);

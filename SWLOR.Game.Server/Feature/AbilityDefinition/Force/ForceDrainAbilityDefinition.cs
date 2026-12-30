@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class ForceDrainAbilityDefinition : IAbilityListDefinition
     {
+        // The outstretched hands start drawing back 0.7 seconds into the clip, as the drain beam appears.
+        private const float ReleaseSeconds = 0.7f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -32,14 +35,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.ForceDrain1, PerkType.ForceDrain)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceDrain)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Force Drain I")
                 .Level(1)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.ForceDrain, 12f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_drain")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -57,14 +60,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.ForceDrain2, PerkType.ForceDrain)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceDrain)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Force Drain II")
                 .Level(2)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.ForceDrain, 12f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_drain2")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -82,14 +85,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.ForceDrain3, PerkType.ForceDrain)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceDrain)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Force Drain III")
                 .Level(3)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.ForceDrain, 12f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_drain2")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -136,7 +139,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 null,
                 false,
                 Array.Empty<Type>(),
-                damageType: CombatDamageType.Force);
+                damageType: CombatDamageType.Force,
+                playImpactAnimation: false);
 
             if (damage <= 0)
                 return;

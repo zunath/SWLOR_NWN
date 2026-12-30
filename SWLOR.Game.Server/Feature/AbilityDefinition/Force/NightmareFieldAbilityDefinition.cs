@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class NightmareFieldAbilityDefinition : IAbilityListDefinition
     {
+        // The raised hands finish spreading outward 1.7 seconds into the clip.
+        private const float ReleaseSeconds = 1.7f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -30,14 +33,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.NightmareField1, PerkType.NightmareField)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_NightmareField)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Nightmare Field")
                 .Level(1)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.NightmareField, 36f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_night")
                 .IsAreaAbility()
                 .HasImpactAction(NightmareField1ImpactAction)
@@ -71,7 +74,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 centerOnActivator: true,
                 damageType: CombatDamageType.Force,
                 targetVisualEffect: VisualEffect.Vfx_Imp_Pulse_Negative,
-                areaVisualEffect: VisualEffect.Vfx_Fnf_Howl_Mind);
+                areaVisualEffect: VisualEffect.Vfx_Fnf_Howl_Mind,
+                playImpactAnimation: false);
         }
 
     }

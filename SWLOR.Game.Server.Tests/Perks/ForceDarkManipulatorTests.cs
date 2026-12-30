@@ -68,10 +68,10 @@ public class ForceDarkManipulatorTests
         AssertAbility(forceChoke[FeatType.ForceChoke2], "Force Choke II", 2, RecastGroup.ForceChoke, 45f, 1.5f, 3, true, true, true, false, AbilityActivationType.Casted, 15f, true);
         AssertAbility(forceChoke[FeatType.ForceChoke3], "Force Choke III", 3, RecastGroup.ForceChoke, 45f, 1.5f, 5, true, true, true, false, AbilityActivationType.Casted, 15f, true);
         AssertAbility(forceChoke[FeatType.ForceChoke4], "Force Choke IV", 4, RecastGroup.ForceChoke, 45f, 1.5f, 6, true, true, true, false, AbilityActivationType.Casted, 15f, true);
-        forceChoke[FeatType.ForceChoke1].ImpactAnimationType.Should().Be(Animation.CastOutAnimation);
-        forceChoke[FeatType.ForceChoke2].ImpactAnimationType.Should().Be(Animation.CastOutAnimation);
-        forceChoke[FeatType.ForceChoke3].ImpactAnimationType.Should().Be(Animation.CastOutAnimation);
-        forceChoke[FeatType.ForceChoke4].ImpactAnimationType.Should().Be(Animation.CastOutAnimation);
+        forceChoke[FeatType.ForceChoke1].AnimationType.Should().Be(Animation.CastOutAnimation);
+        forceChoke[FeatType.ForceChoke2].AnimationType.Should().Be(Animation.CastOutAnimation);
+        forceChoke[FeatType.ForceChoke3].AnimationType.Should().Be(Animation.CastOutAnimation);
+        forceChoke[FeatType.ForceChoke4].AnimationType.Should().Be(Animation.CastOutAnimation);
 
         var eclipse = new EclipseOfResolveAbilityDefinition().BuildAbilities()[FeatType.EclipseOfResolve1];
         AssertAbility(eclipse, "Eclipse of Resolve", 1, RecastGroup.Capstone, 90f, 1.5f, 12, true, false, false, true, AbilityActivationType.Casted, 5f, false);

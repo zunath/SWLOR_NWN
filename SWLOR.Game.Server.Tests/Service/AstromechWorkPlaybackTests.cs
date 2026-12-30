@@ -177,6 +177,8 @@ public class AstromechWorkPlaybackTests
         public void ClearActions(uint creature) { }
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
+        public void ShowReadyPose(uint creature) { }
+        public int? GetLeadingAnimationId(uint creature) => null;
         public void QueueHoldRemoval(uint creature) { }
         public bool HasActions(uint creature) => false;
         public bool HasOtherActions(uint creature) => false;

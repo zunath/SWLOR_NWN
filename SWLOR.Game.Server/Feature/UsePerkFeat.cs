@@ -1002,7 +1002,8 @@ namespace SWLOR.Game.Server.Feature
                             else
                                 gesture.PlaybackToken = NamedAnimation.Play(activator, authoredClip, duration,
                                     equipmentRequirement: ability.AnimationEquipmentRequirement,
-                                    fitToDuration: ability.FitsAuthoredAnimationToCastWindow);
+                                    fitToDuration: ability.FitsAuthoredAnimationToCastWindow,
+                                    endOnEquipmentChange: AbilityAnimationBinding.IsReleasePaced(ability));
                         }
                         else
                             NamedAnimation.Queue(activator, authoredClip, Math.Max(authoredClip.Duration, animationLength), ability.AnimationEquipmentRequirement,

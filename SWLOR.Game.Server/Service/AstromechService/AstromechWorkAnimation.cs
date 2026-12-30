@@ -90,6 +90,8 @@ namespace SWLOR.Game.Server.Service.AstromechService
             public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
             public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
             public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+            public void ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
+            public int? GetLeadingAnimationId(uint creature) => CreatureActionQueue.GetLeadingAnimationId(creature);
             // The working motion is the chassis's own animation, so it never lifts a weapon's carrying hold.
             public void QueueHoldRemoval(uint creature) { }
             public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);

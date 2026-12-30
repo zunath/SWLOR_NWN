@@ -10,6 +10,9 @@ public static class AbilityAnimationEquipment
     private sealed record WeaponData(int? Wield, int? Size, int? Type);
     private static readonly Dictionary<BaseItem, WeaponData> WeaponRows = new();
 
+    /// <summary>Only what the hands hold decides the grip.</summary>
+    public static bool IsHand(InventorySlot slot) => slot is InventorySlot.RightHand or InventorySlot.LeftHand;
+
     public static bool IsCompatible(AnimationEquipmentRequirement requirement, uint creature)
     {
         if (requirement == AnimationEquipmentRequirement.Unrestricted) return true;

@@ -12,6 +12,10 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class AbilityAnimationEquipmentTests
 {
+    [Test]
+    public void OnlyTheHandsDecideTheGrip() => Enum.GetValues<InventorySlot>().Where(AbilityAnimationEquipment.IsHand)
+        .Should().BeEquivalentTo(new[] { InventorySlot.RightHand, InventorySlot.LeftHand });
+
     // Shipped baseitems rows: WeaponWield, WeaponSize, WeaponType, creature size.
     [TestCase(BaseItem.GreatSword, null, 4, 3, 3, Grip.TwoHanded)]
     [TestCase(BaseItem.HeavyFlail, null, 4, 1, 3, Grip.TwoHanded)]

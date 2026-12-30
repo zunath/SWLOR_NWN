@@ -64,6 +64,17 @@ namespace SWLOR.Game.Server.Feature
             SetLocalString(obj, "DM_SPAWNED_BY_NAME", GetName(dm));
         }
 
+        /// <summary>
+        /// Clears DM spawn data.
+        /// </summary>
+        /// <param name="obj">The spawned object.</param>
+        public static void ClearDMSpawnedObject(uint obj)
+        {
+            DeleteLocalInt(obj, "DM_SPAWNED_OBJECT");
+            DeleteLocalString(obj, "DM_SPAWNED_BY");
+            DeleteLocalString(obj, "DM_SPAWNED_BY_NAME");
+        }
+
         public static bool IsDMSpawnedObject(uint obj)
         {
             return GetLocalInt(obj, "DM_SPAWNED_OBJECT") == 1;

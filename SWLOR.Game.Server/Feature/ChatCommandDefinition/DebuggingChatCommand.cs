@@ -7,6 +7,8 @@ using SWLOR.Game.Server.Service.AnimationService;
 using SWLOR.Game.Server.Service.ChatCommandService;
 using SWLOR.Game.Server.Service.CraftService;
 using SWLOR.Game.Server.Service.GuiService;
+using SWLOR.Game.Server.Service.KeyItemService;
+using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -27,8 +29,38 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
             AnimationTester();
             GetObjectId();
             ResetBeast();
+            UnlockDockhands();
 
             return _builder.Build();
+        }
+
+        /// <summary>The CZ-220 quest whose reward, the shuttle pass, opens the starport dockhands.</summary>
+        private const string DockhandPrerequisiteQuestId = "selan_request";
+
+        private void UnlockDockhands()
+        {
+            _builder.Create("unlockdockhands")
+                .Description("Completes Selan's Request and grants the CZ-220 Shuttle Pass, which unlocks the starport dockhands. Testing tool.")
+                .Permissions(AuthorizationLevel.DM, AuthorizationLevel.Admin)
+                .AvailableToAllOnTestEnvironment()
+                .Action((user, target, location, args) =>
+                {
+                    if (!GetIsPC(user) || GetIsDM(user) || GetIsDMPossessed(user))
+                    {
+                        SendMessageToPC(user, "Only players can unlock the dockhands.");
+                        return;
+                    }
+
+                    // The quest's own completion removes the three work receipts it collects; the XP and credits are not given.
+                    Quest.ForceCompleteQuest(user, DockhandPrerequisiteQuestId);
+                    KeyItem.RemoveKeyItem(user, KeyItemType.AvixTathamsWorkReceipt);
+                    KeyItem.RemoveKeyItem(user, KeyItemType.HalronLinthsWorkReceipt);
+                    KeyItem.RemoveKeyItem(user, KeyItemType.CraftingTerminalDroidOperatorsWorkReceipt);
+                    KeyItem.GiveKeyItem(user, KeyItemType.CZ220ShuttlePass);
+
+                    Log.Write(LogGroup.DM, $"Player '{GetName(user)}' ({GetObjectUUID(user)}) used unlockdockhands to complete {DockhandPrerequisiteQuestId}.");
+                    SendMessageToPC(user, "Selan's Request is complete. The starport dockhands will now serve you.");
+                });
         }
 
         private static Location GetDoorLocation(uint building, float orientationOverride = 0f, float sqrtValue = 0f)

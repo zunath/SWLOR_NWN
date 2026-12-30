@@ -9,6 +9,7 @@ using SWLOR.Game.Server.Service.CombatRecorderService;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SkillService;
+using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.Engine;
@@ -853,7 +854,8 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Wraps an ability's activation requirements: measures the FP and STM they take and
+        /// Wraps an ability's activation requirements: measures the FP and STM they take, and the
+        /// capacitor a space ability takes from the ship that pays for it (a crew member's station ship), and
         /// attributes resource changes inside the scope (including consumed items) to the
         /// ability's cost. Hit points an ability spends are self-damage during its impact and
         /// are recorded as damage attributed to the cost.
@@ -864,12 +866,15 @@ namespace SWLOR.Game.Server.Service
                 return default;
 
             var attribution = BeginAttribution(activator, CombatRecordSourceKind.AbilityCost, ability.Name, (int)feat, ability.AbilityLevel);
+            var capacitorShip = ability.CanBeUsedInSpace ? SpaceAbilityCapacitor.ResolveShip(activator) : OBJECT_INVALID;
             return new CombatRecordAbilityCostScope(
                 activator,
                 ability,
                 (int)feat,
                 Stat.GetCurrentFP(activator),
                 Stat.GetCurrentStamina(activator),
+                capacitorShip,
+                Space.GetShipStatus(capacitorShip)?.Capacitor ?? 0,
                 attribution);
         }
 
@@ -885,7 +890,8 @@ namespace SWLOR.Game.Server.Service
                 cost.Feat,
                 cost.Ability.AbilityLevel,
                 cost.FPBefore - Stat.GetCurrentFP(cost.Activator),
-                cost.StaminaBefore - Stat.GetCurrentStamina(cost.Activator)));
+                cost.StaminaBefore - Stat.GetCurrentStamina(cost.Activator),
+                Space.GetShipStatus(cost.CapacitorShip) is { } ship ? cost.CapacitorBefore - ship.Capacitor : 0));
         }
 
         /// <param name="attackResult">The native attack result: 1/7 hit, 2 deflect, 3 critical, 4 miss.</param>

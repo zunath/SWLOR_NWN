@@ -115,6 +115,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _blueprintItem = initialPayload.BlueprintItem;
             _session = null;
             _engine = null;
+            if (RefuseUnavailableRecipe(_recipe, _blueprintItem))
+                return;
 
             ClearCraftDisplay();
             ShowSetup();

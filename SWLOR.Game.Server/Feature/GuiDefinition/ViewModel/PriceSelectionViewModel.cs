@@ -10,6 +10,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private string _targetRecordId;
         private GuiWindowType _targetWindowType;
 
+        public string WindowTitle
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
         public string ItemName
         {
             get => Get<string>();
@@ -50,6 +56,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             _targetRecordId = initialPayload.RecordId;
             _targetWindowType = initialPayload.WindowType;
+            WindowTitle = string.IsNullOrWhiteSpace(initialPayload.Title) ? "Change Price" : initialPayload.Title;
             Price = initialPayload.CurrentPrice.ToString();
             ItemName = $"{initialPayload.PromptText} {initialPayload.ItemName}";
 

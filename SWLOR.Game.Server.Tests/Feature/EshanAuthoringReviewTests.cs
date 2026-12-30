@@ -135,6 +135,7 @@ public sealed class EshanAuthoringReviewTests
     }
 
     [TestCase("hc_nema_shop", 4, "distilled_water,butter_1,sugar,bread")]
+    // The traveler set gives FP, and an astromech already has Stamina gear of its rank, so it has no astromech form.
     [TestCase("hc_vesa_shop", 0, "tran_tunic,tran_cap,tran_boots,tran_gloves")]
     [TestCase("hc_orel_shop", 1, "b_knife,b_longsword,b_spear")]
     public void HighcrestShops_KeepTheirAuthoredStockInTheCorrectPanels(string resref, int panel, string expected)

@@ -33,6 +33,9 @@ namespace SWLOR.Game.Server.Service
         private static Dictionary<string, WeatherClimate> _namedClimates = WeatherPlanetDefinitions.GetNamedClimates(_planetClimates);
         private static WeatherPattern _pattern = new();
 
+        /// <summary>The tag of the mist this service places in foggy areas, which tells it apart from mist a builder placed.</summary>
+        public const string MistTag = "WEATHER_MIST";
+
         private const string VAR_WEATHER_HEAT = "VAR_WEATHER_HEAT";
         private const string VAR_WEATHER_HUMIDITY = "VAR_WEATHER_HUMIDITY";
         private const string VAR_WEATHER_WIND = "VAR_WEATHER_WIND";
@@ -177,6 +180,68 @@ namespace SWLOR.Game.Server.Service
                 ClearMist(state);
         }
 
+        /// <summary>
+        /// Works an area's weather out again now, for an area whose climate was changed.
+        /// Without it the area keeps the conditions of its old climate until the next front.
+        /// </summary>
+        public static void ResetArea(uint area)
+        {
+            if (_areas.Remove(area, out var state)) ClearMist(state);
+
+            if (IsWeatherArea(area))
+            {
+                SetWeather(area);
+                return;
+            }
+
+            // The area left the weather system: its sky and fog are whatever was set on it, and the
+            // look to restore after a storm is recorded afresh if it gets a climate again.
+            DeleteLocalInt(area, "GS_AM_SKY_OVERRIDE");
+            DeleteLocalInt(area, "DUST_STORM");
+            DeleteLocalInt(area, "SAND_STORM");
+            DeleteLocalInt(area, "SNOW_STORM");
+            DeleteLocalInt(area, VAR_INITIALIZED);
+        }
+
+        /// <summary>
+        /// The sky and fog an area shows when no storm covers them: what the weather recorded for an area
+        /// it manages, else what the area shows now. During a storm the area itself shows the storm's.
+        /// </summary>
+        public static WeatherAreaLook GetAreaLook(uint area)
+        {
+            if (GetLocalInt(area, VAR_INITIALIZED) == 0)
+            {
+                return new WeatherAreaLook((int)GetSkyBox(area),
+                    GetFogAmount(FogType.Sun, area), GetFogAmount(FogType.Moon, area),
+                    (int)GetFogColor(FogType.Sun, area), (int)GetFogColor(FogType.Moon, area));
+            }
+
+            return new WeatherAreaLook(GetLocalInt(area, VAR_SKYBOX),
+                GetLocalInt(area, VAR_FOG_SUN), GetLocalInt(area, VAR_FOG_MOON),
+                GetLocalInt(area, VAR_FOG_C_SUN), GetLocalInt(area, VAR_FOG_C_MOON));
+        }
+
+        /// <summary>
+        /// Gives an area a new sky and fog. In an area the weather manages they also replace the look the
+        /// weather returns to after a storm, which it would otherwise put back at the next front.
+        /// Follow with <see cref="ResetArea"/> so a storm in progress covers the new look again.
+        /// </summary>
+        public static void SetAreaLook(uint area, WeatherAreaLook look)
+        {
+            SetSkyBox((Skybox)look.Skybox, area);
+            SetFogAmount(FogType.Sun, look.SunFogAmount, area);
+            SetFogAmount(FogType.Moon, look.MoonFogAmount, area);
+            SetFogColor(FogType.Sun, (FogColor)look.SunFogColor, area);
+            SetFogColor(FogType.Moon, (FogColor)look.MoonFogColor, area);
+            if (GetLocalInt(area, VAR_INITIALIZED) == 0) return;
+
+            SetLocalInt(area, VAR_SKYBOX, look.Skybox);
+            SetLocalInt(area, VAR_FOG_SUN, look.SunFogAmount);
+            SetLocalInt(area, VAR_FOG_MOON, look.MoonFogAmount);
+            SetLocalInt(area, VAR_FOG_C_SUN, look.SunFogColor);
+            SetLocalInt(area, VAR_FOG_C_MOON, look.MoonFogColor);
+        }
+
         private static void ClearMist(AreaWeather state)
         {
             foreach (var placeable in state.MistPlaceables)
@@ -199,7 +264,7 @@ namespace SWLOR.Game.Server.Service
             {
                 // Use the ground at the chosen tile, not the entering creature's height.
                 if (!TryGetGroundLocation(area, out var location)) continue;
-                var placeable = CreateObject(ObjectType.Placeable, "x3_plc_mist", location);
+                var placeable = CreateObject(ObjectType.Placeable, "x3_plc_mist", location, false, MistTag);
                 if (!GetIsObjectValid(placeable)) continue;
                 SetObjectVisualTransform(placeable, ObjectVisualTransform.Scale, (200 + Random(200)) / 100f);
                 state.MistPlaceables.Add(placeable);

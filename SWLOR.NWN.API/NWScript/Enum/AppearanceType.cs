@@ -2150,5 +2150,6 @@ namespace SWLOR.NWN.API.NWScript.Enum
         SWLORThune = 10286,
         SWLORSandDemon = 10289,
         SWLORChirodactylBoss = 10345,
+        Astromech = 10346,
     }
 }

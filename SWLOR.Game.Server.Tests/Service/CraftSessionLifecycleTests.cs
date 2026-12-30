@@ -161,6 +161,21 @@ public class CraftSessionLifecycleTests
     }
 
     [Test]
+    public void Start_RefusesInTheRequirementsOwnWords_WhenARequirementSaysWhatIsMissing()
+    {
+        _world.MeetsRequirements = false;
+        _world.RequirementProblem = "This can only be crafted at a crafting station in a city on Tatooine. You are not in a player city.";
+
+        var result = Lifecycle().Start(FakeCraftSessionWorld.PlayerHandle, _player, Request());
+
+        result.Succeeded.Should().BeFalse();
+        result.Message.Should().Be(_world.RequirementProblem, "a planet identity recipe tells the crafter where it can be made");
+        _player.ActiveCraftSession.Should().BeNull();
+        _world.Inventory["ore"].Should().Be(5, "a refused craft takes nothing");
+        _world.Events.Should().NotContain("begin-work");
+    }
+
+    [Test]
     public void Start_RefusesAnInvalidBlueprint_BeforeTakingAnything()
     {
         _world.BlueprintProblem = "No licensed runs remaining!";
@@ -997,6 +1012,57 @@ public class CraftSessionLifecycleTests
         saved.ActiveCraftSession.Should().BeNull();
         _world.Returned.Should().BeEmpty("the loaded file still has the components, whatever ran before the recovery");
         _world.Inventory["ore"].Should().Be(5);
+    }
+
+    [Test]
+    public void RecoverAtLogin_WithARecipeThisBuildDoesNotRegister_SettlesUnderTheSameLossRule_WithoutXp()
+    {
+        // A rollback that kept the database: the craft was saved with a recipe the running build no longer registers.
+        _world.ExportNow();
+        StartSession(Lifecycle(), NoItem, FakeCraftSessionWorld.FirstEnhancement);
+        _world.RunQueuedExport();
+        _world.Recipes.Remove(TestRecipe);
+
+        var saved = CrashAndLogIn();
+        // Rolls: the enhancement kept (66), ore lost (65), wire kept (100), as any failure rolls them.
+        var settlement = LogIn(saved, 66, 65, 100);
+
+        settlement.Settled.Should().BeTrue();
+        settlement.ItemsKept.Should().Be(2);
+        settlement.ItemsLost.Should().Be(1);
+        settlement.Xp.Should().Be(0, "the failure XP comes from the recipe's level, which this build does not know");
+        _world.Returned.Should().Equal("enh-a", "wire x2");
+        saved.ActiveCraftSession.Should().BeNull();
+        _world.XpGiven.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Fail_WithARecipeThisBuildDoesNotRegister_RollsTheSameItemsBack()
+    {
+        var lifecycle = Lifecycle(66, 65, 100, 1);
+        PlayedSession(lifecycle, NoItem, FakeCraftSessionWorld.FirstEnhancement, FakeCraftSessionWorld.SecondEnhancement);
+        _world.Recipes.Remove(TestRecipe);
+
+        var settlement = lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, CraftSessionEndReason.Interrupted);
+
+        settlement.Settled.Should().BeTrue();
+        _world.Returned.Should().Equal("enh-a", "ore x3");
+        _player.ActiveCraftSession.Should().BeNull();
+        settlement.Xp.Should().Be(0);
+    }
+
+    [Test]
+    public void Start_WithARecipeThisBuildDoesNotRegister_IsRefusedAndTakesNothing()
+    {
+        _world.Recipes.Remove(TestRecipe);
+
+        var result = Lifecycle().Start(FakeCraftSessionWorld.PlayerHandle, _player, Request(FakeCraftSessionWorld.Blueprint));
+
+        result.Succeeded.Should().BeFalse();
+        result.Message.Should().Be(UnavailableRecipeRules.RecipeMessage);
+        _player.ActiveCraftSession.Should().BeNull();
+        _world.Inventory["ore"].Should().Be(5);
+        _world.Inventory["wire"].Should().Be(2);
     }
 
     [Test]

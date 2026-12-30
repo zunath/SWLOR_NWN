@@ -15,6 +15,9 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         protected override void Apply(uint creature, int durationTicks)
         {
             StatGroup.Stats[StatType.DamageDealtPercentAdjustment] = ScaleBySourceSocial(10, 12);
+
+            // Focus Fire III gives party ships Accuracy. The ground ability has no hit-chance bonus.
+            StatGroup.Stats[StatType.SpaceAccuracyPercentAdjustment] = ScaleBySourceSocial(5, 7);
         }
     }
 }

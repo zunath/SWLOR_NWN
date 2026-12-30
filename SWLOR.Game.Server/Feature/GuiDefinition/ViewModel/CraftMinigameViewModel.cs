@@ -1,5 +1,6 @@
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.CraftService;
 using SWLOR.Game.Server.Service.CraftService.Minigame;
 using SWLOR.Game.Server.Service.GuiService;
 
@@ -26,6 +27,24 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             CraftSessionService.SettleLeftover(Player);
             OpenHelpOnFirstUse();
+        }
+
+        /// <summary>
+        /// Refuses a recipe, or a blueprint's recipe, that this build does not register (<see cref="UnavailableRecipeRules"/>): the player
+        /// is told and the window closes before anything is taken. Each window calls it first in <c>Initialize</c> and returns when it
+        /// refuses. The blueprint item is left as it is.
+        /// </summary>
+        protected bool RefuseUnavailableRecipe(RecipeType recipe, uint blueprintItem)
+        {
+            var problem = Craft.GetUnavailableRecipeProblem(recipe, blueprintItem);
+            if (string.IsNullOrEmpty(problem))
+                return false;
+
+            FloatingTextStringOnCreature(problem, Player, false);
+            var player = Player;
+            var window = WindowType;
+            DelayCommand(0.0f, () => Gui.CloseWindow(player, window, player));
+            return true;
         }
 
         protected void OpenHelpOnFirstUse()

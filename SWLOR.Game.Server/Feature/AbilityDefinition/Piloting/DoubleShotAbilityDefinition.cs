@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.PerkService;
+using SWLOR.Game.Server.Service.SpaceService;
+using SWLOR.NWN.API.NWScript.Enum;
+
+namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
+{
+    /// <summary>
+    /// Double Shot I-III: one energy weapon fires twice at the target, and a critical hit from either shot
+    /// restores capacitor. Ported from the Pistol's Double Shot.
+    /// </summary>
+    public class DoubleShotAbilityDefinition : IAbilityListDefinition
+    {
+        private readonly AbilityBuilder _builder = new();
+
+        public Dictionary<FeatType, AbilityDetail> BuildAbilities()
+        {
+            Rank(_builder.Create(FeatType.AceDoubleShot1, PerkType.AceDoubleShot).Name("Double Shot I").Level(1), 6, 4, 2);
+            Rank(_builder.Create(FeatType.AceDoubleShot2, PerkType.AceDoubleShot).Name("Double Shot II").Level(2), 13, 8, 3);
+            Rank(_builder.Create(FeatType.AceDoubleShot3, PerkType.AceDoubleShot).Name("Double Shot III").Level(3), 20, 10, 4);
+
+            return _builder.Build();
+        }
+
+        private static void Rank(AbilityBuilder ability, int bonusDmg, int capacitor, int criticalCapacitorRestore)
+        {
+            PilotingAbilityConfiguration.ConfigureTargetedShot(
+                ability.HasRecastDelay(RecastGroup.AceDoubleShot, 24f),
+                capacitor,
+                SpaceWeaponFilter.Energy,
+                (activator, target, _, _) =>
+                {
+                    var shots = SpaceAbilities.FireWeaponShots(activator, target, SpaceWeaponFilter.Energy, bonusDmg, 2);
+                    if (!shots[0].Fired)
+                    {
+                        PilotingAbilityConfiguration.ReportFailure(activator, shots);
+                        return;
+                    }
+
+                    if (!shots[0].IsCritical && !shots[1].IsCritical)
+                        return;
+
+                    // The ship paid the capacitor, so the refund goes back to it; the user sees it.
+                    var user = SpaceCrew.GetAbilityUser(activator);
+                    var restored = SpaceAbilityCapacitor.Refund(activator, criticalCapacitorRestore);
+                    if (restored > 0 && GetIsPC(user))
+                    {
+                        PlayerFeedback.ShowDiagnosticFloatingText(
+                            ColorToken.Combat($"Double Shot restored {restored} capacitor"),
+                            user,
+                            false);
+                    }
+                });
+        }
+    }
+}

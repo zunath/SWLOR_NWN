@@ -20,6 +20,9 @@ namespace SWLOR.Game.Server.Service.GuiService.Component
 
         /// <inheritdoc />
         public float DeclaredMargin => Margin;
+
+        /// <inheritdoc />
+        public bool HasTooltip => IsTooltipBound || !string.IsNullOrWhiteSpace(Tooltip);
         private float AspectRatio { get; set; }
         private float Margin { get; set; } = -1f;
         private float Padding { get; set; }

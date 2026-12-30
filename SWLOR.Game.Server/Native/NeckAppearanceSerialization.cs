@@ -6,6 +6,7 @@ using NWNX.NET.Native;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Native
@@ -32,6 +33,7 @@ namespace SWLOR.Game.Server.Native
             var source = item.m_nArmorModelPart[(int)AppearanceArmor.Neck];
             var leftShoulder = item.m_nArmorModelPart[(int)AppearanceArmor.LeftShoulder];
             var rightShoulder = item.m_nArmorModelPart[(int)AppearanceArmor.RightShoulder];
+            var torso = item.m_nArmorModelPart[(int)AppearanceArmor.Torso];
             var parts = PartSkinModelRenderer.Parts;
             Span<ushort> authored = stackalloc ushort[parts.Length];
             for (var index = 0; index < parts.Length; index++)
@@ -57,6 +59,8 @@ namespace SWLOR.Game.Server.Native
                     }
                 }
                 catch (Exception ex) { Log.WriteError(ex, "Could not project the equipped part skin models"); }
+                try { item.m_nArmorModelPart[(int)AppearanceArmor.Torso] = AstromechPlatingProjection.GetItemProjection(item); }
+                catch (Exception ex) { Log.WriteError(ex, "Could not project the worn astromech plating"); }
                 original(message, player, itemPointer);
             }
             finally
@@ -66,6 +70,7 @@ namespace SWLOR.Game.Server.Native
                 item.m_nArmorModelPart[(int)AppearanceArmor.Neck] = source;
                 item.m_nArmorModelPart[(int)AppearanceArmor.LeftShoulder] = leftShoulder;
                 item.m_nArmorModelPart[(int)AppearanceArmor.RightShoulder] = rightShoulder;
+                item.m_nArmorModelPart[(int)AppearanceArmor.Torso] = torso;
                 for (var index = 0; index < parts.Length; index++)
                     item.m_nArmorModelPart[(int)parts[index]] = authored[index];
             }

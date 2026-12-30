@@ -328,6 +328,7 @@ public class PlayerGuideContentTests
         text.Should().Contain($"Shield Deflection stops at {Stat.MaximumShieldDeflectionChance} percent");
         text.Should().Contain($"stop at {Resistance.MaximumResistance - 1} percent for players");
         text.Should().Contain("Movement speed stops at 150 percent of normal");
+        text.Should().Contain("While you pilot a ship in space, its speed can reach 250 percent instead, which the Ship HUD's Speed line shows as 200 percent");
         text.Should().Contain($"lasts at most {StatusEffect.MaximumHardCrowdControlDurationSeconds} seconds");
     }
 

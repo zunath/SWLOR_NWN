@@ -457,7 +457,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var canCraft = _mode == RecipesUIMode.Research
                     ? Craft.CanPlayerResearchRecipe(Player, type)
                     : Craft.CanPlayerCraftRecipe(Player, type);
-                var name = $"{Cache.GetItemNameByResref(detail.Resref)} [Recipe {detail.Level}]";
+                var name = $"{Craft.GetRecipeName(detail)} [Recipe {detail.Level}]";
 
                 recipeNames.Add(name);
                 recipeColors.Add(canCraft ? GuiColor.Green : GuiColor.Red);
@@ -557,6 +557,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var recipe = blueprint.Recipe != RecipeType.Invalid
                     ? blueprint.Recipe
                     : _recipeTypes[_currentRecipeIndex];
+                var unavailable = Craft.GetUnavailableRecipeProblem(recipe, _selectedBlueprintItem);
+                if (!string.IsNullOrEmpty(unavailable))
+                {
+                    FloatingTextStringOnCreature(unavailable, Player, false);
+                    return;
+                }
+
                 var payload = new CraftPayload(recipe, _selectedBlueprintItem);
                 var window = CraftMinigameRouting.GetWindow(Craft.GetRecipe(recipe).Skill);
                 Gui.TogglePlayerWindow(Player, window, payload, TetherObject);
@@ -567,7 +574,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return;
 
                 var recipeType = _recipeTypes[_currentRecipeIndex];
-                var recipe = Craft.GetRecipe(recipeType);
+                if (!Craft.TryGetRecipe(recipeType, out var recipe))
+                {
+                    FloatingTextStringOnCreature(UnavailableRecipeRules.RecipeMessage, Player, false);
+                    return;
+                }
 
                 if (recipe.EnhancementType != RecipeEnhancementType.Weapon &&
                     recipe.EnhancementType != RecipeEnhancementType.Armor &&
@@ -662,13 +673,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return false;
             }
 
+            // A blueprint whose recipe this build does not register (a rollback that kept the item) is refused and left as it is.
+            if (!Craft.TryGetRecipe(blueprint.Recipe, out var recipe))
+            {
+                FloatingTextStringOnCreature(UnavailableRecipeRules.BlueprintMessage, Player, false);
+                return false;
+            }
+
             if (blueprint.LicensedRuns <= 0)
             {
                 FloatingTextStringOnCreature("No licensed runs remaining on this blueprint.", Player, false);
                 return false;
             }
-
-            var recipe = Craft.GetRecipe(blueprint.Recipe);
 
             if (_mode == RecipesUIMode.Crafting)
             {
@@ -739,8 +755,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void DisplayRecipeDetail(RecipeType recipe, BlueprintDetail blueprint)
         {
-            var detail = Craft.GetRecipe(recipe);
-            var itemName = Cache.GetItemNameByResref(detail.Resref);
+            if (!Craft.TryGetRecipe(recipe, out var detail))
+                return;
+
+            var itemName = Craft.GetRecipeName(detail);
             var enhancementSlotType = "N/A";
 
             if (detail.EnhancementType == RecipeEnhancementType.Weapon)

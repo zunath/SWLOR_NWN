@@ -167,8 +167,9 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
 
         /// <param name="fpPaid">Net FP the requirements took; negative when a cost rider refunded more.</param>
         /// <param name="staminaPaid">Net STM the requirements took.</param>
+        /// <param name="capacitorPaid">Net ship capacitor a space ability took from the ship that pays for it.</param>
         public static CombatRecordEvent AbilityCost(
-            int casterId, string ability, int feat, int rank, int fpPaid, int staminaPaid)
+            int casterId, string ability, int feat, int rank, int fpPaid, int staminaPaid, int capacitorPaid)
         {
             return new CombatRecordEvent
             {
@@ -179,7 +180,8 @@ namespace SWLOR.Game.Server.Service.CombatRecorderService
                 SourceCode = feat,
                 Rank = rank,
                 Value0 = fpPaid,
-                Value1 = staminaPaid
+                Value1 = staminaPaid,
+                Value2 = capacitorPaid
             };
         }
 

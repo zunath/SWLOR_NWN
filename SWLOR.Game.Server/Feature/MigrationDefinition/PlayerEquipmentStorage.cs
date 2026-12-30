@@ -19,6 +19,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
             return repository != null && repository.FindPosition(NativeItem(item), &x, &y, 0) != 0;
         }
 
+        internal static bool FitsInBag(uint bag, uint item) => Fits(NativeItem(bag).m_pItemRepository, item);
+
         private static (int Width, int Height) Size(uint item)
         {
             var row = (int)GetBaseItemType(item);
@@ -46,7 +48,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
                 for (var current = GetFirstItemInInventory(player); GetIsObjectValid(current); current = GetNextItemInInventory(player))
                     if (GetItemPossessor(current, true) == player) carried.Add(current);
                 destination = carried.FirstOrDefault(candidate => GetHasInventory(candidate) &&
-                    Fits(NativeItem(candidate).m_pItemRepository, item), OBJECT_INVALID);
+                    FitsInBag(candidate, item), OBJECT_INVALID);
                 if (destination == OBJECT_INVALID)
                 {
                     if (!allowRecoveryBag) return false;

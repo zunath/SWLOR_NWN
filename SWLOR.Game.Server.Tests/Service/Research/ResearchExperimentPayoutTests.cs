@@ -33,7 +33,10 @@ public class ResearchExperimentPayoutTests
 
         public bool CanReceiveXp() => Alive;
 
-        public int BaseXp(ResearchJob job) => ChartXp;
+        /// <summary>False plays a build that does not register the job's recipe.</summary>
+        public bool RecipeKnown { get; set; } = true;
+
+        public int? BaseXp(ResearchJob job) => RecipeKnown ? ChartXp : null;
 
         public void SavePlayer(Player dbPlayer)
         {
@@ -125,6 +128,24 @@ public class ResearchExperimentPayoutTests
         world.XpGiven.Should().Be(Expected);
         world.PersistedJob.Experiment.XpGranted.Should().BeTrue();
         world.PersistedPlayer.PaidExperimentJobs.Should().Contain(JobId);
+    }
+
+    [Test]
+    public void ARecipeThisBuildDoesNotRegister_PaysNothing_AndLeavesTheXpOwed()
+    {
+        var (world, player, job) = Fresh();
+        world.RecipeKnown = false;
+
+        new ResearchExperimentPayout(world).Pay(player, job).Should().Be(0);
+        job.Experiment.XpGranted.Should().BeFalse();
+        world.PersistedJob.Experiment.XpGranted.Should().BeFalse();
+        (player.PaidExperimentJobs ?? new HashSet<string>()).Should().NotContain(job.Id);
+        world.XpGiven.Should().Be(0);
+
+        // A build that registers the recipe again pays it.
+        world.RecipeKnown = true;
+        Reopen(world).Should().BeGreaterThan(0);
+        world.PersistedJob.Experiment.XpGranted.Should().BeTrue();
     }
 
     [Test]

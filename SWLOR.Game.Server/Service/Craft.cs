@@ -12,6 +12,7 @@ using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SkillService;
+using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -174,11 +175,13 @@ namespace SWLOR.Game.Server.Service
             Console.WriteLine($"Loaded {_recipes.Count} recipes.");
         }
 
-        private static bool IsResearchableRecipe(RecipeDetail recipe)
+        /// <summary>Whether the Research Terminal can turn a recipe into a blueprint: weapons, armor, food, ship modules and ship deeds.</summary>
+        public static bool IsResearchableRecipe(RecipeDetail recipe)
         {
             return recipe.EnhancementType == RecipeEnhancementType.Weapon ||
                    recipe.EnhancementType == RecipeEnhancementType.Armor ||
-                   recipe.EnhancementType == RecipeEnhancementType.Food;
+                   recipe.EnhancementType == RecipeEnhancementType.Food ||
+                   ShipBlueprintRules.IsResearchable(recipe);
         }
 
         private static void CacheEnhancementSubTypes()
@@ -205,13 +208,70 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Looks up the details about a recipe. False for a saved recipe type this build does not register, such as one
+        /// left by a rollback that kept the database.
+        /// </summary>
+        public static bool TryGetRecipe(RecipeType recipeType, out RecipeDetail recipe)
+        {
+            return _recipes.TryGetValue(recipeType, out recipe);
+        }
+
+        /// <summary>
         /// Returns true if a recipe has been registered for this type.
         /// </summary>
         /// <param name="recipeType">The type of recipe to look for.</param>
         /// <returns>true if recipe has been registered, false otherwise.</returns>
+        /// <summary>The name a recipe list shows: the recipe's own name when it has one, else the crafted item's.</summary>
+        public static string GetRecipeName(RecipeDetail recipe)
+        {
+            return string.IsNullOrWhiteSpace(recipe.Name) ? Cache.GetItemNameByResref(recipe.Resref) : recipe.Name;
+        }
+
+        /// <summary>Whether the recipe is built at a station Shipyard (the space revamp's Capital hull deeds).</summary>
+        public static bool IsShipyardRecipe(RecipeDetail recipe) =>
+            recipe.Requirements.OfType<RecipeShipyardRequirement>().Any();
+
+        /// <summary>
+        /// The credits the station charges for one craft of the recipe beside the blueprint's cost: the Shipyard fee of the station whose
+        /// Shipyard the player stands at, for a Shipyard recipe. 0 for every other recipe.
+        /// </summary>
+        public static int GetStationFee(uint player, RecipeDetail recipe) =>
+            IsShipyardRecipe(recipe) ? StationBuildings.GetShipyardFee(StationBuildings.GetShipyardStation(player)) : 0;
+
+        /// <summary>
+        /// Takes the station's fee for one craft of the recipe from the player. Returns the charge for the station's treasury, which is
+        /// credited only once the character file holds the payment (<c>CraftSessionLifecycle</c>); null when there is none.
+        /// </summary>
+        public static CraftService.Minigame.StationFeeCharge TakeStationFee(uint player, RecipeDetail recipe)
+        {
+            if (!IsShipyardRecipe(recipe))
+                return null;
+
+            var station = StationBuildings.GetShipyardStation(player);
+            var fee = station == null ? 0 : StationBuildings.TakeShipyardFee(player, station);
+            return fee > 0 ? new CraftService.Minigame.StationFeeCharge(station.Id, fee) : null;
+        }
+
+        /// <summary>
+        /// The station's bonus to a craft's progress, in percent: a droid assigned to the Shipyard speeds up Capital hull builds
+        /// (<see cref="StationService.StationDroidRules.ShipyardBuildSpeedPercent"/>). 0 for every other recipe.
+        /// </summary>
+        public static int GetStationProgressBonusPercent(uint player, RecipeDetail recipe) =>
+            IsShipyardRecipe(recipe) ? StationBuildings.GetShipyardSpeedPercent(player) : 0;
+
         public static bool RecipeExists(RecipeType recipeType)
         {
             return _recipes.ContainsKey(recipeType);
+        }
+
+        /// <summary>
+        /// Why a craft or research of the recipe, with the blueprint item when there is one, cannot start on this build: a recipe id
+        /// saved in player data that the build does not register (<see cref="UnavailableRecipeRules"/>). An empty string when it can.
+        /// </summary>
+        public static string GetUnavailableRecipeProblem(RecipeType recipeType, uint blueprintItem = OBJECT_INVALID)
+        {
+            var blueprintRecipe = GetIsObjectValid(blueprintItem) ? GetBlueprintDetails(blueprintItem).Recipe : RecipeType.Invalid;
+            return UnavailableRecipeRules.GetProblem(recipeType, blueprintRecipe, RecipeExists);
         }
 
         /// <summary>
@@ -404,10 +464,16 @@ namespace SWLOR.Game.Server.Service
         /// <param name="blueprint">The blueprint details. null if not a blueprint</param>
         public static (GuiBindingList<string>, GuiBindingList<GuiColor>) BuildRecipeDetail(uint player, RecipeType recipe, BlueprintDetail blueprint)
         {
-            var detail = GetRecipe(recipe);
-            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             var recipeDetails = new GuiBindingList<string>();
             var recipeDetailColors = new GuiBindingList<GuiColor>();
+            if (!TryGetRecipe(recipe, out var detail))
+            {
+                recipeDetails.Add(UnavailableRecipeRules.RecipeMessage);
+                recipeDetailColors.Add(GuiColor.Red);
+                return (recipeDetails, recipeDetailColors);
+            }
+
+            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
 
             recipeDetails.Add("[COMPONENTS]");
             recipeDetailColors.Add(GuiColor.Cyan);
@@ -416,6 +482,17 @@ namespace SWLOR.Game.Server.Service
                 var componentName = Cache.GetItemNameByResref(resref);
                 recipeDetails.Add($"{quantity}x {componentName}");
                 recipeDetailColors.Add(GuiColor.White);
+            }
+
+            // An Advanced deed's rare-trait slot, or the stand-in for its rare component (W11o).
+            if (detail.Category == RecipeCategoryType.Starship)
+            {
+                var rare = ShipRareComponentRules.RareComponentOf(detail.Components.Keys);
+                foreach (var line in ShipRareComponentRules.StandInLines(detail.Resref, rare == null ? null : Cache.GetItemNameByResref(rare)))
+                {
+                    recipeDetails.Add(line);
+                    recipeDetailColors.Add(GuiColor.White);
+                }
             }
 
             recipeDetails.Add(string.Empty);
@@ -467,9 +544,26 @@ namespace SWLOR.Game.Server.Service
             var tempStorage = GetObjectByTag("TEMP_ITEM_STORAGE");
             var item = CreateItemOnObject(detail.Resref, tempStorage);
 
+            // A space revamp ship item keeps its effects in the ship catalogs, not in item properties: a module shows
+            // what its examine text shows, a component says it has none of its own, and the blank marker row goes.
+            var itemTag = GetTag(item);
+            var moduleDescription = Space.IsRegisteredShipModule(itemTag)
+                ? Space.GetShipModuleDetailByItemTag(itemTag).Description
+                : null;
+            var shipLines = ShipRecipeProperties.Lines(detail.Resref, moduleDescription, ShipComponents.GetTraits(item));
+
             foreach (var ip in Item.BuildItemPropertyList(item))
             {
+                if (shipLines.Count > 0 && string.IsNullOrWhiteSpace(ip))
+                    continue;
+
                 recipeDetails.Add(ip);
+                recipeDetailColors.Add(GuiColor.White);
+            }
+
+            foreach (var line in shipLines)
+            {
+                recipeDetails.Add(line);
                 recipeDetailColors.Add(GuiColor.White);
             }
 
@@ -528,7 +622,9 @@ namespace SWLOR.Game.Server.Service
         /// <returns>true if the player can craft the recipe, false otherwise</returns>
         public static bool CanPlayerCraftRecipe(uint player, RecipeType recipeType)
         {
-            var recipe = GetRecipe(recipeType);
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return false;
+
             var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             if (!string.IsNullOrWhiteSpace(CheckRecipeSkillRequirement(dbPlayer, recipe)))
                 return false;
@@ -547,6 +643,27 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// The reason one of a recipe's own requirements (not its skill rank) stops a player from crafting it now, in the requirement's own
+        /// words, or an empty string when none does. A craft that is refused shows it, so the player learns what to do about it.
+        /// </summary>
+        /// <param name="player">The player to check</param>
+        /// <param name="recipeType">The recipe to check</param>
+        public static string GetRequirementProblem(uint player, RecipeType recipeType)
+        {
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return UnavailableRecipeRules.RecipeMessage;
+
+            foreach (var requirement in recipe.Requirements)
+            {
+                var problem = requirement.CheckRequirements(player);
+                if (!string.IsNullOrWhiteSpace(problem))
+                    return problem;
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
         /// Determines whether a player can research a specific recipe.
         /// </summary>
         /// <param name="player">The player to check</param>
@@ -554,7 +671,9 @@ namespace SWLOR.Game.Server.Service
         /// <returns>true if the player can research the recipe, false otherwise</returns>
         public static bool CanPlayerResearchRecipe(uint player, RecipeType recipeType)
         {
-            var recipe = GetRecipe(recipeType);
+            if (!TryGetRecipe(recipeType, out var recipe))
+                return false;
+
             var tier = recipe.Level / 10 + 1;
             if (tier > 5)
                 tier = 5;
@@ -711,8 +830,8 @@ namespace SWLOR.Game.Server.Service
                     return ItemPropertyCustom(ItemPropertyType.StarshipBonus, 57, amount);
                 case EnhancementSubType.Agility: // Agility
                     return ItemPropertyAbilityBonus(AbilityType.Agility, amount);
-
-                // 59 is free
+                case EnhancementSubType.StarshipCargo: // Starship Cargo
+                    return ItemPropertyCustom(ItemPropertyType.StarshipBonus, 59, amount);
 
                 case EnhancementSubType.FoodBonusAttack: // Food Bonus - Attack
                     return ItemPropertyCustom(ItemPropertyType.FoodBonus, (int)FoodItemPropertySubType.Attack, amount);
@@ -1046,10 +1165,12 @@ namespace SWLOR.Game.Server.Service
                 return;
             }
 
-            var query = new DBQuery<ResearchJob>()
-                .AddFieldSearch(nameof(ResearchJob.ParentPropertyId), propertyId, false);
-            var dbJob = DB.Search(query)
-                .FirstOrDefault();
+            // A job whose recipe this build does not define holds no terminal; its owner is told it cannot be resumed here.
+            var jobs = CraftService.Research.ResearchExperimentService.GetTerminalJobs(propertyId);
+            if (CraftService.Research.ResearchTerminalRules.DormantJobsOwnedBy(jobs, playerId, RecipeExists).Count > 0)
+                SendMessageToPC(player, CraftService.Research.ResearchTerminalRules.DormantJobMessage);
+
+            var dbJob = CraftService.Research.ResearchTerminalRules.SelectJobFor(jobs, playerId, RecipeExists);
 
             if (dbJob == null)
             {
@@ -1092,6 +1213,8 @@ namespace SWLOR.Game.Server.Service
             var recipeId = GetLocalInt(blueprint, "BLUEPRINT_RECIPE_ID");
             blueprintDetail.Recipe = (RecipeType)recipeId;
             blueprintDetail.RandomEnhancementSlotGranted = GetLocalBool(blueprint, "BLUEPRINT_RANDOM_ENHANCEMENT_SLOT_GRANTED");
+            blueprintDetail.GuaranteedTraits = ShipTraitRules.Parse(GetLocalString(blueprint, ShipBlueprintRules.GuaranteedTraitsVariable));
+            blueprintDetail.PrototypeTechUsed = GetLocalBool(blueprint, ShipBlueprintRules.PrototypeTechVariable);
 
             var blueprintProperties = new List<(ItemProperty Property, ItemPropertyType Type, int SubType, int CostValue)>();
             for (var ip = GetFirstItemProperty(blueprint); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(blueprint))
@@ -1181,6 +1304,10 @@ namespace SWLOR.Game.Server.Service
 
             SetLocalInt(blueprint, "BLUEPRINT_RECIPE_ID", (int)blueprintDetail.Recipe);
             SetLocalBool(blueprint, "BLUEPRINT_RANDOM_ENHANCEMENT_SLOT_GRANTED", blueprintDetail.RandomEnhancementSlotGranted);
+            if (blueprintDetail.GuaranteedTraits.Count > 0)
+                SetLocalString(blueprint, ShipBlueprintRules.GuaranteedTraitsVariable, ShipTraitRules.Format(blueprintDetail.GuaranteedTraits));
+            if (blueprintDetail.PrototypeTechUsed)
+                SetLocalBool(blueprint, ShipBlueprintRules.PrototypeTechVariable, true);
 
             BiowareXP2.IPSafeAddItemProperty(blueprint, ItemPropertyCustom(ItemPropertyType.Blueprint, (int)BlueprintSubType.Level, blueprintDetail.Level), 0f, AddItemPropertyPolicy.ReplaceExisting, false, false);
             BiowareXP2.IPSafeAddItemProperty(blueprint, ItemPropertyCustom(ItemPropertyType.Blueprint, (int)BlueprintSubType.LicensedRuns, blueprintDetail.LicensedRuns), 0f, AddItemPropertyPolicy.ReplaceExisting, false, false);
@@ -1193,7 +1320,11 @@ namespace SWLOR.Game.Server.Service
 
         private static int CalculateResearchCost(RecipeType recipe, int blueprintLevel, int baseConstant, float reductionBonus)
         {
-            var recipeDetail = GetRecipe(recipe);
+            // An unregistered recipe has no level to price; every craft and research of one is refused before anything is charged
+            // (GetUnavailableRecipeProblem), so this only keeps a display from throwing.
+            if (!TryGetRecipe(recipe, out var recipeDetail))
+                return 0;
+
             var perkLevel = recipeDetail.Level / 10 + 1;
             if (perkLevel > 5)
                 perkLevel = 5;

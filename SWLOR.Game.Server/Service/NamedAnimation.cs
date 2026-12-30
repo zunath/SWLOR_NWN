@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
+using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -30,6 +31,13 @@ public static class NamedAnimation
         var duration = Validate(clip, durationSeconds);
         if (!GetIsObjectValid(creature) || GetObjectType(creature) != ObjectType.Creature)
             throw new ArgumentException("Animation target must be a valid creature.", nameof(creature));
+        if (Astromech.IsAstromech(creature))
+        {
+            // The authored clips are humanoid motions. An astromech works with its tool arm out for the same time,
+            // or with its rod when the clip is a fishing one.
+            AstromechWorkAnimation.Queue(creature, clip, duration, onStarted);
+            return;
+        }
         var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted ? null : Playback.ReserveEquipmentPlayback(creature);
         string token = null;
         AssignCommand(creature, () =>
@@ -66,6 +74,12 @@ public static class NamedAnimation
         bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto, bool endOnEquipmentChange = false)
     {
         var duration = Validate(clip, durationSeconds);
+        if (Astromech.IsAstromech(creature))
+        {
+            // The authored clips are humanoid motions. An astromech works with its tool arm out for the same time,
+            // or with its rod when the clip is a fishing one. StopIfCurrent ends the motion by its token.
+            return AstromechWorkAnimation.Play(creature, clip, duration);
+        }
         if (!AbilityAnimationEquipment.IsCompatible(equipmentRequirement, creature)) return null;
         var nativeHold = holdMode is NamedAnimationHold.Auto or NamedAnimationHold.LiftInPlace
             ? AbilityAnimationEquipment.ReadHold(creature) : AnimationWeaponHold.None;
@@ -111,14 +125,18 @@ public static class NamedAnimation
     /// </summary>
     public static bool CanLoop(uint creature) => AbilityAnimationEquipment.ReadHold(creature) == AnimationWeaponHold.None;
 
-    /// <summary>Stops only this caller's playback, preserving a newer animation started by an ability.</summary>
+    /// <summary>
+    /// Stops only this caller's playback. The token belongs either to an astromech's work motion
+    /// or to a named clip or native animation, which may also have a queued action to cancel.
+    /// </summary>
     public static bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false) =>
-        Playback.StopIfCurrent(creature, token, cancelQueuedAnimation);
+        AstromechWorkAnimation.StopIfCurrent(creature, token) || Playback.StopIfCurrent(creature, token, cancelQueuedAnimation);
 
     /// <summary>Previews a native one-shot with the same stop and supersession ownership as named clips.</summary>
     public static string PlayNativePreview(uint creature, Animation animation, float speed = 1f)
     {
         if (!float.IsFinite(speed) || speed <= 0f) throw new ArgumentOutOfRangeException(nameof(speed));
+        AstromechWorkAnimation.ReleaseForNativePlayback(creature);
         return PlayOwnedNative(creature, Playback.BeginNative(creature), animation, speed, 0f);
     }
 
@@ -126,6 +144,7 @@ public static class NamedAnimation
     public static string PlayNative(uint creature, Animation animation, float durationSeconds)
     {
         if (!float.IsFinite(durationSeconds) || durationSeconds <= 0f) throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+        AstromechWorkAnimation.ReleaseForNativePlayback(creature);
         return PlayOwnedNative(creature, Playback.BeginNative(creature, durationSeconds), animation, 1f, durationSeconds);
     }
 
@@ -203,6 +222,7 @@ public static class NamedAnimation
     /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
     public static void StopKeepingQueue(uint creature, string token)
     {
+        if (AstromechWorkAnimation.StopIfCurrent(creature, token)) return;
         if (!Playback.StopKeepingQueue(creature, token)) return;
         // The playback's own release skips creatures in combat.
         AssignCommand(creature, () =>

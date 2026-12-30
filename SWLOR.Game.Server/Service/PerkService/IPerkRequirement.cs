@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Enumeration;
 
 namespace SWLOR.Game.Server.Service.PerkService
 {
@@ -12,6 +13,12 @@ namespace SWLOR.Game.Server.Service.PerkService
         /// </summary>
         string CheckRequirements(Player dbPlayer, Beast activeBeast);
         string RequirementText { get; }
+
+        /// <summary>
+        /// The requirement as a character with the given body frame meets it. Only skill requirements differ:
+        /// an astromech reads Chassis where a humanoid reads Armor.
+        /// </summary>
+        string GetRequirementText(BodyFrame frame) => RequirementText;
         PerkRequirementCategory Category { get; }
     }
 

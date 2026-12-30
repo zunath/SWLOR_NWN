@@ -7,10 +7,12 @@ using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.FrameProfilerService;
 using SWLOR.Game.Server.Service.PvpCombatService;
 using SWLOR.Game.Server.Service.SkillService;
+using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.Engine;
@@ -851,7 +853,7 @@ namespace SWLOR.Game.Server.Service
                 string BuildApplicationMessage(uint receiver)
                 {
                     var name = PlayerName.GetDisplayName(receiver, creature);
-                    var effectName = statusEffect.Name;
+                    var effectName = GetDisplayName(statusEffect, creature, source);
                     var applicationMessage = $"{name} receives the effect of {effectName}";
                     if (GetIsObjectValid(source) && source != creature)
                     {
@@ -1398,7 +1400,7 @@ namespace SWLOR.Game.Server.Service
 
         private static void ApplyNativeStatusEffect(uint creature, IStatusEffect statusEffect, int durationTicks, bool isPermanent)
         {
-            var effect = BuildNativeStatusEffect(statusEffect);
+            var effect = BuildNativeStatusEffect(creature, statusEffect);
 
             if (isPermanent || durationTicks < 0)
             {
@@ -1420,7 +1422,7 @@ namespace SWLOR.Game.Server.Service
                 TemporaryHitPointEffects.ScheduleLimitCheck(creature);
         }
 
-        private static Effect BuildNativeStatusEffect(IStatusEffect statusEffect)
+        private static Effect BuildNativeStatusEffect(uint creature, IStatusEffect statusEffect)
         {
             var intervalScript = statusEffect.ActivationType == StatusEffectActivationType.Tick
                 ? ScriptName.OnStatusEffectInterval
@@ -1434,9 +1436,11 @@ namespace SWLOR.Game.Server.Service
                 statusEffect.Id);
             effect = TagEffect(effect, statusEffect.Id);
 
-            if (statusEffect.Icon != EffectIconType.Invalid)
+            // An effect applied by an astromech or piloting ability shows that ability's artwork.
+            var icon = GetDisplayIcon(statusEffect, creature);
+            if (icon != EffectIconType.Invalid)
             {
-                var iconEffect = TagEffect(EffectIcon(statusEffect.Icon), statusEffect.Id);
+                var iconEffect = TagEffect(EffectIcon(icon), statusEffect.Id);
                 effect = LinkEffect(effect, iconEffect);
             }
 
@@ -1933,11 +1937,53 @@ namespace SWLOR.Game.Server.Service
             RemoveStatusEffect(statusEffectClass, creature, source, sendsWornOffMessage, removeNativeEffect);
         }
 
+        /// <summary>The name a status effect shows: that of the piloting or astromech ability that applied it, otherwise its own.</summary>
+        public static string GetDisplayName(IStatusEffect statusEffect, uint holder, uint source)
+        {
+            if (PilotingOrderStatusNames.TryGet(statusEffect, out var orderName, out _))
+                return orderName;
+
+            return IsPilotingStanceOnShip(statusEffect, holder)
+                ? PilotingStanceStatusNames.Resolve(statusEffect, onShip: true)
+                : AstromechStatusEffectNames.Resolve(statusEffect, source);
+        }
+
+        /// <summary>The icon a status effect shows on its holder, under the same rules as <see cref="GetDisplayName"/>.</summary>
+        private static EffectIconType GetDisplayIcon(IStatusEffect statusEffect, uint holder)
+        {
+            if (PilotingOrderStatusNames.TryGet(statusEffect, out _, out var orderIcon))
+                return orderIcon;
+
+            return IsPilotingStanceOnShip(statusEffect, holder)
+                ? PilotingStanceStatusNames.ResolveIcon(statusEffect, onShip: true)
+                : AstromechStatusEffectNames.ResolveIcon(statusEffect, statusEffect.Source);
+        }
+
+        private static bool IsPilotingStanceOnShip(IStatusEffect statusEffect, uint holder) =>
+            PilotingStanceStatusNames.TryGetName(statusEffect.GetType(), out _) && Space.IsShipInSpace(holder);
+
         public static string GetStatusEffectName(Type statusEffectClass)
         {
             return statusEffectClass != null && _statusEffects.TryGetValue(statusEffectClass, out var statusEffect)
                 ? statusEffect.Name
                 : statusEffectClass?.Name ?? "Unknown";
+        }
+
+        /// <summary>
+        /// The name of a status effect as it shows on this creature: the name of the ability that applied it.
+        /// </summary>
+        public static string GetStatusEffectName(uint creature, Type statusEffectClass)
+        {
+            if (Space.IsShipInSpace(creature) && PilotingStanceStatusNames.TryGetName(statusEffectClass, out var shipName))
+                return shipName;
+
+            var active = GetCreatureStatusEffects(creature)
+                .GetAllEffects()
+                .FirstOrDefault(effect => effect.GetType() == statusEffectClass);
+
+            return active != null
+                ? GetDisplayName(active, creature, active.Source)
+                : GetStatusEffectName(statusEffectClass);
         }
 
         public static StatusEffectSourceType GetStatusEffectSourceType(Type statusEffectClass)
@@ -2006,7 +2052,9 @@ namespace SWLOR.Game.Server.Service
         public static List<Type> GetStatusEffectsFromIcon(EffectIconType effectIcon)
         {
             return _statusEffects
-                .Where(x => x.Value.Create().Icon == effectIcon)
+                .Where(x => AstromechStatusEffectNames.ShowsIcon(x.Value.Create(), effectIcon) ||
+                            PilotingStanceStatusNames.ShowsIconOnShip(x.Value.Create(), effectIcon) ||
+                            PilotingOrderStatusNames.ShowsIcon(x.Key, effectIcon))
                 .Select(x => x.Key)
                 .ToList();
         }
@@ -2015,7 +2063,7 @@ namespace SWLOR.Game.Server.Service
         {
             var activeStatusTypes = GetCreatureStatusEffects(creature)
                 .GetAllEffects()
-                .Where(effect => effect.Icon == effectIcon)
+                .Where(effect => GetDisplayIcon(effect, creature) == effectIcon)
                 .Select(effect => effect.GetType())
                 .ToList();
 
@@ -2163,7 +2211,7 @@ namespace SWLOR.Game.Server.Service
                 statusEffect.SendsWornOffMessage &&
                 IsLastInstanceOfType(creatureEffects, statusEffect))
             {
-                var effectName = statusEffect.Name;
+                var effectName = GetDisplayName(statusEffect, creature, statusEffect.Source);
                 string BuildWornOffMessage(uint receiver) =>
                     $"{PlayerName.GetDisplayName(receiver, creature)}'s {effectName} effect has worn off.";
                 if (ShouldAnnounceNearby(Stealth.IsConcealed(creature), false))
@@ -2426,6 +2474,18 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             RemoveCreature(creature, removeNativeEffect);
+        }
+
+        /// <summary>
+        /// Deals one tick of a damage-over-time status. A ship in space takes it from its shield and hull; every
+        /// other creature takes it as hit points under the source's name, so it shows in the combat log.
+        /// </summary>
+        public static void ApplyDamageOverTime(uint source, uint creature, int amount, DamageType damageType)
+        {
+            if (Space.TryApplyStatusDamage(source, creature, amount))
+                return;
+
+            AssignCommand(source, () => ApplyEffectToObject(DurationType.Instant, EffectDamage(amount, damageType), creature));
         }
 
         [NWNEventHandler(ScriptName.OnSWLORDamage)]

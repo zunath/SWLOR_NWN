@@ -19,7 +19,9 @@ public static class QuickCraftService
         if (dbPlayer == null)
             return QuickCraftEligibility.Refused("Your character could not be loaded.");
 
-        var recipe = Craft.GetRecipe(recipeType);
+        if (!Craft.TryGetRecipe(recipeType, out var recipe))
+            return QuickCraftEligibility.Refused(UnavailableRecipeRules.RecipeMessage);
+
         var rank = dbPlayer.Skills.TryGetValue(recipe.Skill, out var skill) ? skill.Rank : 0;
         var eligibility = QuickCraftRules.Evaluate(
             recipe,
@@ -30,14 +32,19 @@ public static class QuickCraftService
             return eligibility;
 
         if (!Craft.CanPlayerCraftRecipe(player, recipeType))
-            return QuickCraftEligibility.Refused("Recipe requirements not met.");
+        {
+            var problem = Craft.GetRequirementProblem(player, recipeType);
+            return QuickCraftEligibility.Refused(string.IsNullOrWhiteSpace(problem) ? "Recipe requirements not met." : problem);
+        }
 
         return QuickCraftEligibility.Eligible;
     }
 
     /// <summary>How many items a batch of <paramref name="requested"/> can make with the materials the player carries.</summary>
     public static int ResolveBatchSize(uint player, RecipeType recipeType, int requested) =>
-        QuickCraftRules.ResolveBatchSize(requested, Craft.GetRecipe(recipeType), resref => NwnQuickCraftWorld.CountComponent(player, resref));
+        Craft.TryGetRecipe(recipeType, out var recipe)
+            ? QuickCraftRules.ResolveBatchSize(requested, recipe, resref => NwnQuickCraftWorld.CountComponent(player, resref))
+            : 0;
 
     /// <summary>
     /// Starts a batch after checking everything again; the window's enabled state is not trusted. Returns the reason when it
@@ -59,7 +66,7 @@ public static class QuickCraftService
         if (quantity < 1)
             return "You do not have the materials for this recipe.";
 
-        var batch = new QuickCraftBatch(NwnQuickCraftWorld.Instance, player, Craft.GetRecipe(recipeType), quantity);
+        var batch = new QuickCraftBatch(NwnQuickCraftWorld.Instance, player, recipeType, Craft.GetRecipe(recipeType), quantity);
         batch.OnEnded += finished =>
         {
             Batches.Remove(player);

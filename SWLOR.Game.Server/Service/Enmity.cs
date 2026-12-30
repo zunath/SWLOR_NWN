@@ -427,6 +427,8 @@ namespace SWLOR.Game.Server.Service
         {
             var adjustment = Stat.GetStatAdjustment(creature, StatType.EnmityPercentAdjustment) +
                              GetStatusSourceEnmityAdjustment(enemy, creature);
+            if (Space.IsShipInSpace(creature))
+                adjustment += Space.GetShipStatus(creature)?.PlayerHull?.ThreatPercent ?? 0;
             return ClampEnmityPercentAdjustment(adjustment);
         }
 

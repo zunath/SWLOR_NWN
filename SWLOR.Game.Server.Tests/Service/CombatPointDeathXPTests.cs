@@ -30,8 +30,9 @@ public class CombatPointDeathXPTests
             public enum SkillType { Invalid, OneHanded, Armor, Mimicry, BeastMastery }
             public enum CombatPointCategoryType { Weapon, Exempt }
             public enum LogGroup { Error }
+            public enum BodyFrame { Humanoid, Astromech }
             public sealed class PlayerSkill { public int Rank; }
-            public sealed class Player { public Dictionary<SkillType, PlayerSkill> Skills = new(); }
+            public sealed class Player { public Dictionary<SkillType, PlayerSkill> Skills = new(); public BodyFrame BodyFrame; }
             public sealed class NPCStats { public int Level = 10; }
             public sealed class SkillDetail { public CombatPointCategoryType CombatPointCategory; }
 
@@ -43,6 +44,14 @@ public class CombatPointDeathXPTests
 
             public static class Stat { public static NPCStats GetNPCStats(uint npc) => new(); }
             public static class Space { public static bool IsPlayerInSpaceMode(uint player) => false; }
+            public static class ShipKillXpRules { public static float GetRange(bool inSpace) => 40.0f; }
+            public static class EdictEffects { public static int GetHuntingGroundsPoints(Player dbPlayer, uint area) => 0; }
+            public static class Race { public static BodyFrame GetBodyFrame(uint creature) => BodyFrame.Humanoid; }
+            public static class SkillBodyFrames
+            {
+                public static SkillType GetDefenseSkill(BodyFrame frame) => SkillType.Armor;
+                public static SkillType GetTrainedSkill(SkillType skill, BodyFrame frame) => skill;
+            }
 
             public static class Skill
             {
@@ -54,7 +63,7 @@ public class CombatPointDeathXPTests
                 };
                 public static int GetDeltaXP(int delta) => 100;
                 public static int GiveSkillXP(uint player, SkillType skill, int xp, bool ignoreBonuses = false,
-                    bool applyHenchmanPenalty = true, uint xpMessageSource = OBJECT_INVALID)
+                    bool applyHenchmanPenalty = true, uint xpMessageSource = OBJECT_INVALID, int extraBonusPoints = 0)
                 {
                     if (player == ThrowFor)
                         throw new InvalidOperationException("Award failed.");

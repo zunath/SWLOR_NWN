@@ -28,6 +28,12 @@ namespace SWLOR.Game.Server.Service.GuiService
         float DeclaredMargin { get; }
 
         /// <summary>
+        /// True when the widget shows a tooltip while enabled (set or bound). A disabled
+        /// tooltip does not count. Used by layout validation (NuiLayoutRules R9).
+        /// </summary>
+        bool HasTooltip { get; }
+
+        /// <summary>
         /// Retrieves the set of events registered for this widget.
         /// </summary>
         public Dictionary<string, GuiMethodDetail> Events { get; }

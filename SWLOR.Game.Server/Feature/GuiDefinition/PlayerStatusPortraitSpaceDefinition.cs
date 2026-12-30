@@ -6,7 +6,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     public class PlayerStatusPortraitSpaceDefinition : IGuiWindowDefinition
     {
         internal const float WidgetWidth = 72f;
-        internal const float WidgetHeight = 82f;
+        // Three 23-unit rows, NUI's gaps between them and the window's own padding: 82 clipped the capacitor bar.
+        internal const float WidgetHeight = 96f;
         private const float BarHeight = 18f;
         private const float RowHeight = 23f;
 

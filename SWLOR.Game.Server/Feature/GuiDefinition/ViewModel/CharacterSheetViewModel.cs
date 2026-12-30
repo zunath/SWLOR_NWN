@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.CraftService;
 using SWLOR.Game.Server.Service.GuiService;
@@ -802,7 +803,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var playerId = GetObjectUUID(_target);
                     var dbPlayer = DB.Get<Player>(playerId);
-                    skillRank = dbPlayer.Skills[skill].Rank;
+                    skillRank = dbPlayer.Skills[SkillBodyFrames.GetTrainedSkill(skill, dbPlayer.BodyFrame)].Rank;
                 }
                 else
                 {
@@ -1191,7 +1192,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return 0;
 
                 var dbPlayer = GetPlayerEntity();
-                return dbPlayer.Skills.TryGetValue(skillType, out var skill)
+                return dbPlayer.Skills.TryGetValue(SkillBodyFrames.GetTrainedSkill(skillType, dbPlayer.BodyFrame), out var skill)
                     ? skill.Rank
                     : 0;
             }

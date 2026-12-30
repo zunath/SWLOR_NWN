@@ -98,6 +98,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             KeepMinimumWidth();
             _recipe = initialPayload.Recipe;
             _blueprintItem = initialPayload.BlueprintItem;
+            if (RefuseUnavailableRecipe(_recipe, _blueprintItem))
+            {
+                _engine = null;
+                _session = null;
+                return;
+            }
             _recipeDetail = Craft.GetRecipe(_recipe);
             var blueprint = Craft.GetBlueprintDetails(_blueprintItem);
             _hasBlueprint = blueprint.Recipe != RecipeType.Invalid;
@@ -112,7 +118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             CraftingStyleSelection.Restore(Player);
             ForgeStyles.RemoveUnowned(Player);
 
-            var itemName = Cache.GetItemNameByResref(_recipeDetail.Resref);
+            var itemName = Craft.GetRecipeName(_recipeDetail);
             RecipeName = $"Recipe: {_recipeDetail.Quantity}x {itemName}";
             RecipeLevelText = $"Recipe level: {_recipeDetail.Level}";
             FailureRuleText =
@@ -327,7 +333,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
 
             var outcome = success.Outcome;
-            var text = $"Crafted {Cache.GetItemNameByResref(_recipeDetail.Resref)} at {outcome.QualityPercent}% quality. {outcome.Xp} XP.";
+            var text = $"Crafted {Craft.GetRecipeName(_recipeDetail)} at {outcome.QualityPercent}% quality. {outcome.Xp} XP.";
             EndCraft(text, GuiColor.Green);
         }
 

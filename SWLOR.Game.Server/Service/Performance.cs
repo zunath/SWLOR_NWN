@@ -776,6 +776,10 @@ namespace SWLOR.Game.Server.Service
         // Every performance clip plays on the looping carrier, so the routine loop repeats in place for minutes at a time.
         private static void StartLoopingAnimation(PerformanceSession session)
         {
+            // The next beat ends the performance; until then a clip would lift the hold of the item that took its place.
+            if (!IsInstrumentStillEquipped(session))
+                return;
+
             var clip = FitClip(session,
                 PerformanceAnimations.GetLoopClip(session.Kind, session.InstrumentFamily, session.Routine));
             session.AnimationToken = NamedAnimation.Play(session.Performer, clip, LoopPlaybackSeconds, holdMode: HoldMode(session));
@@ -798,6 +802,9 @@ namespace SWLOR.Game.Server.Service
 
         private static void PlayThenLoop(PerformanceSession session, AnimationClip clip, NamedAnimationHold holdMode)
         {
+            if (!IsInstrumentStillEquipped(session))
+                return;
+
             var player = session.Performer;
             clip = FitClip(session, clip);
             var token = NamedAnimation.Play(player, clip, holdMode: holdMode);
@@ -810,11 +817,12 @@ namespace SWLOR.Game.Server.Service
             }));
         }
 
-        // Walking away or attacking has already replaced the clip; only a performer standing idle bows.
+        // Walking away or attacking has already replaced the clip; only a performer standing idle, instrument in hand, bows.
         private static void ReleaseAnimation(PerformanceSession session, PerformanceEndReason reason)
         {
             var player = session.Performer;
-            if (reason == PerformanceEndReason.Stopped && GetCurrentAction(player) == ActionType.Invalid)
+            if (reason == PerformanceEndReason.Stopped && IsInstrumentStillEquipped(session) &&
+                GetCurrentAction(player) == ActionType.Invalid)
                 NamedAnimation.Play(player, AuthoredAnimation.PerformanceBow, holdMode: HoldMode(session));
             else
                 NamedAnimation.StopIfCurrent(player, session.AnimationToken);

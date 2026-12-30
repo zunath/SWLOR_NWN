@@ -18,18 +18,26 @@ public static class CreatureActionQueue
         return true;
     }
 
-    /// <summary>
-    /// Shows the ready pose in place of the animation at the head of the queue, which still holds back the actions behind it
-    /// until its time is up. False when another action leads.
-    /// </summary>
-    public static bool ShowReadyPose(uint creature)
+    /// <summary>The animation at the head of the queue, or null when another action leads.</summary>
+    public static QueuedAnimation? ReadLeadingAnimation(uint creature)
     {
         var native = GetObject(creature);
-        if (!IsAnimationLeading(native)) return false;
+        if (!IsAnimationLeading(native)) return null;
+        var parameters = native.m_lQueuedActions.GetHead().m_pParameter;
+        return new QueuedAnimation((int)parameters[0], (int)parameters[1], (int)parameters[2]);
+    }
+
+    /// <summary>
+    /// Shows the ready pose in place of the animation at the head of the queue, which still holds back the actions behind it
+    /// until its time is up. Does nothing when another action leads.
+    /// </summary>
+    public static void ShowReadyPose(uint creature)
+    {
+        var native = GetObject(creature);
+        if (!IsAnimationLeading(native)) return;
         // The engine sets the animation again from this entry on every tick, so changing only the creature would not last.
         native.m_lQueuedActions.GetHead().m_pParameter[0] = ReadyPose;
         native.SetAnimation(ReadyPose);
-        return true;
     }
 
     /// <summary>Lets an animation that was just queued run before the actions already waiting.</summary>

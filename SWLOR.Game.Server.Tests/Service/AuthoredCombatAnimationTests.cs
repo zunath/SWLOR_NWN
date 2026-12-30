@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade;
 using SWLOR.Game.Server.Feature.ChatCommandDefinition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.AnimationService;
@@ -155,7 +156,10 @@ public class AuthoredCombatAnimationTests
         public void ClearActions(uint creature) => throw new InvalidOperationException("Swing remapping must not clear the action queue.");
         public bool EndLeadingAnimation(uint creature) => false;
         public void MoveQueuedAnimationToFront(uint creature) { }
-        public bool ShowReadyPose(uint creature) => false;
+        public void ShowReadyPose(uint creature) { }
+        public QueuedAnimation? ReadLeadingAnimation(uint creature) => null;
+        public void QueueHoldRemoval(uint creature) { }
+        public bool HasActions(uint creature) => false;
         public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Timeouts.Add(callback);
     }

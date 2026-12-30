@@ -74,6 +74,14 @@ public class StoreInventoryTests
         "twin_elec_5",
     };
 
+    // Food shop blueprints that must buy nothing from players, with the areas known to hold a placed copy.
+    private static readonly Dictionary<string, string[]> FoodShopAreas = new()
+    {
+        ["czerkasodas"] = new[] { "veles_exterior" },
+        ["dwellerwater"] = new[] { "dan_kinrathcave" },
+        ["snackvendor"] = new[] { "veles_exterior", "veles_tradecon" },
+    };
+
     [Test]
     public void StoreBlueprints_SellOnlyIdentifiedItems()
     {
@@ -183,33 +191,44 @@ public class StoreInventoryTests
             itemBlueprint.RootElement.GetProperty("PropertiesList")).Should().BeTrue();
     }
 
-    [TestCase("czerkasodas", "veles_exterior")]
-    [TestCase("dwellerwater", "dan_kinrathcave")]
-    [TestCase("snackvendor", "veles_exterior", "veles_tradecon")]
-    public void FoodShops_BuyNothingFromPlayers(string resref, params string[] areas)
+    [Test]
+    public void FoodShops_BuyNothingFromPlayers()
     {
         var root = FindRepositoryRoot();
         using var scope = new AssertionScope();
 
-        using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", $"{resref}.utm.json")));
-        AssertBuysNothing(blueprint.RootElement, $"the {resref} blueprint");
+        foreach (var resref in FoodShopAreas.Keys)
+        {
+            using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", $"{resref}.utm.json")));
+            AssertBuysNothing(blueprint.RootElement, $"the {resref} blueprint");
+        }
 
-        var foundAreas = new List<string>();
+        var foundAreas = FoodShopAreas.Keys.ToDictionary(resref => resref, _ => new List<string>());
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "Module", "git"), "*.git.json"))
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(file));
+            // Area files reach 25 MB, so parse only the ones that name a food shop.
+            var text = File.ReadAllText(file);
+            if (!FoodShopAreas.Keys.Any(resref => text.Contains($"\"{resref}\"", StringComparison.Ordinal)))
+                continue;
+
+            using var document = JsonDocument.Parse(text);
             if (!TryGetWrappedArray(document.RootElement, "StoreList", out var stores))
                 continue;
 
             var area = Path.GetFileName(file).Replace(".git.json", "", StringComparison.OrdinalIgnoreCase);
-            foreach (var store in stores.EnumerateArray().Where(store => GetWrappedString(store, "ResRef") == resref))
+            foreach (var store in stores.EnumerateArray())
             {
-                foundAreas.Add(area);
+                var resref = GetWrappedString(store, "ResRef");
+                if (!foundAreas.TryGetValue(resref, out var areas))
+                    continue;
+
+                areas.Add(area);
                 AssertBuysNothing(store, $"the {resref} store placed in {area}");
             }
         }
 
-        foundAreas.Should().Contain(areas, $"the placed copies of {resref} must be checked");
+        foreach (var (resref, areas) in FoodShopAreas)
+            foundAreas[resref].Should().Contain(areas, $"the placed copies of {resref} must be checked");
     }
 
     private static void AssertBuysNothing(JsonElement store, string name)

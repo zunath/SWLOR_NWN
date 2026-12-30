@@ -34,6 +34,9 @@ public sealed class _33_CleanupDeprecatedGuiWindows : IServerMigration
                 JObject windows = raw[nameof(Player.WindowGeometries)]?.Value<JObject>();
                 windows.Remove("ChangePortrait");
                 windows.Remove("DMTools");
+                windows.Remove("Outfits");
+                windows.Remove("AreaManager");
+                windows.Remove("AssociateCharacterSheet");
 
                 // now, can deserialize into object
                 var layout = raw.ToObject<Player>();

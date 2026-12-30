@@ -15132,7 +15132,7 @@
         "__struct_id": 8,
         "AnimationState": {
           "type": "byte",
-          "value": 0
+          "value": 1
         },
         "Appearance": {
           "type": "dword",
@@ -83364,231 +83364,6 @@
         "Z": {
           "type": "float",
           "value": -2.384185791015625e-007
-        }
-      },
-      {
-        "__struct_id": 9,
-        "AnimationState": {
-          "type": "byte",
-          "value": 0
-        },
-        "Appearance": {
-          "type": "dword",
-          "value": 20436
-        },
-        "AutoRemoveKey": {
-          "type": "byte",
-          "value": 0
-        },
-        "Bearing": {
-          "type": "float",
-          "value": -1.570794224739075
-        },
-        "BodyBag": {
-          "type": "byte",
-          "value": 0
-        },
-        "CloseLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Conversation": {
-          "type": "resref",
-          "value": ""
-        },
-        "CurrentHP": {
-          "type": "short",
-          "value": 10
-        },
-        "Description": {
-          "type": "cexolocstring",
-          "value": {}
-        },
-        "DisarmDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Faction": {
-          "type": "dword",
-          "value": 1
-        },
-        "Fort": {
-          "type": "byte",
-          "value": 5
-        },
-        "Hardness": {
-          "type": "byte",
-          "value": 5
-        },
-        "HasInventory": {
-          "type": "byte",
-          "value": 0
-        },
-        "HP": {
-          "type": "short",
-          "value": 10
-        },
-        "Interruptable": {
-          "type": "byte",
-          "value": 1
-        },
-        "KeyName": {
-          "type": "cexostring",
-          "value": ""
-        },
-        "KeyRequired": {
-          "type": "byte",
-          "value": 0
-        },
-        "Lockable": {
-          "type": "byte",
-          "value": 1
-        },
-        "Locked": {
-          "type": "byte",
-          "value": 0
-        },
-        "LocName": {
-          "type": "cexolocstring",
-          "value": {
-            "0": "Shelves, Wall Compartments"
-          }
-        },
-        "OnClick": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnClosed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDamaged": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDeath": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnDisarm": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnHeartbeat": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnInvDisturbed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnLock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnMeleeAttacked": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnOpen": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnSpellCastAt": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnTrapTriggered": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUnlock": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUsed": {
-          "type": "resref",
-          "value": ""
-        },
-        "OnUserDefined": {
-          "type": "resref",
-          "value": ""
-        },
-        "OpenLockDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "Plot": {
-          "type": "byte",
-          "value": 0
-        },
-        "PortraitId": {
-          "type": "word",
-          "value": 0
-        },
-        "Ref": {
-          "type": "byte",
-          "value": 0
-        },
-        "Static": {
-          "type": "byte",
-          "value": 1
-        },
-        "Tag": {
-          "type": "cexostring",
-          "value": "_mdrn_pl_shelf06"
-        },
-        "TemplateResRef": {
-          "type": "resref",
-          "value": "_mdrn_pl_shelf06"
-        },
-        "TrapDetectable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapDetectDC": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapDisarmable": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapFlag": {
-          "type": "byte",
-          "value": 0
-        },
-        "TrapOneShot": {
-          "type": "byte",
-          "value": 1
-        },
-        "TrapType": {
-          "type": "byte",
-          "value": 0
-        },
-        "Type": {
-          "type": "byte",
-          "value": 0
-        },
-        "Useable": {
-          "type": "byte",
-          "value": 0
-        },
-        "Will": {
-          "type": "byte",
-          "value": 0
-        },
-        "X": {
-          "type": "float",
-          "value": 108.6214752197266
-        },
-        "Y": {
-          "type": "float",
-          "value": 97.15049743652344
-        },
-        "Z": {
-          "type": "float",
-          "value": 7.62939453125e-006
         }
       },
       {
@@ -217180,6 +216955,460 @@
           "type": "float",
           "value": 9.5367431640625e-007
         }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 32129
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 1
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Refinery"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": "refinery_used"
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 1
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 421
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "cft_forge"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "cft_forge"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 108.0077209472656
+        },
+        "Y": {
+          "type": "float",
+          "value": 97.93268585205078
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.0
+        }
+      },
+      {
+        "__struct_id": 9,
+        "AnimationState": {
+          "type": "byte",
+          "value": 0
+        },
+        "Appearance": {
+          "type": "dword",
+          "value": 32129
+        },
+        "AutoRemoveKey": {
+          "type": "byte",
+          "value": 0
+        },
+        "Bearing": {
+          "type": "float",
+          "value": 0.0
+        },
+        "BodyBag": {
+          "type": "byte",
+          "value": 0
+        },
+        "CloseLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Conversation": {
+          "type": "resref",
+          "value": ""
+        },
+        "CurrentHP": {
+          "type": "short",
+          "value": 10
+        },
+        "Description": {
+          "type": "cexolocstring",
+          "value": {
+            "0": ""
+          }
+        },
+        "DisarmDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Faction": {
+          "type": "dword",
+          "value": 1
+        },
+        "Fort": {
+          "type": "byte",
+          "value": 5
+        },
+        "Hardness": {
+          "type": "byte",
+          "value": 5
+        },
+        "HasInventory": {
+          "type": "byte",
+          "value": 0
+        },
+        "HP": {
+          "type": "short",
+          "value": 10
+        },
+        "Interruptable": {
+          "type": "byte",
+          "value": 1
+        },
+        "KeyName": {
+          "type": "cexostring",
+          "value": ""
+        },
+        "KeyRequired": {
+          "type": "byte",
+          "value": 0
+        },
+        "Lockable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Locked": {
+          "type": "byte",
+          "value": 0
+        },
+        "LocName": {
+          "type": "cexolocstring",
+          "value": {
+            "0": "Refinery"
+          }
+        },
+        "OnClick": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnClosed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDamaged": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDeath": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnDisarm": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnHeartbeat": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnInvDisturbed": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnLock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnMeleeAttacked": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnOpen": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnSpellCastAt": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnTrapTriggered": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUnlock": {
+          "type": "resref",
+          "value": ""
+        },
+        "OnUsed": {
+          "type": "resref",
+          "value": "refinery_used"
+        },
+        "OnUserDefined": {
+          "type": "resref",
+          "value": ""
+        },
+        "OpenLockDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "Plot": {
+          "type": "byte",
+          "value": 1
+        },
+        "PortraitId": {
+          "type": "word",
+          "value": 421
+        },
+        "Ref": {
+          "type": "byte",
+          "value": 0
+        },
+        "Static": {
+          "type": "byte",
+          "value": 0
+        },
+        "Tag": {
+          "type": "cexostring",
+          "value": "cft_forge"
+        },
+        "TemplateResRef": {
+          "type": "resref",
+          "value": "cft_forge"
+        },
+        "TrapDetectable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapDetectDC": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapDisarmable": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapFlag": {
+          "type": "byte",
+          "value": 0
+        },
+        "TrapOneShot": {
+          "type": "byte",
+          "value": 1
+        },
+        "TrapType": {
+          "type": "byte",
+          "value": 0
+        },
+        "Type": {
+          "type": "byte",
+          "value": 0
+        },
+        "Useable": {
+          "type": "byte",
+          "value": 1
+        },
+        "Will": {
+          "type": "byte",
+          "value": 0
+        },
+        "X": {
+          "type": "float",
+          "value": 107.9837417602539
+        },
+        "Y": {
+          "type": "float",
+          "value": 95.38172149658203
+        },
+        "Z": {
+          "type": "float",
+          "value": 0.0
+        }
       }
     ]
   },
@@ -236843,6 +237072,14 @@
                       "type": "byte",
                       "value": 11
                     },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 12
+                    },
+                    "ModelPart3": {
+                      "type": "byte",
+                      "value": 11
+                    },
                     "Plot": {
                       "type": "byte",
                       "value": 0
@@ -236973,6 +237210,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 12
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -236992,22 +237237,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 12
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -237056,6 +237285,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 12
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -237189,6 +237426,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 12
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -237208,22 +237453,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 12
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -237274,6 +237503,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -237407,6 +237644,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -237426,22 +237671,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -237492,6 +237721,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -237625,6 +237862,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -237644,22 +237889,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -237710,6 +237939,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -237843,6 +238080,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -237862,22 +238107,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -237928,6 +238157,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -238061,6 +238298,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -238080,22 +238325,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -238145,6 +238374,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -238278,6 +238515,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -238297,22 +238542,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -238362,6 +238591,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -238495,6 +238732,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -238514,22 +238759,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -238580,6 +238809,14 @@
                     "ModelPart1": {
                       "type": "byte",
                       "value": 13
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 12
+                    },
+                    "ModelPart3": {
+                      "type": "byte",
+                      "value": 12
                     },
                     "Plot": {
                       "type": "byte",
@@ -238711,6 +238948,14 @@
                       "type": "word",
                       "value": 13
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 12
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 12
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -238730,22 +238975,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 12
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 12
                     }
                   },
                   {
@@ -238796,6 +239025,14 @@
                     "ModelPart1": {
                       "type": "byte",
                       "value": 13
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 12
+                    },
+                    "ModelPart3": {
+                      "type": "byte",
+                      "value": 12
                     },
                     "Plot": {
                       "type": "byte",
@@ -238927,6 +239164,14 @@
                       "type": "word",
                       "value": 13
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 12
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 12
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -238946,22 +239191,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 12
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 12
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 12
                     }
                   },
                   {
@@ -239010,6 +239239,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -239143,6 +239380,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -239162,22 +239407,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -239226,6 +239455,14 @@
                       }
                     },
                     "ModelPart1": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 11
+                    },
+                    "ModelPart3": {
                       "type": "byte",
                       "value": 11
                     },
@@ -239359,6 +239596,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 11
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 11
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -239378,22 +239623,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 11
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 11
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 11
                     }
                   },
                   {
@@ -239444,6 +239673,14 @@
                     "ModelPart1": {
                       "type": "byte",
                       "value": 11
+                    },
+                    "ModelPart2": {
+                      "type": "byte",
+                      "value": 13
+                    },
+                    "ModelPart3": {
+                      "type": "byte",
+                      "value": 81
                     },
                     "Plot": {
                       "type": "byte",
@@ -239575,6 +239812,14 @@
                       "type": "word",
                       "value": 11
                     },
+                    "xModelPart2": {
+                      "type": "word",
+                      "value": 13
+                    },
+                    "xModelPart3": {
+                      "type": "word",
+                      "value": 81
+                    },
                     "XOrientation": {
                       "type": "float",
                       "value": 0.0
@@ -239594,22 +239839,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "ModelPart2": {
-                      "type": "byte",
-                      "value": 13
-                    },
-                    "ModelPart3": {
-                      "type": "byte",
-                      "value": 81
-                    },
-                    "xModelPart2": {
-                      "type": "word",
-                      "value": 13
-                    },
-                    "xModelPart3": {
-                      "type": "word",
-                      "value": 81
                     }
                   },
                   {
@@ -242425,6 +242654,26 @@
                       "type": "resref",
                       "value": "b_twinpistol"
                     },
+                    "VarTable": {
+                      "type": "list",
+                      "value": [
+                        {
+                          "__struct_id": 0,
+                          "Name": {
+                            "type": "cexostring",
+                            "value": "TWIN_PISTOL_PAIR"
+                          },
+                          "Type": {
+                            "type": "dword",
+                            "value": 1
+                          },
+                          "Value": {
+                            "type": "int",
+                            "value": 1
+                          }
+                        }
+                      ]
+                    },
                     "xModelPart1": {
                       "type": "word",
                       "value": 11
@@ -242456,26 +242705,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": -1.0
-                    },
-                    "VarTable": {
-                      "type": "list",
-                      "value": [
-                        {
-                          "__struct_id": 0,
-                          "Name": {
-                            "type": "cexostring",
-                            "value": "TWIN_PISTOL_PAIR"
-                          },
-                          "Type": {
-                            "type": "dword",
-                            "value": 1
-                          },
-                          "Value": {
-                            "type": "int",
-                            "value": 1
-                          }
-                        }
-                      ]
                     }
                   },
                   {
@@ -242693,6 +242922,26 @@
                       "type": "resref",
                       "value": "fld_twinpistol"
                     },
+                    "VarTable": {
+                      "type": "list",
+                      "value": [
+                        {
+                          "__struct_id": 0,
+                          "Name": {
+                            "type": "cexostring",
+                            "value": "TWIN_PISTOL_PAIR"
+                          },
+                          "Type": {
+                            "type": "dword",
+                            "value": 1
+                          },
+                          "Value": {
+                            "type": "int",
+                            "value": 1
+                          }
+                        }
+                      ]
+                    },
                     "xModelPart1": {
                       "type": "word",
                       "value": 11
@@ -242724,26 +242973,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": -1.0
-                    },
-                    "VarTable": {
-                      "type": "list",
-                      "value": [
-                        {
-                          "__struct_id": 0,
-                          "Name": {
-                            "type": "cexostring",
-                            "value": "TWIN_PISTOL_PAIR"
-                          },
-                          "Type": {
-                            "type": "dword",
-                            "value": 1
-                          },
-                          "Value": {
-                            "type": "int",
-                            "value": 1
-                          }
-                        }
-                      ]
                     }
                   },
                   {
@@ -247807,6 +248036,26 @@
                       "type": "resref",
                       "value": "harvest_r_b"
                     },
+                    "VarTable": {
+                      "type": "list",
+                      "value": [
+                        {
+                          "__struct_id": 0,
+                          "Name": {
+                            "type": "cexostring",
+                            "value": "SCRIPT"
+                          },
+                          "Type": {
+                            "type": "dword",
+                            "value": 3
+                          },
+                          "Value": {
+                            "type": "cexostring",
+                            "value": "ResourceHarvester"
+                          }
+                        }
+                      ]
+                    },
                     "xModelPart1": {
                       "type": "word",
                       "value": 46
@@ -247830,26 +248079,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "VarTable": {
-                      "type": "list",
-                      "value": [
-                        {
-                          "__struct_id": 0,
-                          "Name": {
-                            "type": "cexostring",
-                            "value": "SCRIPT"
-                          },
-                          "Type": {
-                            "type": "dword",
-                            "value": 3
-                          },
-                          "Value": {
-                            "type": "cexostring",
-                            "value": "ResourceHarvester"
-                          }
-                        }
-                      ]
                     }
                   },
                   {
@@ -248643,6 +248872,26 @@
                       "type": "resref",
                       "value": "map_023"
                     },
+                    "VarTable": {
+                      "type": "list",
+                      "value": [
+                        {
+                          "__struct_id": 0,
+                          "Name": {
+                            "type": "cexostring",
+                            "value": "KEY_ITEM_ID"
+                          },
+                          "Type": {
+                            "type": "dword",
+                            "value": 1
+                          },
+                          "Value": {
+                            "type": "int",
+                            "value": 23
+                          }
+                        }
+                      ]
+                    },
                     "xModelPart1": {
                       "type": "word",
                       "value": 35
@@ -248666,26 +248915,6 @@
                     "ZPosition": {
                       "type": "float",
                       "value": 0.0
-                    },
-                    "VarTable": {
-                      "type": "list",
-                      "value": [
-                        {
-                          "__struct_id": 0,
-                          "Name": {
-                            "type": "cexostring",
-                            "value": "KEY_ITEM_ID"
-                          },
-                          "Type": {
-                            "type": "dword",
-                            "value": 1
-                          },
-                          "Value": {
-                            "type": "int",
-                            "value": 23
-                          }
-                        }
-                      ]
                     }
                   },
                   {

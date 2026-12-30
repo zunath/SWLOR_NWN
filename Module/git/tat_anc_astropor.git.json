@@ -24323,7 +24323,7 @@
         "Description": {
           "type": "cexolocstring",
           "value": {
-            "0": "Twi'leks, sometimes referred to disparagingly as \"Tail-heads\", were an omnivorous humanoid species originating from the planet Ryloth. They tended to eat cultivated molds, fungi, and rycrit meat. Their distinctive features included colorful skin, which varied in pigment from individual to individual, and a pair of shapely prehensile tentacles that grew from the base of their skulls. The tentacles, called \"brain-tails\", \"lekku\", \"tchun-tchin\", or \"head-tails\" were advanced organs used for communication and cognitive functions. Twi'leks possessed a fairly standard humanoid vocal structure and were capable of learning most alien languages; however, they usually preferred their native language of Ryl, which incorporated subtle movement of the lekku. When they wished, they could even communicate in complete secrecy using their versatile brain-tails. Twi'lek females were often used as slaves or dancers because of their beauty. "
+            "0": "The Mon Calamari (also known as Mon Calamarians) are a humanoid, aquatic species native to the planet of Mon Cala."
           }
         },
         "Dex": {
@@ -58691,7 +58691,7 @@
         "LocName": {
           "type": "cexolocstring",
           "value": {
-            "2": "Droïd - Divers dialogues"
+            "2": "Droï¿½d - Divers dialogues"
           }
         },
         "Looping": {

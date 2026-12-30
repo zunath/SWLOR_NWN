@@ -62,7 +62,7 @@
   },
   "ArmorPart_Robe": {
     "type": "byte",
-    "value": 51
+    "value": 201
   },
   "ArmorPart_RShin": {
     "type": "byte",
@@ -90,11 +90,11 @@
   },
   "Cloth1Color": {
     "type": "byte",
-    "value": 7
+    "value": 25
   },
   "Cloth2Color": {
     "type": "byte",
-    "value": 14
+    "value": 26
   },
   "Comment": {
     "type": "cexostring",
@@ -126,11 +126,11 @@
   },
   "Leather1Color": {
     "type": "byte",
-    "value": 13
+    "value": 47
   },
   "Leather2Color": {
     "type": "byte",
-    "value": 63
+    "value": 46
   },
   "LocalizedName": {
     "type": "cexolocstring",
@@ -140,11 +140,11 @@
   },
   "Metal1Color": {
     "type": "byte",
-    "value": 63
+    "value": 50
   },
   "Metal2Color": {
     "type": "byte",
-    "value": 63
+    "value": 79
   },
   "PaletteID": {
     "type": "byte",
@@ -168,15 +168,31 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "traveler_f"
+    "value": "traveler"
   },
   "TemplateResRef": {
     "type": "resref",
-    "value": "traveler_f"
+    "value": "traveler"
   },
   "VarTable": {
     "type": "list",
-    "value": []
+    "value": [
+      {
+        "__struct_id": 0,
+        "Name": {
+          "type": "cexostring",
+          "value": "NO_ECONOMY"
+        },
+        "Type": {
+          "type": "dword",
+          "value": 1
+        },
+        "Value": {
+          "type": "int",
+          "value": 1
+        }
+      }
+    ]
   },
   "xArmorPart_Belt": {
     "type": "word",
@@ -236,7 +252,7 @@
   },
   "xArmorPart_Robe": {
     "type": "word",
-    "value": 51
+    "value": 201
   },
   "xArmorPart_RShin": {
     "type": "word",

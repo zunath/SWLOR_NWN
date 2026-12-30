@@ -60,6 +60,10 @@ public sealed class ModulePaletteRefresherTests
         serverProject.Should().Contain("RunCLI.cmd");
         serverProject.Should().Contain("--server-output &quot;$(TargetDir).&quot;");
         serverProject.Should().Contain("AfterTargets=\"Build\"");
+        serverProject.Should().Contain("BeforeTargets=\"BeforeRebuild\"").And.Contain("$(BuildingInsideVisualStudio)");
+        serverProject.Should().Contain("$(RepackLocalModule)");
+        var packIndex = serverProject.IndexOf("-p &quot;./Star Wars LOR v2.mod&quot; --no-prompt", StringComparison.Ordinal);
+        packIndex.Should().BePositive().And.BeLessThan(serverProject.IndexOf("-o --server-output", StringComparison.Ordinal));
         serverProject.Should().NotContain("tools\\SWLOR.CLI\\SWLOR.CLI.exe");
         File.Exists(Path.Combine(repositoryRoot, "tools", "SWLOR.CLI", "SWLOR.CLI.exe"))
             .Should().BeFalse("the committed executable can silently fall behind the CLI source");

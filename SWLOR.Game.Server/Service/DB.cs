@@ -89,8 +89,9 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<string, EntityBase> _cachedEntities = new();
         private static readonly ConcurrentDictionary<Type, long> _writeVersionsByType = new();
         private const int MaxJsonAcrossFrames = 2000;
-        // Redis key -> stored JSON for types marked JsonCachedAcrossFrames. Kept current by Set, Delete and partial writes.
-        private static readonly Dictionary<string, string> _jsonAcrossFrames = new();
+        // Redis key -> stored JSON for types marked JsonCachedAcrossFrames, with any view built from it. Kept current by
+        // Set, Delete and partial writes, which replace or drop the whole entry, so a view never outlives its JSON.
+        private static readonly Dictionary<string, SavedRecord> _jsonAcrossFrames = new();
         private static readonly HashSet<Type> _jsonCachedTypes = new();
 
         static DB()
@@ -500,7 +501,44 @@ namespace SWLOR.Game.Server.Service
             if (_jsonAcrossFrames.Count >= MaxJsonAcrossFrames && !_jsonAcrossFrames.ContainsKey(key))
                 _jsonAcrossFrames.Clear();
 
-            _jsonAcrossFrames[key] = json;
+            _jsonAcrossFrames[key] = new SavedRecord(json);
+        }
+
+        /// <summary>
+        /// Returns the instance this frame already loaded or saved, with any unsaved changes, without loading one.
+        /// </summary>
+        internal static bool TryGetLoaded<T>(string id, out T entity)
+            where T : EntityBase
+        {
+            entity = _cachedEntities.TryGetValue(id, out var loaded) ? (T)loaded : null;
+            return entity != null;
+        }
+
+        /// <summary>
+        /// Returns a small read-only view of a record, kept across frames until the record is written again, so frequent readers
+        /// do not deserialize the whole record every frame. It shows what <see cref="Get{T}"/> would: an instance already loaded
+        /// this frame is read as it is, unsaved changes included, and that view is never kept. The view must copy what it needs
+        /// and never change. Kept only for types marked <see cref="JsonCachedAcrossFramesAttribute"/>. Null when there is no record.
+        /// </summary>
+        internal static TView GetView<T, TView>(string id, Func<T, TView> build)
+            where T : EntityBase
+            where TView : class
+        {
+            if (TryGetLoaded<T>(id, out var loaded))
+                return build(loaded);
+
+            var key = $"{_keyPrefixByType[typeof(T)]}:{id}";
+            if (_jsonAcrossFrames.TryGetValue(key, out var record) && record.TryGetView(out TView view))
+                return view;
+
+            var entity = Get<T>(id);
+            if (entity == null)
+                return null;
+
+            view = build(entity);
+            if (_jsonAcrossFrames.TryGetValue(key, out record))
+                record.KeepView(view);
+            return view;
         }
 
         /// <summary>
@@ -559,7 +597,8 @@ namespace SWLOR.Game.Server.Service
                 var key = $"{keyPrefix}:{id}";
                 var cachesJson = _jsonCachedTypes.Contains(typeof(T));
                 var metric = FrameMetric.DBGetJsonCached;
-                if (!cachesJson || !_jsonAcrossFrames.TryGetValue(key, out var data))
+                string data;
+                if (!cachesJson || !_jsonAcrossFrames.TryGetValue(key, out var saved))
                 {
                     metric = FrameMetric.DBGet;
                     data = _multiplexer.GetDatabase().JsonGet(key).ToString();
@@ -572,6 +611,10 @@ namespace SWLOR.Game.Server.Service
 
                     if (cachesJson)
                         RememberJson(key, data);
+                }
+                else
+                {
+                    data = saved.Json;
                 }
 
                 // A fresh instance every frame: unsaved changes to an instance never outlive the frame.

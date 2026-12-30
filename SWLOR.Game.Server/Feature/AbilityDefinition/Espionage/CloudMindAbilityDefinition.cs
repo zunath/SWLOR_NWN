@@ -44,14 +44,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
             builder
                 .Create(feat, PerkType.CloudMind)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_MindTrick)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(MindTrickAbilityDefinition.ReleaseSeconds)
                 .Name(name)
                 .Level(level)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.CloudMind, 45f)
                 .SkillType(SkillType.Espionage)
                 .IsForcePower()
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_mind")
                 .IsSingleTargetAbility()
                 .HasMaxRange(Range)
@@ -69,8 +69,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
 
         private static void ApplyCloudMind(uint activator, uint target, Location targetLocation, int maxTargets)
         {
-            Ability.PlayAbilityImpactAnimation(activator);
-
             var targets = maxTargets <= 1
                 ? new[] { target }
                 : AbilityTargeting.GetHostileTargetsNearLocation(

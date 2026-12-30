@@ -8,11 +8,6 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class ForceAbilityAnimationTests
 {
-    private static readonly HashSet<string> ImpactAbilities = new()
-    {
-        "EclipseOfResolve", "ForceChoke", "ForceDrain", "ForceSpark", "MindTrick", "NightmareField", "WeakenResolve"
-    };
-
     private static float ExpectedCast(string id, int level) => id switch
     {
         "ForcePush" or "HungerOfTheDark" or "ForceLeap" or "ForceIntercept" => 0f,
@@ -65,14 +60,7 @@ public class ForceAbilityAnimationTests
                     entry.Id == "ThrowLightsaber" ? Animation.CastOutAnimation : native[feat]);
                 ability.ImpactAnimationType.Should().Be(nativeImpact[feat]);
 
-                if (ImpactAbilities.Contains(entry.Id))
-                {
-                    ability.UsesAuthoredImpactAnimation.Should().BeTrue(entry.Id);
-                    AbilityAnimationBinding.ImpactClip(ability, true).Should().BeSameAs(entry.Clip);
-                    ability.AuthoredAnimation.Should().BeNull("impact-owned Force motions must not play twice");
-                    ability.UsesImmediateAuthoredAnimation.Should().BeFalse();
-                }
-                else if (entry.Id is "ForceLeap" or "ForceIntercept" or "ForceLightning")
+                if (entry.Id is "ForceLeap" or "ForceIntercept" or "ForceLightning")
                 {
                     ability.AuthoredAnimation.Should().BeNull("native movement and Lightning choreography must remain authoritative");
                     ability.AuthoredImpactAnimation.Should().BeNull();
@@ -99,9 +87,23 @@ public class ForceAbilityAnimationTests
         }
     }
 
+    private static readonly string[] CastGestures =
+    {
+        "ForceBurst", "RadiantLance", "ForceJudgment", "EclipseOfResolve", "ForceChoke", "ForceDrain", "ForceSpark",
+        "MindTrick", "CloudMind", "NightmareField", "WeakenResolve"
+    };
+
     [TestCase("ForceBurst", 1f)]
     [TestCase("RadiantLance", 1.1f)]
     [TestCase("ForceJudgment", 1.3f)]
+    [TestCase("EclipseOfResolve", 1.65f)]
+    [TestCase("ForceChoke", 1.45f)]
+    [TestCase("ForceDrain", .7f)]
+    [TestCase("ForceSpark", .6f)]
+    [TestCase("MindTrick", 1.05f)]
+    [TestCase("CloudMind", 1.05f)]
+    [TestCase("NightmareField", 1.7f)]
+    [TestCase("WeakenResolve", 1.35f)]
     public void CastGesturesReleaseWhenTheCastEndsAndNeverReplayAtImpact(string id, float releaseSeconds)
     {
         foreach (var ability in BuildBound(id))
@@ -118,19 +120,21 @@ public class ForceAbilityAnimationTests
             ability.ImpactAnimationType.Should().Be(Animation.Invalid, "the impact must not play a second gesture");
         }
 
-        var impact = ReadForceSource(id);
+        var impact = ReadSource(id);
         CountOf(impact, "playImpactAnimation: false").Should().Be(CountOf(impact, "Ability.Apply"));
+        impact.Should().NotContain("PlayAbilityImpactAnimation");
     }
 
-    // 1.2 seconds is the shortest cast live modifiers leave (Reload Tempo's 20% Haste), but no other value may release
-    // late either.
+    // Live modifiers leave at least 80% of a cast (Reload Tempo's 20% Haste): 1.2 of 1.5 seconds and .8 of 1. No other
+    // value may release late either.
     [TestCase(3.5f)]
     [TestCase(1.2f)]
+    [TestCase(.8f)]
     [TestCase(.5f)]
     [TestCase(.1f)]
     public void ShortenedAndLengthenedCastsStillReleaseExactlyAtTheirEnd(float cast)
     {
-        foreach (var ability in new[] { "ForceBurst", "RadiantLance", "ForceJudgment", "ThrowLightsaber" }.SelectMany(BuildBound))
+        foreach (var ability in CastGestures.Append("ThrowLightsaber").SelectMany(BuildBound))
         {
             var speed = ability.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value);
             (ability.AuthoredAnimationReleaseSeconds!.Value / speed).Should().BeApproximately(cast, .001f, ability.Name);
@@ -172,9 +176,11 @@ public class ForceAbilityAnimationTests
     [TestCase(float.NaN)]
     public void InstantCastsPlayTheReleaseQuicklyOrLeaveItToTheThrow(float cast)
     {
-        var burst = BuildBound("ForceBurst").Single();
-        burst.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(burst, cast)!.Value).Should().BeApproximately(2f, .001f);
-        AbilityAnimationBinding.NativeGestureDuration(burst, cast).Should().BeGreaterThan(0f);
+        foreach (var ability in CastGestures.SelectMany(BuildBound))
+        {
+            ability.AuthoredAnimation.PlaybackSpeed(AbilityAnimationBinding.ImmediateDuration(ability, cast)!.Value).Should().BeApproximately(2f, .001f, ability.Name);
+            AbilityAnimationBinding.NativeGestureDuration(ability, cast).Should().BeGreaterThan(0f, ability.Name);
+        }
         foreach (var ability in BuildBound("ThrowLightsaber"))
         {
             AbilityAnimationBinding.ImmediateDuration(ability, cast).Should().Be(0f, "an instant throw has no windup");
@@ -197,29 +203,36 @@ public class ForceAbilityAnimationTests
                 "dual wielders and shield users wind up too");
         }
 
-        var source = ReadForceSource("ThrowLightsaber");
+        var source = ReadSource("ThrowLightsaber");
         var impact = source.IndexOf("private static void ApplyThrowLightsaber(", StringComparison.Ordinal);
-        source.IndexOf("PlayThrowLightsaberAnimation(activator, target, targetLocation);", impact, StringComparison.Ordinal)
+        source.IndexOf("FaceThrowLine(activator, target, targetLocation);", impact, StringComparison.Ordinal)
             .Should().BeInRange(impact, source.IndexOf("GetPathTargets(activator, target, targetLocation, maxTargets)", impact, StringComparison.Ordinal),
                 "the throw faces the same positions the damage uses");
         CountOf(source, "PlayThrowLightsaberAnimation").Should().Be(2, "only the completed impact may throw");
-        source.Should().Contain("NamedAnimation.ReplaceWindup(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2))",
+        source.Should().MatchRegex(@"NamedAnimation\.ReplaceWindup\(\s*activator, \(\) => ActionPlayAnimation\(Animation\.SaberThrow, 2\), dealtDamage\(\) \? 0f : ThrowSeconds\)",
             "the windup outlasts the cast and would hold the queued throw");
+        source.Should().MatchRegex(@"if \(GetIsDead\(activator\) \|\| GetCurrentHitPoints\(activator\) <= 0 \|\| Ability\.IsIncapacitated\(activator\)\)\s*\{\s*NamedAnimation\.EndWindup\(activator\);\s*return;",
+            "a caster whom a target's reaction has already knocked down must not throw later");
+        source.IndexOf("PlayThrowLightsaberAnimation(activator, () => dealtDamage);", impact, StringComparison.Ordinal)
+            .Should().BeInRange(impact, source.IndexOf("Ability.ApplyCombatImpact(", impact, StringComparison.Ordinal),
+                "damage that a target's reaction returns to the caster lands after the throw");
     }
 
     private static IReadOnlyCollection<AbilityDetail> BuildBound(string id)
     {
-        var entry = ActiveAbilityAnimationCatalog.Entries.Single(entry => entry.Id == id);
         var type = typeof(IAbilityListDefinition).Assembly.GetTypes().Single(type => type.Name == id + "AbilityDefinition");
         var abilities = ((IAbilityListDefinition)Activator.CreateInstance(type)!).BuildAbilities();
-        AbilityAnimationBinding.Apply(abilities, new[] { entry });
+        // Cloud Mind shares Mind Trick's entry, so bind only the ranks this definition owns.
+        var entry = ActiveAbilityAnimationCatalog.Entries.Single(entry => entry.Feats.Intersect(abilities.Keys).Any());
+        AbilityAnimationBinding.Apply(abilities, new[] { entry with { Feats = entry.Feats.Intersect(abilities.Keys).ToArray() } });
         return abilities.Values;
     }
 
     private static int CountOf(string text, string value) => text.Split(value).Length - 1;
 
-    private static string ReadForceSource(string id) => File.ReadAllText(Path.Combine(RepositoryRoot(),
-        "SWLOR.Game.Server/Feature/AbilityDefinition/Force", id + "AbilityDefinition.cs"));
+    private static string ReadSource(string id) => File.ReadAllText(Directory.GetFiles(
+        Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Feature/AbilityDefinition"),
+        id + "AbilityDefinition.cs", SearchOption.AllDirectories).Single());
 
     private static string RepositoryRoot()
     {

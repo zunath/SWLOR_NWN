@@ -21,6 +21,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         private const int MaximumConfusionDurationSeconds = 38;
         private const float WillpowerContestDurationSeconds = 0.5f;
         private const int MindTrick2MaxTargets = 2;
+        // The hand finishes its wave across the body 1.05 seconds into the clip.
+        internal const float ReleaseSeconds = 1.05f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -37,14 +39,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.MindTrick1, PerkType.MindTrick)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_MindTrick)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Mind Trick I")
                 .Level(1)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.MindTrick, 45f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_mind")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -62,14 +64,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(FeatType.MindTrick2, PerkType.MindTrick)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_MindTrick)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name("Mind Trick II")
                 .Level(2)
                 .HasActivationDelay(1f)
                 .HasRecastDelay(RecastGroup.MindTrick, 45f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_mind")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -84,14 +86,12 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void MindTrick1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            Ability.PlayAbilityImpactAnimation(activator);
             ApplyMindTrickImpact(activator, target, targetLocation);
             LightGuardianPowerSupport.ApplyCourageousResolve(activator);
         }
 
         private static void MindTrick2ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            Ability.PlayAbilityImpactAnimation(activator);
             var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
             foreach (var hostileTarget in AbilityTargeting.GetHostileTargetsNearLocation(activator, impactLocation, Radius, MindTrick2MaxTargets, target, IsNonMechanical))
             {

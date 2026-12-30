@@ -44,7 +44,7 @@ internal class NativeTools
                     yield return "Restore the bundled utility " + name + " from Git.";
             yield break;
         }
-        if (new[] { "libpcre.so.3", "libsqlite3.so.0" }.Any(name => !_libraryAvailable(name)))
+        if (!IsPrepared() && new[] { "libpcre.so.3", "libsqlite3.so.0" }.Any(name => !_libraryAvailable(name)))
             yield return "Install libpcre3 and libsqlite3-0 (Ubuntu: sudo apt-get install libpcre3 libsqlite3-0).";
         if (profile == "Toolset")
         {
@@ -54,6 +54,10 @@ internal class NativeTools
                     " libgl1-mesa-dri (Ubuntu: sudo apt-get install <packages>). Missing libraries: " + string.Join(", ", missing) + ".";
         }
     }
+
+    internal static string? FindLibrary(string? searchPath, string name) =>
+        (searchPath ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Where(Path.IsPathFullyQualified).Select(directory => Path.Combine(directory, name)).FirstOrDefault(File.Exists);
 
     private static bool CanLoad(string name)
     {
@@ -104,6 +108,8 @@ internal class NativeTools
             capture: true, timeout: TimeSpan.FromSeconds(30), cancellation: cancellation);
         var libraries = new[] { "libpcre.so.3", "libsqlite3.so.0" }.ToDictionary(name => name, name =>
         {
+            var supplied = FindLibrary(Environment.GetEnvironmentVariable("LD_LIBRARY_PATH"), name);
+            if (supplied != null) return supplied;
             var line = listing.Split('\n').FirstOrDefault(line => line.TrimStart().StartsWith(name + " ", StringComparison.Ordinal) &&
                 line.Contains("x86-64", StringComparison.Ordinal) && line.Contains(" => ", StringComparison.Ordinal));
             return line?.Split(" => ", 2)[1].Trim() ?? throw new FileNotFoundException("Cannot locate x64 native library " + name);

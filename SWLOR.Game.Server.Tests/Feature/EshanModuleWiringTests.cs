@@ -16,7 +16,7 @@ public class EshanModuleWiringTests
         Assert.That(areas.Count(entry => Value(entry, "Area_Name").GetString() == area), Is.EqualTo(1));
 
         using var terrain = Read($"Module/are/{area}.are.json");
-        Assert.That(Value(terrain.RootElement, "Tileset").GetString(), Is.EqualTo("thf02"));
+        Assert.That(Value(terrain.RootElement, "Tileset").GetString(), Is.EqualTo("wce01"));
         Assert.That(Value(terrain.RootElement, "Width").GetInt32(), Is.EqualTo(32));
         Assert.That(Value(terrain.RootElement, "Height").GetInt32(), Is.EqualTo(32));
         Assert.That(Value(terrain.RootElement, "Tile_List").GetArrayLength(), Is.EqualTo(32 * 32));
@@ -25,6 +25,36 @@ public class EshanModuleWiringTests
         var buildable = Value(instances.RootElement, "VarTable").EnumerateArray()
             .Single(variable => Value(variable, "Name").GetString() == "IS_BUILDABLE");
         Assert.That(Value(buildable, "Value").GetInt32(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void WhiteCraneEstates_EachBathHasTwoSeparateUsableSeats()
+    {
+        using var area = Read("Module/git/esh_skycourt.git.json");
+        using var blueprint = Read("Module/utp/night_invissit.utp.json");
+        var objects = Value(area.RootElement, "Placeable List").EnumerateArray().ToArray();
+        var baths = objects.Where(p => Value(p, "TemplateResRef").GetString() == "wce_bath").ToArray();
+        var seats = objects.Where(p => Value(p, "TemplateResRef").GetString() == "night_invissit").ToArray();
+        Assert.That(baths, Has.Length.EqualTo(2));
+
+        foreach (var bath in baths)
+        {
+            var center = Position(bath);
+            var pair = seats.Where(p => Vector2.Distance(Position(p), center) < 1.32f).ToArray();
+            Assert.That(pair, Has.Length.EqualTo(2), $"Seats in bath at {center}");
+            Assert.That(Vector2.Distance(Position(pair[0]), Position(pair[1])), Is.GreaterThan(0.8f));
+            foreach (var seat in pair)
+            {
+                Assert.That(Value(seat, "Appearance").GetInt32(), Is.EqualTo(Value(blueprint.RootElement, "Appearance").GetInt32()));
+                Assert.That(Value(seat, "Tag").GetString(), Is.EqualTo(Value(blueprint.RootElement, "Tag").GetString()));
+                Assert.That(Value(seat, "Static").GetInt32(), Is.Zero);
+                Assert.That(Value(seat, "Useable").GetInt32(), Is.EqualTo(1));
+                Assert.That(Value(seat, "OnUsed").GetString(), Is.EqualTo("zep_use_chair"));
+                Assert.That(Value(seat, "Z").GetSingle() - Value(bath, "Z").GetSingle(), Is.EqualTo(0.47f).Within(0.02f));
+            }
+        }
+
+        static Vector2 Position(JsonElement p) => new(Value(p, "X").GetSingle(), Value(p, "Y").GetSingle());
     }
 
     [Test]

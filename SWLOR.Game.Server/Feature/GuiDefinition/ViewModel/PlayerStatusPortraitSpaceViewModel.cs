@@ -108,8 +108,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 // YOffset is smaller than the 2-bar overlay so the taller stack still sits over the
                 // portrait with its bottom clear of the button row beneath it.
                 const float XOffset = 64f;
-                // Eight more units of layout room, lifted by eight to retain the bottom edge.
-                const float YOffset = 23f;
+                // The window starts 18 units down and the definition makes it 96 tall: at 82 tall from 23 the
+                // capacitor bar lost its bottom half. Its bar now ends a few units above the portrait's lower edge.
+                const float YOffset = 18f;
 
                 var scale = screenScale / 100f;
                 var x = screenWidth - XOffset * scale;

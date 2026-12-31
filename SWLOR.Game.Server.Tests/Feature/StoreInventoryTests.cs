@@ -79,6 +79,8 @@ public class StoreInventoryTests
     {
         ["czerkasodas"] = new[] { "veles_exterior" },
         ["dwellerwater"] = new[] { "dan_kinrathcave" },
+        ["es_frost_shop"] = new[] { "sc_eshfarmland" },
+        ["es_gc_provisions"] = new[] { "pw_sc_es_grandct" },
         ["snackvendor"] = new[] { "veles_exterior", "veles_tradecon" },
     };
 

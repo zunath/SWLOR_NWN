@@ -269137,7 +269137,15 @@
         },
         "WillOnlyBuy": {
           "type": "list",
-          "value": []
+          "value": [
+            {
+              "__struct_id": 97869,
+              "BaseItem": {
+                "type": "int",
+                "value": 76
+              }
+            }
+          ]
         },
         "XOrientation": {
           "type": "float",

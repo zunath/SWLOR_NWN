@@ -320,6 +320,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (outfit == null)
                 return;
 
+            CommitShoulderInput();
             var previous = Wardrobe.CaptureWornLook(_target);
             if (!Wardrobe.Wear(_target, outfit, out var message))
             {

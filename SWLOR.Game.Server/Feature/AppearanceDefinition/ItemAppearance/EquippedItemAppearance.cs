@@ -274,6 +274,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
                     GetItemAppearance(template, ItemAppearanceType.ArmorColor, color));
 
             TintMapService.ReplaceItemTintOverrides(template, item);
+            ShoulderAdjustments.ReplaceFromOutfit(template, item);
             Refresh(creature, item);
         }
 

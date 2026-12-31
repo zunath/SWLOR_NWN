@@ -583,6 +583,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void RefreshBodyMapSelection()
         {
+            RefreshShoulderControls();
             var selected = IsAppearanceSelected ? _selectedSlot
                 : SelectedItemTypeIndex == 1 ? AppearanceEditorSlot.Head
                 : SelectedItemTypeIndex == 2 ? AppearanceEditorSlot.Cloak
@@ -616,6 +617,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickMapSlot(AppearanceEditorSlot slot) => () =>
         {
+            CommitShoulderInput();
             ToggleItemEquippedFlags();
             if (IsAppearanceSelected)
             {

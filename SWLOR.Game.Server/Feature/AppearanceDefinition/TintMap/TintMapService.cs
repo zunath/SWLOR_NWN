@@ -221,6 +221,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             }
 
             ProgFxCoatRenderer.Apply(creature, selections, resetShaderOverrides);
+            ShoulderAdjustments.Apply(creature, resetShaderOverrides);
         }
 
         private static void ProjectNativeRobeColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,

@@ -15,6 +15,7 @@ namespace SWLOR.Game.Server.Service.GuiService
         AppearanceEditor = 10,
         Bank = 11,
         CharacterMigration = 12,
+        Outfits = 13, // Retired: outfits are the Appearance Editor's Outfits tab. Kept for saved window geometries.
         MarketListing = 14,
         MarketBuying = 15,
         PriceSelection = 16,
@@ -43,11 +44,13 @@ namespace SWLOR.Game.Server.Service.GuiService
         DMPlayerExamine = 39,
         AreaNotes = 40,
         CreatureManager = 41,
+        AreaManager = 42,
         Emotes = 43,
         DroidAssembly = 44,
         DroidAI = 45,
         Currencies = 46,
         StatRebuild = 47,
+        AssociateCharacterSheet = 48,
         HoloNet = 49,
         Stables = 50,
         TrainingStore = 51,
@@ -89,5 +92,7 @@ namespace SWLOR.Game.Server.Service.GuiService
         DebugEnmity = 900,
         DebugNuiGallery = 901,
         AnimationDebug = 902,
+        ChangePortrait = 9999,
+        DMTools = 10000,
     }
 }

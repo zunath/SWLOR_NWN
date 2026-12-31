@@ -1579,7 +1579,7 @@
   },
   {
     "Id": "ThrowLightsaber",
-    "EquipmentRequirement": "OneHanded",
+    "EquipmentRequirement": "OneHandedWithOffHand",
     "Name": "Throw Lightsaber",
     "DisplayName": "Throw Lightsaber",
     "InternalName": "sw_thro_sabe",

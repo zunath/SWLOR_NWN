@@ -47,6 +47,10 @@ namespace SWLOR.CLI
                 "--outputDeploy",
                 "-o",
                 "Deploys DLLs in the bin folder to the NWN dotnet directory.");
+            var prepareServer = new Option<bool>("--prepare-test-server")
+            {
+                Description = "Prepare Docker configuration, HAKs and TLK for the toolset to deploy the module and server together."
+            };
             var serverOutputOption = new Option<string>("--server-output")
             {
                 Description = "Server build output to deploy. MSBuild supplies its TargetDir; standalone deployment defaults to the Release build produced by RunCLI.cmd."
@@ -97,6 +101,7 @@ namespace SWLOR.CLI
             rootCommand.Options.Add(hakBuilderOption);
             rootCommand.Options.Add(languageBuilderOption);
             rootCommand.Options.Add(deployOption);
+            rootCommand.Options.Add(prepareServer);
             rootCommand.Options.Add(serverOutputOption);
             rootCommand.Options.Add(modulePackerOption);
             rootCommand.Options.Add(recipeOption);
@@ -161,6 +166,9 @@ namespace SWLOR.CLI
                 {
                     _adHocTool.Process();
                 }
+
+                if (parseResult.GetValue(prepareServer))
+                    _deployBuild.PrepareTestServer();
 
                 if (parseResult.GetValue(deployOption))
                 {

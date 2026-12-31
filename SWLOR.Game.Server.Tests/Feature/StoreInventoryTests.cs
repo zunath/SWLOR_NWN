@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service.CombatService;
 using SWLOR.Game.Server.Service.SkillService;
@@ -71,6 +72,14 @@ public class StoreInventoryTests
         "twin_elec_4",
         "asc_twinelec",
         "twin_elec_5",
+    };
+
+    // Food shop blueprints that must buy nothing from players, with the areas known to hold a placed copy.
+    private static readonly Dictionary<string, string[]> FoodShopAreas = new()
+    {
+        ["czerkasodas"] = new[] { "veles_exterior" },
+        ["dwellerwater"] = new[] { "dan_kinrathcave" },
+        ["snackvendor"] = new[] { "veles_exterior", "veles_tradecon" },
     };
 
     [Test]
@@ -181,6 +190,63 @@ public class StoreInventoryTests
         JsonElement.DeepEquals(placedItem.GetProperty("PropertiesList"),
             itemBlueprint.RootElement.GetProperty("PropertiesList")).Should().BeTrue();
     }
+
+    [Test]
+    public void FoodShops_BuyNothingFromPlayers()
+    {
+        var root = FindRepositoryRoot();
+        using var scope = new AssertionScope();
+
+        foreach (var resref in FoodShopAreas.Keys)
+        {
+            using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", $"{resref}.utm.json")));
+            AssertBuysNothing(blueprint.RootElement, $"the {resref} blueprint");
+        }
+
+        var foundAreas = FoodShopAreas.Keys.ToDictionary(resref => resref, _ => new List<string>());
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "Module", "git"), "*.git.json"))
+        {
+            // Area files reach 25 MB, so parse only the ones that name a food shop, or that hold a JSON escape which could hide its name.
+            var text = File.ReadAllText(file);
+            if (!text.Contains(@"\u", StringComparison.Ordinal) && !FoodShopAreas.Keys.Any(resref => text.Contains($"\"{resref}\"", StringComparison.Ordinal)))
+                continue;
+
+            using var document = JsonDocument.Parse(text);
+            if (!TryGetWrappedArray(document.RootElement, "StoreList", out var stores))
+                continue;
+
+            var area = Path.GetFileName(file).Replace(".git.json", "", StringComparison.OrdinalIgnoreCase);
+            foreach (var store in stores.EnumerateArray())
+            {
+                var resref = GetWrappedString(store, "ResRef");
+                if (!foundAreas.TryGetValue(resref, out var areas))
+                    continue;
+
+                areas.Add(area);
+                AssertBuysNothing(store, $"the {resref} store placed in {area}");
+            }
+        }
+
+        foreach (var (resref, areas) in FoodShopAreas)
+            foundAreas[resref].Should().Contain(areas, $"the placed copies of {resref} must be checked");
+    }
+
+    private static void AssertBuysNothing(JsonElement store, string name)
+    {
+        // A block list misses every base item nobody listed. A buy-only list refuses everything outside it,
+        // and gold is never an inventory item, so a gold-only list buys nothing.
+        // The engine drops the buy-only list when the store also has a block list, so that one must stay empty.
+        ReadBaseItems(store, "WillOnlyBuy").Should()
+            .Equal(new[] { (int)BaseItem.Gold }, $"{name} must refuse every player item");
+        ReadBaseItems(store, "WillNotBuy").Should()
+            .BeEmpty($"{name} must not have a block list, which makes the engine ignore the buy-only list");
+        GetWrappedInt(store, "MarkUp").Should().Be(100, $"{name} must keep its selling prices");
+    }
+
+    private static int[] ReadBaseItems(JsonElement store, string list) =>
+        TryGetWrappedArray(store, list, out var entries)
+            ? entries.EnumerateArray().Select(entry => GetWrappedInt(entry, "BaseItem")).ToArray()
+            : Array.Empty<int>();
 
     [Test]
     public void VelesOutfitters_SellTheCompleteAccessoryInventory()

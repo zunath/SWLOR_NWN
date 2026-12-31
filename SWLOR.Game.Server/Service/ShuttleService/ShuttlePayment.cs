@@ -39,7 +39,26 @@ namespace SWLOR.Game.Server.Service.ShuttleService
                 throw new InvalidOperationException("The shuttle credit transfer did not complete.");
         }
 
-        public static void Settle(ShuttleRide ride, Action saveCharacter, Action<ShuttleRide> store)
+        public static bool HasBooking(ShuttleRide ride) =>
+            ride?.Status is ShuttleRideStatus.Ticketed or ShuttleRideStatus.InTransit;
+
+        public static void DepositTax(ShuttleRide ride, WorldProperty city, Func<string, bool> purchasePending,
+            Action<WorldProperty> storeCity)
+        {
+            var receipts = city.PendingShuttleTaxReceipts ??= new();
+            receipts.RemoveWhere(id => id != ride.Id && !purchasePending(id));
+            if (!receipts.Contains(ride.Id))
+            {
+                city.Treasury = checked(city.Treasury + ride.TaxPaid);
+                receipts.Add(ride.Id);
+            }
+
+            // A failed write may have left this object in the frame cache. Persist even on a retry.
+            storeCity(city);
+        }
+
+        public static void Settle(ShuttleRide ride, Action saveCharacter, Action<ShuttleRide> store,
+            Action<ShuttleRide> depositTax = null)
         {
             if (ride.Status is not (ShuttleRideStatus.PurchasePending or ShuttleRideStatus.RefundPending))
                 return;
@@ -47,6 +66,13 @@ namespace SWLOR.Game.Server.Service.ShuttleService
             var paid = ShuttleReceipt.ForExport(ride.PlayerId) == Token(ride);
             if (paid && !ShuttleReceipt.FromFile(ride.PlayerId))
                 saveCharacter();
+
+            if (paid && ride.Status == ShuttleRideStatus.PurchasePending &&
+                ride.TaxPaid > 0 && !string.IsNullOrWhiteSpace(ride.CityPropertyId))
+            {
+                ArgumentNullException.ThrowIfNull(depositTax);
+                depositTax(ride);
+            }
 
             // Without a matching receipt the previous character balance survived. Undo the
             // intent only. Never infer payment from a balance that may have changed elsewhere.

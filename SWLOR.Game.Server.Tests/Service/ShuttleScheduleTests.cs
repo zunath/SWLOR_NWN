@@ -11,6 +11,46 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class ShuttleScheduleTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void LoginRestoresBoardingOnlyAfterTradingAndOnlyForTheSameSession(bool stillConnected)
+    {
+        var scheduled = new Queue<Action>();
+        var trading = true;
+        var connected = true;
+        var reminders = 0;
+        ShuttleSchedule.AfterLogin(() => connected, () => trading, (check, delay) =>
+        {
+            delay.Should().BeGreaterThan(TimeSpan.Zero);
+            scheduled.Enqueue(check);
+        }, () => reminders++);
+
+        for (var i = 0; i < 4; i++)
+        {
+            scheduled.Should().ContainSingle();
+            scheduled.Dequeue()();
+            reminders.Should().Be(0);
+        }
+
+        connected = stillConnected;
+        trading = false;
+        scheduled.Dequeue()();
+        reminders.Should().Be(stillConnected ? 1 : 0);
+        scheduled.Should().BeEmpty();
+    }
+
+    [Test]
+    public void NormalLoginStillRestoresBoardingOnTheFirstCheck()
+    {
+        var reminders = 0;
+        ShuttleSchedule.AfterLogin(() => true, () => false, (check, delay) =>
+        {
+            delay.Should().Be(TimeSpan.FromSeconds(2));
+            check();
+        }, () => reminders++);
+        reminders.Should().Be(1);
+    }
+
     private static readonly PlanetType[] ActivePlanets = Enum.GetValues(typeof(PlanetType))
         .Cast<PlanetType>()
         .Where(p => p != PlanetType.Invalid && p.GetAttribute<PlanetType, PlanetAttribute>().IsActive)

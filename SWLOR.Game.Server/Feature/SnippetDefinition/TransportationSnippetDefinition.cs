@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SnippetService;
+using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.Feature.SnippetDefinition
 {
@@ -16,9 +17,14 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                 .Description("Checks whether the player already has a shuttle booking.")
                 .Phrase("the player has a shuttle ticket")
                 .NegatedPhrase("the player has no shuttle ticket")
-                .AppearsWhenAction((player, args) => Shuttle.GetRide(GetObjectUUID(player)) != null);
+                .AppearsWhenAction((player, args) => ShuttlePayment.HasBooking(Shuttle.GetRide(GetObjectUUID(player))));
 
             // Actions
+            _builder.Create("action-check-shuttle-ticket")
+                .Description("Checks the player's saved shuttle payment before offering a ticket.")
+                .Phrase("checks the player's shuttle payment")
+                .ActionsTakenAction((player, args) => Shuttle.TryGetPassengerRide(player, out _));
+
             _builder.Create("action-buy-nar-ticket")
                 .Description("Books Roy Moss's one-way shuttle ticket from Viscara to Nar Shaddaa.")
                 .Phrase("books a one-way ticket to Nar Shaddaa through Roy Moss")

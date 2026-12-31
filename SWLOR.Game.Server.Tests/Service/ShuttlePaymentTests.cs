@@ -119,6 +119,92 @@ public class ShuttlePaymentTests
         _savedRide.Status.Should().Be(refund ? ShuttleRideStatus.Cancelled : ShuttleRideStatus.Ticketed);
     }
 
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void CityAndPassengerSettleExactlyOnceWhenAWriteTimesOut(bool finalWrite, bool committed)
+    {
+        var city = new WorldProperty { Treasury = 50 };
+        var ride = Ticket(false);
+        ride.CityPropertyId = city.Id;
+        Start(ride);
+
+        WorldProperty ReadCity() =>
+            JsonConvert.DeserializeObject<WorldProperty>(JsonConvert.SerializeObject(city))!;
+
+        void Deposit(ShuttleRide pending)
+        {
+            pending.Status.Should().Be(ShuttleRideStatus.PurchasePending);
+            _savedCredits.Should().Be(2400);
+            ShuttlePayment.DepositTax(pending, ReadCity(), _ => false, update =>
+            {
+                if (finalWrite || committed)
+                    city = update;
+                if (!finalWrite)
+                    throw new TimeoutException();
+            });
+        }
+
+        Assert.Throws<TimeoutException>(() => ShuttlePayment.Settle(ride, SaveCharacter, final =>
+        {
+            city.Treasury.Should().Be(150);
+            if (committed)
+                Store(final);
+            throw new TimeoutException();
+        }, Deposit));
+
+        Login();
+        var next = Ticket(false);
+        next.CityPropertyId = city.Id;
+        next.Status = ShuttleRideStatus.PurchasePending;
+        ShuttlePayment.DepositTax(next, ReadCity(), id =>
+            id == ride.Id && _savedRide.Status == ShuttleRideStatus.PurchasePending, update => city = update);
+
+        for (var retry = 0; retry < 2; retry++)
+            ShuttlePayment.Settle(Copy(_savedRide), SaveCharacter, Store, pending =>
+                ShuttlePayment.DepositTax(pending, ReadCity(), _ => false, update => city = update));
+
+        _savedRide.Status.Should().Be(ShuttleRideStatus.Ticketed);
+        _credits.Should().Be(2400);
+        city.Treasury.Should().Be(250);
+        city.PendingShuttleTaxReceipts.Should().ContainSingle();
+    }
+
+    [Test]
+    public void CityWriteFailureRetriesTheCachedCreditWithoutAddingItAgain()
+    {
+        var city = new WorldProperty();
+        var ride = Ticket(false);
+        ride.CityPropertyId = city.Id;
+        Start(ride);
+        Assert.Throws<TimeoutException>(() => ShuttlePayment.Settle(ride, SaveCharacter, Store, pending =>
+            ShuttlePayment.DepositTax(pending, city, _ => false, _ => throw new TimeoutException())));
+        _savedRide.Status.Should().Be(ShuttleRideStatus.PurchasePending);
+
+        long savedTreasury = 0;
+        ShuttlePayment.Settle(ride, SaveCharacter, Store, pending =>
+            ShuttlePayment.DepositTax(pending, city, _ => false, updated => savedTreasury = updated.Treasury));
+        savedTreasury.Should().Be(100);
+        _savedRide.Status.Should().Be(ShuttleRideStatus.Ticketed);
+    }
+
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    [TestCase(true, false)]
+    public void AnUnpaidPurchaseOrRefundDoesNotCreditTax(bool refund, bool reloadUnchangedFile)
+    {
+        var ride = Ticket(refund);
+        ride.CityPropertyId = "city";
+        Start(ride);
+        if (reloadUnchangedFile)
+            Login();
+
+        ShuttlePayment.Settle(Copy(_savedRide), SaveCharacter, Store, _ => Assert.Fail("Unexpected city credit."));
+        _savedRide.Status.Should().Be(refund && reloadUnchangedFile
+            ? ShuttleRideStatus.Ticketed : ShuttleRideStatus.Cancelled);
+    }
+
     [Test]
     public void UndeletedCancellationCannotBeRefundedTwice()
     {

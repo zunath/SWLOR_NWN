@@ -11,6 +11,28 @@ namespace SWLOR.Game.Server.Service.ShuttleService
     /// </summary>
     public static class ShuttleSchedule
     {
+        public static void AfterLogin(Func<bool> sameSession, Func<bool> trading, Action<Action, TimeSpan> schedule,
+            Action resume)
+        {
+            var seconds = 2;
+            void Check()
+            {
+                if (!sameSession())
+                    return;
+
+                if (trading())
+                {
+                    seconds = Math.Min(seconds * 2, 10);
+                    schedule(Check, TimeSpan.FromSeconds(seconds));
+                    return;
+                }
+
+                resume();
+            }
+
+            schedule(Check, TimeSpan.FromSeconds(seconds));
+        }
+
         private const uint FnvOffsetBasis = 2166136261;
         private const uint FnvPrime = 16777619;
         private const int OrbitalHopPeriodSeconds = 60;

@@ -483,7 +483,12 @@
       "Delay": 4294967295,
       "Comment": "",
       "JournalQuest": "",
-      "Actions": [],
+      "Actions": [
+        {
+          "Key": "action-check-shuttle-ticket",
+          "Arguments": []
+        }
+      ],
       "Next": [
         {
           "TargetNodeId": "nar-ticket-booked",

@@ -2,6 +2,8 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Service.ConversationService;
 using SWLOR.Game.Server.Service.KeyItemService;
+using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -68,6 +70,40 @@ public sealed partial class QuestConversationTests
         session.VisibleChoices.Should().NotContain(c => c.Actions.Any(a => a.Key == "action-buy-nar-ticket"));
     }
 
+    [TestCase(ShuttleRideStatus.PurchasePending, true, "nar-ticket-booked")]
+    [TestCase(ShuttleRideStatus.PurchasePending, false, "nar-ticket-offer")]
+    [TestCase(ShuttleRideStatus.RefundPending, true, "nar-ticket-offer")]
+    [TestCase(ShuttleRideStatus.RefundPending, false, "nar-ticket-booked")]
+    public void RoyMoss_ChecksInterruptedPaymentBeforeOfferingAnotherSeat(
+        ShuttleRideStatus pending, bool transferred, string expected)
+    {
+        var ride = new ShuttleRide(Guid.NewGuid().ToString()) { Status = pending };
+        ShuttlePayment.HasBooking(ride).Should().BeFalse();
+        if (transferred)
+            ShuttleReceipt.Load(ride.PlayerId, $"{ride.Id}:{(int)pending}");
+
+        var checkedPayment = false;
+        var session = TalkToRoy("new", checkTicket: () =>
+        {
+            ShuttlePayment.Settle(ride, () => Assert.Fail("Already saved."), _ => { });
+            checkedPayment = true;
+            return true;
+        }, hasBooking: () => ShuttlePayment.HasBooking(ride));
+
+        PickRoyReply(session, "ask-nar-ticket");
+        checkedPayment.Should().BeTrue();
+        session.CurrentNode.Id.Should().Be(expected);
+        session.VisibleChoices.Any(c => c.Id == "buy-nar-ticket").Should().Be(expected == "nar-ticket-offer");
+    }
+
+    [Test]
+    public void RoyMoss_DoesNotOfferOrConfirmATicketWhenReconciliationFails()
+    {
+        var session = TalkToRoy("new", checkTicket: () => false);
+        PickRoyReply(session, "ask-nar-ticket");
+        session.HasEnded.Should().BeTrue();
+    }
+
     [Test]
     public void RoyMoss_DecliningDoesNotBookAndAFailedPurchaseCannotShowConfirmation()
     {
@@ -91,13 +127,15 @@ public sealed partial class QuestConversationTests
     }
 
     private static ConversationSession TalkToRoy(string delivery, bool oriented = true, bool permit = false,
-        bool booked = false, int credits = 2500, Func<bool>? purchase = null)
+        bool booked = false, int credits = 2500, Func<bool>? purchase = null,
+        Func<bool>? checkTicket = null, Func<bool>? hasBooking = null)
     {
         var graph = ReadGraphs().Single(g => g.Id == "roy_moss");
         var runtime = new ConversationRuntime();
         runtime.RegisterCondition("condition-completed-quest", (_, args) => args.Single() == "smuggle_roy_moss" && delivery == "complete");
         runtime.RegisterCondition("condition-has-quest", (_, args) => args.Single() == "smuggle_roy_moss" && delivery == "active");
-        runtime.RegisterCondition("condition-has-shuttle-ticket", (_, _) => booked);
+        runtime.RegisterAction("action-check-shuttle-ticket", (_, _) => checkTicket?.Invoke() ?? true);
+        runtime.RegisterCondition("condition-has-shuttle-ticket", (_, _) => hasBooking?.Invoke() ?? booked);
         runtime.RegisterCondition("condition-player-credits", (_, args) => credits >= int.Parse(args.Single()));
         runtime.RegisterCondition("condition-all-key-items", (_, args) => (KeyItemType)int.Parse(args.Single()) switch
         {

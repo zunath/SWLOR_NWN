@@ -1016,30 +1016,25 @@ namespace SWLOR.Game.Server.Service
 
         private static void SettlePayment(uint player, ShuttleRide ride)
         {
-            var purchase = ride.Status == ShuttleRideStatus.PurchasePending;
             ShuttlePayment.Settle(ride, () =>
             {
                 var client = global::NWN.Native.API.NWNXLib.g_pAppManager.m_pServerExoApp.GetClientObjectByObjectId(player);
                 if (client == null || client.SaveServerCharacter() == 0)
                     throw new InvalidOperationException("Could not save the shuttle payment with the character.");
-            }, DB.Set);
+            }, DB.Set, purchase =>
+            {
+                var city = DB.Get<WorldProperty>(purchase.CityPropertyId);
+                if (city == null)
+                    return;
+
+                ShuttlePayment.DepositTax(purchase, city, id =>
+                    DB.TryGetJsonProperty<ShuttleRide, ShuttleRideStatus>(id, nameof(ShuttleRide.Status), out var status) &&
+                    status == ShuttleRideStatus.PurchasePending, DB.Set);
+                Log.Write(LogGroup.Property, $"{GetName(player)} paid {purchase.TaxPaid} credits in tax for their trip to {purchase.Destination}.");
+            });
 
             if (ride.Status == ShuttleRideStatus.Cancelled)
-            {
                 DeleteCancelledRide(ride);
-                return;
-            }
-
-            if (purchase && ride.TaxPaid > 0 && !string.IsNullOrWhiteSpace(ride.CityPropertyId))
-            {
-                var dbCity = DB.Get<WorldProperty>(ride.CityPropertyId);
-                if (dbCity != null)
-                {
-                    dbCity.Treasury += ride.TaxPaid;
-                    DB.Set(dbCity);
-                    Log.Write(LogGroup.Property, $"{GetName(player)} paid {ride.TaxPaid} credits in tax for their trip to {ride.Destination}.");
-                }
-            }
         }
 
         private static void DeleteCancelledRide(ShuttleRide ride)
@@ -1168,12 +1163,15 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(player);
             _boardingNotBeforeUtc.Remove(playerId);
 
-            Scheduler.Schedule(() =>
-            {
-                var current = GetOnlinePlayerById(playerId);
-                if (!GetIsObjectValid(current) || current != player)
-                    return;
+            ShuttleSchedule.AfterLogin(
+                () => GetIsObjectValid(player) && GetOnlinePlayerById(playerId) == player,
+                () => GetLocalBool(player, "IS_BARTERING"),
+                (check, delay) => Scheduler.Schedule(check, delay),
+                ResumePassenger);
 
+            void ResumePassenger()
+            {
+                var current = player;
                 if (!TryGetPassengerRide(current, out var ride) || ride?.Status != ShuttleRideStatus.InTransit)
                     return;
 
@@ -1205,7 +1203,7 @@ namespace SWLOR.Game.Server.Service
                         ActionJumpToLocation(redirect);
                     });
                 }
-            }, TimeSpan.FromSeconds(2));
+            }
         }
 
         /// <summary>

@@ -513,7 +513,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Neo-Crusader scouts are ranging through the Winter Marches and marking gaps in our patrols. Remove seven before their maps become an invasion route.",
+          "Text": "Neo-Crusader Scouts in the Winter Marches are mapping holes in our patrols. Take out seven before those maps guide a raid through one of them.",
           "Style": 0,
           "Color": null
         }
@@ -677,7 +677,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Their hunters have stopped chasing soldiers. They're taking couriers and anyone who knows the side trails through the Winter Marches. End six of those hunts.",
+          "Text": "The Neo-Crusader Hunters in the Winter Marches have stopped chasing soldiers. Now they're going after couriers. I need six of those Hunters taken out so we can use those roads again.",
           "Style": 0,
           "Color": null
         }
@@ -841,7 +841,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Vanguard teams are striking our outer positions to measure response time. Put down eight and make every timing figure they collected obsolete.",
+          "Text": "The Neo-Crusaders keep sending Vanguards to test how quickly we answer. Take out eight. You'll find them in the Winter Marches or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -871,7 +871,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Expect disciplined pairs and overlapping fire. Eight vanguards removed will make the next probe too expensive to justify.",
+          "Text": "Eight Neo-Crusader Vanguards. Start in the Winter Marches or at the Ruined Garrison. I'll be here for your report.",
           "Style": 0,
           "Color": null
         }
@@ -897,7 +897,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Expect disciplined pairs and overlapping fire. Eight vanguards removed will make the next probe too expensive to justify.",
+          "Text": "I'm still waiting on eight Neo-Crusader Vanguards. Try the Winter Marches or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -1005,7 +1005,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Heavy troopers are hauling crew-served weapons onto the heights. Five emplacements are active. Silence the operators before those lanes become kill zones.",
+          "Text": "Five Neo-Crusader Heavy Gunners are enough to keep our transports off those roads. Take them out in the Battlegrounds or the Ruined Garrison so we can reopen the route.",
           "Style": 0,
           "Color": null
         }
@@ -1035,7 +1035,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Approach from broken ground and keep moving once they range you. Five Heavy Gunners are enough to collapse the firing plan.",
+          "Text": "Five Neo-Crusader Heavy Gunners. Look in the Battlegrounds or the Ruined Garrison, then report back here.",
           "Style": 0,
           "Color": null
         }
@@ -1061,7 +1061,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Approach from broken ground and keep moving once they range you. Five Heavy Gunners are enough to collapse the firing plan.",
+          "Text": "I still need those five Neo-Crusader Heavy Gunners dealt with. Try the Battlegrounds or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -1087,7 +1087,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Those firing lanes have gone silent. Confirm the five heavy positions are finished.",
+          "Text": "Word is the guns have gone quiet. Were you able to take out all five Heavy Gunners?",
           "Style": 0,
           "Color": null
         }
@@ -1117,7 +1117,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Our transports can use those routes again. The logistics office authorized a proper demolition bonus for this one.",
+          "Text": "Our transports can use those roads again. Logistics set aside a demolition bonus for this. Here you go.",
           "Style": 0,
           "Color": null
         }
@@ -1169,7 +1169,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Their field medics keep damaged assault cells moving when they should be retreating. Remove five, and every wound starts costing the Neo-Crusaders ground.",
+          "Text": "The Neo-Crusaders' Field Medics keep sending wounded troops back into the fight. Find five of them in the Battlegrounds or the Ruined Garrison. Take those five out and their units will have to pull back to recover.",
           "Style": 0,
           "Color": null
         }
@@ -1199,7 +1199,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Medics stay behind the armored line until someone falls. Don't let the formation draw you away from the five targets.",
+          "Text": "Five Neo-Crusader Field Medics, in the Battlegrounds or the Ruined Garrison. Come back to me when it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1225,7 +1225,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Medics stay behind the armored line until someone falls. Don't let the formation draw you away from the five targets.",
+          "Text": "I'm still waiting on five Neo-Crusader Field Medics. Look in the Battlegrounds or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -1333,7 +1333,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Three captains are coordinating the pressure on our outer districts. Remove all three and their separate assault cells will start competing instead of cooperating.",
+          "Text": "Three Neo-Crusader Captains are holding their raids together. Find them in the Battlegrounds or the Ruined Garrison and take all three down.",
           "Style": 0,
           "Color": null
         }
@@ -1363,7 +1363,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Captains will be surrounded by their best troops. Confirm three eliminations; anything less leaves their command net intact.",
+          "Text": "Three Neo-Crusader Captains. You'll find them in the Battlegrounds or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -1389,7 +1389,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Captains will be surrounded by their best troops. Confirm three eliminations; anything less leaves their command net intact.",
+          "Text": "The posting calls for three Neo-Crusader Captains. Try the Battlegrounds or the Ruined Garrison.",
           "Style": 0,
           "Color": null
         }
@@ -1497,7 +1497,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Four Thyrsian warriors who once served the Revanite Order have entered the fight. They're not screening troops or holding ground; they're measuring our best defenders. Defeat them and give the exiles an answer worth carrying home.",
+          "Text": "Four Thyrsian warriors who once served the Revanite Order are challenging our defenders in the Battlegrounds. Meet their challenge and defeat all four. This isn't a job for someone who mistakes ceremony for restraint.",
           "Style": 0,
           "Color": null
         }
@@ -1527,7 +1527,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "They'll punish impatience. Control the distance, refuse their rhythm, and don't mistake ceremony for restraint.",
+          "Text": "Look for the Thyrsian Exiles in the Battlegrounds. All four, then come tell me how it ended.",
           "Style": 0,
           "Color": null
         }
@@ -1553,7 +1553,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "They'll punish impatience. Control the distance, refuse their rhythm, and don't mistake ceremony for restraint.",
+          "Text": "Four Thyrsian Exiles in the Battlegrounds. Come tell me how it ended when you've faced them.",
           "Style": 0,
           "Color": null
         }
@@ -1661,7 +1661,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You're at the Silver Gate security desk. I have eleven separate postings, from predator control to the enemy command screen. Take whichever operation fits your ability; none depends on completing another.",
+          "Text": "Talia Venn, Silver Gate security. If you've come for work, I've got postings for the wolf packs and for the fighters out beyond the wall. Pick what you can handle. You needn't do one before taking another.",
           "Style": 0,
           "Color": null
         }
@@ -2416,7 +2416,7 @@
     "reply-remind-01": {
       "Id": "reply-remind-01",
       "Text": {
-        "Text": "Thin the Silverwood Packs - review the assignment.",
+        "Text": "Remind me about 'Thin the Silverwood Packs'.",
         "Style": 4,
         "Color": null
       },
@@ -2439,7 +2439,7 @@
     "reply-ready-01": {
       "Id": "reply-ready-01",
       "Text": {
-        "Text": "Thin the Silverwood Packs - report success.",
+        "Text": "I'm back about 'Thin the Silverwood Packs'.",
         "Style": 4,
         "Color": null
       },
@@ -2462,7 +2462,7 @@
     "reply-done-01": {
       "Id": "reply-done-01",
       "Text": {
-        "Text": "Thin the Silverwood Packs - ask about the result.",
+        "Text": "Any news about 'Thin the Silverwood Packs'?",
         "Style": 4,
         "Color": null
       },
@@ -2706,7 +2706,7 @@
     "reply-remind-02": {
       "Id": "reply-remind-02",
       "Text": {
-        "Text": "Break the Frost Pack - review the assignment.",
+        "Text": "Remind me about 'Break the Frost Pack'.",
         "Style": 4,
         "Color": null
       },
@@ -2729,7 +2729,7 @@
     "reply-ready-02": {
       "Id": "reply-ready-02",
       "Text": {
-        "Text": "Break the Frost Pack - report success.",
+        "Text": "I'm back about 'Break the Frost Pack'.",
         "Style": 4,
         "Color": null
       },
@@ -2752,7 +2752,7 @@
     "reply-done-02": {
       "Id": "reply-done-02",
       "Text": {
-        "Text": "Break the Frost Pack - ask about the result.",
+        "Text": "Any news about 'Break the Frost Pack'?",
         "Style": 4,
         "Color": null
       },
@@ -2996,7 +2996,7 @@
     "reply-remind-03": {
       "Id": "reply-remind-03",
       "Text": {
-        "Text": "The Alpha's Challenge - review the assignment.",
+        "Text": "Remind me about 'The Alpha's Challenge'.",
         "Style": 4,
         "Color": null
       },
@@ -3019,7 +3019,7 @@
     "reply-ready-03": {
       "Id": "reply-ready-03",
       "Text": {
-        "Text": "The Alpha's Challenge - report success.",
+        "Text": "I'm back about 'The Alpha's Challenge'.",
         "Style": 4,
         "Color": null
       },
@@ -3042,7 +3042,7 @@
     "reply-done-03": {
       "Id": "reply-done-03",
       "Text": {
-        "Text": "The Alpha's Challenge - ask about the result.",
+        "Text": "Any news about 'The Alpha's Challenge'?",
         "Style": 4,
         "Color": null
       },
@@ -3286,7 +3286,7 @@
     "reply-remind-04": {
       "Id": "reply-remind-04",
       "Text": {
-        "Text": "Eyes in the Snow - review the assignment.",
+        "Text": "Remind me about 'Eyes in the Snow'.",
         "Style": 4,
         "Color": null
       },
@@ -3309,7 +3309,7 @@
     "reply-ready-04": {
       "Id": "reply-ready-04",
       "Text": {
-        "Text": "Eyes in the Snow - report success.",
+        "Text": "I'm back about 'Eyes in the Snow'.",
         "Style": 4,
         "Color": null
       },
@@ -3332,7 +3332,7 @@
     "reply-done-04": {
       "Id": "reply-done-04",
       "Text": {
-        "Text": "Eyes in the Snow - ask about the result.",
+        "Text": "Any news about 'Eyes in the Snow'?",
         "Style": 4,
         "Color": null
       },
@@ -3576,7 +3576,7 @@
     "reply-remind-05": {
       "Id": "reply-remind-05",
       "Text": {
-        "Text": "Close the Hunter's Trail - review the assignment.",
+        "Text": "Remind me about 'Close the Hunter's Trail'.",
         "Style": 4,
         "Color": null
       },
@@ -3599,7 +3599,7 @@
     "reply-ready-05": {
       "Id": "reply-ready-05",
       "Text": {
-        "Text": "Close the Hunter's Trail - report success.",
+        "Text": "I'm back about 'Close the Hunter's Trail'.",
         "Style": 4,
         "Color": null
       },
@@ -3622,7 +3622,7 @@
     "reply-done-05": {
       "Id": "reply-done-05",
       "Text": {
-        "Text": "Close the Hunter's Trail - ask about the result.",
+        "Text": "Any news about 'Close the Hunter's Trail'?",
         "Style": 4,
         "Color": null
       },
@@ -3866,7 +3866,7 @@
     "reply-remind-06": {
       "Id": "reply-remind-06",
       "Text": {
-        "Text": "Break the Vanguard - review the assignment.",
+        "Text": "Remind me about 'Break the Vanguard'.",
         "Style": 4,
         "Color": null
       },
@@ -3889,7 +3889,7 @@
     "reply-ready-06": {
       "Id": "reply-ready-06",
       "Text": {
-        "Text": "Break the Vanguard - report success.",
+        "Text": "I'm back about 'Break the Vanguard'.",
         "Style": 4,
         "Color": null
       },
@@ -3912,7 +3912,7 @@
     "reply-done-06": {
       "Id": "reply-done-06",
       "Text": {
-        "Text": "Break the Vanguard - ask about the result.",
+        "Text": "Any news about 'Break the Vanguard'?",
         "Style": 4,
         "Color": null
       },
@@ -4156,7 +4156,7 @@
     "reply-remind-07": {
       "Id": "reply-remind-07",
       "Text": {
-        "Text": "Silence the Heavy Guns - review the assignment.",
+        "Text": "Remind me about 'Silence the Heavy Guns'.",
         "Style": 4,
         "Color": null
       },
@@ -4179,7 +4179,7 @@
     "reply-ready-07": {
       "Id": "reply-ready-07",
       "Text": {
-        "Text": "Silence the Heavy Guns - report success.",
+        "Text": "I'm back about 'Silence the Heavy Guns'.",
         "Style": 4,
         "Color": null
       },
@@ -4202,7 +4202,7 @@
     "reply-done-07": {
       "Id": "reply-done-07",
       "Text": {
-        "Text": "Silence the Heavy Guns - ask about the result.",
+        "Text": "Any news about 'Silence the Heavy Guns'?",
         "Style": 4,
         "Color": null
       },
@@ -4446,7 +4446,7 @@
     "reply-remind-08": {
       "Id": "reply-remind-08",
       "Text": {
-        "Text": "Cut the Lifeline - review the assignment.",
+        "Text": "Remind me about 'Cut the Lifeline'.",
         "Style": 4,
         "Color": null
       },
@@ -4469,7 +4469,7 @@
     "reply-ready-08": {
       "Id": "reply-ready-08",
       "Text": {
-        "Text": "Cut the Lifeline - report success.",
+        "Text": "I'm back about 'Cut the Lifeline'.",
         "Style": 4,
         "Color": null
       },
@@ -4492,7 +4492,7 @@
     "reply-done-08": {
       "Id": "reply-done-08",
       "Text": {
-        "Text": "Cut the Lifeline - ask about the result.",
+        "Text": "Any news about 'Cut the Lifeline'?",
         "Style": 4,
         "Color": null
       },
@@ -4736,7 +4736,7 @@
     "reply-remind-09": {
       "Id": "reply-remind-09",
       "Text": {
-        "Text": "Shatter Field Command - review the assignment.",
+        "Text": "Remind me about 'Shatter Field Command'.",
         "Style": 4,
         "Color": null
       },
@@ -4759,7 +4759,7 @@
     "reply-ready-09": {
       "Id": "reply-ready-09",
       "Text": {
-        "Text": "Shatter Field Command - report success.",
+        "Text": "I'm back about 'Shatter Field Command'.",
         "Style": 4,
         "Color": null
       },
@@ -4782,7 +4782,7 @@
     "reply-done-09": {
       "Id": "reply-done-09",
       "Text": {
-        "Text": "Shatter Field Command - ask about the result.",
+        "Text": "Any news about 'Shatter Field Command'?",
         "Style": 4,
         "Color": null
       },
@@ -5026,7 +5026,7 @@
     "reply-remind-10": {
       "Id": "reply-remind-10",
       "Text": {
-        "Text": "Thyrsian Incursion - review the assignment.",
+        "Text": "Remind me about 'Thyrsian Incursion'.",
         "Style": 4,
         "Color": null
       },
@@ -5049,7 +5049,7 @@
     "reply-ready-10": {
       "Id": "reply-ready-10",
       "Text": {
-        "Text": "Thyrsian Incursion - report success.",
+        "Text": "I'm back about 'Thyrsian Incursion'.",
         "Style": 4,
         "Color": null
       },
@@ -5072,7 +5072,7 @@
     "reply-done-10": {
       "Id": "reply-done-10",
       "Text": {
-        "Text": "Thyrsian Incursion - ask about the result.",
+        "Text": "Any news about 'Thyrsian Incursion'?",
         "Style": 4,
         "Color": null
       },
@@ -5334,7 +5334,7 @@
     "reply-remind-11": {
       "Id": "reply-remind-11",
       "Text": {
-        "Text": "Hunt the Icebound - review the assignment.",
+        "Text": "Remind me about 'Hunt the Icebound'.",
         "Style": 4,
         "Color": null
       },
@@ -5357,7 +5357,7 @@
     "reply-ready-11": {
       "Id": "reply-ready-11",
       "Text": {
-        "Text": "Hunt the Icebound - report success.",
+        "Text": "I'm back about 'Hunt the Icebound'.",
         "Style": 4,
         "Color": null
       },
@@ -5380,7 +5380,7 @@
     "reply-done-11": {
       "Id": "reply-done-11",
       "Text": {
-        "Text": "Hunt the Icebound - ask about the result.",
+        "Text": "Any news about 'Hunt the Icebound'?",
         "Style": 4,
         "Color": null
       },

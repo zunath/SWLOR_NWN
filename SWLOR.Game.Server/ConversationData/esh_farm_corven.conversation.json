@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good footing. Please keep to the stone edge so the young vines are not crushed.",
+          "Text": "Keep to the stone edge, please. It's easy to miss the young vines underfoot.",
           "Style": 0,
           "Color": null
         }
@@ -35,6 +35,63 @@
         {
           "ChoiceId": "reply-00001",
           "Conditions": []
+        },
+        {
+          "ChoiceId": "tally-offer",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_false_freight_tally"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_false_freight_tally"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "tally-reminder",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_false_freight_tally",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "tally-report",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_false_freight_tally",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "tally-after",
+          "Conditions": [
+            {
+              "Key": "condition-completed-quest",
+              "Arguments": [
+                "eshan_false_freight_tally"
+              ],
+              "IsNegated": false
+            }
+          ]
         },
         {
           "ChoiceId": "reply-99999",
@@ -93,6 +150,142 @@
           "Conditions": []
         }
       ]
+    },
+    "tally-contract": {
+      "Id": "tally-contract",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Our cart came back light: whole sacks of flour and padded trays of eggs, all under one lot number. Someone in the Scraplands said the freight went down to Sluice Nine. Find our lot on the Sluice Manifest Terminal north of the bonded warehouse. The warehouse droid isn't what I'm asking you to find.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "tally-accept",
+          "Conditions": [
+            {
+              "Key": "condition-can-accept-quest",
+              "Arguments": [
+                "eshan_false_freight_tally"
+              ],
+              "IsNegated": false
+            },
+            {
+              "Key": "condition-has-quest",
+              "Arguments": [
+                "eshan_false_freight_tally"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "reply-99999",
+          "Conditions": []
+        }
+      ]
+    },
+    "tally-route": {
+      "Id": "tally-route",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Take the Scraplands entrance to Sluice Nine. Look for the Sluice Manifest Terminal north of the bonded warehouse. If the sentry spots you between the racks, pull back. I only need the manifest entry.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "reply-99999",
+          "Conditions": []
+        }
+      ]
+    },
+    "tally-found": {
+      "Id": "tally-found",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Empty packaging? The return baskets were all that was empty. With that lot number still on the manifest, the hauler can't pass this off as a bad count. Here. You earned this.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "tally-payment",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_false_freight_tally",
+                "2"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "reply-99999",
+          "Conditions": []
+        }
+      ]
+    },
+    "tally-closed": {
+      "Id": "tally-closed",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The hauler has a copy of the entry now. Next shipment, I am counting the crates myself before that cart leaves.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "reply-99999",
+          "Conditions": []
+        }
+      ]
     }
   },
   "Choices": {
@@ -122,7 +315,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +356,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -194,6 +387,153 @@
       "Actions": [],
       "Next": [],
       "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "tally-offer": {
+      "Id": "tally-offer",
+      "Text": {
+        "Text": "What happened to the Farmlands shipment?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tally-contract",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "tally-accept": {
+      "Id": "tally-accept",
+      "Text": {
+        "Text": "I'll check the manifest.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-accept-quest",
+          "Arguments": [
+            "eshan_false_freight_tally"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "tally-route",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "tally-reminder": {
+      "Id": "tally-reminder",
+      "Text": {
+        "Text": "Where should I look for the shipment record?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tally-route",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "tally-report": {
+      "Id": "tally-report",
+      "Text": {
+        "Text": "I found your lot number under 'empty packaging.'",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tally-found",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "tally-payment": {
+      "Id": "tally-payment",
+      "Text": {
+        "Text": "Thanks. I hope the hauler has an answer for you.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-advance-quest",
+          "Arguments": [
+            "eshan_false_freight_tally"
+          ]
+        }
+      ],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "tally-after": {
+      "Id": "tally-after",
+      "Text": {
+        "Text": "Did the hauler see the amended entry?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "tally-closed",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
       "IsAutomatic": false
     }
   },

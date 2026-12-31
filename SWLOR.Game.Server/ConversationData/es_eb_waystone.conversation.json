@@ -1,0 +1,133 @@
+{
+  "Id": "es_eb_waystone",
+  "Title": "Old North Road Waystone",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "weathered",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "weathered": {
+      "Id": "weathered",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "A shallow groove runs down the face of the stone. At its base, a lamp is scratched above two waves. Part of the inscription is too worn to read.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "take-rubbing",
+          "Conditions": [
+            {
+              "Key": "condition-on-quest-state",
+              "Arguments": [
+                "eshan_old_north_road",
+                "1"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "step-away",
+          "Conditions": []
+        }
+      ]
+    },
+    "rubbing": {
+      "Id": "rubbing",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The charcoal picks up a second line beneath the waves: 'Leave a lamp for whoever's still coming.' Rellan Voss is expecting the rubbing at Eastbank Stockyard.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "step-away",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "take-rubbing": {
+      "Id": "take-rubbing",
+      "Text": {
+        "Text": "[Take a charcoal rubbing.]",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-advance-quest",
+          "Arguments": [
+            "eshan_old_north_road"
+          ]
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "rubbing",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "step-away": {
+      "Id": "step-away",
+      "Text": {
+        "Text": "[Step away.]",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  },
+  "DefaultNpcDelay": 0,
+  "DefaultPlayerDelay": 0,
+  "PreventZoomIn": false,
+  "OnStartActions": [],
+  "OnEndActions": [],
+  "OnAbortActions": []
+}

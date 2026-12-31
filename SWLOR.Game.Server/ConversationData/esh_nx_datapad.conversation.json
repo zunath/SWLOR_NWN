@@ -1,0 +1,73 @@
+{
+  "Id": "esh_nx_datapad",
+  "Title": "Cinderheart Experiment Log",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "final-entry",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "final-entry": {
+      "Id": "final-entry",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Final entry",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "We made this chamber our laboratory once we found the Force nexus in the vein. During the first trial, the lamps went out and a voice in the wall began reading notes I had yet to write. We tried again the next night.",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "Something vast pulled itself out of the lava. Its wings scraped both sides of the cleft. We dragged it to the vein in chains and used the nexus to feed its terror back into it. By morning its scales had gone black. When it looked at me, I felt its fear as though it were my own.",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "The last anchor pin is coming out of the wall.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "close-datapad",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "close-datapad": {
+      "Id": "close-datapad",
+      "Text": {
+        "Text": "Close the datapad.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  }
+}

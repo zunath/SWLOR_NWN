@@ -173,7 +173,7 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "noble_gr"
+          "value": "hc_vos_coat"
         }
       }
     ]

@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The Old Quarter gate is behind you. Beyond the city, hospitality gives way to teeth and claws.",
+          "Text": "Going out through the Old Quarter gate? Keep an eye on the tracks once you're beyond the walls.",
           "Style": 0,
           "Color": null
         }
@@ -122,7 +122,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +163,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },

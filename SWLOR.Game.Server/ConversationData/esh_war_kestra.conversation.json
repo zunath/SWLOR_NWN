@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Keep your awareness beyond the walls. The Riverway is calm; the wilds it leads to are not.",
+          "Text": "The Riverway's quiet today. Don't take that for a promise about the Silverwood.",
           "Style": 0,
           "Color": null
         }
@@ -122,7 +122,7 @@
     "reply-00100": {
       "Id": "reply-00100",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },
@@ -163,7 +163,7 @@
     "reply-00101": {
       "Id": "reply-00101",
       "Text": {
-        "Text": "Thank you. Safe travels.",
+        "Text": "Thanks, that helps.",
         "Style": 4,
         "Color": null
       },

@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature;
+using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -13,6 +14,29 @@ public class EchaniMonkDialogueTests
         Enumerable.Range(0, 6).Select(beat => Speaker(beat, true))
             .Should().Equal(new[] { 0, 1, 2, 3, -1, -1 },
                 "Vaelis, Ren and Sai each speak before the resident's separate reply");
+    }
+
+    [TestCase(ActionType.MoveToPoint, true)]
+    [TestCase(ActionType.Wait, false)]
+    [TestCase(ActionType.Invalid, false)]
+    public void PatrollingResidentRepliesOnceAfterSaiEvenBetweenWaypoints(ActionType action, bool patrolMoving)
+    {
+        var canReply = Invoke<bool>("CanReplyDuringAction", action, true, patrolMoving);
+        Enumerable.Range(0, 6).Select(beat => Speaker(beat, canReply))
+            .Should().Equal(0, 1, 2, 3, -1, -1);
+    }
+
+    [TestCase(ActionType.Invalid, false, false, true)]
+    [TestCase(ActionType.Wait, false, false, false)]
+    [TestCase(ActionType.MoveToPoint, false, true, false)]
+    [TestCase(ActionType.MoveToPoint, true, false, false)]
+    [TestCase(ActionType.DialogObject, true, true, false)]
+    [TestCase(ActionType.AttackObject, true, true, false)]
+    [TestCase(ActionType.CastSpell, true, true, false)]
+    [TestCase(ActionType.RandomWalk, true, false, false)]
+    public void OnlyIdleOrPatrolActionsAllowReplies(ActionType action, bool hasPatrol, bool patrolMoving, bool expected)
+    {
+        Invoke<bool>("CanReplyDuringAction", action, hasPatrol, patrolMoving).Should().Be(expected);
     }
 
     [Test]

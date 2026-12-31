@@ -128,13 +128,28 @@ public class NPCCombatBudgetTests
                 choices.Should().Contain("Loot Boss", "builders must be able to select the reviewed group encounter budget");
                 choices.Should().Contain("Measured Loot Boss", "builders must be able to keep a reviewed premium fight on the earlier budget");
                 choices.Should().Contain("Group Boss", "builders must be able to select the party boss budget");
+                choices.Should().Contain("Cinderheart", "the Wyrm has its own party budget");
                 dropdowns++;
             }
         }
         dropdowns.Should().Be(2);
         using var bookStream = archive.GetEntry("xl/workbook.xml")!.Open();
         XDocument.Load(bookStream).Descendants(Ns + "definedName")
-            .Should().Contain(n => n.Value == "'Enemy Modifiers'!$A$1:$M$11");
+            .Should().Contain(n => n.Value == "'Enemy Modifiers'!$A$1:$M$12");
+    }
+
+    [Test]
+    public void CinderheartBudget_OnlyAdjustsWyrmHealthAndWeaponDamage()
+    {
+        var root = FindRoot();
+        var wyrm = ReadRows(root, "World NPCs").Single(row => row["H"] == "Cinderheart");
+        wyrm["C"].Should().Be("esh_nx_wyrm");
+        var modifier = ReadRows(root, "Enemy Modifiers").Single(row => row["A"] == "Cinderheart");
+        decimal.Parse(modifier["B"], CultureInfo.InvariantCulture).Should().Be(0.775m);
+        decimal.Parse(modifier["C"], CultureInfo.InvariantCulture).Should().Be(0.875m);
+        Number(wyrm["N"]).Should().Be(5189);
+        Number(wyrm["Q"]).Should().Be(103);
+        Number(wyrm["AN"]).Should().Be(240);
     }
 
     [Test]

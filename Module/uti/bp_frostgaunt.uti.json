@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "A Smithery pattern for Alpha-Fang Gauntlet - Frost Fang Pattern. Uses recovered Eshan materials to craft the established equipment design."
+      "0": "An alternate Smithery recipe for the Alpha-Fang Gauntlet. This pattern calls for a frost-scarred fang from Eshan."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "A Smithery pattern for Alpha-Fang Gauntlet - Frost Fang Pattern. Uses recovered Eshan materials to craft the established equipment design."
+      "0": "An alternate Smithery recipe for the Alpha-Fang Gauntlet. This pattern calls for a frost-scarred fang from Eshan."
     }
   },
   "Identified": {

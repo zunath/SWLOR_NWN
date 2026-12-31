@@ -1,0 +1,324 @@
+{
+  "Id": "hc_lib_register",
+  "Title": "The Highcrest Register",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "households",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "households": {
+      "Id": "households",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Households and sworn warriors",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "The noble houses hold the private terraces and keep their household records. Stewards receive guests, see to deliveries and rule on petitions. Sworn warrior families guard the approaches and send their children for formal instruction. A retainer may serve a house for years and keep rooms with other retainers below.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "next-market",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    },
+    "market": {
+      "Id": "market",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "Licensed trades and service families",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "Licensed traders provision the city and keep stalls in the public market. A merchant may go up by appointment while an assistant waits below. Service families maintain the houses, fountains and streets. Many live by their workshops and deliver through the service doors.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "next-delivery",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "previous-households",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    },
+    "delivery": {
+      "Id": "delivery",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "An unsettled delivery",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "Six jars of lamp oil were entered for the reading room. The porter counted five at the door. Both figures stand until the steward has counted the jars.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "next-margin",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "previous-market",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    },
+    "margin": {
+      "Id": "margin",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "A note in the margin",
+          "Style": 2,
+          "Color": null
+        },
+        {
+          "Text": "The invoice lists a new threshold and the seal of the house that paid for it. The mason signed her name on the underside of the stone. I checked it while the mortar was still wet. Whoever copies this account next should leave both signatures in.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "previous-delivery",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "close-book",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "next-market": {
+      "Id": "next-market",
+      "Text": {
+        "Text": "Turn the page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "market",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "next-delivery": {
+      "Id": "next-delivery",
+      "Text": {
+        "Text": "Turn the page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "delivery",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "previous-households": {
+      "Id": "previous-households",
+      "Text": {
+        "Text": "Turn back a page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "households",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "next-margin": {
+      "Id": "next-margin",
+      "Text": {
+        "Text": "Turn the page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "margin",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "previous-market": {
+      "Id": "previous-market",
+      "Text": {
+        "Text": "Turn back a page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "market",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "previous-delivery": {
+      "Id": "previous-delivery",
+      "Text": {
+        "Text": "Turn back a page.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "delivery",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "close-book": {
+      "Id": "close-book",
+      "Text": {
+        "Text": "Close the book.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  },
+  "DefaultNpcDelay": 0,
+  "DefaultPlayerDelay": 0,
+  "PreventZoomIn": true,
+  "OnStartActions": [],
+  "OnEndActions": [],
+  "OnAbortActions": []
+}

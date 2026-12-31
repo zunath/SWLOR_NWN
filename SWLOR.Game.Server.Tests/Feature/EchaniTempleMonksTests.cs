@@ -247,55 +247,78 @@ public class EchaniTempleMonksTests
     [Test]
     public void OldQuarter_VisitsAllResidentHostsBeforeTakingTheTunnel()
     {
-        var area = Read("Module/git/pw_sc_es_oldgate.git.json");
-        var creatures = Value(area, "Creature List").EnumerateArray().ToArray();
-        var waypoints = Value(area, "WaypointList").EnumerateArray().ToArray();
-        var points = waypoints
-            .Where(point => Value(point, "Tag").GetString()!.StartsWith("es_monk_path_"))
-            .ToDictionary(point => Value(point, "Tag").GetString()!);
+        const string street = "pw_sc_es_oldgate";
+        const string shop = "pw_sc_es_cerin";
+        var areas = new[] { street, shop }.ToDictionary(
+            name => name, name => Read($"Module/git/{name}.git.json"));
+        var points = areas.SelectMany(area => Value(area.Value, "WaypointList").EnumerateArray()
+                .Where(point => Value(point, "Tag").GetString()!.StartsWith("es_monk_path_"))
+                .Select(point => (Tag: Value(point, "Tag").GetString()!, Area: area.Key, Point: point)))
+            .ToDictionary(point => point.Tag);
         var visited = new HashSet<string>();
-        var hosts = new List<string>();
+        var hosts = new List<(string Tag, string Area)>();
+        var transfers = new List<string>();
         var current = "es_monk_path_005";
         while (true)
         {
-            visited.Add(current).Should().BeTrue("the visit must reach the tunnel without looping inside the area");
+            visited.Add(current).Should().BeTrue("the visit must reach the tunnel without looping");
             points.Should().ContainKey(current);
-            var point = points[current];
+            var (_, area, point) = points[current];
             var variables = Variables(point);
+            var waypoints = Value(areas[area], "WaypointList").EnumerateArray().ToArray();
             if (variables.TryGetValue("ECHANI_HOST", out var host) && !string.IsNullOrEmpty(host.GetString()))
             {
                 var hostTag = host.GetString()!;
-                hosts.Add(hostTag);
-                var resident = creatures.Single(creature => Value(creature, "Tag").GetString() == hostTag);
+                hosts.Add((hostTag, area));
+                var resident = Value(areas[area], "Creature List").EnumerateArray()
+                    .Single(creature => Value(creature, "Tag").GetString() == hostTag);
                 Variables(point)["ECHANI_SCENE"].GetString().Should().NotBeNullOrEmpty();
-                var distanceSquared = new[] { "XPosition", "YPosition", "ZPosition" }.Sum(field =>
-                    Math.Pow(Value(point, field).GetDouble() - Value(resident, field).GetDouble(), 2));
-                distanceSquared.Should().BeLessThanOrEqualTo(64,
+                Distance(point, resident).Should().BeLessThanOrEqualTo(8,
                     $"{hostTag} must be within the controller's eight-meter scene range");
-                var patrol = Variables(resident)["ESHAN_PATROL_ROUTE"].GetString()!
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                patrol.Should().NotBeEmpty();
-                foreach (var patrolTag in patrol)
+                if (hostTag == "es_oq_cerin")
                 {
-                    var patrolPoint = waypoints.Single(waypoint => Value(waypoint, "Tag").GetString() == patrolTag);
-                    var patrolDistanceSquared = new[] { "XPosition", "YPosition", "ZPosition" }.Sum(field =>
-                        Math.Pow(Value(point, field).GetDouble() - Value(patrolPoint, field).GetDouble(), 2));
-                    (Math.Sqrt(patrolDistanceSquared) + 0.75).Should().BeLessThanOrEqualTo(8,
-                        $"{hostTag} must remain within scene range at {patrolTag}, including civilian patrol arrival tolerance");
+                    variables["ECHANI_SCENE"].GetString().Should().Be("cloth");
+                    Variables(resident).Should().NotContainKey("ESHAN_PATROL_ROUTE");
+                }
+                else
+                {
+                    var patrol = Variables(resident)["ESHAN_PATROL_ROUTE"].GetString()!
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    patrol.Should().NotBeEmpty();
+                    foreach (var patrolTag in patrol)
+                    {
+                        var patrolPoint = waypoints.Single(waypoint => Value(waypoint, "Tag").GetString() == patrolTag);
+                        (Distance(point, patrolPoint) + 0.75).Should().BeLessThanOrEqualTo(8,
+                            $"{hostTag} must remain within scene range at {patrolTag}, including patrol arrival tolerance");
+                    }
                 }
                 if (hostTag == "es_oq_sera")
                     variables["ECHANI_SCENE"].GetString().Should().Be("grove");
             }
+
             if (variables.TryGetValue("ECHANI_TRANSFER", out var transfer))
             {
-                transfer.GetString().Should().Be("WP_eshan_city_tunright");
-                break;
+                var destination = transfer.GetString()!;
+                transfers.Add(destination);
+                if (destination == "WP_eshan_city_tunright")
+                    break;
+
+                var entranceTag = area == street ? "cer_shop_out" : "cer_shop_in";
+                var entrance = waypoints.Single(waypoint => Value(waypoint, "Tag").GetString() == entranceTag);
+                Distance(point, entrance).Should().BeLessThan(0.1, "the monks use the existing shop doorway");
+                points[variables["ECHANI_NEXT"].GetString()!].Area.Should().Be(area == street ? shop : street);
             }
             current = variables["ECHANI_NEXT"].GetString()!;
         }
-        hosts.Should().Equal(new[] { "es_oq_ilya", "es_oq_cerin", "es_oq_toren", "es_oq_sera" },
-            "the existing resident visits and Sera's grove conversation precede the tunnel departure");
+
+        transfers.Should().Equal("cer_shop_in", "cer_shop_out", "WP_eshan_city_tunright");
+        hosts.Should().Equal(("es_oq_ilya", street), ("es_oq_cerin", shop),
+            ("es_oq_toren", street), ("es_oq_sera", street));
     }
+
+    private static double Distance(JsonElement first, JsonElement second) =>
+        Math.Sqrt(new[] { "XPosition", "YPosition", "ZPosition" }.Sum(field =>
+            Math.Pow(Value(first, field).GetDouble() - Value(second, field).GetDouble(), 2)));
 
     [TestCase("es_monk_path_064", "es_monk_path_068")]
     [TestCase("es_monk_path_072", "es_monk_path_075")]

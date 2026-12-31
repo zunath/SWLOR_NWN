@@ -10,6 +10,51 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public sealed class EshanAuthoringReviewTests
 {
     [Test]
+    public void SilverGateMedbay_UsesNativeWallModulesAndKeepsExamOpenings()
+    {
+        var fixtures = Read("Module/git/pw_sc_sg_medbay.git.json")["Placeable List"]!["value"]!;
+        var walls = fixtures.Where(fixture => fixture["Appearance"]!["value"]!.Value<int>()
+            is 31962 or 31963 or 31964 or 31965).ToDictionary(wall => Value(wall, "Tag"));
+
+        foreach (var (tag, wall) in walls)
+        {
+            wall["VisualTransform"].Should().BeNull("{0} must use the unscaled SWTOR model", tag);
+            var appearance = wall["Appearance"]!["value"]!.Value<int>();
+            Value(wall, "TemplateResRef").Should().Be($"aswtor_{appearance - 31900:000}");
+        }
+
+        double Coordinate(JToken wall, string axis) => wall[axis]!["value"]!.Value<double>();
+        var front = new[] { "sgm_exam_arch_a", "sgm_exam_south_front", "sgm_exam_arch_b" }
+            .Select(tag => walls[tag]).ToArray();
+
+        foreach (var panel in front)
+        {
+            Coordinate(panel, "X").Should().BeApproximately(Coordinate(front[0], "X"), 0.01);
+            Coordinate(panel, "Bearing").Should().BeApproximately(Math.PI / 2, 0.01);
+            Coordinate(panel, "Z").Should().Be(0);
+        }
+
+        for (var i = 1; i < front.Length; i++)
+        {
+            // These modules each span 8m at stock scale.
+            (Coordinate(front[i], "Y") - Coordinate(front[i - 1], "Y")).Should().BeApproximately(8, 0.01);
+        }
+
+        foreach (var doorway in new[] { front[0], front[2] })
+        {
+            doorway["Appearance"]!["value"]!.Value<int>().Should().Be(31965, "the native wide walk-through arch");
+            doorway["Useable"]!["value"]!.Value<int>().Should().Be(0, "the exam opening is not a click target");
+        }
+
+        Coordinate(walls["sgm_exam_divider"], "Y").Should().BeApproximately(Coordinate(front[1], "Y"), 0.01);
+        foreach (var partition in new[] { walls["sgm_exam_divider"], walls["sgm_triage_south"] })
+        {
+            // The 16m returns end where their 2.2m-deep front panels begin.
+            (Coordinate(partition, "X") + 8).Should().BeApproximately(Coordinate(front[0], "X") - 1.1, 0.01);
+        }
+    }
+
+    [Test]
     public void GorakVesh_UsesOneStandardWeightedGemRoll()
     {
         var tables = new EshanLootTableDefinition().BuildLootTables();
@@ -56,7 +101,8 @@ public sealed class EshanAuthoringReviewTests
         var expected = Directory.EnumerateFiles(Path.Combine(Root(), "Module", extension), $"*.{extension}.json")
             .Select(Path.GetFileName).Select(name => name![..^($".{extension}.json".Length)])
             .Where(name => name.StartsWith("esh_", StringComparison.Ordinal) ||
-                           name.StartsWith("es_", StringComparison.Ordinal) || name.StartsWith("hc_", StringComparison.Ordinal))
+                           name.StartsWith("es_", StringComparison.Ordinal) || name.StartsWith("hc_", StringComparison.Ordinal) ||
+                           name.StartsWith("nx_", StringComparison.Ordinal) || name.StartsWith("sgm_", StringComparison.Ordinal))
             .ToArray();
         expected.Should().NotBeEmpty();
         expected.Should().OnlyContain(name => name.Length <= 16, "NWN archives omit resources with longer resrefs");
@@ -127,11 +173,46 @@ public sealed class EshanAuthoringReviewTests
                 Value(item, "Dropable").Should().Be("0");
                 foreach (var field in source.Properties().Where(field => field.Name != "__data_type"))
                     JToken.DeepEquals(item[field.Name], field.Value).Should().BeTrue($"{resref}'s {itemRef} must match its current source");
-                if (itemRef == "hc_guard_helm") guardGenders.Add(npc["Gender"]!["value"]!.Value<int>());
+                if (itemRef is "hc_guard_helm" or "hc_guard_grey") guardGenders.Add(npc["Gender"]!["value"]!.Value<int>());
             }
         }
         guardGenders.Should().BeEquivalentTo(new[] { 0, 1 });
         wanderers.Should().BeEquivalentTo(new[] { "hc_pell", "hc_mira" });
+    }
+
+    [TestCase("hc_daren", 71, 249)]
+    [TestCase("hc_tovan", 71, 249)]
+    [TestCase("hc_ilyra", 71, 249)]
+    [TestCase("hc_seris", 96, 248)]
+    public void HighcrestGuardArmor_MatchesRank(string guard, int style, int helmet)
+    {
+        var equipment = Read($"Module/utc/{guard}.utc.json")["Equip_ItemList"]!["value"]!;
+        JObject EquippedItem(int slot)
+        {
+            var entry = equipment.Single(item => item["__struct_id"]!.Value<int>() == slot);
+            var resref = Value(entry, "EquippedRes");
+            return Read($"Module/uti/{resref}.uti.json");
+        }
+
+        var helm = EquippedItem(1);
+        foreach (var field in new[] { "ModelPart1", "xModelPart1" })
+            helm[field]!["value"]!.Value<int>().Should().Be(helmet, $"{guard} must wear the matching helmet");
+
+        var armor = EquippedItem(2);
+        foreach (var part in new[] { "Torso", "Neck", "Pelvis", "Belt", "LShoul", "RShoul", "LBicep", "RBicep",
+                     "LFArm", "RFArm", "LHand", "RHand", "LThigh", "RThigh", "LShin", "RShin", "LFoot", "RFoot", "Robe" })
+        {
+            var expected = part switch
+            {
+                "RShoul" or "Robe" => 0,
+                "LHand" or "RHand" when style == 71 => 198,
+                _ => style
+            };
+            var key = "ArmorPart_" + part;
+            var extended = "x" + key;
+            foreach (var field in new[] { key, extended[..Math.Min(16, extended.Length)] })
+                armor[field]!["value"]!.Value<int>().Should().Be(expected, $"{guard} must have the correct {part}");
+        }
     }
 
     [TestCase("hc_nema_shop", 4, "distilled_water,butter_1,sugar,bread")]

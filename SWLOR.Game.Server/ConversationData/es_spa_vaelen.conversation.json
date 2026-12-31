@@ -21,7 +21,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good day. If I seem slow to turn, it is because I offered my cousin one more bout than my shoulder wanted.",
+          "Text": "Good day. If I seem slow to turn, I offered my cousin one bout more than my shoulder could manage.",
           "Style": 0,
           "Color": null
         }
@@ -210,7 +210,7 @@
     "return": {
       "Id": "return",
       "Text": {
-        "Text": "There was something else I wanted to ask.",
+        "Text": "One more question.",
         "Style": 4,
         "Color": null
       },
@@ -233,7 +233,7 @@
     "farewell": {
       "Id": "farewell",
       "Text": {
-        "Text": "Thank you. I will let you return to your day.",
+        "Text": "Thanks. I'll let you get back to it.",
         "Style": 4,
         "Color": null
       },

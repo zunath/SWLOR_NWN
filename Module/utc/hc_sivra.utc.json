@@ -173,7 +173,7 @@
         "__struct_id": 2,
         "EquippedRes": {
           "type": "resref",
-          "value": "noble_purple"
+          "value": "hc_varo_scion"
         }
       }
     ]

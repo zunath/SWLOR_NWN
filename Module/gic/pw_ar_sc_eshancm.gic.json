@@ -5529,6 +5529,48 @@
           "type": "cexostring",
           "value": ""
         }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 738 - seat 1 of 3"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 738 - seat 2 of 3"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 738 - seat 3 of 3"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 739 - seat 1 of 3"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 739 - seat 2 of 3"
+        }
+      },
+      {
+        "__struct_id": 9,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Eshan - Bench 739 - seat 3 of 3"
+        }
       }
     ]
   },
@@ -5827,6 +5869,41 @@
         "Comment": {
           "type": "cexostring",
           "value": "Echani monk waypoint: es_monk_path_hc_20"
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Arrival point outside the front door of Highcrest Library."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: turn off the Highcrest street toward the library arch."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: pass through the garden arch toward the library entrance."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: approach the native transition back to the Silver Gate District."
+        }
+      },
+      {
+        "__struct_id": 5,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Library pupils: north end of the exterior approach, at the library door."
         }
       }
     ]

@@ -199,30 +199,38 @@ public class EshanBalanceReviewTests
     }
 
     [Test]
-    public void Starport_OffersMedicalRegistrationAndTheGlobalMarketThroughUsableTerminals()
+    public void SilverGateMedbayAndStarport_OfferMedicalRegistrationAndMarketInTheirOwnAreas()
     {
-        var terminals = Read("Module/git/pwsc_eshstarport.git.json")["Placeable List"]!["value"]!
-            .Where(terminal => Value(terminal, "Tag").StartsWith("esh_med_", StringComparison.Ordinal) ||
-                Value(terminal, "Tag").StartsWith("esh_market_", StringComparison.Ordinal)).ToArray();
-        terminals.Should().HaveCount(3);
-        foreach (var terminal in terminals)
+        var starport = Read("Module/git/pwsc_eshstarport.git.json")["Placeable List"]!["value"]!;
+        starport.Should().NotContain(terminal => Value(terminal, "Tag").StartsWith("esh_med_", StringComparison.Ordinal));
+        var markets = starport.Where(terminal => Value(terminal, "Tag").StartsWith("esh_market_", StringComparison.Ordinal)).ToArray();
+        markets.Should().HaveCount(2);
+        foreach (var terminal in markets)
         {
-            terminal["Useable"]!["value"]!.Value<int>().Should().Be(1);
-            terminal["Static"]!["value"]!.Value<int>().Should().Be(0);
-            terminal["Plot"]!["value"]!.Value<int>().Should().Be(1);
+            AssertUsableTerminal(terminal);
             var locals = terminal["VarTable"]!["value"]!.ToDictionary(local => Value(local, "Name"), local => Value(local, "Value"));
-            if (Value(terminal, "Tag") == "esh_med_reg")
-            {
-                locals["CONVERSATION"].Should().Be("MedicalRegistrationDialog");
-                Value(terminal, "OnUsed").Should().Be("generic_convo");
-            }
-            else
-            {
-                locals["CONVERSATION"].Should().Be("MarketDialog");
-                locals["MARKET_ID"].Should().Be("1");
-                Value(terminal, "OnUsed").Should().Be("dialog_start");
-            }
+            locals["CONVERSATION"].Should().Be("MarketDialog");
+            locals["MARKET_ID"].Should().Be("1");
+            Value(terminal, "OnUsed").Should().Be("dialog_start");
         }
+
+        const string medbay = "pw_sc_sg_medbay";
+        var medicalTerminal = Read($"Module/git/{medbay}.git.json")["Placeable List"]!["value"]!
+            .Where(terminal => Value(terminal, "Tag") == "esh_med_reg").Should().ContainSingle().Which;
+        AssertUsableTerminal(medicalTerminal);
+        Value(medicalTerminal, "TemplateResRef").Should().Be("cloning_reg");
+        Value(medicalTerminal, "OnUsed").Should().Be("generic_convo");
+        medicalTerminal["VarTable"]!["value"]!.ToDictionary(local => Value(local, "Name"), local => Value(local, "Value"))
+            ["CONVERSATION"].Should().Be("MedicalRegistrationDialog");
+        Read("Module/ifo/module.ifo.json")["Mod_Area_list"]!["value"]!.Should()
+            .ContainSingle(area => Value(area, "Area_Name") == medbay);
+    }
+
+    private static void AssertUsableTerminal(JToken terminal)
+    {
+        terminal["Useable"]!["value"]!.Value<int>().Should().Be(1);
+        terminal["Static"]!["value"]!.Value<int>().Should().Be(0);
+        terminal["Plot"]!["value"]!.Value<int>().Should().Be(1);
     }
 
     [Test]

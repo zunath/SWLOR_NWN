@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature.AppearanceDefinition;
+using SWLOR.Game.Server.Feature.AppearanceDefinition.AppearancePreview;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.RacialAppearance;
+using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -33,6 +35,37 @@ public class ArmorPartCoverageTests
         (AppearanceArmor.RightFoot, "footr"), (AppearanceArmor.Robe, "robe"),
     };
 
+    [TestCase(71, 249, "Echani Grey")]
+    [TestCase(96, 248, "Echani White")]
+    public void EchaniStylesHaveNamedPickerPictures(int style, int helmet, string name)
+    {
+        var catalog = ArmorAppearanceCatalog.Definitions[AppearanceType.Echani];
+        var pictures = Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_part_previews");
+
+        void CheckPicture(string key)
+        {
+            Assert.That(AppearancePartNames.Get(key, string.Empty), Is.EqualTo(name), key);
+            foreach (var view in Enum.GetValues<AppearancePreviewView>())
+            {
+                var picture = AppearancePreview.Picture(key, view, id => File.Exists(Path.Combine(pictures, id + ".dds")));
+                Assert.That(picture, Is.Not.EqualTo(AppearancePreview.EmptyPicture), $"{key} {view}");
+            }
+        }
+
+        Assert.That(catalog.Helmet, Does.Contain(helmet));
+        CheckPicture(AppearancePreview.HelmetKey(helmet));
+        foreach (var (part, model) in Slots)
+        {
+            // Only the grey uniform reuses gloves 198.
+            var hand = part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand;
+            if (part == AppearanceArmor.Robe || (style == 71 && hand))
+                continue;
+            Assert.That(ArmorAppearanceCatalog.GetStyles(catalog, part), Does.Contain(style), part.ToString());
+            foreach (var gender in "mf")
+                CheckPicture($"p{gender}h0_{model}{style:D3}");
+        }
+    }
+
     private static IEnumerable<(string Model, string Body)> RequiredParts()
     {
         var speciesParts = SpeciesBodyParts();
@@ -59,12 +92,56 @@ public class ArmorPartCoverageTests
         }
     }
 
+    private static IEnumerable<string[]> TintRows() =>
+        File.ReadLines(Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_2da", "tintmap.2da"))
+            .Skip(3)
+            .Select(line => Regex.Split(line.Trim(), @"\s+"))
+            .Where(columns => columns.Length == 4);
+
+    [TestCase(71, 249)]
+    [TestCase(96, 248)]
+    public void EchaniSlotsHaveIndependentDyeMaterials(int style, int helmet)
+    {
+        var bindings = TintRows().ToLookup(row => row[1], StringComparer.OrdinalIgnoreCase);
+        foreach (var body in Bodies)
+        foreach (var gender in "mf")
+        {
+            // Refits can share a donor between bodies. On one wearer, a shared material
+            // would recolor another slot when the editor applies a material override.
+            var materials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var channels = new HashSet<TintMapLayerType>();
+            void CheckDyes(string model)
+            {
+                var rows = bindings[model].ToArray();
+                Assert.That(rows, Is.Not.Empty, model);
+                foreach (var row in rows)
+                {
+                    Assert.That(materials.Add(row[2]), Is.True, $"{model} shares material {row[2]} with another slot");
+                    var layers = row[3].Split(',').Select(id => (TintMapLayerType)int.Parse(id)).ToArray();
+                    Assert.That(layers, Does.Contain(TintMapLayerType.Metal1), model);
+                    Assert.That(layers.All(layer => layer is >= TintMapLayerType.Metal1 and <= TintMapLayerType.Leather2),
+                        Is.True, model);
+                    channels.UnionWith(layers);
+                }
+            }
+
+            CheckDyes(AppearancePreview.HelmetKey(helmet));
+            foreach (var (part, model) in Slots)
+            {
+                if (part == AppearanceArmor.Robe)
+                    continue;
+                var hand = part is AppearanceArmor.LeftHand or AppearanceArmor.RightHand;
+                var number = style == 71 && hand ? 198 : style;
+                CheckDyes($"p{gender}{body}0_{model}{number:D3}");
+            }
+            Assert.That(channels, Has.Count.EqualTo(6), $"{gender}{body} armor {style}");
+        }
+    }
+
     [Test]
     public void EveryCatalogArmorPartHasATintRowOnEveryPlayableBody()
     {
-        var tinted = File.ReadAllLines(Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_2da", "tintmap.2da"))
-            .Select(line => Regex.Split(line.Trim(), @"\s+"))
-            .Where(columns => columns.Length == 4)
+        var tinted = TintRows()
             .Select(columns => columns[1].ToLowerInvariant())
             .ToHashSet();
         Assert.That(tinted, Does.Contain("pmh0_chest001"));

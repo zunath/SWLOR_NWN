@@ -70,17 +70,17 @@ public class EshanScrapyardSmugglerTests
     }
 
     [Test]
-    public void ScrapWithoutQuestions_DirectsPlayersIntoTheScraplandCaves()
+    public void ScrapWithoutQuestions_DirectsPlayersIntoTheScraplandsCaves()
     {
         var quest = new EshanQuestDefinition().BuildQuests()["eshan_scrapyard_smugglers"];
-        quest.States[1].JournalText.Should().Contain("Enter the Scrapland Caves");
+        quest.States[1].JournalText.Should().Contain("Enter the Scraplands Caves");
 
         var root = FindRepositoryRoot();
         using var conversation = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             root.FullName, "SWLOR.Game.Server", "ConversationData", "esh_smug_raalo.conversation.json")));
         var nodes = conversation.RootElement.GetProperty("Nodes");
-        GetNodeText(nodes, "entry-accepted").Should().Contain("Scrapland Caves");
-        GetNodeText(nodes, "entry-remind").Should().Contain("Scrapland Caves");
+        GetNodeText(nodes, "entry-accepted").Should().Contain("Scraplands Caves");
+        GetNodeText(nodes, "entry-remind").Should().Contain("Scraplands Caves");
     }
 
     private static JsonDocument ReadArea(DirectoryInfo root, string resref)

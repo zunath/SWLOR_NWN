@@ -1335,6 +1335,20 @@ public class AIModelTests
     }
 
     [Test]
+    public void CombatLeash_WyrmResetUsesTheSameHomeAndTargetPolicyAsCombat()
+    {
+        var ai = ReadSource("SWLOR.Game.Server", "Service", "AI.cs");
+        var wards = ReadSource("SWLOR.Game.Server", "Feature", "CinderheartWardstones.cs");
+        var policy = ai.Split("internal static bool IsWithinCombatLeash(")[1].Split("private static bool IsTargetBeyondLeash(")[0];
+        var fighters = wards.Split("private static bool HasFighters(")[1].Split("private static void Announce(")[0];
+
+        policy.Should().Contain("GetLocalLocation(creature, \"HOME_LOCATION\")");
+        policy.Should().Contain("!IsTargetBeyondLeash(creature, target, home)");
+        fighters.Should().Contain("AI.IsWithinCombatLeash(boss, player)");
+        fighters.Should().NotContain("GetDistanceBetween(", "a smaller independent radius resets the Wyrm during a valid fight");
+    }
+
+    [Test]
     public void CombatLeash_UsesHitDistanceToBufferHomeDistance()
     {
         var aiSource = ReadSource("SWLOR.Game.Server", "Service", "AI.cs").Replace("\r\n", "\n");

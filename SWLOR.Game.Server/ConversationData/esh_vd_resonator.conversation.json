@@ -1,0 +1,301 @@
+{
+  "Id": "esh_vd_resonator",
+  "Title": "Survey Resonator",
+  "EntryPoints": [
+    {
+      "TargetNodeId": "idle",
+      "Conditions": []
+    }
+  ],
+  "Nodes": {
+    "idle": {
+      "Id": "idle",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "A worn striker rests beside a narrow readout. The instrument still has power.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "strike",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "leave",
+          "Conditions": []
+        }
+      ]
+    },
+    "listen": {
+      "Id": "listen",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "as_sw_x2gong1",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "[Sound: one long metallic ring.]",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "The readout traces one sustained note, then goes flat. Which response mark matches the survey log?",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "loose-stone",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "deep-seam",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "dust",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "replay",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "leave",
+          "Conditions": []
+        }
+      ]
+    },
+    "mismatch": {
+      "Id": "mismatch",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The marks do not line up. The instrument keeps its reading and waits.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "retry",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "leave",
+          "Conditions": []
+        }
+      ]
+    },
+    "match": {
+      "Id": "match",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "The deep-seam mark lights up. A note appears in the margin of the recording:",
+          "Style": 0,
+          "Color": null
+        },
+        {
+          "Text": "The adepts called the lower chamber a Force nexus. Early readings showed that it sent the same feeling back stronger. They moved their trial below the Prism to see how far they could push it.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "leave",
+          "Conditions": []
+        }
+      ]
+    }
+  },
+  "Choices": {
+    "strike": {
+      "Id": "strike",
+      "Text": {
+        "Text": "Tap the striker.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "listen",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "loose-stone": {
+      "Id": "loose-stone",
+      "Text": {
+        "Text": "Mark it as loose stone.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "mismatch",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "deep-seam": {
+      "Id": "deep-seam",
+      "Text": {
+        "Text": "Mark it as the deep seam.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "match",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "dust": {
+      "Id": "dust",
+      "Text": {
+        "Text": "Mark it as dust in the striker.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "mismatch",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "replay": {
+      "Id": "replay",
+      "Text": {
+        "Text": "Tap the striker again.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "listen",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "retry": {
+      "Id": "retry",
+      "Text": {
+        "Text": "Listen again.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [
+        {
+          "TargetNodeId": "listen",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "leave": {
+      "Id": "leave",
+      "Text": {
+        "Text": "Step away.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "Actions": [],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    }
+  }
+}

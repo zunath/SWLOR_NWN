@@ -44,6 +44,45 @@ public class EshanEchaniAppearanceTests
         }
     }
 
+    [TestCase("es_gc_captain", "es_gc_officer", null)]
+    [TestCase("esh_captain", "esh_captain_o", "pw_ar_sc_eshanci")]
+    [TestCase("es_cmd_captain", "hc_capt_plate", "pw_sc_es_cmd")]
+    [TestCase("hc_seris", "hc_capt_plate", "pw_ar_sc_eshancm")]
+    public void EchaniCaptains_WearMatchingSentinelArmor(string captain, string plate, string area)
+    {
+        var module = Path.Combine(FindRepositoryRoot().FullName, "Module");
+        using var standard = Read(Path.Combine(module, "uti", "hc_capt_plate.uti.json"));
+        using var blueprint = Read(Path.Combine(module, "utc", $"{captain}.utc.json"));
+        List(blueprint.RootElement, "Equip_ItemList").Select(item => Value(item, "EquippedRes").GetString())
+            .Should().Contain(plate);
+
+        using var armor = Read(Path.Combine(module, "uti", $"{plate}.uti.json"));
+        AssertCaptainArmor(armor.RootElement);
+
+        // The Citadel spawns its captain from the blueprint. Placed captains carry a separate copy.
+        if (area == null) return;
+        using var placed = Read(Path.Combine(module, "git", $"{area}.git.json"));
+        var npc = List(placed.RootElement, "Creature List").Single(c => Value(c, "TemplateResRef").GetString() == captain);
+        AssertCaptainArmor(List(npc, "Equip_ItemList").Single(i => Value(i, "TemplateResRef").GetString() == plate));
+
+        void AssertCaptainArmor(JsonElement item)
+        {
+            foreach (var field in standard.RootElement.EnumerateObject().Select(p => p.Name))
+            {
+                if (field.StartsWith("ArmorPart_") || field.StartsWith("xArmorPart_"))
+                {
+                    // The neck cape replaces the right shoulder. The extended field name is truncated in GFF.
+                    var unused = field is "ArmorPart_Robe" or "xArmorPart_Robe" or "ArmorPart_RShoul" or "xArmorPart_RShou";
+                    Value(item, field).GetInt32().Should().Be(unused ? 0 : 96, $"{captain} uses the Sentinel set for {field}");
+                }
+            }
+
+            foreach (var field in ClothAndLeatherColorFields.Append("Metal1Color").Append("Metal2Color"))
+                Value(item, field).GetInt32().Should().Be(Value(standard.RootElement, field).GetInt32(),
+                    $"{captain} should match the captain's {field}");
+        }
+    }
+
     [Test]
     public void PlacedEchaniResidents_UseEchaniSkinAndHairAndMatteCloth()
     {

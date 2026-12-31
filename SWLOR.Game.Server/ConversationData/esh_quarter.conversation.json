@@ -99,7 +99,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I am Quartermaster Ysa Morn. I supply the wall, the hunting lodge and the district kitchens, and I do it to the gram. If you can help me keep my shelves full, I have work for you.",
+          "Text": "Quartermaster Ysa Morn. The wall, the hunting lodge and the district kitchens all draw from my stores. I weigh every delivery. If you can help keep the shelves full, I have work.",
           "Style": 0,
           "Color": null
         }
@@ -301,7 +301,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Recovered goods are paid at the recovery rate, and I have counted it exactly. Here is your pay.",
+          "Text": "The recovery rate, counted exactly. Go on, count it yourself.",
           "Style": 0,
           "Color": null
         }
@@ -331,7 +331,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "These are our sacks with our stamps on them. That is six of rice and four of eggs back on my shelves.",
+          "Text": "Our stamps, still on the sacks and trays. Six White Rice and four Farm Eggs back on the shelves.",
           "Style": 0,
           "Color": null
         }
@@ -481,7 +481,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The seal is unbroken on every jar, which is good. That is four of chili oil and four of pickled greens.",
+          "Text": "Every seal's intact. Four jars of Red Chili Oil, four of Pickled Greens.",
           "Style": 0,
           "Color": null
         }
@@ -751,7 +751,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "This is convoy protection, so it is paid from the convoy budget, and the books still balance. Here is your pay.",
+          "Text": "That comes out of the convoy budget. The books still balance, which is my way of saying thank you.",
           "Style": 0,
           "Color": null
         }
@@ -841,7 +841,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Neo-Crusader Scouts in the Winter Marches on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Neo-Crusader Scouts in the Winter Marches on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -867,7 +867,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Neo-Crusader Scouts in the Winter Marches on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Neo-Crusader Scouts in the Winter Marches on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -897,7 +897,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You are paid in full, and I have counted it exactly. Here is your pay.",
+          "Text": "You're paid in full. Yes, I counted it twice.",
           "Style": 0,
           "Color": null
         }
@@ -987,7 +987,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill ten Neo-Crusader Hunters in the Winter Marches on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill ten Neo-Crusader Hunters in the Winter Marches on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -1013,7 +1013,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill ten Neo-Crusader Hunters in the Winter Marches on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill ten Neo-Crusader Hunters in the Winter Marches on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1133,7 +1133,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Good. Kill twenty Scrapyard Smugglers in the Scraplands Caves on Eshan, then come back to me here.",
+          "Text": "Then we're agreed. Kill twenty Scrapyard Smugglers in the Scraplands Caves on Eshan, and bring me word here.",
           "Style": 0,
           "Color": null
         }
@@ -1159,7 +1159,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "You still need to kill twenty Scrapyard Smugglers in the Scraplands Caves on Eshan. Come back to me when it is done.",
+          "Text": "You still need to kill twenty Scrapyard Smugglers in the Scraplands Caves on Eshan. Come see me once it's done.",
           "Style": 0,
           "Color": null
         }
@@ -1372,7 +1372,7 @@
     "reply-00003": {
       "Id": "reply-00003",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1575,7 +1575,7 @@
     "reply-00012": {
       "Id": "reply-00012",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1778,7 +1778,7 @@
     "reply-00021": {
       "Id": "reply-00021",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -1981,7 +1981,7 @@
     "reply-00030": {
       "Id": "reply-00030",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2017,7 +2017,7 @@
     "reply-00032": {
       "Id": "reply-00032",
       "Text": {
-        "Text": "I'll take the job. I will kill ten Neo-Crusader Scouts.",
+        "Text": "I'll go after ten Neo-Crusader Scouts.",
         "Style": 4,
         "Color": null
       },
@@ -2088,7 +2088,7 @@
     "reply-00035": {
       "Id": "reply-00035",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2159,7 +2159,7 @@
     "reply-00038": {
       "Id": "reply-00038",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2195,7 +2195,7 @@
     "reply-00040": {
       "Id": "reply-00040",
       "Text": {
-        "Text": "I'll take the job. I will kill ten Neo-Crusader Hunters.",
+        "Text": "I'll go after ten Neo-Crusader Hunters.",
         "Style": 4,
         "Color": null
       },
@@ -2266,7 +2266,7 @@
     "reply-00043": {
       "Id": "reply-00043",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },
@@ -2337,7 +2337,7 @@
     "reply-00046": {
       "Id": "reply-00046",
       "Text": {
-        "Text": "I will come back.",
+        "Text": "I'll come back later.",
         "Style": 4,
         "Color": null
       },
@@ -2444,7 +2444,7 @@
     "reply-00051": {
       "Id": "reply-00051",
       "Text": {
-        "Text": "Still working on it.",
+        "Text": "I'm still working on it.",
         "Style": 4,
         "Color": null
       },

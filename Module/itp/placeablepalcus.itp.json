@@ -536,6 +536,28 @@
                             "type": "dword",
                             "value": 16813162
                           }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Courtyard gate"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wce_postern"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Gate of the white wing"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wce_gate"
+                          }
                         }
                       ]
                     },
@@ -1304,6 +1326,28 @@
                             "type": "dword",
                             "value": 16812546
                           }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Bamboo hot spring"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wcb_bamboo"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Crane pond"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wce_pond"
+                          }
                         }
                       ]
                     },
@@ -1515,6 +1559,28 @@
                           "STRREF": {
                             "type": "dword",
                             "value": 16812748
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "Cloud villa"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wce_villa"
+                          }
+                        },
+                        {
+                          "__struct_id": 0,
+                          "NAME": {
+                            "type": "cexostring",
+                            "value": "House of the Rising Mist"
+                          },
+                          "RESREF": {
+                            "type": "resref",
+                            "value": "wce_manor"
                           }
                         }
                       ]
@@ -1816,6 +1882,17 @@
                     "STRREF": {
                       "type": "dword",
                       "value": 16812196
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Snow lantern"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "wce_lamp"
                     }
                   }
                 ]
@@ -9581,6 +9658,28 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "_mdrn_pl_signw16"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Old North Road Waystone"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_eb_waystone"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Frostroot Kettle"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "es_frost_sign"
                     }
                   }
                 ]
@@ -26218,6 +26317,17 @@
                     "__struct_id": 0,
                     "NAME": {
                       "type": "cexostring",
+                      "value": "Cinderheart Wardstone"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "esh_nx_wardstone"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
                       "value": "Skin Pile"
                     },
                     "RESREF": {
@@ -30840,6 +30950,39 @@
                     "RESREF": {
                       "type": "resref",
                       "value": "_mdrn_pl_walleto"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Three Tiers of the Echani Art"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_forms"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "The Highcrest Register"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_register"
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "Vigil of the First Snow"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "hc_lib_vigil"
                     }
                   }
                 ]
@@ -62216,6 +62359,17 @@
                     "STRREF": {
                       "type": "dword",
                       "value": 16812936
+                    }
+                  },
+                  {
+                    "__struct_id": 0,
+                    "NAME": {
+                      "type": "cexostring",
+                      "value": "White crane"
+                    },
+                    "RESREF": {
+                      "type": "resref",
+                      "value": "wce_bird"
                     }
                   }
                 ]

@@ -8,7 +8,7 @@ The shared procedure for NWN client evidence. Read it before verifying any chang
 - **Live server** ("Server behavior" below): anything the C# server produces, such as combat, abilities, NUI windows, conversations, chat commands, migrations, and economy behavior.
 - A change with no in-game surface (toolset app, CLI, docs, agent rules) has nothing to capture; say so in the handoff.
 
-Sections: Hard rules · Run the launcher · Build a faithful fixture · Capture · Equipment and garment captures · Server behavior · Client traps · Public access · Evidence and cleanup
+Sections: Hard rules Â· Run the launcher Â· Build a faithful fixture Â· Capture Â· Equipment and garment captures Â· Server behavior Â· Client traps Â· Public access Â· Evidence and cleanup
 
 ## Hard rules
 
@@ -40,6 +40,16 @@ python tools/VerifyNwnVisuals.py `
 - `--anisotropic-filtering 1|2|4|8|16` writes the client's Anisotropic Filtering option into the managed profile on every run (default 1, off). Players report artifacts that only show with it on, so recapture such reports at the setting they use.
 - The CLI has no other profile overrides, Player-DM login, or arbitrary window messages. Report DM-only UI and keyholing customization as unverified instead of editing the managed profile or building another launcher.
 - Launcher self-tests: set `SWLOR_NATIVE_ISOLATION_TESTS=1`, run `python -B -m unittest discover -s tools/tests -p test_nwn_visual_check.py -v`, then clear the variable.
+
+If copying an engine log fails, the cleanup journal retains the owned profile's
+diagnostics and `.preserve-engine-log` marker while removing staged inputs. If
+both the log copy and marker creation fail, the journal records the preservation
+intent and the staged inputs remain. Retry the managed cleanup until the marker
+exists; that retry creates the marker and retains the diagnostics while removing
+staged inputs. Confirm the recorded owned client has exited before copying the
+original `logs/nwengineLog*.txt` files into the evidence directory. Only after
+the final log copy succeeds, clear the marker in the recorded owned profile and
+retry cleanup to remove the remaining profile and its journal record.
 
 ## Build a faithful fixture
 
@@ -113,6 +123,7 @@ python tools/NwnLiveClient.py up --name my-check --character <test character>.bi
 python tools/NwnLiveClient.py capture <run dir> in-area
 python tools/NwnLiveClient.py record <run dir> instrument-loop --seconds 30 --fps 60
 python tools/NwnLiveClient.py ui <run dir> click 742 591   # also rightclick, doubleclick, drag, move, key, type
+python tools/NwnLiveClient.py ui <run dir> scroll up 8     # camera zoom; up/down, 1..20 wheel steps
 python tools/NwnLiveClient.py console <run dir> status      # one nwserver console line
 python tools/NwnLiveClient.py down <run dir>
 ```

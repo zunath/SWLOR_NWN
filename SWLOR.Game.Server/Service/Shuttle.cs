@@ -4,16 +4,18 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service.DBService;
+using SWLOR.Game.Server.Service.KeyItemService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.ShuttleService;
 using SWLOR.NWN.API.Engine;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service
 {
     /// <summary>
     /// Handles scheduled passenger shuttle flights between planets.
-    /// Players purchase a ticket at a starport flights terminal, wait for the scheduled
+    /// Players purchase a ticket at a starport flights terminal or through Roy Moss, wait for the scheduled
     /// departure, ride an instanced shuttle interior, and are delivered to the destination
     /// planet's landing waypoint when the flight arrives.
     /// </summary>
@@ -32,6 +34,7 @@ namespace SWLOR.Game.Server.Service
             public DateTime LastBroadcastUtc { get; set; }
         }
 
+        internal const int RoyMossFare = 2500;
         internal const string ShuttleInteriorResref = "shuttle";
         private const string LegacyShuttleInteriorResref = "starship1_int";
         private const string ShuttleFlightIdVariable = "SHUTTLE_FLIGHT_ID";
@@ -75,6 +78,9 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static void RecoverRidesAfterRestart(DateTime now)
         {
+            foreach (var cancelled in SearchRidesByStatus(ShuttleRideStatus.Cancelled))
+                DeleteCancelledRide(cancelled);
+
             var rides = SearchRidesByStatus(ShuttleRideStatus.Ticketed);
             foreach (var ride in rides)
             {
@@ -115,7 +121,8 @@ namespace SWLOR.Game.Server.Service
             var query = new DBQuery<ShuttleRide>()
                 .AddFieldSearch(nameof(ShuttleRide.Status), (int)status);
             var count = (int)DB.SearchCount(query);
-            return DB.Search(query.AddPaging(count, 0)).ToList();
+            // The index and the ride are separate writes. Never schedule from the index alone.
+            return DB.Search(query.AddPaging(count, 0)).Where(ride => ride?.Status == status).ToList();
         }
 
         /// <summary>
@@ -842,7 +849,7 @@ namespace SWLOR.Game.Server.Service
         {
             var query = new DBQuery<ShuttleRide>()
                 .AddFieldSearch(nameof(ShuttleRide.PlayerId), playerId, false);
-            return DB.Search(query).FirstOrDefault();
+            return DB.Search(query).FirstOrDefault(ride => ride != null && ride.Status != ShuttleRideStatus.Cancelled);
         }
 
         /// <summary>
@@ -854,8 +861,9 @@ namespace SWLOR.Game.Server.Service
         /// <param name="destination">The destination planet.</param>
         /// <param name="cityPropertyId">The city property Id receiving the transportation tax, if any.</param>
         /// <param name="taxRate">The transportation tax rate (0.0 - 0.25).</param>
+        /// <param name="throughRoyMoss">Book Roy's single Viscara to Nar Shaddaa fare instead of a terminal fare.</param>
         /// <returns>true if the ticket was purchased, false otherwise.</returns>
-        public static bool TryPurchaseTicket(uint player, PlanetType origin, PlanetType destination, string cityPropertyId, float taxRate)
+        public static bool TryPurchaseTicket(uint player, PlanetType origin, PlanetType destination, string cityPropertyId, float taxRate, bool throughRoyMoss = false)
         {
             if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return false;
@@ -866,14 +874,37 @@ namespace SWLOR.Game.Server.Service
                 return false;
 
             var playerId = GetObjectUUID(player);
-            var existingRide = GetRide(playerId);
+            if (!TryGetPassengerRide(player, out var existingRide))
+                return false;
+
             if (existingRide != null)
             {
                 SendMessageToPC(player, ColorToken.Red("You already have a shuttle ticket."));
                 return false;
             }
 
-            var fare = GalaxyMap.GetFare(origin, destination);
+            if (throughRoyMoss && (origin != PlanetType.Viscara || destination != PlanetType.SmugglersMoon ||
+                                   !string.IsNullOrEmpty(cityPropertyId) || taxRate != 0f))
+                return false;
+
+            // Roy books one ordinary ride. Only Joe's permanent pass unlocks the terminal fare.
+            if (destination == PlanetType.SmugglersMoon)
+            {
+                if (!KeyItem.HasKeyItem(player, KeyItemType.CZ220ShuttlePass))
+                    return false;
+
+                var hasPermit = KeyItem.HasKeyItem(player, KeyItemType.SmugglerPass);
+                if (throughRoyMoss && hasPermit)
+                {
+                    SendMessageToPC(player, "Your Smuggler Pass already lets you book at the regular fare.");
+                    return false;
+                }
+
+                if (!throughRoyMoss && !hasPermit)
+                    return false;
+            }
+
+            var fare = throughRoyMoss ? RoyMossFare : GalaxyMap.GetFare(origin, destination);
             var tax = (int)(taxRate * fare);
             var price = fare + tax;
 
@@ -883,34 +914,21 @@ namespace SWLOR.Game.Server.Service
                 return false;
             }
 
-            // The flights terminal calls this from its conversation window, where OBJECT_SELF is the module.
-            // TakeGoldFromCreature does nothing unless the caller is a creature, so the player takes their own fare.
-            AssignCommand(player, () => TakeGoldFromCreature(price, player, true));
-
             var ride = new ShuttleRide(playerId)
             {
-                Status = ShuttleRideStatus.Ticketed,
                 Origin = origin,
                 Destination = destination,
                 FarePaid = fare,
-                TaxPaid = tax
+                TaxPaid = tax,
+                CityPropertyId = cityPropertyId
             };
-            DB.Set(ride);
+
+            if (!TryPay(player, ride))
+                return false;
+
             _ticketHolders[playerId] = (origin, destination);
             _boardingNotBeforeUtc[playerId] = DateTime.UtcNow;
             _missedBoardings.Clear(playerId);
-
-            if (tax > 0 && !string.IsNullOrWhiteSpace(cityPropertyId))
-            {
-                var dbCity = DB.Get<WorldProperty>(cityPropertyId);
-                if (dbCity != null)
-                {
-                    dbCity.Treasury += tax;
-                    DB.Set(dbCity);
-                    Log.Write(LogGroup.Property, $"{GetName(player)} paid {tax} credits in tax for their trip to {destination}.");
-                }
-            }
-
             return true;
         }
 
@@ -923,18 +941,119 @@ namespace SWLOR.Game.Server.Service
         public static bool RefundTicket(uint player)
         {
             var playerId = GetObjectUUID(player);
-            var ride = GetRide(playerId);
-            if (ride == null || ride.Status != ShuttleRideStatus.Ticketed)
+            if (!TryGetPassengerRide(player, out var ride) || ride?.Status != ShuttleRideStatus.Ticketed)
                 return false;
 
-            GiveGoldToCreature(player, ride.FarePaid);
-            DB.Delete<ShuttleRide>(ride.Id);
+            // A refund awaiting reconciliation must not also board the passenger.
             _ticketHolders.Remove(playerId);
             _boardingNotBeforeUtc.Remove(playerId);
             _missedBoardings.Clear(playerId);
+            if (!TryPay(player, ride))
+                return false;
 
             SendMessageToPC(player, $"Your shuttle ticket has been refunded for {ride.FarePaid} credits. Taxes are non-refundable.");
             return true;
+        }
+
+        private static bool TryPay(uint player, ShuttleRide ride)
+        {
+            try
+            {
+                // NUI runs as the module. AssignCommand would queue the debit for a later frame,
+                // after the receipt and character save. Set the player's balance synchronously.
+                ShuttlePayment.Start(ride, DB.Set, () => GetGold(player), amount => CreaturePlugin.SetGold(player, amount));
+                SettlePayment(player, ride);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ReportPaymentError(player, ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Reconcile before displaying, replacing or refunding a ticket, including after a reconnect.
+        /// The departure scheduler only reads committed tickets and never initiates a payment.
+        /// </summary>
+        public static bool TryGetPassengerRide(uint player, out ShuttleRide ride)
+        {
+            var playerId = GetObjectUUID(player);
+            ride = null;
+            // A character export during barter can capture a trade in progress.
+            if (GetLocalBool(player, "IS_BARTERING"))
+            {
+                SendMessageToPC(player, "Finish trading before managing a shuttle ticket.");
+                return false;
+            }
+
+            try
+            {
+                ride = GetRide(playerId);
+                if (ride?.Status is ShuttleRideStatus.PurchasePending or ShuttleRideStatus.RefundPending)
+                {
+                    SettlePayment(player, ride);
+                    if (ride.Status == ShuttleRideStatus.Cancelled)
+                        ride = null;
+                }
+                else
+                {
+                    // The last write may have succeeded even if the server did not receive its reply.
+                    ShuttleReceipt.Clear(playerId);
+                }
+
+                if (ride?.Status == ShuttleRideStatus.Ticketed)
+                    RestoreTicketedSession(player, ride, DateTime.UtcNow);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                ReportPaymentError(player, ex);
+                return false;
+            }
+        }
+
+        private static void SettlePayment(uint player, ShuttleRide ride)
+        {
+            ShuttlePayment.Settle(ride, () =>
+            {
+                var client = global::NWN.Native.API.NWNXLib.g_pAppManager.m_pServerExoApp.GetClientObjectByObjectId(player);
+                if (client == null || client.SaveServerCharacter() == 0)
+                    throw new InvalidOperationException("Could not save the shuttle payment with the character.");
+            }, DB.Set, purchase =>
+            {
+                var city = DB.Get<WorldProperty>(purchase.CityPropertyId);
+                if (city == null)
+                    return;
+
+                ShuttlePayment.DepositTax(purchase, city, id =>
+                    DB.TryGetJsonProperty<ShuttleRide, ShuttleRideStatus>(id, nameof(ShuttleRide.Status), out var status) &&
+                    status == ShuttleRideStatus.PurchasePending, DB.Set);
+                Log.Write(LogGroup.Property, $"{GetName(player)} paid {purchase.TaxPaid} credits in tax for their trip to {purchase.Destination}.");
+            });
+
+            if (ride.Status == ShuttleRideStatus.Cancelled)
+                DeleteCancelledRide(ride);
+        }
+
+        private static void DeleteCancelledRide(ShuttleRide ride)
+        {
+            // Cancellation has already been committed. A failed cleanup cannot make this refundable again.
+            try
+            {
+                DB.Delete<ShuttleRide>(ride.Id);
+            }
+            catch (Exception ex)
+            {
+                Log.WriteError(ex, $"Could not remove cancelled shuttle ticket {ride.Id}.");
+            }
+        }
+
+        private static void ReportPaymentError(uint player, Exception ex)
+        {
+            Log.WriteError(ex, $"Could not verify shuttle payment for {GetObjectUUID(player)}.");
+            SendMessageToPC(player, ColorToken.Red("Shuttle payment interrupted. Check your ticket at a flights terminal before trying again."));
         }
 
         /// <summary>
@@ -998,16 +1117,12 @@ namespace SWLOR.Game.Server.Service
         /// Reminds a returning ticket holder and gives them a full boarding-call interval
         /// to refund or leave the terminal before automatic boarding can resume.
         /// </summary>
-        private static void RestoreTicketedSession(uint player, DateTime now)
+        private static void RestoreTicketedSession(uint player, ShuttleRide ride, DateTime now)
         {
             var playerId = GetObjectUUID(player);
             // A ticket purchased during the login delay already has explicit boarding
             // consent for this session. Do not postpone the flight after confirmation.
             if (_boardingNotBeforeUtc.ContainsKey(playerId))
-                return;
-
-            var ride = GetRide(playerId);
-            if (ride == null || ride.Status != ShuttleRideStatus.Ticketed)
                 return;
 
             _ticketHolders[playerId] = (ride.Origin, ride.Destination);
@@ -1030,6 +1145,7 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(GetExitingObject());
             _boardingNotBeforeUtc.Remove(playerId);
             _boardings.Clear(playerId);
+            ShuttleReceipt.ReleaseOnExit(playerId);
         }
 
         /// <summary>
@@ -1047,23 +1163,16 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(player);
             _boardingNotBeforeUtc.Remove(playerId);
 
-            Scheduler.Schedule(() =>
+            ShuttleSchedule.AfterLogin(
+                () => GetIsObjectValid(player) && GetOnlinePlayerById(playerId) == player,
+                () => GetLocalBool(player, "IS_BARTERING"),
+                (check, delay) => Scheduler.Schedule(check, delay),
+                ResumePassenger);
+
+            void ResumePassenger()
             {
-                var current = GetOnlinePlayerById(playerId);
-                if (!GetIsObjectValid(current) || current != player)
-                    return;
-
-                var ride = GetRide(playerId);
-                if (ride == null)
-                    return;
-
-                if (ride.Status == ShuttleRideStatus.Ticketed)
-                {
-                    RestoreTicketedSession(current, DateTime.UtcNow);
-                    return;
-                }
-
-                if (ride.Status != ShuttleRideStatus.InTransit)
+                var current = player;
+                if (!TryGetPassengerRide(current, out var ride) || ride?.Status != ShuttleRideStatus.InTransit)
                     return;
 
                 // Announce every resumed flight, including a reconnect directly into its
@@ -1094,7 +1203,7 @@ namespace SWLOR.Game.Server.Service
                         ActionJumpToLocation(redirect);
                     });
                 }
-            }, TimeSpan.FromSeconds(2));
+            }
         }
 
         /// <summary>

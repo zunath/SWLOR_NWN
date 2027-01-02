@@ -287,6 +287,25 @@ public class StoreInventoryTests
     }
 
     [Test]
+    public void SplitPinCook_SellsTheMenuWithoutBuyingPlayerItems()
+    {
+        var root = FindRepositoryRoot();
+        using var blueprint = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "utm", "ns_spin_menu.utm.json")));
+        using var diner = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "Module", "git", "ns_spindiner.git.json")));
+        var cook = diner.RootElement.GetProperty("StoreList").GetProperty("value").EnumerateArray()
+            .Single(store => GetWrappedString(store, "ResRef") == "ns_spin_menu");
+
+        foreach (var store in new[] { blueprint.RootElement, cook })
+        {
+            // Gold cannot be sold from inventory. A block list would override the gold-only list.
+            store.GetProperty("WillOnlyBuy").GetProperty("value").EnumerateArray()
+                .Select(entry => GetWrappedInt(entry, "BaseItem")).Should().Equal((int)BaseItem.Gold);
+            store.GetProperty("WillNotBuy").GetProperty("value").GetArrayLength().Should().Be(0);
+            GetWrappedInt(store, "MarkUp").Should().Be(100);
+        }
+    }
+
+    [Test]
     public void PlacedPlanetaryGeneralStores_MatchBlueprintInventory()
     {
         var root = FindRepositoryRoot();

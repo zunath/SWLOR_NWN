@@ -57,6 +57,10 @@
           "Conditions": []
         },
         {
+          "ChoiceId": "ask-nar-ticket",
+          "Conditions": []
+        },
+        {
           "ChoiceId": "reply-00000",
           "Conditions": []
         }
@@ -137,7 +141,16 @@
         }
       ],
       "OnEnterActions": [],
-      "Choices": []
+      "Choices": [
+        {
+          "ChoiceId": "reply-00004",
+          "Conditions": []
+        },
+        {
+          "ChoiceId": "ask-nar-ticket",
+          "Conditions": []
+        }
+      ]
     },
     "entry-00004": {
       "Id": "entry-00004",
@@ -164,10 +177,148 @@
           "Conditions": []
         },
         {
+          "ChoiceId": "ask-nar-ticket",
+          "Conditions": []
+        },
+        {
           "ChoiceId": "reply-00005",
           "Conditions": []
         }
       ]
+    },
+    "nar-ticket-booked": {
+      "Id": "nar-ticket-booked",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "You've already got a ticket. Check the flights terminal at the starport. If you want to change your plans, you can cancel there before you board.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": []
+    },
+    "nar-ticket-orientation": {
+      "Id": "nar-ticket-orientation",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "You still need clearance from CZ-220. Finish orientation there first, then come see me.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": []
+    },
+    "nar-ticket-permit": {
+      "Id": "nar-ticket-permit",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "You've got Joe's pass. Save your credits. You can book Nar Shaddaa at the regular fare at the starport, or catch Joe's ship out of Anchorhead for free.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": []
+    },
+    "nar-ticket-offer": {
+      "Id": "nar-ticket-offer",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "I know a guy at the starport. For 2,500 credits, I'll get your name on the list. That covers the fare from Veles to Nar Shaddaa. Getting back is on you.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": [
+        {
+          "ChoiceId": "buy-nar-ticket",
+          "Conditions": [
+            {
+              "Key": "condition-player-credits",
+              "Arguments": [
+                "2500"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "ChoiceId": "short-nar-ticket",
+          "Conditions": [
+            {
+              "Key": "condition-player-credits",
+              "Arguments": [
+                "2500"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "ChoiceId": "reply-00005",
+          "Conditions": []
+        }
+      ]
+    },
+    "nar-ticket-sold": {
+      "Id": "nar-ticket-sold",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "You're on the list. Head to Veles Starport and wait within 15 meters of a flights terminal. If you miss the shuttle, your ticket's good for the next one.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": []
     }
   },
   "Choices": {
@@ -315,6 +466,114 @@
           "Arguments": []
         }
       ],
+      "Next": [],
+      "EndsConversation": true,
+      "IsAutomatic": false
+    },
+    "ask-nar-ticket": {
+      "Id": "ask-nar-ticket",
+      "Text": {
+        "Text": "Can you get me a seat to Nar Shaddaa?",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-check-shuttle-ticket",
+          "Arguments": []
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "nar-ticket-booked",
+          "Conditions": [
+            {
+              "Key": "condition-has-shuttle-ticket",
+              "Arguments": [],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "TargetNodeId": "nar-ticket-orientation",
+          "Conditions": [
+            {
+              "Key": "condition-all-key-items",
+              "Arguments": [
+                "5"
+              ],
+              "IsNegated": true
+            }
+          ]
+        },
+        {
+          "TargetNodeId": "nar-ticket-permit",
+          "Conditions": [
+            {
+              "Key": "condition-all-key-items",
+              "Arguments": [
+                "86"
+              ],
+              "IsNegated": false
+            }
+          ]
+        },
+        {
+          "TargetNodeId": "nar-ticket-offer",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "buy-nar-ticket": {
+      "Id": "buy-nar-ticket",
+      "Text": {
+        "Text": "Book me a one-way ticket. [Pay 2,500 credits]",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [
+        {
+          "Key": "action-buy-nar-ticket",
+          "Arguments": []
+        }
+      ],
+      "Next": [
+        {
+          "TargetNodeId": "nar-ticket-sold",
+          "Conditions": []
+        }
+      ],
+      "EndsConversation": false,
+      "IsAutomatic": false
+    },
+    "short-nar-ticket": {
+      "Id": "short-nar-ticket",
+      "Text": {
+        "Text": "I don't have that much on me.",
+        "Style": 4,
+        "Color": null
+      },
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Actions": [],
       "Next": [],
       "EndsConversation": true,
       "IsAutomatic": false

@@ -23,6 +23,34 @@
           "type": "cexostring",
           "value": ""
         }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": ""
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Noodle Nexus Cook (ns_nexus_cook)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Freighter Crew (ns_nexus_crew)"
+        }
+      },
+      {
+        "__struct_id": 4,
+        "Comment": {
+          "type": "cexostring",
+          "value": "Nar Shaddaa - Dock Worker (ns_nexus_line)"
+        }
       }
     ]
   },

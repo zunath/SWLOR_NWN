@@ -3,6 +3,25 @@
   "Title": "tatsmugglerquest",
   "EntryPoints": [
     {
+      "TargetNodeId": "missing-permit",
+      "Conditions": [
+        {
+          "Key": "condition-completed-quest",
+          "Arguments": [
+            "smuggler_favor"
+          ],
+          "IsNegated": false
+        },
+        {
+          "Key": "condition-all-key-items",
+          "Arguments": [
+            "86"
+          ],
+          "IsNegated": true
+        }
+      ]
+    },
+    {
       "TargetNodeId": "entry-00006",
       "Conditions": [
         {
@@ -123,7 +142,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I want the crate back. And I want that worm gone so I can actually use that route again. You do that, and I'll make it worth your time. I've got a keypass. Smuggler ship access. Quiet ride straight to Nar Shaddaa.",
+          "Text": "Bring back my cargo and kill that worm. I'll put you on the passenger list for good. You can ride my ship to Nar Shaddaa whenever you like.",
           "Style": 0,
           "Color": null
         }
@@ -222,7 +241,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Thanks! Here's your pass.",
+          "Text": "All five crates. Good. Here's your Smuggler Pass. Hang on to it.",
           "Style": 0,
           "Color": null
         }
@@ -252,7 +271,28 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Dock out past the landing pads. Ship won't be there long.",
+          "Text": "My ship's out past the landing pads here in Anchorhead. Show that pass and you ride to Nar Shaddaa for free. Flying from somewhere else? It'll get you the regular fare at the shuttle terminal.",
+          "Style": 0,
+          "Color": null
+        }
+      ],
+      "OnEnterActions": [],
+      "Choices": []
+    },
+    "missing-permit": {
+      "Id": "missing-permit",
+      "SpeakerName": "",
+      "SpeakerTag": "",
+      "PortraitResref": "",
+      "SoundResref": "",
+      "Animation": 0,
+      "AnimationLoops": true,
+      "Delay": 4294967295,
+      "Comment": "",
+      "JournalQuest": "",
+      "Text": [
+        {
+          "Text": "I remember you. You cleared that worm out of the caves. But the crew still needs to see your Smuggler Pass before they'll let you aboard.\n\n[If you earned the pass and it's missing, contact a DM.]",
           "Style": 0,
           "Color": null
         }

@@ -55,7 +55,19 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         public static void AbandonOnExit()
         {
             var player = GetExitingObject();
-            Lifecycle.Abandon(Lifecycle.GetActive(player), ScavengeEnd.Left);
+            try
+            {
+                Lifecycle.Abandon(Lifecycle.GetActive(player), ScavengeEnd.Left);
+            }
+            finally
+            {
+                if (ScavengeReceipt.HasReceipts && GetIsPC(player))
+                {
+                    var id = GetObjectUUID(player);
+                    ScavengeReceipt.ReleaseOnExit(id, () => GetIsObjectValid(GetObjectByUUID(id)),
+                        (action, delay) => Scheduler.Schedule(action, delay));
+                }
+            }
         }
     }
 }

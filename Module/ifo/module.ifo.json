@@ -3478,6 +3478,20 @@
           "type": "resref",
           "value": "smug_housings"
         }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
+          "value": "ns_coilward"
+        }
+      },
+      {
+        "__struct_id": 6,
+        "Area_Name": {
+          "type": "resref",
+          "value": "ns_spindiner"
+        }
       }
     ]
   },

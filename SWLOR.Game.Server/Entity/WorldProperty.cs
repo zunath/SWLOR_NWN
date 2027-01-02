@@ -121,6 +121,10 @@ namespace SWLOR.Game.Server.Entity
         /// </summary>
         public long Treasury { get; set; }
 
+        // Save tax receipts with the treasury until the corresponding ticket writes are confirmed.
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public HashSet<string> PendingShuttleTaxReceipts { get; set; }
+
         /// <summary>
         /// Tracks the amount of credits required to pay off the upkeep for this property.
         /// Only applicable to City property types.

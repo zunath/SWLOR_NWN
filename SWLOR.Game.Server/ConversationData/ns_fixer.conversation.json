@@ -99,7 +99,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Either keep walking, or stop and make it look like we are old friends. My name is Vex Tarro. People pay me to make their problems on this moon go away, and I pay people like you to do the work.",
+          "Text": "Pretend we're already friends in case someone's looking. I'm Vex Tarro. Maybe you've already heard, since you're comin' up to me looking for work. I'm the one around here people pay to hook their problems up with problem-solvers like yourself. That's you, isn't it? If it's not you, keep walking.",
           "Style": 0,
           "Color": null
         }
@@ -335,7 +335,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Troublemakers are shaking down every shopfront in the Corporate District, and the shopkeepers pay me a retainer to make it stop. I need you to kill twelve Troublemakers. You will find them here in the Corporate District and down in the Slums. Come back to me when it is done and I will pay you your cut.",
+          "Text": "Some Troublemakers on this moon don't understand what a protection arrangement means. The shopkeepers in this sector are protected. By me. But lately, they're tellin' me these goons keep comin' around to shake 'em down. You'll find 'em here in the Corporate District or down in the Slums. Make an example of 'em and you'll get your cut. Twelve dead bodies should get the message through their thick skulls.",
           "Style": 0,
           "Color": null
         }
@@ -481,7 +481,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Thieves work the Catwalks and the Shipping District, and they are good at it. One freight captain lost a whole container while he was standing on it. The captains are paying me to thin them out. I need you to kill twelve Thieves on the Catwalks or in the Shipping District, then come back to me for your pay.",
+          "Text": "The freight captains in the Shipping District, they're complainin' to me about thieves skimming off their stock. They want something done about it. I know who's doin' it, too. The Thieves on the Catwalks and in the Shipping District. Both places are crawling with 'em. You'd be compensated for 'problem-solving' twelve of 'em.",
           "Style": 0,
           "Color": null
         }
@@ -627,7 +627,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "A gang called the Red Blades has claimed the Catwalks and charges a toll to anyone who crosses. My clients cross the Catwalks every day, and they are tired of paying. I need you to go up onto the Catwalks and kill ten Red Blades. Come back to me afterward and I will pay you.",
+          "Text": "When folks pay me for protection, they don't expect to have to pay every Bom, Glorp, and Serrie who gets into the toll-collectin' business in my territory. The idiots of the week are the Red Blades up on the Catwalks. I happen to know they've got ten sapients on toll duty. There are fair credits in it for you if you cut that number to zero.",
           "Style": 0,
           "Color": null
         }
@@ -773,7 +773,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "Between bouts, the Arena Fighters hire themselves out as muscle in the Shipping District, and they are better at it than the gangs are. One of my clients wants them stopped. I need you to kill ten Arena Fighters in the Shipping District. Come back to me when it is done and I will pay you.",
+          "Text": "I have a client in shipping who's been havin' trouble with the gangs' new muscle. See, they've started snappin' up fighters with good records out of the arena, and my client's security can't compete. Those Arena Fighters wouldn't be anything to a tough like you, though, would they? I'll pay you to take out ten of 'em on my client's behalf. The arena's in the Shipping District, so that's where the sleemos hang out. The place could use some turnover anyway.",
           "Style": 0,
           "Color": null
         }
@@ -919,7 +919,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "The stolen cargo goes down. Pirates run it through the Sewers to ships that nobody inspects, and they keep a second crew out on the abandoned station in orbit. I need you to kill ten Pirates, in the Sewers or on the station, whichever you prefer. Come back to me when it is done and I will pay you.",
+          "Text": "I don't have the time to give you a lecture with diagrams on the flow of the Moon's 'secondhand' economy, pateesa. But since you ask, how about a job? Everybody's happier when the 'secondhand' market's runnin' smoothly, and lately some Pirates have decided to disrupt the flow of that healthy commerce. Someone needs to start killing until they back off. I'll pay you to make at least ten corpses, whether you go after 'em in the Sewers or up on that abandoned station where they hole up.",
           "Style": 0,
           "Color": null
         }
@@ -1065,7 +1065,7 @@
       "JournalQuest": "",
       "Text": [
         {
-          "Text": "I always do. This moon makes new Troublemakers and new Thieves every day, so I pay a flat rate to keep their numbers down. Each time, I need you to kill ten Troublemakers and ten Thieves on the streets of Smuggler's Moon. Come back to me when you have done both and I will pay you.",
+          "Text": "Every day, every night, some echutas who don't understand the way things work on this Moon decide to act the fool. In all honesty, I wouldn't give a kark if they left my clients alone. But they don't, so I offer a flat rate to anyone who'll put the boots to ten of these Thieves and ten of these Troublemakers.",
           "Style": 0,
           "Color": null
         }
@@ -1280,7 +1280,7 @@
     "reply-00006": {
       "Id": "reply-00006",
       "Text": {
-        "Text": "Not right now. The shops can hire their own guards.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1298,7 +1298,7 @@
     "reply-00007": {
       "Id": "reply-00007",
       "Text": {
-        "Text": "What trouble are the shopkeepers having?",
+        "Text": "Are the shopkeepers having any trouble?",
         "Style": 4,
         "Color": null
       },
@@ -1458,7 +1458,7 @@
     "reply-00014": {
       "Id": "reply-00014",
       "Text": {
-        "Text": "Not right now. Everyone on this moon steals.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1476,7 +1476,7 @@
     "reply-00015": {
       "Id": "reply-00015",
       "Text": {
-        "Text": "Who is stealing from the freight captains?",
+        "Text": "Is everything well at the docks?",
         "Style": 4,
         "Color": null
       },
@@ -1636,7 +1636,7 @@
     "reply-00022": {
       "Id": "reply-00022",
       "Text": {
-        "Text": "Not right now. Gang wars are not my business.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1654,7 +1654,7 @@
     "reply-00023": {
       "Id": "reply-00023",
       "Text": {
-        "Text": "Which gang is causing you problems?",
+        "Text": "Are the gangs staying in line?",
         "Style": 4,
         "Color": null
       },
@@ -1814,7 +1814,7 @@
     "reply-00030": {
       "Id": "reply-00030",
       "Text": {
-        "Text": "Not right now. I will leave the fighters alone.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -1832,7 +1832,7 @@
     "reply-00031": {
       "Id": "reply-00031",
       "Text": {
-        "Text": "Who does the fighting for the gangs?",
+        "Text": "Any particular clients I can help with?",
         "Style": 4,
         "Color": null
       },
@@ -1992,7 +1992,7 @@
     "reply-00038": {
       "Id": "reply-00038",
       "Text": {
-        "Text": "Not right now. I prefer to stay above ground.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },
@@ -2170,7 +2170,7 @@
     "reply-00046": {
       "Id": "reply-00046",
       "Text": {
-        "Text": "Not today, Vex. Maybe another time.",
+        "Text": "Not right now.",
         "Style": 4,
         "Color": null
       },

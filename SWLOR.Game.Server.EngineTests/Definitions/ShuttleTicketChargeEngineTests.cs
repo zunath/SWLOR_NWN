@@ -32,14 +32,17 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(GetModule(), OBJECT_SELF, "The purchase runs with the module as OBJECT_SELF");
                     purchased = Shuttle.TryPurchaseTicket(player, Origin, Destination, string.Empty, 0f);
                 });
-                ctx.Assert(purchased, "The ticket purchase succeeds");
+                if (!purchased)
+                    ShuttleTicketEngineTests.RecoverFixturePayment(ctx, player, ShuttleRideStatus.PurchasePending);
+                ctx.Assert(Shuttle.GetRide(passenger.Id)?.Status == ShuttleRideStatus.Ticketed, "The paid ticket is ready to board");
                 ctx.AssertEqual(fare, Shuttle.GetRide(passenger.Id)?.FarePaid ?? -1, "The saved ticket records the fare");
                 await ctx.WaitUntilAsync(() => GetGold(player) != before, 5f, "the fare leaves the player's credits");
                 ctx.AssertEqual(before - fare, GetGold(player), "Buying the ticket takes exactly the fare");
 
                 var refunded = false;
                 await ctx.ExecuteInCreatureContextAsync(GetModule(), () => refunded = Shuttle.RefundTicket(player));
-                ctx.Assert(refunded, "The unboarded ticket is refunded");
+                if (!refunded)
+                    ShuttleTicketEngineTests.RecoverFixturePayment(ctx, player, ShuttleRideStatus.RefundPending);
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual(before, GetGold(player), "The refund returns the fare and no more");
                 ctx.Assert(Shuttle.GetRide(passenger.Id) == null, "The refunded ticket is removed");

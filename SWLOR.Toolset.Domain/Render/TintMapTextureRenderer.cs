@@ -18,17 +18,50 @@ namespace SWLOR.Toolset.Domain.Render
         private const string NormalMappedTintShader = "fs_plt_tinter_nm";
         private const string HairTintShader = "fs_plt_hair_nm";
         private const string CloakTintShader = "fs_cloaktint";
+        private const string AuthoredMaskTintShader = "fs_rv_kotor223";
         private const int MaxCachedCloakTiles = 32;
         private static readonly ConditionalWeakTable<ResourceIndex, CloakTileCache> CloakTiles = new();
 
         public static bool IsTintMapMaterial(MtrDocument? material)
         {
             return material != null &&
-                   material.RawShaderBindings.Values.Any(shader =>
+                   (HasAuthoredMask(material) ||
+                    material.RawShaderBindings.Values.Any(shader =>
                        shader?.Equals(TintShader, StringComparison.OrdinalIgnoreCase) == true ||
                        shader?.Equals(NormalMappedTintShader, StringComparison.OrdinalIgnoreCase) == true ||
                        shader?.Equals(CloakTintShader, StringComparison.OrdinalIgnoreCase) == true ||
-                       shader?.Equals(HairTintShader, StringComparison.OrdinalIgnoreCase) == true);
+                       shader?.Equals(HairTintShader, StringComparison.OrdinalIgnoreCase) == true));
+        }
+
+        /// <summary>
+        /// The one color a layer is drawn with: a custom RGB stored value, or else a palette index.
+        /// Selections that return the same value draw the same pixels.
+        /// </summary>
+        public static int SelectDrawnColor(
+            int savedValue,
+            IReadOnlyDictionary<int, int>? layerColorIndices,
+            int layerValue)
+        {
+            if (TintMapColor.TryFromStoredValue(savedValue, out _))
+                return savedValue;
+
+            var paletteIndex = savedValue > 0 && savedValue <= TintMapMaterialRegistry.PaletteColorCount
+                ? savedValue - 1
+                : layerColorIndices != null && layerColorIndices.TryGetValue(layerValue, out var standardIndex)
+                    ? standardIndex
+                    : 0;
+            return Math.Clamp(paletteIndex, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
+        }
+
+        /// <summary>
+        /// Whether only Cloth 1 takes dyes and every other layer shows the texture0 artwork
+        /// (helmet 223's hood and mask).
+        /// </summary>
+        public static bool HasAuthoredMask(MtrDocument? material)
+        {
+            return material != null &&
+                   material.RawShaderBindings.Values.Any(shader =>
+                       shader?.Equals(AuthoredMaskTintShader, StringComparison.OrdinalIgnoreCase) == true);
         }
 
         public static TextureImage? LoadTintMap(ResourceIndex resourceIndex, MtrDocument material, string? textureName = null)
@@ -82,7 +115,8 @@ namespace SWLOR.Toolset.Domain.Render
             IReadOnlyDictionary<int, int>? layerColorIndices,
             IReadOnlyDictionary<string, int>? overrides,
             AppearanceArmor armorPart = AppearanceArmor.Invalid,
-            string? textureName = null)
+            string? textureName = null,
+            bool keepReflectionCoverage = false)
         {
             if (!IsTintMapMaterial(material))
                 return null;
@@ -105,6 +139,17 @@ namespace SWLOR.Toolset.Domain.Render
                     standardDdsRowOrder: DdsStoredRowOrder.BottomUp)
                 : null;
 
+            TextureImage? artwork = null;
+            if (HasAuthoredMask(material))
+            {
+                var artworkName = MaterialResolver.GetTexture(material, 0);
+                artwork = string.IsNullOrWhiteSpace(artworkName)
+                    ? null
+                    : TextureLoader.Load(resourceIndex, artworkName);
+                if (artwork == null || artwork.Width <= 0 || artwork.Height <= 0)
+                    return null;
+            }
+
             // The color selection depends only on the layer, so resolve each layer once rather than
             // repeating the nearest-swatch search and custom shading for every pixel.
             // Each layer reads one row of RGBA shades: its palette row, or the custom color's shading of it.
@@ -118,17 +163,12 @@ namespace SWLOR.Toolset.Domain.Render
                     tintLayer,
                     armorPart);
 
-                var isCustom = TintMapColor.TryFromStoredValue(savedValue, out var customColor);
+                var drawnColor = SelectDrawnColor(savedValue, layerColorIndices, layerValue);
+                var isCustom = TintMapColor.TryFromStoredValue(drawnColor, out var customColor);
                 var paletteIndex = isCustom
                     // Custom RGB is shaded with its nearest palette swatch's row, like the tint shaders.
                     ? TintMapPaletteColors.GetClosestColorId(tintLayer, customColor)
-                    : savedValue > 0 &&
-                      savedValue <= TintMapMaterialRegistry.PaletteColorCount
-                        ? savedValue - 1
-                        : layerColorIndices != null &&
-                          layerColorIndices.TryGetValue(layerValue, out var standardIndex)
-                            ? standardIndex
-                            : 0;
+                    : drawnColor;
                 paletteIndex = Math.Clamp(paletteIndex, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
                 var definition = TintMapMaterialRegistry.GetLayer(tintLayer);
                 var imageRow = PaletteImageRow(palette, definition.PaletteBaseRow + paletteIndex);
@@ -153,6 +193,12 @@ namespace SWLOR.Toolset.Domain.Render
                     9);
                 var (row, rowStart) = layerRows[(int)layer];
                 var sourceOffset = rowStart + shade * (palette.Width - 1) / 255 * 4;
+                if (artwork != null && layer != TintMapLayerType.Cloth1)
+                {
+                    row = artwork.Pixels;
+                    sourceOffset = (pixel / tintMap.Width * artwork.Height / tintMap.Height * artwork.Width +
+                                    pixel % tintMap.Width * artwork.Width / tintMap.Width) * 4;
+                }
                 output[offset] = row[sourceOffset];
                 output[offset + 1] = row[sourceOffset + 1];
                 output[offset + 2] = row[sourceOffset + 2];
@@ -163,6 +209,9 @@ namespace SWLOR.Toolset.Domain.Render
                     pixel / tintMap.Width,
                     tintMap.Width,
                     tintMap.Height);
+                // An authored mask reflects by its artwork's alpha, which no other preview reads.
+                if (keepReflectionCoverage && row == artwork?.Pixels)
+                    output[offset + 3] = row[sourceOffset + 3];
             }
 
             return new TextureImage

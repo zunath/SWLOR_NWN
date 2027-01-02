@@ -1,89 +1,8 @@
 ﻿using System.Text.Json;
-using System.Text.Json.Serialization;
 using SWLOR.Toolset.Domain.Workspace;
 
 namespace SWLOR.Toolset.Settings
 {
-    /// <summary>
-    /// The on-disk shape of <see cref="ToolsetSettings"/>, persisted as JSON.
-    /// </summary>
-    internal sealed class ToolsetSettingsData
-    {
-        [JsonPropertyName("moduleRoot")]
-        public string ModuleRoot { get; set; } = string.Empty;
-
-        [JsonPropertyName("nwnInstallOverride")]
-        public string NwnInstallOverride { get; set; } = string.Empty;
-
-        [JsonPropertyName("gameClientPath")]
-        public string GameClientPath { get; set; } = string.Empty;
-
-        [JsonPropertyName("localServerPath")]
-        public string LocalServerPath { get; set; } = string.Empty;
-
-        [JsonPropertyName("recentModules")]
-        public List<string> RecentModules { get; set; } = new();
-
-        [JsonPropertyName("recentErfArchives")]
-        public List<string> RecentErfArchives { get; set; } = new();
-
-        [JsonPropertyName("windowWidth")]
-        public double WindowWidth { get; set; }
-
-        [JsonPropertyName("windowHeight")]
-        public double WindowHeight { get; set; }
-
-        // Nullable, not NaN: System.Text.Json refuses to serialize NaN by default, and because Save()
-        // swallows its exceptions that turned every settings write into a silent no-op. NaN stays the
-        // in-memory "no position" marker; on the wire, absent means absent.
-        [JsonPropertyName("windowLeft")]
-        public double? WindowLeft { get; set; }
-
-        [JsonPropertyName("windowTop")]
-        public double? WindowTop { get; set; }
-
-        [JsonPropertyName("windowMaximized")]
-        public bool WindowMaximized { get; set; }
-
-        [JsonPropertyName("palettePreviewSize")]
-        public double PalettePreviewSize { get; set; }
-
-        [JsonPropertyName("paletteSelection")]
-        public string PaletteSelection { get; set; } = string.Empty;
-
-        [JsonPropertyName("paletteShowsStandard")]
-        public bool PaletteShowsStandard { get; set; }
-
-        [JsonPropertyName("moduleContentsTab")]
-        public string ModuleContentsTab { get; set; } = string.Empty;
-
-        [JsonPropertyName("tilePaintMode")]
-        public string TilePaintMode { get; set; } = string.Empty;
-
-        [JsonPropertyName("showAreaLighting")]
-        public bool ShowAreaLighting { get; set; }
-
-        [JsonPropertyName("showFog")]
-        public bool ShowFog { get; set; }
-
-        [JsonPropertyName("showCeilings")]
-        public bool ShowCeilings { get; set; }
-
-        // Defaults true, unlike the other display switches: material maps are what the game
-        // renders, so a settings file from before the switch existed keeps them on.
-        [JsonPropertyName("showMaterialMaps")]
-        public bool ShowMaterialMaps { get; set; } = true;
-
-        [JsonPropertyName("showShadows")]
-        public bool ShowShadows { get; set; }
-
-        [JsonPropertyName("dockProportions")]
-        public Dictionary<string, double> DockProportions { get; set; } = new();
-
-        [JsonPropertyName("paletteCategoryProportion")]
-        public double PaletteCategoryProportion { get; set; }
-    }
-
     /// <summary>
     /// Toolset-wide persisted settings: the module root to open, an optional NWN:EE install
     /// override, a most-recently-used module list, and the window and panel state a builder set
@@ -137,6 +56,18 @@ namespace SWLOR.Toolset.Settings
 
         /// <summary>Why the last save failed, or null when the last one succeeded.</summary>
         public string? LastSaveError { get; private set; }
+        public string? LoadError { get; private set; }
+        public event Action? SaveStatusChanged;
+
+        internal bool SelectModule(string module)
+        {
+            var previous = _moduleRoot;
+            _moduleRoot = module;
+            Save();
+            if (LastSaveError == null) return true;
+            _moduleRoot = previous;
+            return false;
+        }
 
         /// <summary>
         /// The module root directory to open at startup. Empty when none has been chosen and
@@ -188,8 +119,7 @@ namespace SWLOR.Toolset.Settings
         }
 
         /// <summary>
-        /// Optional explicit debugserver folder (the one holding docker-compose.yml) that Build > Pack
-        /// deploys to and Build > Test Module runs; empty means the debugserver folder beside the module.
+        /// Optional debugserver folder for downloaded workspaces. Source checkouts use their own debugserver.
         /// </summary>
         public string LocalServerPath
         {
@@ -557,9 +487,9 @@ namespace SWLOR.Toolset.Settings
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Corrupt or unreadable settings file: fall through to defaults below.
+                settings.LoadError = $"Could not read {filePath}. Using defaults. {ex.Message}";
             }
 
             if (string.IsNullOrWhiteSpace(settings._moduleRoot))
@@ -608,6 +538,7 @@ namespace SWLOR.Toolset.Settings
             if (_suppressSave)
                 return;
 
+            var previousError = LastSaveError;
             try
             {
                 var directory = Path.GetDirectoryName(_filePath);
@@ -665,6 +596,8 @@ namespace SWLOR.Toolset.Settings
                 // like "settings are not implemented", which is how a NaN serialization bug went unseen.
                 LastSaveError = ex.Message;
             }
+            if (previousError != LastSaveError)
+                SaveStatusChanged?.Invoke();
         }
     }
 }

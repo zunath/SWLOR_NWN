@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 {
     public sealed class ForceChokeAbilityDefinition : IAbilityListDefinition
     {
+        // The gripping hand finishes lifting 1.45 seconds into the clip.
+        private const float ReleaseSeconds = 1.45f;
+
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
             var builder = new AbilityBuilder();
@@ -60,14 +63,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             builder
                 .Create(feat, PerkType.ForceChoke)
                 .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ForceChoke)
-                .UsesAuthoredAnimationAtImpact()
+                .ReleasesAuthoredAnimationAtCastEnd(ReleaseSeconds)
                 .Name(name)
                 .Level(level)
                 .HasActivationDelay(1.5f)
                 .HasRecastDelay(RecastGroup.ForceChoke, 45f)
                 .SkillType(SkillType.Force)
                 .CombatImpactDamageAbility(AbilityType.Willpower)
-                .UsesImpactAnimation(Animation.CastOutAnimation)
+                .UsesAnimation(Animation.CastOutAnimation)
                 .PlaysSoundOnImpact("ksfx_frc_choke")
                 .IsSingleTargetAbility()
                 .HasMaxRange(15f)
@@ -101,7 +104,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 Array.Empty<Type>(),
                 damageType: CombatDamageType.Force,
                 targetVisualEffect: VisualEffect.Vfx_Imp_Pulse_Negative,
-                afterSuccessfulHit: hitTarget => ApplyForceChokeEffects(activator, hitTarget, immobilizeSeconds, totalDamage));
+                afterSuccessfulHit: hitTarget => ApplyForceChokeEffects(activator, hitTarget, immobilizeSeconds, totalDamage),
+                playImpactAnimation: false);
         }
 
         private static void ApplyForceChokeEffects(uint activator, uint target, int immobilizeSeconds, int totalDamage)

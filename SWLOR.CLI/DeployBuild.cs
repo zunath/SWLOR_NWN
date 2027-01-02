@@ -18,6 +18,12 @@ namespace SWLOR.CLI
 
         private readonly HakBuilder _hakBuilder = new();
 
+        public void PrepareTestServer()
+        {
+            CreateDebugServerDirectory(onlyMissing: true);
+            BuildHaks();
+        }
+
         public void Process(string serverOutputPath = null)
         {
             // RunCLI builds Release for standalone invocations. Post-build deployment
@@ -41,7 +47,7 @@ namespace SWLOR.CLI
             BuildModule();
         }
 
-        private void CreateDebugServerDirectory()
+        private void CreateDebugServerDirectory(bool onlyMissing = false)
         {
             Directory.CreateDirectory(DebugServerPath);
             Directory.CreateDirectory(DotnetPath);
@@ -52,7 +58,10 @@ namespace SWLOR.CLI
             var source = new DirectoryInfo("../SWLOR.Game.Server/Docker");
             var target = new DirectoryInfo(DebugServerPath);
 
-            CopyAll(source, target, "swlor.env");
+            var existingEnvironment = File.Exists(DebugServerEnvPath);
+            CopyAll(source, target, "swlor.env", onlyMissing);
+            if (onlyMissing && existingEnvironment)
+                return;
             EnsureEnvironmentSetting(
                 DebugServerEnvPath,
                 MaterialNameNullTweakVariable,
@@ -79,7 +88,7 @@ namespace SWLOR.CLI
 
             if (missingInputs.Count > 0)
             {
-                Console.WriteLine($"warning : Skipping HAK/TLK deployment: missing inputs: {string.Join(", ", missingInputs)}. Initialize the SWLOR_Haks submodule and build its TLK. Existing deployed assets are preserved; server binaries were updated.");
+                Console.WriteLine($"warning : Skipping HAK/TLK deployment: missing inputs: {string.Join(", ", missingInputs)}. Initialize the SWLOR_Haks submodule and build its TLK. Existing deployed assets are preserved.");
                 return;
             }
 
@@ -97,14 +106,14 @@ namespace SWLOR.CLI
             File.Copy(modulePath, ModulesPath + "/Star Wars LOR v2.mod", true);
         }
 
-        private static void CopyAll(DirectoryInfo source, DirectoryInfo target, string excludeFile)
+        private static void CopyAll(DirectoryInfo source, DirectoryInfo target, string excludeFile, bool onlyMissing = false)
         {
             Directory.CreateDirectory(target.FullName);
             foreach (var fi in source.GetFiles())
             {
                 var targetPath = Path.Combine(target.FullName, fi.Name);
 
-                if (File.Exists(targetPath) && fi.Name == excludeFile)
+                if (File.Exists(targetPath) && (onlyMissing || fi.Name == excludeFile))
                     continue;
 
                 fi.CopyTo(targetPath, true);
@@ -113,7 +122,7 @@ namespace SWLOR.CLI
             {
                 var nextTargetSubDir =
                     target.CreateSubdirectory(diSourceSubDir.Name);
-                CopyAll(diSourceSubDir, nextTargetSubDir, excludeFile);
+                CopyAll(diSourceSubDir, nextTargetSubDir, excludeFile, onlyMissing);
             }
         }
 

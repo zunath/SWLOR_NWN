@@ -107,7 +107,7 @@ namespace SWLOR.Toolset.Domain.Script
         }
 
         /// <summary>Every stale compiled script in the module.</summary>
-        public IReadOnlyList<StaleScript> Scan()
+        public IReadOnlyList<StaleScript> Scan(bool matchesRepositoryScripts = false)
         {
             if (!Directory.Exists(_nssDirectory))
                 return Array.Empty<StaleScript>();
@@ -170,7 +170,8 @@ namespace SWLOR.Toolset.Domain.Script
                 var compiledTime = File.GetLastWriteTimeUtc(compiled);
                 var hasOwnTime = sourceTimes.TryGetValue(resRef, out var ownTime);
 
-                if (hasOwnTime && ownTime > compiledTime)
+                // A checkout can write the entire nss directory after ncs. Keep checking content and dependencies.
+                if (!matchesRepositoryScripts && hasOwnTime && ownTime > compiledTime)
                 {
                     stale.Add(new StaleScript(resRef, StaleReason.SourceNewer, null));
                     continue;
@@ -187,7 +188,7 @@ namespace SWLOR.Toolset.Domain.Script
                     }
                 }
 
-                if (trigger != null)
+                if (!matchesRepositoryScripts && trigger != null)
                 {
                     stale.Add(new StaleScript(resRef, StaleReason.IncludeNewer, trigger));
                     continue;

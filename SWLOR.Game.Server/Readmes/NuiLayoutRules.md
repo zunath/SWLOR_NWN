@@ -237,11 +237,47 @@ the smallest amount and reports that spot through the `Geometry` watch, which
   (`ExtraHotbarViewModel.FollowScreen`). Treat a `Geometry` report that arrives with a
   new screen size as the client's push, not a drag.
 
+- A click on a window's `[X]` also presses the button of a window underneath. The button's `click`
+  arrives when the mouse button goes down, the window's `close` when it comes up, and the button's
+  `mouseup` with or just after the `close`. The DM toolbar, which other windows open over, therefore acts on the
+  release, and `Gui.HandleNuiEvents` drops the click if a window closed since the press.
+
 ### R9 — Never put a tooltip on a combo box (verified in the real client 2026-11)
 
 A combo box with `SetTooltip` shows its tooltip but never opens its list when clicked.
 Put the explanation on the combo's caption label instead (Settings `Time Zone for Event
 Times`).
+
+### R10 — A window opens no larger than the screen, and never grows by itself (verified in the real client 2026-12)
+
+The client pushes a window larger than the screen until its bottom edge fits (R8), which leaves
+the title bar and close button above the top where the player cannot reach them. Until December
+2026 windows grew into that state by themselves: the redraw nudge changed `Geometry`, the client
+reported the nudged height after the undo, and that height was saved. A window left open for a
+few seconds was corrected by a later report; one closed sooner kept the extra pixel every time.
+
+- `GuiViewModelBase` shrinks an oversized window to the screen (`GuiScreenFit`). A window that
+  fits opens exactly where it was. Positions are screen pixels; sizes are UI-scale units.
+- `GuiScale` is the player's setting, not the scale the client draws at. The client lowers it on
+  a small game window: a setting of 200 is drawn at 100% at 1280x720, 120% at 1136x1020, 150% at
+  1920x1080 and 200% at 2560x1440. It never draws below 100%. Never shrink a window because of `GuiScale`; `GuiScreenFit.Measure`
+  reads the real scale from the client's push. The screen size can still be unknown when a window
+  opens, so a pushed window is checked again until the client reports it.
+- A view model that enforces a minimum size limits it with `HeightOnScreen` or `WidthOnScreen`,
+  or it undoes the fit. This includes a minimum applied again after a delay.
+- Save `GeometryToSave`, never `Geometry`, so a window shrunk for a small screen keeps the size
+  the player chose on a large one. Once the player resizes the window, the earlier size is
+  forgotten. To put a window back to its default, call `ResetGeometry`, which forgets it too.
+- The redraw nudge (`GuiRedrawNudge`) sends a copy one unit taller and never changes `Geometry`.
+  The client reports the taller window too, usually last. That exact rectangle is ignored; the
+  taller height reported in another place is read as the real one.
+- Default geometry is handed out as a copy (`GuiConstructedWindow.InitialGeometry`), so one
+  player's window cannot change the default for everyone.
+- A window that opens below the DM toolbar is at most 680 tall by default. The client can push a
+  taller one up until its close button is behind the toolbar, where a click presses a toolbar button.
+
+`GuiWindowGeometryTests` and `GuiGeometryReportTests` guard these; the second runs the view model
+through recorded client reports.
 
 ## Verified-working shapes (do not fear these)
 

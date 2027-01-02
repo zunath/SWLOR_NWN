@@ -20,6 +20,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         private const float RangeMeters = 15f;
         private const float PathWidthMeters = 2.5f;
         private const float PathBoundaryToleranceMeters = 0.001f;
+        // The authored clip reaches the cocked throwing pose here. The cast ends in that pose, and the native throw
+        // starts from it only once the cast has completed, so an interrupted or refused cast never throws.
+        private const float WindupSeconds = 0.15f;
+        // The native throw at double speed, from leaving the hand to being back in it, with a margin for the network.
+        private const float ThrowSeconds = 2.3f;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
         {
@@ -69,6 +74,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .CombatImpactDamageAbility(AbilityType.Willpower)
                 .UsesImpactAnimation(Animation.SaberThrow)
                 .PreservesNativeAnimationChoreography()
+                .ReleasesAuthoredAnimationAtCastEnd(WindupSeconds)
                 // Reserve the native start, one loop, and end for tester replay timing.
                 .UsesNativeAnimationPreview(Animation.SaberThrow, 3.833f, 2f)
                 .DisplaysVisualEffectWhenActivating()
@@ -98,14 +104,18 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             int baseDamage,
             int maxTargets)
         {
-            PlayThrowLightsaberAnimation(activator, target, targetLocation);
+            // Faces along the same line the damage below uses.
+            FaceThrowLine(activator, target, targetLocation);
 
             var weaponDamageAdjustment = GetEquippedWeaponDamageAdjustment(activator);
             var foundTarget = false;
+            var dealtDamage = false;
+            // Assigned before the damage, so damage that a target's reaction returns to the caster lands after it.
+            PlayThrowLightsaberAnimation(activator, () => dealtDamage);
             foreach (var hitTarget in GetPathTargets(activator, target, targetLocation, maxTargets))
             {
                 foundTarget = true;
-                Ability.ApplyCombatImpact(
+                dealtDamage |= Ability.ApplyCombatImpact(
                     activator,
                     hitTarget,
                     GetLocation(hitTarget),
@@ -118,7 +128,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                     damageType: CombatDamageType.Physical,
                     targetVisualEffect: VisualEffect.Vfx_Imp_Pulse_Negative,
                     baseDamageAdjustment: weaponDamageAdjustment,
-                    playImpactAnimation: false);
+                    playImpactAnimation: false) > 0;
             }
 
             if (!foundTarget)
@@ -133,9 +143,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             }
         }
 
-        private static void PlayThrowLightsaberAnimation(uint activator, uint target, Location targetLocation)
+        private static void FaceThrowLine(uint activator, uint target, Location targetLocation)
         {
-            NamedAnimation.ReleaseForNativePlayback(activator);
             if (GetIsObjectValid(target) && target != activator)
             {
                 BiowarePosition.TurnToFaceObject(target, activator);
@@ -144,8 +153,26 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             {
                 BiowarePosition.TurnToFaceLocation(targetLocation, activator);
             }
+        }
 
-            AssignCommand(activator, () => ActionPlayAnimation(Animation.SaberThrow, 2));
+        /// <param name="dealtDamage">Read when the assigned command runs, after the calling script has resolved every hit.</param>
+        private static void PlayThrowLightsaberAnimation(uint activator, Func<bool> dealtDamage)
+        {
+            AssignCommand(activator, () =>
+            {
+                // A target's reaction can knock the caster down before this runs. A queued throw could then play later.
+                if (GetIsDead(activator) || GetCurrentHitPoints(activator) <= 0 || Ability.IsIncapacitated(activator))
+                {
+                    NamedAnimation.EndWindup(activator);
+                    return;
+                }
+
+                // The windup is paced far past the cast, and would hold the queued throw until it ran out.
+                // Damage puts the caster in combat, which takes a two-handed weapon off the shoulder. A miss does not, and
+                // the throw would leave from there, over the caster's head.
+                NamedAnimation.ReplaceWindup(
+                    activator, () => ActionPlayAnimation(Animation.SaberThrow, 2), dealtDamage() ? 0f : ThrowSeconds);
+            });
         }
 
         private static IEnumerable<uint> GetPathTargets(

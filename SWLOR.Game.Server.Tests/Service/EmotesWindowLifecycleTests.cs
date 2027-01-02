@@ -34,6 +34,7 @@ public class EmotesWindowLifecycleTests
             public class ViewModel
             {
                 public GuiRectangle Geometry = new();
+                public GuiRectangle GeometryToSave => Geometry;
                 public uint BoundTo;
                 public int Binds, Closes;
                 public void Bind(uint player, int token, GuiRectangle initial, GuiWindowType type,
@@ -72,6 +73,7 @@ public class EmotesWindowLifecycleTests
                 private static readonly Dictionary<GuiWindowType, Template> _windowTemplates = new()
                     { [GuiWindowType.Emotes] = new(), [GuiWindowType.Dice] = new(), [GuiWindowType.AppearanceEditor] = new() };
                 {{Field("Service/Gui.cs", "_playerWindows")}}
+                {{Field("Service/Gui.cs", "_pressedToolbarButtons")}}
                 private static uint GetEnteringObject() => NativeGui.GetEnteringObject();
                 private static uint GetExitingObject() => NativeGui.GetExitingObject();
                 private static object JsonObjectGet(object json, string key) => NativeGui.JsonObjectGet(json, key);

@@ -44,6 +44,14 @@ namespace SWLOR.Game.Server.Feature
             public uint ResumeAttackTarget { get; init; }
             public bool IsAwaitingImpact { get; set; }
             public WeaponAbilityTraitActivation WeaponTraits { get; init; }
+            public ActivationGesture Gesture { get; init; }
+        }
+
+        /// <summary>The animation playback one activation started, so ending that activation stops nothing else.</summary>
+        private sealed class ActivationGesture
+        {
+            // Null until a queued clip starts, or when the activation plays nothing it owns.
+            public string PlaybackToken { get; set; }
         }
 
         // Variable names for queued abilities.
@@ -65,12 +73,22 @@ namespace SWLOR.Game.Server.Feature
         {
             public int AttackIndex { get; init; }
             public uint Weapon { get; init; }
+            public uint Target { get; init; } = OBJECT_INVALID;
+            // Captured paired shots report their own arrival or discard.
+            public bool IsCaptured { get; set; }
+            // Set once a native hit can no longer arrive; see ReservedHitArrivalMarginSeconds.
+            public bool CanNoLongerArrive { get; set; }
             public uint Projectile { get; init; } = OBJECT_INVALID;
             public int? TriggeringWeaponDamage { get; init; }
             public CombatDamageType? TriggeringWeaponDamageType { get; init; }
             public bool IsCurrentAttack { get; set; } = true;
         }
         private static readonly Dictionary<uint, QueuedWeaponAttackReservation> _queuedWeaponAttacks = new();
+        // Queues cancelled (by a control or by expiring) while their reserved attack was already made;
+        // cleared when that attack resolves or is discarded.
+        private static readonly Dictionary<uint, string> _cancelledQueuedWeaponAbilities = new();
+        // Creatures whose queued weapon ability hit is being applied right now.
+        private static readonly HashSet<uint> _resolvingQueuedWeaponAbilities = new();
 
         private static uint GetResumeAttackTarget(uint activator, uint target, AbilityDetail ability)
         {
@@ -236,12 +254,34 @@ namespace SWLOR.Game.Server.Feature
             if (activation.IsAwaitingImpact)
                 Combat.CompleteAbilityStaminaCostContext(activator, activation.Ability);
 
-            if (AbilityAnimationBinding.ActivationClip(activation.Ability, GetIsPC(activator)) != null)
-                NamedAnimation.Stop(activator, cancelQueuedAnimation: true);
+            StopActivationGesture(activator, activation.Ability, activation.Gesture);
 
             _activeAbilityActivations.Remove(activator);
             ResumeAttack(activator, activation.ResumeAttackTarget);
             return true;
+        }
+
+        /// <summary>
+        /// Ends the cast gesture of an activation that will not land. A preview or another animation that has replaced
+        /// the gesture since belongs to someone else, so it keeps playing.
+        /// </summary>
+        private static void StopActivationGesture(
+            uint activator, AbilityDetail ability, ActivationGesture gesture, bool cancelQueuedAnimation = true)
+        {
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                StopReleasePacedGesture(activator, ability, gesture);
+            else
+                NamedAnimation.StopIfCurrent(activator, gesture.PlaybackToken, cancelQueuedAnimation);
+        }
+
+        /// <summary>
+        /// Ends a gesture that is timed to outlast its cast. Other gestures fit the cast, so a cast refused as it ends
+        /// has nothing to stop.
+        /// </summary>
+        private static void StopReleasePacedGesture(uint activator, AbilityDetail ability, ActivationGesture gesture)
+        {
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                NamedAnimation.StopKeepingQueue(activator, gesture.PlaybackToken);
         }
 
         /// <summary>
@@ -254,6 +294,140 @@ namespace SWLOR.Game.Server.Feature
 
             Messaging.FloatTextNearbyToPlayers(target, ColorToken.Combat("Interrupted!"));
             return true;
+        }
+
+        /// <summary>
+        /// Interrupts a cast or channel as soon as its creature is dazed, stunned, knocked down, put to
+        /// sleep, paralyzed or petrified, so it cannot finish an ability it can no longer use. A weapon
+        /// ability queued for the next hit is cancelled the same way; its basic attacks still land.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnEffectAppliedAfter)]
+        public static void InterruptActivationWhenIncapacitated()
+        {
+            var creature = OBJECT_SELF;
+            var activationId = GetActiveAbilityActivationId(creature);
+            var queuedAbilityId = GetLocalString(creature, ActiveAbilityIdName);
+            var hasActivation = !string.IsNullOrEmpty(activationId);
+            var hasQueuedAbility = !string.IsNullOrWhiteSpace(queuedAbilityId);
+            if (!hasActivation && !hasQueuedAbility)
+                return;
+
+            var activationHandled = !hasActivation || TryInterruptIncapacitated(creature, activationId);
+            var queueHandled = !hasQueuedAbility || TryCancelQueuedWeaponAbilityIncapacitated(creature, queuedAbilityId);
+            if (activationHandled && queueHandled)
+                return;
+
+            // A status effect's native control effect can land after the event for its tracking
+            // effect; check the same activation and queued ability once more after the current
+            // script finishes. The ids keep a cast or ability started later from being removed.
+            DelayCommand(0f, () =>
+            {
+                if (!activationHandled)
+                    TryInterruptIncapacitated(creature, activationId);
+                if (!queueHandled)
+                    TryCancelQueuedWeaponAbilityIncapacitated(creature, queuedAbilityId);
+            });
+        }
+
+        private static bool TryInterruptIncapacitated(uint creature, string activationId)
+        {
+            if (!GetIsObjectValid(creature) ||
+                !Ability.IsIncapacitated(creature) ||
+                !InterruptAbilityActivation(creature, activationId))
+            {
+                return false;
+            }
+
+            Messaging.FloatTextNearbyToPlayers(creature, ColorToken.Combat("Interrupted!"));
+            return true;
+        }
+
+        /// <summary>
+        /// Cancels a queued weapon ability once its creature is incapacitated. Returns false only when the
+        /// creature is not incapacitated yet, so the caller can check again after the current script.
+        /// </summary>
+        private static bool TryCancelQueuedWeaponAbilityIncapacitated(uint creature, string abilityId)
+        {
+            if (!GetIsObjectValid(creature) || GetLocalString(creature, ActiveAbilityIdName) != abilityId)
+                return true;
+            if (!Ability.IsIncapacitated(creature))
+                return false;
+
+            // An attack already made with the ability (a landed roll or a launched shot) has had its weapon
+            // damage replaced by it, so cancelling would lose the shot entirely: that exact reserved attack
+            // still delivers it, and so does the ability's own hit if it is resolving right now. Nothing
+            // else can: while the reservation stands no other attack can reserve the queue, and the queue
+            // is cleared as soon as that attack resolves or is discarded (ReleaseReservedQueuedWeaponAbility).
+            if (!TryDeferCancelToReservedAttack(creature, abilityId))
+                CancelQueuedWeaponAbility(creature, abilityId);
+            return true;
+        }
+
+        /// <summary>
+        /// When the queued ability's attack was already made, marks the queue to be cleared once that
+        /// attack resolves instead of now, and returns true. Returns false when nothing waits on it.
+        /// </summary>
+        private static bool TryDeferCancelToReservedAttack(uint creature, string abilityId)
+        {
+            if (!_queuedWeaponAttacks.TryGetValue(creature, out var reservation) && !_resolvingQueuedWeaponAbilities.Contains(creature))
+                return false;
+
+            _cancelledQueuedWeaponAbilities[creature] = abilityId;
+            if (reservation is { CanNoLongerArrive: true })
+            {
+                // A hit dropped long ago, such as one whose target died first: nothing waits on it.
+                _queuedWeaponAttacks.Remove(creature);
+                ReleaseReservedQueuedWeaponAbility(creature);
+            }
+            return true;
+        }
+
+        // The engine drops the on-hit of a native attack whose target dies or leaves before the hit lands, and
+        // nothing reports it. Each native reservation is therefore marked as unable to arrive once its flight
+        // time at launch plus this margin has passed on the game timer, and a queue cancelled while it waited
+        // is cleared then. Captured paired shots report their own arrival or discard instead.
+        private const float ReservedHitArrivalMarginSeconds = 3f;
+
+        private static void ScheduleReservedHitDeadline(uint creature, QueuedWeaponAttackReservation reservation)
+        {
+            var distance = GetIsObjectValid(reservation.Target) ? GetDistanceBetween(creature, reservation.Target) : 0f;
+            var deadline = PairedRangedPresentation.FlightSeconds(distance) + ReservedHitArrivalMarginSeconds;
+            AssignCommand(creature, () => DelayCommand(deadline, () =>
+            {
+                if (!_queuedWeaponAttacks.TryGetValue(creature, out var current) || !ReferenceEquals(current, reservation) ||
+                    reservation.IsCaptured)
+                    return;
+
+                reservation.CanNoLongerArrive = true;
+                if (!_cancelledQueuedWeaponAbilities.ContainsKey(creature))
+                    return;
+
+                _queuedWeaponAttacks.Remove(creature);
+                ReleaseReservedQueuedWeaponAbility(creature);
+            }));
+        }
+
+        /// <summary>
+        /// Called when a reserved queued attack ends without delivering its ability. A queue that a control
+        /// cancelled while that attack was under way is cleared now, so no later hit can deliver it.
+        /// </summary>
+        private static void ReleaseReservedQueuedWeaponAbility(uint creature)
+        {
+            if (!_cancelledQueuedWeaponAbilities.Remove(creature, out var abilityId))
+                return;
+
+            CancelQueuedWeaponAbility(creature, abilityId);
+        }
+
+        private static void CancelQueuedWeaponAbility(uint creature, string abilityId)
+        {
+            if (!GetIsObjectValid(creature) || GetLocalString(creature, ActiveAbilityIdName) != abilityId)
+                return;
+
+            // Cost and recast stay spent, the same as when a queued ability expires unused.
+            var feat = (FeatType)GetLocalInt(creature, ActiveAbilityFeatIdName);
+            var sendMessage = !Ability.IsFeatRegistered(feat) || Ability.GetAbilityDetail(feat).DisplaysActivationMessage;
+            DequeueWeaponAbility(creature, sendMessage, abilityId);
         }
 
         private static void ClearAbilityActivationIdleSnapshots(uint activator)
@@ -651,6 +825,7 @@ namespace SWLOR.Game.Server.Feature
             Location targetLocation)
         {
             WeaponAbilityTraitActivation weaponTraits = null;
+            var gesture = new ActivationGesture();
             float CalculateActivationDelay()
             {
                 if (ability.HasFixedActivationDelay)
@@ -688,12 +863,14 @@ namespace SWLOR.Game.Server.Feature
                             if (duration == 0f)
                                 NamedAnimation.ReleaseForNativePlayback(activator);
                             else
-                                NamedAnimation.Play(activator, authoredClip, duration,
+                                gesture.PlaybackToken = NamedAnimation.Play(activator, authoredClip, duration,
                                     equipmentRequirement: ability.AnimationEquipmentRequirement,
-                                    fitToDuration: ability.FitsAuthoredAnimationToCastWindow);
+                                    fitToDuration: ability.FitsAuthoredAnimationToCastWindow,
+                                    endOnEquipmentChange: AbilityAnimationBinding.IsReleasePaced(ability));
                         }
                         else
-                            NamedAnimation.Queue(activator, authoredClip, Math.Max(authoredClip.Duration, animationLength), ability.AnimationEquipmentRequirement);
+                            NamedAnimation.Queue(activator, authoredClip, Math.Max(authoredClip.Duration, animationLength), ability.AnimationEquipmentRequirement,
+                                token => gesture.PlaybackToken = token);
                         return;
                     }
 
@@ -701,6 +878,18 @@ namespace SWLOR.Game.Server.Feature
                     NamedAnimation.ReleaseForNativePlayback(activator);
                     if (AbilityAnimationBinding.ActivationType(ability, activator, animationLength) == Animation.Invalid)
                         return;
+
+                    // A creature or grip without the release-paced clip gestures natively for the same cast.
+                    if (AbilityAnimationBinding.NativeGestureDuration(ability, delay) is { } nativeGesture)
+                    {
+                        if (nativeGesture > 0f)
+                            gesture.PlaybackToken = AbilityAnimationBinding.OtherGripWindup(ability, activator) is { } windup
+                                ? NamedAnimation.Play(activator, windup, nativeGesture, AnimationEquipmentRequirement.Unrestricted,
+                                    holdMode: NamedAnimationHold.LiftInPlace, endOnEquipmentChange: true)
+                                : NamedAnimation.PlayNative(activator,
+                                    AbilityAnimationBinding.ActivationType(ability, activator, animationLength), nativeGesture);
+                        return;
+                    }
 
                     // Like the skipped gesture it replaces, the fallback must not occupy the action queue.
                     if (AbilityAnimationBinding.UsesGestureFallback(ability))
@@ -854,8 +1043,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Died);
-                    if (AbilityAnimationBinding.ActivationClip(ability, GetIsPC(activator)) != null)
-                        NamedAnimation.Stop(activator);
+                    StopActivationGesture(activator, ability, gesture, cancelQueuedAnimation: false);
                     ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(false);
                     return;
@@ -877,6 +1065,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Other);
                     ClearAbilityActivationIdleSnapshots(activator);
+                    StopReleasePacedGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -891,6 +1080,7 @@ namespace SWLOR.Game.Server.Feature
                     if (CombatRecorder.IsRecording)
                         CombatRecorder.RecordAbilityDenied(activator, target, ability, feat, Ability.GetLastActivationDenialReason(), true);
                     ClearAbilityActivationIdleSnapshots(activator);
+                    StopReleasePacedGesture(activator, ability, gesture);
                     CancelActivation(true);
                     return;
                 }
@@ -912,8 +1102,10 @@ namespace SWLOR.Game.Server.Feature
                         targetLocation,
                         activationAreaTelegraphs, weaponTraits);
                     // NPCs must clear their combat state before reattacking. Queue that reset
-                    // after the authored clip, so it cannot erase the animation at impact.
-                    if (AbilityAnimationBinding.ActivationClip(ability, activator) != null && !GetIsPC(activator))
+                    // after the authored clip, so it cannot erase the animation at impact. A release-paced
+                    // clip never enters that queue.
+                    if (!AbilityAnimationBinding.IsReleasePaced(ability) &&
+                        AbilityAnimationBinding.ActivationClip(ability, activator) != null && !GetIsPC(activator))
                         AssignCommand(activator, () => ActionDoCommand(() =>
                             ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)));
                     else
@@ -998,6 +1190,8 @@ namespace SWLOR.Game.Server.Feature
             var position = GetPosition(activator);
             var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
             var activationTelegraphIds = ProcessAnimationAndVisualEffects(activationDelay);
+            if (AbilityAnimationBinding.IsReleasePaced(ability))
+                NamedAnimation.TrackWindup(activator, gesture.PlaybackToken);
             var activationAreaTelegraphs = Telegraph.CaptureGeometry(activationTelegraphIds);
             weaponTraits = PairedRangedTraits.CaptureWeaponAbility(activator, ability);
             SetLocalInt(activator, activationId, (int)ActivationStatus.Started);
@@ -1007,7 +1201,8 @@ namespace SWLOR.Game.Server.Feature
                 Ability = ability,
                 TelegraphIds = activationTelegraphIds,
                 ResumeAttackTarget = resumeAttackTarget,
-                WeaponTraits = weaponTraits
+                WeaponTraits = weaponTraits,
+                Gesture = gesture
             };
             if (activationDelay > 0f)
                 CheckForActivationInterruption(activationId, position);
@@ -1094,8 +1289,14 @@ namespace SWLOR.Game.Server.Feature
             if (CombatRecorder.IsRecording)
                 CombatRecorder.RecordAbilityQueued(activator, target, ability, feat);
 
+            // A replaced queue never resolves, so its paid stamina context is completed here.
+            var replacedFeat = (FeatType)GetLocalInt(activator, ActiveAbilityFeatIdName);
+            if (!string.IsNullOrWhiteSpace(GetLocalString(activator, ActiveAbilityIdName)) && Ability.IsFeatRegistered(replacedFeat))
+                Combat.CompleteAbilityStaminaCostContext(activator, Ability.GetAbilityDetail(replacedFeat));
+
             _queuedWeaponAttacks.Remove(activator);
             _queuedWeaponTraits.Remove(activator);
+            _cancelledQueuedWeaponAbilities.Remove(activator);
             var abilityId = Guid.NewGuid().ToString();
             var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
 
@@ -1121,9 +1322,13 @@ namespace SWLOR.Game.Server.Feature
                 ability.RecastDelay?.Invoke(activator) ?? 0.0f);
             Recast.ApplyRecastDelay(activator, ability.RecastGroup, abilityRecastDelay);
 
-            // Activator must attack within 30 seconds after queueing or else it wears off.
+            // Activator must attack within 30 seconds after queueing or else it wears off. An attack
+            // already made with it (a shot still in flight) keeps it until that attack resolves.
             DelayCommand(30.0f, () =>
             {
+                if (GetIsObjectValid(activator) && GetLocalString(activator, ActiveAbilityIdName) == abilityId &&
+                    TryDeferCancelToReservedAttack(activator, abilityId))
+                    return;
                 DequeueWeaponAbility(activator, ability.DisplaysActivationMessage, abilityId);
             });
 
@@ -1196,20 +1401,23 @@ namespace SWLOR.Game.Server.Feature
 
         // Native damage for the whole batch resolves before the first item_on_hit script.
         // Only the first landed roll may replace its auto-attack with the queued ability.
-        public static void ReserveQueuedWeaponAbilityAttack(uint activator, int attackIndex, uint weapon)
+        public static void ReserveQueuedWeaponAbilityAttack(uint activator, int attackIndex, uint weapon, uint target)
         {
             // Cross-trained abilities retain the real main-hand launcher even when
             // the companion supplies the first landed roll. Freeze it before flight.
             var paired = TwinPistolEquipment.IsActivePair(activator);
             var damageWeapon = paired ? GetItemInSlot(InventorySlot.RightHand, activator) : weapon;
-            _queuedWeaponAttacks.TryAdd(activator, new QueuedWeaponAttackReservation
+            var reservation = new QueuedWeaponAttackReservation
             {
                 AttackIndex = attackIndex,
                 Weapon = weapon,
+                Target = target,
                 Projectile = GetAttackProjectile(activator, weapon),
                 TriggeringWeaponDamage = paired ? WeaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
                 TriggeringWeaponDamageType = paired ? WeaponDamage.GetDamageType(damageWeapon) : null,
-            });
+            };
+            if (_queuedWeaponAttacks.TryAdd(activator, reservation))
+                ScheduleReservedHitDeadline(activator, reservation);
         }
 
         private static uint GetAttackProjectile(uint activator, uint weapon)
@@ -1505,6 +1713,7 @@ namespace SWLOR.Game.Server.Feature
                 !_queuedWeaponAttacks.TryGetValue(activator, out var reservation)) return null;
             var abilityId = GetLocalString(activator, ActiveAbilityIdName);
             if (string.IsNullOrWhiteSpace(abilityId)) return null;
+            reservation.IsCaptured = true;
             var launchArea = GetArea(activator);
             return () =>
             {
@@ -1513,6 +1722,7 @@ namespace SWLOR.Game.Server.Feature
                 if (!GetIsObjectValid(activator))
                 {
                     _queuedWeaponAttacks.Remove(activator);
+                    _cancelledQueuedWeaponAbilities.Remove(activator);
                     return;
                 }
                 if (GetLocalString(activator, ActiveAbilityIdName) != abilityId) return;
@@ -1520,8 +1730,10 @@ namespace SWLOR.Game.Server.Feature
                     !GetIsObjectValid(target) || GetIsDead(target) || GetArea(target) != launchArea)
                 {
                     // The readied ability remains available after a discarded projectile,
-                    // but its old launcher must not reserve every later attack.
+                    // but its old launcher must not reserve every later attack. A queue a
+                    // control cancelled during the flight is cleared instead.
                     _queuedWeaponAttacks.Remove(activator);
+                    ReleaseReservedQueuedWeaponAbility(activator);
                     return;
                 }
                 ResolveQueuedWeaponAbilityHitCore(activator, target, item, abilityId, reservation, beforeImpact);
@@ -1545,6 +1757,15 @@ namespace SWLOR.Game.Server.Feature
                     (reservation.Projectile == OBJECT_INVALID || reservation.Projectile != item))
                     return;
 
+                // After a control cancelled the queue, only the reserved attack may still deliver it: a hit
+                // on any other target is an ordinary hit and leaves the reservation for its own hit. The
+                // item_on_hit callback carries no attack identity, so on the reserved target the reserved
+                // hit is told apart by order: the reservation is the first roll that landed while the ability
+                // was queued, and the engine runs on-hits in the order its rolls landed (projectiles in
+                // launch order), so no later roll's callback can arrive before it.
+                if (_cancelledQueuedWeaponAbilities.ContainsKey(activator) && reservation.Target != target)
+                    return;
+
                 // Ability damage and scaling come from the launcher, even when its projectile
                 // delivered the callback. Another hand's item cannot consume this reservation.
                 item = reservation.Weapon;
@@ -1565,6 +1786,7 @@ namespace SWLOR.Game.Server.Feature
             beforeImpact?.Invoke();
             HandleStealthBreaking(activator, abilityDetail);
             var impactEnded = false;
+            _resolvingQueuedWeaponAbilities.Add(activator);
             using var recorderAttribution = CombatRecorder.BeginAbilityAttribution(activator, abilityDetail, activeWeaponAbility);
             try
             {
@@ -1598,6 +1820,8 @@ namespace SWLOR.Game.Server.Feature
                 }
 
                 Combat.CompleteAbilityStaminaCostContext(activator, abilityDetail);
+                _resolvingQueuedWeaponAbilities.Remove(activator);
+                _cancelledQueuedWeaponAbilities.Remove(activator);
                 _queuedWeaponAttacks.Remove(activator);
                 _queuedWeaponTraits.Remove(activator);
                 QueuedAttackAnimation.Stop(activator);
@@ -1622,6 +1846,8 @@ namespace SWLOR.Game.Server.Feature
             var creature = OBJECT_SELF;
             _queuedWeaponTraits.Remove(creature);
             _queuedWeaponAttacks.Remove(creature);
+            _cancelledQueuedWeaponAbilities.Remove(creature);
+            _resolvingQueuedWeaponAbilities.Remove(creature);
         }
 
         [NWNEventHandler(ScriptName.OnModuleEnter)]
@@ -1658,6 +1884,7 @@ namespace SWLOR.Game.Server.Feature
         public static void ClearQueuedAbility(uint player)
         {
             _queuedWeaponAttacks.Remove(player);
+            _cancelledQueuedWeaponAbilities.Remove(player);
             _queuedWeaponTraits.Remove(player);
             QueuedAttackAnimation.Stop(player);
             Combat.ClearQueuedWeaponAbilityActivationBonuses(player);

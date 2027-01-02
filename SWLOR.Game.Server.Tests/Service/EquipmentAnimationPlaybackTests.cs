@@ -123,7 +123,15 @@ public class EquipmentAnimationPlaybackTests
         var activationBody = activation.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Single(method => method.Identifier.Text == "PlayActivationAnimation");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationClip");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationType");
-        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        // The windup for the grips the authored clip rejects suits any weapon, but still ends on an equipment change.
+        bool IsOtherGripWindup(InvocationExpressionSyntax call) => call.ArgumentList.Arguments.ElementAtOrDefault(1)?.ToString() == "windup";
+        var activationCalls = activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
+        AssertEquipmentPlayback(activationCalls.Where(call => !IsOtherGripWindup(call)), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
+        AssertEquipmentPlayback(activationCalls.Where(IsOtherGripWindup), "NamedAnimation.Play", "AnimationEquipmentRequirement.Unrestricted");
+        activationCalls.Where(IsOtherGripWindup).Should().OnlyContain(call => call.ArgumentList.Arguments.Any(arg => arg.ToString() == "endOnEquipmentChange: true"));
+        activationCalls.Where(call => call.Expression.ToString() == "NamedAnimation.Play" && !IsOtherGripWindup(call)).Should().OnlyContain(call =>
+            call.ArgumentList.Arguments.Any(arg => arg.ToString() == "endOnEquipmentChange: AbilityAnimationBinding.IsReleasePaced(ability)"),
+            "a cast begun unarmed must end its clip like any other when a rifle is drawn");
         AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Queue", "ability.AnimationEquipmentRequirement");
         var queued = activation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
         AssertCreatureBinding(queued.DescendantNodes().OfType<InvocationExpressionSyntax>(), "QueuedClip");
@@ -132,8 +140,13 @@ public class EquipmentAnimationPlaybackTests
         AssertCreatureBinding(impact.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ImpactClip");
         AssertEquipmentPlayback(impact.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "trackedAbility.AnimationEquipmentRequirement");
         var playback = Read("SWLOR.Game.Server/Service/NamedAnimation.cs");
-        var handler = playback.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "OnEquipmentChanging");
-        handler.AttributeLists.ToString().Should().Contain("OnSWLORItemEquipValidBefore").And.Contain("OnItemUnequipBefore");
+        MethodDeclarationSyntax Handler(string name) =>
+            playback.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == name);
+        Handler("OnEquipping").AttributeLists.ToString().Should().Contain("OnSWLORItemEquipValidBefore");
+        Handler("OnUnequipping").AttributeLists.ToString().Should().Contain("OnItemUnequipBefore");
+        foreach (var name in new[] { "OnEquipping", "OnUnequipping" })
+            Handler(name).ExpressionBody!.ToString().Should().Contain("OnEquipmentChanging(OBJECT_SELF, ");
+        var handler = Handler("OnEquipmentChanging");
         handler.Body!.ToString().Should().Contain("InvalidateEquipmentPlayback").And.Contain("PlayNativePreview");
     }
 
@@ -193,6 +206,13 @@ public class EquipmentAnimationPlaybackTests
         public void Replace(uint creature, string source, string replacement) => Maps[source] = replacement;
         public ActionType CurrentAction(uint creature) => ActionType.Invalid;
         public void ClearActions(uint creature) => ActionsCleared++;
+        public bool EndLeadingAnimation(uint creature) => false;
+        public void MoveQueuedAnimationToFront(uint creature) { }
+        public void ShowReadyPose(uint creature) { }
+        public int? GetLeadingAnimationId(uint creature) => null;
+        public void QueueHoldRemoval(uint creature) { }
+        public bool HasActions(uint creature) => false;
+        public bool HasOtherActions(uint creature) => false;
         public void Schedule(float seconds, Action callback) => Callbacks.Add(callback);
     }
 }

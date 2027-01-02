@@ -1,7 +1,9 @@
 using System;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AnimationService;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service;
@@ -10,14 +12,20 @@ namespace SWLOR.Game.Server.Service;
 public static class NamedAnimation
 {
     private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
+    // The client drops the hold when it sees this animation start. The server tells clients which animation a creature
+    // plays every 0.2 seconds, and a slow frame shortens this one, so a shorter one can be over before any client hears of it.
+    private const float HoldRemovalSpeed = 20f;
+    private const float HoldRemovalSeconds = .3f;
     private static readonly NamedAnimationPlayback Playback = new(new NativeRuntime(), ReleaseIdlePose);
 
     /// <summary>
     /// Queues a clip without clearing existing actions. Native mappings are restored at
     /// completion or by a module-owned timeout if the queue is interrupted.
     /// </summary>
+    /// <param name="onStarted">Receives the playback token when the queued clip begins, for <see cref="StopIfCurrent"/>.</param>
     public static void Queue(uint creature, AnimationClip clip, float? durationSeconds = null,
-        AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted)
+        AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted,
+        Action<string> onStarted = null)
     {
         var duration = Validate(clip, durationSeconds);
         if (!GetIsObjectValid(creature) || GetObjectType(creature) != ObjectType.Creature)
@@ -35,7 +43,10 @@ public static class NamedAnimation
                 var hold = AbilityAnimationEquipment.ReadHold(creature);
                 var held = hold != AnimationWeaponHold.None;
                 if (Playback.CanStartEquipmentPlayback(creature, request) && AbilityAnimationEquipment.IsCompatible(equipmentRequirement, creature))
+                {
                     token = Playback.Begin(creature, clip, duration, weaponHold: hold, equipmentRequest: request);
+                    onStarted?.Invoke(token);
+                }
                 PlayAnimation(held ? Animation.FireForgetDodgeSide : Animation.PointForward,
                     held ? clip.PlaybackSpeed(duration) : 1f, duration);
             });
@@ -48,10 +59,11 @@ public static class NamedAnimation
     /// <summary>
     /// Plays immediately using NWN's PlayAnimation semantics. Prefer Queue when existing actions must finish.
     /// holdMode chooses how native item holding layers are treated (see <see cref="NamedAnimationHold"/>).
+    /// endOnEquipmentChange releases a clip that suits any weapon when one is swapped, as a restricted clip always is.
     /// </summary>
     public static string Play(uint creature, AnimationClip clip, float? durationSeconds = null,
         AnimationEquipmentRequirement equipmentRequirement = AnimationEquipmentRequirement.Unrestricted,
-        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto)
+        bool fitToDuration = false, NamedAnimationHold holdMode = NamedAnimationHold.Auto, bool endOnEquipmentChange = false)
     {
         var duration = Validate(clip, durationSeconds);
         if (!AbilityAnimationEquipment.IsCompatible(equipmentRequirement, creature)) return null;
@@ -64,7 +76,8 @@ public static class NamedAnimation
         var speed = held || fitToDuration ? clip.PlaybackSpeed(duration) : 1f;
         // AssignCommand is a deferred closure in SWLOR. Reserve ownership now so
         // the caller can stop it even before that closure runs (for example on close).
-        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted ? null : Playback.ReserveEquipmentPlayback(creature);
+        var request = equipmentRequirement == AnimationEquipmentRequirement.Unrestricted && !endOnEquipmentChange
+            ? null : Playback.ReserveEquipmentPlayback(creature);
         var token = Playback.Begin(creature, clip, duration, completeAtDuration: true, weaponHold: hold, equipmentRequest: request,
             liftShoulderHoldInPlace: liftInPlace, liftTorchHoldInPlace: holdMode == NamedAnimationHold.LiftTorchInPlace);
         return PlayMapped(creature, token, duration,
@@ -79,7 +92,11 @@ public static class NamedAnimation
             AssignCommand(creature, () =>
             {
                 if (!Playback.IsCurrent(creature, token)) return;
-                try { PlayAnimation(carrier, speed, duration); }
+                try
+                {
+                    PlayAnimation(carrier, speed, duration);
+                    Playback.TrackCarrier(creature, token);
+                }
                 catch { Playback.Complete(creature, token); throw; }
             });
         }
@@ -95,13 +112,25 @@ public static class NamedAnimation
     public static bool CanLoop(uint creature) => AbilityAnimationEquipment.ReadHold(creature) == AnimationWeaponHold.None;
 
     /// <summary>Stops only this caller's playback, preserving a newer animation started by an ability.</summary>
-    public static bool StopIfCurrent(uint creature, string token) => Playback.StopIfCurrent(creature, token);
+    public static bool StopIfCurrent(uint creature, string token, bool cancelQueuedAnimation = false) =>
+        Playback.StopIfCurrent(creature, token, cancelQueuedAnimation);
 
     /// <summary>Previews a native one-shot with the same stop and supersession ownership as named clips.</summary>
     public static string PlayNativePreview(uint creature, Animation animation, float speed = 1f)
     {
         if (!float.IsFinite(speed) || speed <= 0f) throw new ArgumentOutOfRangeException(nameof(speed));
-        var token = Playback.BeginNative(creature);
+        return PlayOwnedNative(creature, Playback.BeginNative(creature), animation, speed, 0f);
+    }
+
+    /// <summary>Holds a native animation at once for the duration; its token stops only this playback.</summary>
+    public static string PlayNative(uint creature, Animation animation, float durationSeconds)
+    {
+        if (!float.IsFinite(durationSeconds) || durationSeconds <= 0f) throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+        return PlayOwnedNative(creature, Playback.BeginNative(creature, durationSeconds), animation, 1f, durationSeconds);
+    }
+
+    private static string PlayOwnedNative(uint creature, string token, Animation animation, float speed, float durationSeconds)
+    {
         try
         {
             AssignCommand(creature, () =>
@@ -110,7 +139,7 @@ public static class NamedAnimation
                 try
                 {
                     PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                        creature, animation, speed, 0f, immediate: true, releaseAuthoredPose: false);
+                        creature, animation, speed, durationSeconds, immediate: true, releaseAuthoredPose: false);
                 }
                 catch
                 {
@@ -129,17 +158,59 @@ public static class NamedAnimation
 
     public static void ClearOnDeath(uint creature) => Playback.ClearOnDeath(creature);
 
-    /// <summary>Stops restricted and weapon-held poses before equipment changes, preserving the ability's cast/channel and queued actions.</summary>
     [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
+    public static void OnEquipping() =>
+        OnEquipmentChanging(OBJECT_SELF, (InventorySlot)Convert.ToInt32(EventsPlugin.GetEventData("SLOT")));
+
     [NWNEventHandler(ScriptName.OnItemUnequipBefore)]
-    public static void OnEquipmentChanging()
+    public static void OnUnequipping() =>
+        OnEquipmentChanging(OBJECT_SELF, Item.GetItemSlot(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("ITEM"))));
+
+    /// <summary>Stops restricted and weapon-held poses before equipment changes, preserving the ability's cast/channel and queued actions.</summary>
+    private static void OnEquipmentChanging(uint creature, InventorySlot slot)
     {
-        var creature = OBJECT_SELF;
+        if (!AbilityAnimationEquipment.IsHand(slot) && Playback.IsWindupPlaying(creature)) return;
         if (Playback.InvalidateEquipmentPlayback(creature))
             PlayNativePreview(creature, Animation.LoopingPause);
     }
 
     public static void ReleaseForNativePlayback(uint creature) => Playback.ReleaseForNativePlayback(creature);
+
+    /// <summary>Remembers a cast's windup so <see cref="ReplaceWindup"/> ends that playback and no other.</summary>
+    public static void TrackWindup(uint creature, string token) => Playback.TrackWindup(creature, token);
+
+    /// <summary>
+    /// Queues the animation a cast's windup leads into, in the windup's place. Call it in the creature's own context, with
+    /// <paramref name="queueAnimation"/> calling ActionPlayAnimation.
+    /// </summary>
+    /// <param name="liftHoldSeconds">
+    /// Outside combat a two-handed weapon, polearm or rifle rests in a carrying hold, which bends the arm of any native
+    /// animation. This drops the hold first, which starts the animation 0.3 seconds later, and keeps it off for that
+    /// long. The client drops the hold itself once the engine puts the creature in combat, as dealing damage does, so leave
+    /// this at zero when that is about to happen. For players only: other creatures get a new attack order a moment after
+    /// every cast, which would erase the animation before it starts.
+    /// </param>
+    public static void ReplaceWindup(uint creature, Action queueAnimation, float liftHoldSeconds = 0f)
+    {
+        var hold = liftHoldSeconds > 0f && GetIsPC(creature) && !GetIsInCombat(creature)
+            ? AbilityAnimationEquipment.ReadHold(creature) : AnimationWeaponHold.None;
+        Playback.ReplaceWindup(creature, queueAnimation, hold, HoldRemovalSeconds + liftHoldSeconds);
+    }
+
+    /// <summary>Ends a cast's windup that nothing follows, keeping everything the creature has queued.</summary>
+    public static void EndWindup(uint creature) => StopKeepingQueue(creature, Playback.GetWindup(creature));
+
+    /// <summary>Stops only this playback and returns an idle creature to its ready pose, keeping everything it has queued.</summary>
+    public static void StopKeepingQueue(uint creature, string token)
+    {
+        if (!Playback.StopKeepingQueue(creature, token)) return;
+        // The playback's own release skips creatures in combat.
+        AssignCommand(creature, () =>
+        {
+            if (GetCurrentHitPoints(creature) > 0 && !CreatureActionQueue.HasActions(creature))
+                PlayAnimation(Animation.LoopingPause, 1f, .1f);
+        });
+    }
 
     /// <summary>
     /// Releases a started authored pose; optionally cancels its current scripted animation action.
@@ -180,6 +251,14 @@ public static class NamedAnimation
         public void Replace(uint creature, string source, string replacement) => ReplaceObjectAnimation(creature, source, replacement);
         public ActionType CurrentAction(uint creature) => GetCurrentAction(creature);
         public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
+        public bool EndLeadingAnimation(uint creature) => CreatureActionQueue.EndLeadingAnimation(creature);
+        public void MoveQueuedAnimationToFront(uint creature) => CreatureActionQueue.MoveQueuedAnimationToFront(creature);
+        public void ShowReadyPose(uint creature) => CreatureActionQueue.ShowReadyPose(creature);
+        public int? GetLeadingAnimationId(uint creature) => CreatureActionQueue.GetLeadingAnimationId(creature);
+        public void QueueHoldRemoval(uint creature) =>
+            ActionPlayAnimation(Animation.FireForgetDodgeSide, HoldRemovalSpeed, HoldRemovalSeconds);
+        public bool HasActions(uint creature) => CreatureActionQueue.HasActions(creature);
+        public bool HasOtherActions(uint creature) => CreatureActionQueue.HasActionsBesidesLeadingAnimation(creature);
         public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
     }
 }
